@@ -22,9 +22,6 @@ public interface Content extends Iterable<Line> {
 
     boolean nextLineIsEmpty(Line paramLine);
 
-    void remove(Line paramLine);
-
     Map<at.hsol.fountainizer.core.api.types.LineType, List<Line>> getTitlepageLines();
 
-    Statistics getStats();
 }

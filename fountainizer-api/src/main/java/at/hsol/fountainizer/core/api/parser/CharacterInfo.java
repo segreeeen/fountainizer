@@ -1,6 +1,5 @@
 package at.hsol.fountainizer.core.api.parser;
 
-import java.util.TreeSet;
 
 public interface CharacterInfo {
     int getGender();
@@ -17,5 +16,4 @@ public interface CharacterInfo {
 
     Integer getLastTake();
 
-    TreeSet<? extends Scene> getScenes();
 }

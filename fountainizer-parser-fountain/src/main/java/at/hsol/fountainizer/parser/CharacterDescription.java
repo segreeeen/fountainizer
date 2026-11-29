@@ -13,17 +13,15 @@ class CharacterDescription implements CharacterInfo {
 	public final static int G_UNKNOWN = 3;
 
 	private final HashSet<String> abbreviations = new HashSet<>();
-	private int takes = 1;
+	private int takes = 0;
 	private String name;
 	private int age = G_UNKNOWN;
 	private int gender = G_UNKNOWN;
 	private Integer firstTake = null;
 	private Integer lastTake = null;
-	private final TreeSet<SceneDescription> sceneDescriptions;
 
 	CharacterDescription(String name) {
 		this.name = name;
-		this.sceneDescriptions = new TreeSet<>();
 	}
 
 	@Override
@@ -61,21 +59,12 @@ class CharacterDescription implements CharacterInfo {
 		return lastTake;
 	}
 
-	@Override
-	public TreeSet<? extends Scene> getScenes() {
-		return (TreeSet<? extends Scene>) sceneDescriptions;
-	}
-
 	void setGender(int gender) {
 		this.gender = gender;
 	}
 
 	void setAge(int age) {
 		this.age = age;
-	}
-
-	void addScene(SceneDescription sceneDescription) {
-		sceneDescriptions.add(sceneDescription);
 	}
 
 	void setName(String name) {

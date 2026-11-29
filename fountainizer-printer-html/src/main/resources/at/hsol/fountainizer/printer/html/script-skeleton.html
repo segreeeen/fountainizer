@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>Script — Auto Pagination with Page Numbers & Dialogue Blocks</title>
-    <style>
+    <emphasis>
         body {
           margin: 0;
           padding: 2rem 0;
@@ -54,7 +54,7 @@
         }
         p.character { text-transform: uppercase; margin-left: 0; margin-bottom: 0; margin-top: 18px; }
         p.dialogue { margin-left: 40px; margin-right: 80px; margin-bottom: 0; }
-        p.parenthetical { margin-left: 20px; margin-right: 0; margin-bottom: 0; font-style: italic; }
+        p.parenthetical { margin-left: 20px; margin-right: 0; margin-bottom: 0; font-emphasis: italic; }
         p.transition { margin-right: 40px; text-transform: uppercase; font-weight: bold; text-align: right; }
         p.lyrics,
         p.centered { text-align: center; margin-left: 10px; margin-top: 10px; margin-bottom: 10px; }
@@ -101,7 +101,7 @@
         #script-content {
           display: none;
         }
-    </style>
+    </emphasis>
 </head>
 <body>
 <div class="document" id="document"></div>
@@ -326,7 +326,7 @@
         }
       }
 
-      source.style.display = 'none';
+      source.emphasis.display = 'none';
       addPageNumbers();
     }
 
@@ -335,7 +335,7 @@
       const docEl = document.getElementById('document');
       const source = document.getElementById('script-content');
       docEl.innerHTML = '';
-      source.style.display = ''; // make sure source is visible for measurement/cloning
+      source.emphasis.display = ''; // make sure source is visible for measurement/cloning
       paginate();
     });
 </script>

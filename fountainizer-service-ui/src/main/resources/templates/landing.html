@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My App</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+        .card { border: 1px solid #ddd; border-radius: 12px; padding: 20px; }
+        label { display:block; margin-top: 12px; font-weight: 600; }
+        input { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 10px; }
+        button { margin-top: 16px; padding: 10px 14px; border: 0; border-radius: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<h1>Welcome</h1>
+<p>Create a new document to get started.</p>
+
+<div class="card">
+    <form th:action="@{/}" th:object="${form}" method="post">
+        <label for="yourName">Your name</label>
+        <input id="yourName" type="text" th:field="*{userName}" placeholder="e.g. Alex" required />
+
+        <label for="documentName">Document name</label>
+        <input id="documentName" type="text" th:field="*{documentName}" placeholder="e.g. Meeting notes" required />
+
+        <button type="submit">Create document</button>
+    </form>
+</div>
+</body>
+</html>

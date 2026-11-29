@@ -3,6 +3,7 @@ package at.hsol.fountainizer.printer.html;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.core.api.printer.StringPrinter;
 import at.hsol.fountainizer.core.api.types.LineType;
@@ -34,16 +35,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     @Override
-    public String printToString(Content content) {
+    public String printToString(ParserResult parserResult) {
         if (options == null) {
             this.options = new HtmlOptions(false);
         }
 
-        return createHtml(content).render();
+        return createHtml(parserResult.content()).render();
     }
 
     @Override
-    public void printToFile(Content content, String outputFile) throws IOException {
+    public void printToFile(ParserResult parserResult, String outputFile) throws IOException {
         if (options == null) {
             this.options = new HtmlOptions(false);
         }
@@ -52,9 +53,9 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         FileOutputStream fos = new FileOutputStream(file);
         String html;
         if (this.options.isInnerHtmlOnly()) {
-            html = createScriptContent(content).render();
+            html = createScriptContent(parserResult.content()).render();
         } else {
-            html = createHtml(content).render();
+            html = createHtml(parserResult.content()).render();
         }
 
         fos.write(html.getBytes(StandardCharsets.UTF_8));
@@ -87,8 +88,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         ).withId("script-content");
     }
 
-    private List<DomContent> createScript(Content content) {
-        Line current = content.getFirst();
+    private List<DomContent> createScript(Content content) {Line current = content.getFirst();
         List<DomContent> scripts = new ArrayList<>();
 
         while (current != null) {

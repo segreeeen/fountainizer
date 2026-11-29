@@ -1,37 +1,39 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.parser.Line;
-import at.hsol.fountainizer.core.api.parser.StylizedText;
 import at.hsol.fountainizer.core.api.types.HeadingType;
 import at.hsol.fountainizer.core.api.types.LineType;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 public class ParserLine implements Line {
-	private String text;
-
 	private int lineNr;
+    private int lineTypeNumber;
+    private final List<Integer> commentReferences = new ArrayList<>();
 
-	private LineType type;
+    private boolean dualDialogue;
 
-	private boolean dualDialogue;
+    private String text = "";
 
-	private int lineTypeNumber;
-
-	private ParserLine prev = null;
-
+    private CommentInfo commentInfo;
+    private LineType type;
+    private ParserLine prev = null;
 	private ParserLine next = null;
-
 	private HeadingType headingType;
-
 	private Function<ParserLine, ParserLine> getPreviousLineFunction;
-
-	private Function<ParserLine, ParserLine> getNextLineFunction;
+    private Function<ParserLine, ParserLine> getNextLineFunction;
 
 	ParserLine(String text) {
 		this.text = text;
 		this.lineNr = this.lineNr;
 		this.dualDialogue = false;
 	}
+
+    public void addCommentReference(int commentId) {
+        commentReferences.add(commentId);
+    }
 
 	public void setLineNr(int lineNr) {
 		this.lineNr = lineNr;
@@ -81,20 +83,12 @@ public class ParserLine implements Line {
 		return (getPrev() != null);
 	}
 
-	public FountainEmphasizedText getRichString() {
-		return new FountainEmphasizedText(getText(), null);
+	public EmphasizedText getRichString() {
+		return new EmphasizedText(getText(), null);
 	}
 
 	void setType(LineType type) {
 		this.type = type;
-	}
-
-	void incLineNr() {
-		this.lineNr++;
-	}
-
-	void decLineNr() {
-		this.lineNr--;
 	}
 
 	void setText(String text) {
@@ -112,6 +106,18 @@ public class ParserLine implements Line {
 	void setLineType(LineType type) {
 		this.type = type;
 	}
+
+    boolean isOrphanLine() {
+        return hasEmptyLineAfter() && hasEmptyLineBefore();
+    }
+
+    boolean hasEmptyLineBefore() {
+        return getPrev() != null && getPrev().emptyText();
+    }
+
+    boolean hasEmptyLineAfter() {
+        return getNext() != null && getNext().emptyText();
+    }
 
 	public void setGetPrevLineFunction(Function<ParserLine, ParserLine> getPreviousLineFunction) {
 		this.getPreviousLineFunction = getPreviousLineFunction;

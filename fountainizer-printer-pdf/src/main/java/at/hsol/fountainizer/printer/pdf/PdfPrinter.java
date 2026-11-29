@@ -2,6 +2,7 @@ package at.hsol.fountainizer.printer.pdf;
 
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.printer.ByteArrayPrinter;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.printer.pdf.pager.CharacterPager;
@@ -27,29 +28,30 @@ public class PdfPrinter implements FilePrinter, ByteArrayPrinter {
     }
 
     @Override
-    public byte[] printToBytes(Content content) throws IOException {
+    public byte[] printToBytes(ParserResult parserResult) throws IOException {
         PagerController controller = new PagerController(80.0F, 40.0F, 60.0F, 80.0F, this.options);
-        StandardPager pager = (StandardPager) controller.getPager(PagerController.PagerType.STANDARD_PAGER);
-        TitlePager titlePager = (TitlePager) controller.getPager(PagerController.PagerType.TITLE_PAGER);
-        CharacterPager cPager = (CharacterPager) controller.getPager(PagerController.PagerType.CHARACTER_PAGER);
+        StandardPager pager = controller.getPager(PagerController.PagerType.STANDARD_PAGER);
+        TitlePager titlePager = controller.getPager(PagerController.PagerType.TITLE_PAGER);
+        CharacterPager cPager = controller.getPager(PagerController.PagerType.CHARACTER_PAGER);
         if (this.options.printTitlePage())
-            titlePager.printContent(content.getTitlepageLines());
+            titlePager.printContent(parserResult.content().getTitlepageLines());
         if (this.options.printCharacterPage())
-            cPager.printContent(content.getStats().getCharacters());
-        pager.printContent(content);
+            cPager.printContent(parserResult.metaData().getCharacters());
+        pager.printContent(parserResult.content());
         return controller.createPDF();
     }
 
-    public void printToFile(Content content, String fileName) throws IOException {
+    @Override
+    public void printToFile(ParserResult parserResult, String fileName) throws IOException {
         PagerController controller = new PagerController(80.0F, 40.0F, 60.0F, 80.0F, this.options);
-        StandardPager pager = (StandardPager) controller.getPager(PagerController.PagerType.STANDARD_PAGER);
-        TitlePager titlePager = (TitlePager) controller.getPager(PagerController.PagerType.TITLE_PAGER);
-        CharacterPager cPager = (CharacterPager) controller.getPager(PagerController.PagerType.CHARACTER_PAGER);
+        StandardPager pager = controller.getPager(PagerController.PagerType.STANDARD_PAGER);
+        TitlePager titlePager = controller.getPager(PagerController.PagerType.TITLE_PAGER);
+        CharacterPager cPager = controller.getPager(PagerController.PagerType.CHARACTER_PAGER);
         if (this.options.printTitlePage())
-            titlePager.printContent(content.getTitlepageLines());
+            titlePager.printContent(parserResult.content().getTitlepageLines());
         if (this.options.printCharacterPage())
-            cPager.printContent(content.getStats().getCharacters());
-        pager.printContent(content);
+            cPager.printContent(parserResult.metaData().getCharacters());
+        pager.printContent(parserResult.content());
         controller.createPDF(fileName);
     }
 }

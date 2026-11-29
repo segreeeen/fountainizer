@@ -3,29 +3,25 @@ package at.hsol.fountainizer.parser;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
-import at.hsol.fountainizer.core.api.parser.Statistics;
 import at.hsol.fountainizer.core.api.types.LineType;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 class ParserContent implements Content {
     private final ArrayList<Line> parserContent = new ArrayList<>(1000);
-
-    private final ParserContentMetaData stats;
-
     private final Map<LineType, List<Line>> titlePageLines;
+    private final Map<Integer, CommentInfo> commentInfos = new HashMap<>();
 
     Function<ParserLine, ParserLine> getPreviousLineFunction;
-
     Function<ParserLine, ParserLine> getNextLineFunction;
-    private AtomicInteger currentLineNumber = new AtomicInteger(0);
+
+    private final AtomicInteger currentLineNumber = new AtomicInteger(0);
+    private Pattern COMMENT_MARKER = Pattern.compile("\\[!fzr\\[(\\d+)]!]");
+
     private int titleOffset = 0;
 
     public Line get(int index) {
@@ -81,9 +77,6 @@ class ParserContent implements Content {
         return l.hasNext();
     }
 
-    public void remove(Line l) {
-        remove(l.getLineNr());
-    }
 
     public Map<LineType, List<Line>> getTitlepageLines() {
         return this.titlePageLines;
@@ -93,32 +86,32 @@ class ParserContent implements Content {
         String setText = text.isEmpty() ? null : text;
         ParserLine l = new ParserLine(setText);
         this.parserContent.add(l);
+
         l.setLineNr(this.currentLineNumber.getAndIncrement());
         l.setGetPrevLineFunction(this.getPreviousLineFunction);
         l.setGetNextLineFunction(this.getNextLineFunction);
+
+        if (setText == null) return l;
+
+        Matcher mm = COMMENT_MARKER.matcher(setText);
+
+        while (mm.find()) {
+            String id = mm.group(1);
+            CommentInfo info = commentInfos.get(Integer.parseInt(id));
+            if (info != null) {
+                l.addCommentReference(Integer.parseInt(id)); //there can not be an error here since the code is fountainizer created
+                info.setStartPos(mm.start());
+            }
+        }
+
+        l.setText(mm.replaceAll(""));
+
         return l;
     }
 
-    void remove(int index) {
-        if (index >= 0 && index < this.parserContent.size()) {
-            ParserLine l = (ParserLine) this.parserContent.get(index);
-            decFollowing(l);
-            this.parserContent.remove(index);
-        }
-    }
-
-    private void decFollowing(ParserLine l) {
-        int start = l.getLineNr();
-        int end = getLineCount();
-        for (int i = start; i < end; i++)
-            ((ParserLine) this.parserContent.get(i)).decLineNr();
-    }
-
-    private void incFollowing(ParserLine nextParserLine) {
-        int start = nextParserLine.getLineNr();
-        int end = getLineCount();
-        for (int i = start; i < end; i++)
-            ((ParserLine) this.parserContent.get(i)).incLineNr();
+    public int addComment(CommentInfo comment) {
+        commentInfos.put(comment.hashCode(), comment);
+        return comment.hashCode();
     }
 
     public void addTitlePageLine(LineType t, Line l) {
@@ -126,9 +119,6 @@ class ParserContent implements Content {
         lines.add(l);
     }
 
-    public ParserContentMetaData getStats() {
-        return this.stats;
-    }
 
     ParserContent(Options options) {
         this.getPreviousLineFunction = (line ->
@@ -136,7 +126,6 @@ class ParserContent implements Content {
         this.getNextLineFunction = (line ->
                 (ParserLine) getNext(line).orElse(null));
         this.titlePageLines = new HashMap<>();
-        this.stats = new ParserContentMetaData(options);
     }
 
     public void removeAll(List<ParserLine> titleParserLines) {

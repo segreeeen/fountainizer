@@ -1,6 +1,6 @@
 plugins {
-    id 'org.springframework.boot' version '3.1.4'
-    id 'io.spring.dependency-management' version '1.0.14.RELEASE'
+    id 'org.springframework.boot' version '3.3.5'
+    id 'io.spring.dependency-management' version '1.1.6'
     id 'java'
 }
 
@@ -8,27 +8,51 @@ plugins {
 group = 'at.hsol'
 version = '0.0.1-SNAPSHOT'
 
+repositories {
+    mavenCentral()
+
+    maven {
+        name = "nexus"
+        url = uri("https://nx.felixb.at/repository/libs/")
+        credentials {
+            username = System.getenv("NEXUS_USERNAME") ?: ""
+            password = System.getenv("NEXUS_PASSWORD") ?: ""
+        }
+    }
+}
+
 configurations {
     compileOnly {
         extendsFrom annotationProcessor
     }
 }
 
-repositories {
-    mavenCentral()
+configurations.all {
+    resolutionStrategy {
+        cacheChangingModulesFor 0, 'seconds'
+        cacheDynamicVersionsFor 0, 'seconds'
+    }
 }
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+
     implementation 'com.j2html:j2html:1.6.0'
+
+    implementation 'at.felixb:energa-core:0.1.0-SNAPSHOT'
+    implementation 'at.felixb:energa-presence:0.1.0-SNAPSHOT'
 
     implementation project(':fountainizer-api')
     implementation project(':fountainizer-parser-fountain')
     implementation project(':fountainizer-printer-pdf')
     implementation project(':fountainizer-printer-html')
+
+    testImplementation('org.springframework.boot:spring-boot-starter-test') {
+        // Fix: verhindert split-package org.json via android-json
+        exclude group: 'com.vaadin.external.google', module: 'android-json'
+    }
 }
 
 tasks.named('test') {

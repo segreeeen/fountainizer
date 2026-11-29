@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.simplegui.simpleGuiv1.controller;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Parser;
+import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.printer.html.HtmlPrinterFactory;
@@ -27,14 +28,14 @@ public class FountainizerController {
             FilePrinter printerHtml = HtmlPrinterFactory.createFilePrinter(options);
 
 			long time = System.currentTimeMillis();
-			Content content = parser.parse(fileAsString);
+            ParserResult parserResult = parser.parse(fileAsString);
 			this.readTime = (System.currentTimeMillis() - time) / 1000.0D;
 			time = System.currentTimeMillis();
-			printerAPI.printToFile(content, fileOut);
+			printerAPI.printToFile(parserResult, fileOut);
             String fileOutHtml = fileOut.replace(".pdf", ".html");
-            printerHtml.printToFile(content, fileOutHtml);
+            printerHtml.printToFile(parserResult, fileOutHtml);
 			this.printTime = (System.currentTimeMillis() - time) / 1000.0D;
-			this.numOfLines = content.getLineCount();
+
 		} else {
 			throw new IllegalArgumentException("input/output file can't be null");
 		}

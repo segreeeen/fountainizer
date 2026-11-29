@@ -1,5 +1,5 @@
 package at.hsol.fountainizer.core.api.parser;
 
 public interface Parser {
-    Content parse(String paramString);
+    ParserResult parse(String paramString);
 }

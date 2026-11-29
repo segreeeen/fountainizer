@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${doc.documentName}">Document</title>
+
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 16px;
+        }
+        .meta {
+            color: #555;
+            margin-bottom: 16px;
+        }
+        .editor-wrapper {
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* CM6 base */
+        .cm-editor { height: 60vh; }
+        .cm-scroller { overflow: auto; }
+
+        /* Remote presence visuals */
+        .remote-caret {
+            display: inline-block;
+            width: 2px;
+            height: 1.2em;
+            vertical-align: -0.2em;
+            background: currentColor;
+            border-radius: 1px;
+        }
+        .remote-selection {
+            border-radius: 3px;
+            background: currentColor;
+            opacity: 0.18;
+        }
+        .presence-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-top: 10px;
+            color: #666;
+            font-size: 13px;
+        }
+        .presence-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            border-radius: 999px;
+            background: #fafafa;
+        }
+        .presence-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            background: currentColor;
+            opacity: 0.85;
+        }
+    </style>
+</head>
+
+<body>
+
+<a th:href="@{/}">← Back</a>
+
+<h1 th:text="${doc.documentName}">Document name</h1>
+
+<p class="meta">
+    Owner: <strong th:text="${doc.ownerName}">Owner</strong>
+    · ID: <code th:text="${doc.id}">uuid</code>
+    · Viewers: <strong id="viewerCount">?</strong>
+</p>
+
+<div class="editor-wrapper" id="editorHost"></div>
+<div class="presence-legend" id="presenceLegend" aria-label="Presence legend"></div>
+
+<script th:inline="javascript" type="module">
+    /*
+      IMPORTANT:
+      This page expects ONE locally served CM6 bundle:
+        /assets/cm6-editor-bundle.js
+
+      That bundle must export:
+        EditorState, EditorView, Decoration, WidgetType,
+        keymap, lineNumbers, highlightActiveLineGutter,
+        defaultKeymap, history, historyKeymap,
+        indentOnInput, markdown
+    */
+
+    import {
+        EditorState,
+        EditorView,
+        Decoration,
+        WidgetType,
+        keymap,
+        lineNumbers,
+        highlightActiveLineGutter,
+        defaultKeymap,
+        history,
+        historyKeymap,
+        indentOnInput,
+        markdown
+    } from "/assets/cm6-editor-bundle.js";
+
+    // -------------------------
+    // WebSocket setup
+    // -------------------------
+    const docId = /*[[${doc.id}]]*/ "";
+    const scheme = location.protocol === "https:" ? "wss" : "ws";
+    const wsUrl = `${scheme}://${location.host}/ws?docId=${encodeURIComponent(docId)}`;
+    const ws = new WebSocket(wsUrl);
+
+    function sendJson(obj) {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    }
+
+    // -------------------------
+    // Local identity / metaBlob
+    // -------------------------
+    function getOrCreateClientId() {
+        const key = "presenceClientId";
+        let id = localStorage.getItem(key);
+        if (!id) {
+            id = "c_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
+            localStorage.setItem(key, id);
+        }
+        return id;
+    }
+    const clientId = getOrCreateClientId();
+
+    function getOrCreateDisplayName() {
+        const key = "presenceDisplayName";
+        let n = localStorage.getItem(key);
+        if (!n) {
+            n = prompt("Dein Name?")?.trim() || ("User " + clientId.slice(2, 6));
+            localStorage.setItem(key, n);
+        }
+        return n;
+    }
+
+    const displayName = getOrCreateDisplayName();
+
+    function buildMetaBlob() {
+        return JSON.stringify({ clientId, displayName });
+    }
+
+    function parseMeta(metaBlob) {
+        if (!metaBlob || typeof metaBlob !== "string") return {};
+        try { return JSON.parse(metaBlob); } catch { return {}; }
+    }
+
+    // -------------------------
+    // Presence decorations (CM6)
+    // -------------------------
+    const presenceLegendEl = document.getElementById("presenceLegend");
+
+    function hashToHue(str) {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+        return h % 360;
+    }
+
+    function renderLegend(entries) {
+        presenceLegendEl.innerHTML = "";
+        if (!entries.length) {
+            const none = document.createElement("span");
+            none.textContent = "No other cursors";
+            presenceLegendEl.appendChild(none);
+            return;
+        }
+        for (const e of entries) {
+            const chip = document.createElement("div");
+            chip.className = "presence-chip";
+            chip.style.color = e.color;
+
+            const dot = document.createElement("span");
+            dot.className = "presence-dot";
+
+            const label = document.createElement("span");
+            label.textContent = e.label;
+
+            chip.appendChild(dot);
+            chip.appendChild(label);
+            presenceLegendEl.appendChild(chip);
+        }
+    }
+
+    class CaretWidget extends WidgetType {
+        constructor(color, label) {
+            super();
+            this.color = color;
+            this.label = label || "";
+        }
+        toDOM() {
+            const wrap = document.createElement("span");
+            wrap.style.position = "relative";
+            wrap.style.display = "inline-block";
+            wrap.style.verticalAlign = "-0.2em";
+
+            // caret line
+            const caret = document.createElement("span");
+            caret.className = "remote-caret";
+            caret.style.color = this.color;
+
+            // name badge
+            const badge = document.createElement("span");
+            badge.textContent = this.label;
+            badge.style.position = "absolute";
+            badge.style.left = "0";
+            badge.style.top = "-1.35em";
+            badge.style.whiteSpace = "nowrap";
+            badge.style.fontSize = "11px";
+            badge.style.lineHeight = "1";
+            badge.style.padding = "2px 6px";
+            badge.style.borderRadius = "999px";
+            badge.style.background = this.color;
+            badge.style.color = "white";
+            badge.style.boxShadow = "0 1px 3px rgba(0,0,0,0.25)";
+            badge.style.pointerEvents = "none";
+            badge.style.opacity = "0.95";
+
+            wrap.appendChild(caret);
+            if (this.label) wrap.appendChild(badge);
+            return wrap;
+        }
+        eq(other) {
+            return other instanceof CaretWidget
+                && other.color === this.color
+                && other.label === this.label;
+        }
+    }
+
+
+    let remoteDecoSet = Decoration.none;
+
+    function buildRemoteDecorationsFromResolvedState(wireState) {
+        const stateMap = wireState && wireState.stateMap;
+        if (!stateMap || typeof stateMap !== "object") {
+            remoteDecoSet = Decoration.none;
+            renderLegend([]);
+            return;
+        }
+
+        const decos = [];
+        const legendEntries = [];
+
+        for (const [sessionId, presence] of Object.entries(stateMap)) {
+            if (!presence) continue;
+
+            const meta = parseMeta(presence.metaBlob);
+            const entryClientId = meta.clientId;
+
+            // Best-effort: don't draw ourselves
+            if (entryClientId && entryClientId === clientId) continue;
+
+            const hue = hashToHue(entryClientId || sessionId);
+            const color = `hsl(${hue} 70% 40%)`;
+
+            // ✅ compute label EARLY (needed for caret widget)
+            const label =
+                meta.name ||
+                meta.user ||
+                meta.displayName ||
+                (entryClientId ? entryClientId.slice(0, 10) : sessionId.slice(0, 10));
+
+            let caretPos = null;
+            let selection = null;
+
+            const resolutions = Array.isArray(presence.resolutions) ? presence.resolutions : [];
+            for (const r of resolutions) {
+                if (!r || typeof r !== "object") continue;
+                if (r.kind === "caret" && typeof r.position === "number") {
+                    caretPos = r.position;
+                } else if (r.kind === "selection" && typeof r.startIndex === "number" && typeof r.endIndex === "number") {
+                    selection = { start: r.startIndex, end: r.endIndex };
+                }
+            }
+
+            if (selection && selection.start !== selection.end) {
+                const from = Math.min(selection.start, selection.end);
+                const to = Math.max(selection.start, selection.end);
+                decos.push(
+                    Decoration.mark({
+                        attributes: {
+                            class: "remote-selection",
+                            style: `background:${color};opacity:0.18;`
+                        }
+                    }).range(from, to)
+                );
+            }
+
+            if (typeof caretPos === "number") {
+                decos.push(
+                    Decoration.widget({
+                        widget: new CaretWidget(color, label),
+                        side: 1
+                    }).range(caretPos)
+                );
+            }
+
+            legendEntries.push({ color, label });
+        }
+
+        // de-dupe legend entries
+        const uniq = [];
+        const seen = new Set();
+        for (const e of legendEntries) {
+            const k = e.color + "|" + e.label;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            uniq.push(e);
+        }
+        renderLegend(uniq);
+
+        remoteDecoSet = Decoration.set(decos, true);
+    }
+
+    const remotePresenceExtension = EditorView.decorations.of(view => {
+        const len = view.state.doc.length;
+        if (remoteDecoSet === Decoration.none) return remoteDecoSet;
+
+        const safe = [];
+        remoteDecoSet.between(0, len, (from, to, value) => {
+            const f = Math.max(0, Math.min(from, len));
+            const t = Math.max(0, Math.min(to, len));
+            const isWidget = !!(value && value.spec && value.spec.widget);
+            if (f === t && !isWidget) return;
+            if (f > t) return;
+            safe.push(value.range(f, t));
+        });
+        return Decoration.set(safe, true);
+    });
+
+    // -------------------------
+    // Editor init (CM6)
+    // -------------------------
+    const editorHost = document.getElementById("editorHost");
+
+    let applyingRemote = false;
+    let lastVersion = 0;
+
+    const state = EditorState.create({
+        doc: "",
+        extensions: [
+            lineNumbers(),
+            highlightActiveLineGutter(),
+            history(),
+            indentOnInput(),
+            keymap.of([...defaultKeymap, ...historyKeymap]),
+            markdown(),
+            EditorView.lineWrapping,
+            remotePresenceExtension,
+
+            EditorView.updateListener.of(update => {
+                if (applyingRemote) return;
+
+                // one global pending map (no extra declarations outside needed)
+                if (!window.__pendingOps) window.__pendingOps = new Map();
+
+                if (update.docChanged) {
+                    update.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+                        const removedLen = toA - fromA;
+                        const insertedText = inserted.toString();
+
+                        // DELETE first
+                        if (removedLen > 0) {
+                            const opId = crypto.randomUUID();
+                            window.__pendingOps.set(opId, { kind: "DELETE", startPos: fromA, endPos: toA });
+
+                            sendJson({
+                                type: "DELETE",
+                                opId,
+                                startPos: fromA,
+                                endPos: toA
+                            });
+                        }
+
+                        // INSERT
+                        if (insertedText.length > 0) {
+                            const opId = crypto.randomUUID();
+                            window.__pendingOps.set(opId, { kind: "INSERT", position: fromA, text: insertedText });
+
+                            sendJson({
+                                type: "INSERT",
+                                opId,
+                                position: fromA,
+                                text: insertedText
+                            });
+                        }
+                    });
+
+                    schedulePresenceSend();
+                }
+
+                if (update.selectionSet) {
+                    schedulePresenceSend();
+                }
+            })
+
+        ]
+    });
+
+    const view = new EditorView({ state, parent: editorHost });
+
+    // -------------------------
+    // Presence: outbound
+    // -------------------------
+    let presenceSeq = 0;
+    let presenceTimer = null;
+
+    function schedulePresenceSend() {
+        if (presenceTimer) clearTimeout(presenceTimer);
+        presenceTimer = setTimeout(() => {
+            presenceTimer = null;
+            sendPresenceNow();
+        }, 60);
+    }
+
+    function selectionDirection(anchor, head) {
+        return head >= anchor ? 1 : -1; // -1 BACKWARD, 1 FORWARD
+    }
+
+    function sendPresenceNow() {
+        if (ws.readyState !== WebSocket.OPEN) return;
+
+        const sel = view.state.selection.main;
+        const anchor = sel.anchor;
+        const head = sel.head;
+
+        const caretPos = head;
+        const caretGravity = head >= anchor ? 1 : -1;
+
+        const rawList = [];
+        rawList.push({ kind: "caret", position: caretPos, gravity: caretGravity });
+
+        if (anchor !== head) {
+            rawList.push({
+                kind: "selection",
+                startPos: anchor,
+                startGravity: -1,
+                endPos: head,
+                endGravity: 1,
+                direction: selectionDirection(anchor, head)
+            });
+        }
+
+        presenceSeq += 1;
+
+        sendJson({
+            type: "PRESENCE_UPDATE",
+            payload: {
+                seq: presenceSeq,
+                metaBlob: buildMetaBlob(),
+                rawList
+            }
+        });
+    }
+
+    // -------------------------
+    // WS inbound
+    // -------------------------
+    ws.onmessage = (ev) => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch { return; }
+
+        // viewer count
+        if (msg.type === "presence" && typeof msg.viewerCount === "number") {
+            document.getElementById("viewerCount").textContent = msg.viewerCount;
+            return;
+        }
+
+        // presence snapshot
+        if (msg.type === "PRESENCE_RESOLVED_STATE" && msg.payload) {
+            buildRemoteDecorationsFromResolvedState(msg.payload);
+            view.dispatch({ effects: [] });
+            return;
+        }
+
+        // ensure pending map exists
+        if (!window.__pendingOps) window.__pendingOps = new Map();
+
+        const clamp = (n, len) => Math.max(0, Math.min(n, len));
+
+        const reconcileInsert = (local, auth) => {
+            // if identical, nothing to do
+            if (local.position === auth.position && local.text === auth.text) return;
+
+            applyingRemote = true;
+            try {
+                // remove local optimistic insert if still present at that spot
+                const cur = view.state.doc.toString();
+                const a = local.position;
+                const t = local.text;
+
+                if (a >= 0 && a + t.length <= cur.length && cur.slice(a, a + t.length) === t) {
+                    view.dispatch({ changes: { from: a, to: a + t.length, insert: "" } });
+                }
+
+                // insert at authoritative position (clamped to current doc)
+                const p = clamp(auth.position, view.state.doc.length);
+                view.dispatch({ changes: { from: p, to: p, insert: auth.text } });
+            } finally {
+                applyingRemote = false;
+            }
+        };
+
+        const reconcileDelete = (local, auth) => {
+            // deletes are trickier to reconcile safely; if mismatch -> resync
+            if (local.startPos === auth.startPos && local.endPos === auth.endPos) return;
+            sendJson({ type: "FULL_REQUEST", payload: {} });
+        };
+
+        // authoritative delta (server broadcast incl. sender for ACK)
+        if (msg.type === "REMOTE_DELTA" && msg.payload) {
+            const v = (typeof msg.version === "number") ? msg.version : null;
+
+            // version gap detection -> request FULL resync
+            if (v != null) {
+                if (lastVersion !== 0 && v !== lastVersion + 1) {
+                    sendJson({ type: "FULL_REQUEST", payload: {} });
+                    return;
+                }
+                if (v <= lastVersion) return;
+            }
+
+            const p = msg.payload;
+            const opId = (typeof msg.opId === "string") ? msg.opId : null;
+
+            // ACK path: if it's ours, reconcile if needed, otherwise ignore
+            if (opId && window.__pendingOps.has(opId)) {
+                const local = window.__pendingOps.get(opId);
+                window.__pendingOps.delete(opId);
+
+                if (local.kind === "INSERT" && p.kind === "INSERT") {
+                    if (typeof p.position !== "number" || typeof p.text !== "string") return;
+                    reconcileInsert(local, { position: p.position, text: p.text });
+                } else if (local.kind === "DELETE" && p.kind === "DELETE") {
+                    if (typeof p.startPos !== "number" || typeof p.endPos !== "number") return;
+                    reconcileDelete(local, { startPos: p.startPos, endPos: p.endPos });
+                } else {
+                    sendJson({ type: "FULL_REQUEST", payload: {} });
+                    return;
+                }
+
+                if (v != null) lastVersion = v;
+                schedulePresenceSend();
+                return;
+            }
+
+            // Normal remote op (not ours): apply to editor
+            applyingRemote = true;
+            try {
+                if (p.kind === "INSERT") {
+                    if (typeof p.position !== "number" || typeof p.text !== "string") return;
+                    view.dispatch({ changes: { from: p.position, to: p.position, insert: p.text } });
+                } else if (p.kind === "DELETE") {
+                    if (typeof p.startPos !== "number" || typeof p.endPos !== "number") return;
+                    view.dispatch({ changes: { from: p.startPos, to: p.endPos, insert: "" } });
+                } else {
+                    return;
+                }
+            } finally {
+                applyingRemote = false;
+            }
+
+            if (v != null) lastVersion = v;
+            schedulePresenceSend();
+            return;
+        }
+
+        // full resync / initial load
+        if (msg.type === "FULL" && typeof msg.content === "string") {
+            const v = (typeof msg.version === "number") ? msg.version : null;
+            if (v != null && v <= lastVersion) return;
+
+            applyingRemote = true;
+            try {
+                view.dispatch({
+                    changes: { from: 0, to: view.state.doc.length, insert: msg.content }
+                });
+            } finally {
+                applyingRemote = false;
+            }
+
+            if (v != null) lastVersion = v;
+
+            sendJson({ type: "PRESENCE_STATE_REQUEST", payload: {} });
+            schedulePresenceSend();
+            return;
+        }
+    };
+
+
+
+    ws.onopen = () => {
+        console.log("WS open", wsUrl);
+        sendJson({ type: "PRESENCE_STATE_REQUEST", payload: {} });
+        schedulePresenceSend();
+    };
+
+    ws.onerror = (e) => console.log("WS error", e);
+    ws.onclose = (e) => console.log("WS closed", e.code, e.reason);
+</script>
+
+</body>
+</html>

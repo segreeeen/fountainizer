@@ -1,0 +1,217 @@
+package at.hsol.fountainizer.parser;
+
+import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.parser.CharacterInfo;
+import at.hsol.fountainizer.core.api.parser.MetaData;
+import at.hsol.fountainizer.core.api.types.LineType;
+
+import java.util.*;
+
+class ParserMetaData implements MetaData {
+    private int dialogue = 0;
+    private int parenthetical = 0;
+    private int transition = 0;
+    private int action = 0;
+    private int lyrics = 0;
+    private int centered = 0;
+    private int emtpy = 0;
+
+    private final SceneMetaData sceneMetaData;
+
+    private Options options;
+
+    private static final String CHARACTER_ASSIGNMENT = "=";
+
+    private final HashMap<String, CharacterDescription> charRegister = new HashMap<>();
+
+    ParserMetaData(Options options) {
+        this.sceneMetaData = new SceneMetaData();
+        this.options = options;
+    }
+
+    public List<? extends CharacterInfo> getCharacterStats() {
+        return (List)getCharacters();
+    }
+
+    public int getCharacterLines() {
+        return getTotalTakes();
+    }
+
+    public int getHeading() {
+        return this.sceneMetaData.getTotalScenes();
+    }
+
+    public int getDialogue() {
+        return this.dialogue;
+    }
+
+    public int getParenthetical() {
+        return this.parenthetical;
+    }
+
+    public int getTransition() {
+        return this.transition;
+    }
+
+    public int getAction() {
+        return this.action;
+    }
+
+    public int getLyrics() {
+        return this.lyrics;
+    }
+
+    public int getCentered() {
+        return this.centered;
+    }
+
+    public int getEmtpy() {
+        return this.emtpy;
+    }
+
+    public void considerLine(ParserLine l) {
+        LineType t = l.getLineType();
+        if (t == LineType.HEADING) {
+            this.sceneMetaData.inc(l);
+        } else if (t == LineType.PARENTHETICAL) {
+            this.parenthetical++;
+        } else if (t == LineType.LYRICS) {
+            this.lyrics++;
+        } else if (t == LineType.CENTERED) {
+            this.centered++;
+        } else if (t == LineType.TRANSITION) {
+            this.transition++;
+        } else if (t == LineType.CHARACTER) {
+            incOrAddCharacter(l);
+        } else if (t == LineType.DIALOGUE) {
+            this.dialogue++;
+        } else if (t == LineType.EMPTY) {
+            this.emtpy++;
+        } else {
+            this.action++;
+        }
+    }
+
+    public List<CharacterDescription> getCharacters() {
+        if (this.charRegister.isEmpty()) {
+            return null;
+        }
+
+        LinkedList<CharacterDescription> sortedChars = new LinkedList<>();
+
+        for (Map.Entry<String, CharacterDescription> e : this.charRegister.entrySet())
+            sortedChars.add(e.getValue());
+        if (this.options.sortCharacters() == Options.SortMode.BY_NAME) {
+            sortedChars.sort(Comparator.comparing(CharacterDescription::getName));
+            return sortedChars;
+        }
+        if (this.options.sortCharacters() == Options.SortMode.BY_TAKE_COUNT) {
+            sortedChars.sort(Comparator.comparing(CharacterDescription::getTakes));
+            return sortedChars;
+        }
+        throw new IllegalArgumentException("\nsortCharacters has to be set.\n \n...Seriously, how did you get here?\n\nStop screwing around, god damnit. ");
+    }
+
+    public String resolveCharacterAbbreviation(String charName) {
+        String normalized = format(charName);
+
+        // 1) Direct match on canonical name
+        if (charRegister.containsKey(normalized)) {
+            return normalized;
+        }
+
+        // 2) Match against abbreviations
+        return charRegister.values().stream()
+                .filter(desc -> desc.getAbbreviations().contains(normalized))
+                .map(CharacterDescription::getName)
+                .findFirst()
+                .orElse(null);
+    }
+
+
+    private void incOrAddCharacter(ParserLine l) {
+        String raw = format(l.getText());
+        List<String> characters = null;
+        if (raw.contains("+")) {
+            characters = Arrays.stream(raw.split("\\+")).map(this::format).toList();
+        }
+        if (characters != null) {
+            characters.forEach(c -> {
+                CharacterTokens tokens = CharacterTokens.parse(c);
+                incOrAddCharacter(tokens, l.getLineNr());
+            });
+            return;
+        }
+
+        CharacterTokens tokens = CharacterTokens.parse(raw);
+        incOrAddCharacter(tokens, l.getLineNr());
+    }
+
+    private void incOrAddCharacter(CharacterTokens tokens, int lineNr) {
+        Optional<String> charNameInRegister = Optional.ofNullable(resolveCharacterAbbreviation(tokens.fullName));
+        charNameInRegister.ifPresent(name -> incCharacter(name, lineNr));
+
+        if (charNameInRegister.isEmpty()) {
+            addCharacter(tokens);
+        }
+    }
+
+    private void incCharacter(String name, int lineNr) {
+        Optional.ofNullable(charRegister.get(name)).ifPresent(desc -> {
+            desc.incTakes();
+            desc.setLastTake(lineNr);
+        });
+
+    }
+
+    void addCharacter(CharacterTokens tokens) {
+        CharacterDescription description = new CharacterDescription(tokens.fullName);
+        description.getAbbreviations().addAll(tokens.abbreviations);
+        description.incTakes();
+        this.charRegister.put(description.getName(), description);
+    }
+
+    /**
+     * Parsed representation of lines like:
+     *   "Full Name"
+     *   "Full Name = FN = F"
+     */
+    private record CharacterTokens(String fullName, List<String> abbreviations) {
+
+        static CharacterTokens parse(String raw) {
+            String[] parts = raw.split(CHARACTER_ASSIGNMENT);
+            String fullName = parts[0].trim();
+
+            List<String> abbreviations = new ArrayList<>();
+            for (int i = 1; i < parts.length; i++) {
+                String abb = parts[i].trim();
+                if (!abb.isEmpty()) {
+                    abbreviations.add(abb);
+                }
+            }
+
+            return new CharacterTokens(fullName, abbreviations);
+        }
+
+    }
+
+    private String format(String charName) {
+        charName = charName.replaceAll("\\^", "");
+
+        int parPos = charName.indexOf("(");
+
+        if (parPos > -1)
+            charName = charName.substring(0, parPos);
+
+        charName = charName.trim();
+        charName = charName.toLowerCase();
+
+        return charName;
+    }
+
+    public int getTotalTakes() {
+        return charRegister.values().stream()
+                .mapToInt(CharacterDescription::getTakes)
+                .sum();
+    }
+}

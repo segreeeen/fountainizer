@@ -8,4 +8,9 @@ module fountainizer.web {
     requires spring.messaging;
     requires spring.web;
     requires org.apache.tomcat.embed.core;
+    requires spring.websocket;
+    requires com.fasterxml.jackson.databind;
+    requires org.slf4j;
+    requires energa.core;
+    requires energa.presence;
 }

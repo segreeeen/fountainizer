@@ -86,6 +86,7 @@ public class PagerController {
         finalizeDocument();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         this.doc.save(out);
+        this.doc.close();
         return out.toByteArray();
     }
 

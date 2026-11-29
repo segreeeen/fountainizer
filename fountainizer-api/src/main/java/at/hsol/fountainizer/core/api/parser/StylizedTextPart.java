@@ -9,4 +9,6 @@ public interface StylizedTextPart {
     boolean isItalic();
 
     String getText();
+
+    boolean isComment();
 }
