@@ -52,11 +52,11 @@
 {"kind":"line","nr":41,"body":29,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":40,"next":42,"text":null,"parts":[]}
 {"kind":"line","nr":42,"body":30,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":41,"next":43,"text":"The men look at each other.","parts":[{"text":"The men look at each other.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":43,"body":31,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":42,"next":44,"text":null,"parts":[]}
-{"kind":"line","nr":44,"body":32,"type":"CHARACTER","heading":null,"take":6,"dual":false,"prev":43,"next":45,"text":"steel","parts":[{"text":"steel","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":45,"body":33,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":44,"next":46,"text":"Screw retirement.","parts":[{"text":"Screw retirement.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":44,"body":32,"type":"CHARACTER","heading":null,"take":6,"dual":true,"prev":43,"next":45,"text":"steel","parts":[{"text":"steel","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":45,"body":33,"type":"DIALOGUE","heading":null,"take":0,"dual":true,"prev":44,"next":46,"text":"Screw retirement.","parts":[{"text":"Screw retirement.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":46,"body":34,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":45,"next":47,"text":null,"parts":[]}
-{"kind":"line","nr":47,"body":35,"type":"CHARACTER","heading":null,"take":7,"dual":false,"prev":46,"next":48,"text":"brick","parts":[{"text":"brick","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":48,"body":36,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":47,"next":49,"text":"Screw retirement.","parts":[{"text":"Screw retirement.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":47,"body":35,"type":"CHARACTER","heading":null,"take":7,"dual":true,"prev":46,"next":48,"text":"brick","parts":[{"text":"brick","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":48,"body":36,"type":"DIALOGUE","heading":null,"take":0,"dual":true,"prev":47,"next":49,"text":"Screw retirement.","parts":[{"text":"Screw retirement.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":49,"body":37,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":48,"next":50,"text":null,"parts":[]}
 {"kind":"line","nr":50,"body":38,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":49,"next":51,"text":"SMASH CUT TO:","parts":[{"text":"SMASH CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":51,"body":39,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":50,"next":52,"text":null,"parts":[]}

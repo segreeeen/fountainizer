@@ -2,6 +2,8 @@ package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.types.LineType;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class BodyParser extends Pass<ParserObject> {
@@ -24,6 +26,33 @@ public class BodyParser extends Pass<ParserObject> {
         return parserObject;
     }
 
+    private static boolean isDialoguePart(LineType type) {
+        return type == LineType.DIALOGUE || type == LineType.PARENTHETICAL;
+    }
+
+    /**
+     * Marks the second character of a dual dialogue and the whole block before it (its dialogue, parentheticals and
+     * character). The PDF pager places every marked line into the left or right column. Without a preceding
+     * character block there is no pair, and nothing is marked.
+     */
+    private static void markDualPair(ParserLine secondCharacter) {
+        ParserLine p = secondCharacter.prevSkippingComments();
+        while (p != null && p.getLineType() == LineType.EMPTY) {
+            p = p.prevSkippingComments();
+        }
+        List<ParserLine> firstBlock = new ArrayList<>();
+        while (p != null && isDialoguePart(p.getLineType())) {
+            firstBlock.add(p);
+            p = p.prevSkippingComments();
+        }
+        if (p == null || p.getLineType() != LineType.CHARACTER) {
+            return;
+        }
+        firstBlock.add(p);
+        firstBlock.forEach(line -> line.setDualDialogue(true));
+        secondCharacter.setDualDialogue(true);
+    }
+
     private void setAttributes(ParserLine l, ParserObject parserObject) {
         ParserContent content = parserObject.content();
         ParserMetaData stats = parserObject.metaData();
@@ -44,16 +73,23 @@ public class BodyParser extends Pass<ParserObject> {
         if (l.getLineType() == LineType.CHARACTER) {
             // "ROBERT = ROB = R" defines abbreviations (registered in considerLine above); only the name is shown.
             l.setText(ParserMetaData.withoutDefinitions(l.getText()));
+
+            // "BOB ^": second half of a dual dialogue. Check before resolving the name, which drops the "^".
+            boolean dual = ParserConstants.L_DUAL_DIALOGUE.matcher(l.getText()).matches();
+            if (dual) {
+                l.setText(l.getText().replace("^", "").trim());
+                markDualPair(l);
+            }
+
             String resolved = Optional.ofNullable(stats.resolveCharacterAbbreviation(l.getText())).orElse(l.getText());
             l.setText(resolved);
             l.setLineTypeNumber(stats.getCharacterLines());
-
-            if (ParserConstants.L_DUAL_DIALOGUE.matcher(l.getText()).matches()) {
+        } else if (isDialoguePart(l.getLineType())) {
+            // dialogue and parentheticals belong to the dual block of their character
+            ParserLine prev = l.prevSkippingComments();
+            if (prev != null && prev.isDualDialogue()
+                    && (prev.getLineType() == LineType.CHARACTER || isDialoguePart(prev.getLineType()))) {
                 l.setDualDialogue(true);
-                l.setText(l.getText().replace("^", ""));
-                if (l.hasPrev()) {
-                    l.getPrev().setDualDialogue(true);
-                }
             }
         }
 

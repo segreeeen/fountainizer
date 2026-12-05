@@ -44,11 +44,11 @@
 {"kind":"line","nr":32,"body":19,"type":"PARENTHETICAL","heading":null,"take":0,"dual":false,"prev":31,"next":33,"text":"(erfreut)","parts":[{"text":"(erfreut)","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":33,"body":20,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":32,"next":34,"text":"Wie wunderschön, dann können wir die Sonne und die Natur gemeinsam genießen.","parts":[{"text":"Wie wunderschön, dann können wir die Sonne und die Natur gemeinsam genießen.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":34,"body":21,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":33,"next":35,"text":null,"parts":[]}
-{"kind":"line","nr":35,"body":22,"type":"CHARACTER","heading":null,"take":5,"dual":false,"prev":34,"next":36,"text":"cosima","parts":[{"text":"cosima","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":36,"body":23,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":35,"next":37,"text":"Herrlich!","parts":[{"text":"Herrlich!","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":35,"body":22,"type":"CHARACTER","heading":null,"take":5,"dual":true,"prev":34,"next":36,"text":"cosima","parts":[{"text":"cosima","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":36,"body":23,"type":"DIALOGUE","heading":null,"take":0,"dual":true,"prev":35,"next":37,"text":"Herrlich!","parts":[{"text":"Herrlich!","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":37,"body":24,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":36,"next":38,"text":null,"parts":[]}
-{"kind":"line","nr":38,"body":25,"type":"CHARACTER","heading":null,"take":6,"dual":false,"prev":37,"next":39,"text":"mueller","parts":[{"text":"mueller","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":39,"body":26,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":38,"next":40,"text":"Herrlich!","parts":[{"text":"Herrlich!","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":38,"body":25,"type":"CHARACTER","heading":null,"take":6,"dual":true,"prev":37,"next":39,"text":"mueller","parts":[{"text":"mueller","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":39,"body":26,"type":"DIALOGUE","heading":null,"take":0,"dual":true,"prev":38,"next":40,"text":"Herrlich!","parts":[{"text":"Herrlich!","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":40,"body":27,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":39,"next":41,"text":null,"parts":[]}
 {"kind":"line","nr":41,"body":28,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":40,"next":42,"text":"Abschlußmusik.","parts":[{"text":"Abschlußmusik.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":42,"body":29,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":41,"next":43,"text":null,"parts":[]}
