@@ -1,0 +1,248 @@
+// ---- Standalone executables for Linux, Windows and macOS --------------------------------------------------------
+// ./gradlew :fountainizer-gui-simplegui:export
+// Writes into <repo>/export:
+//   Fountainizer-<version>-linux-x86_64.AppImage   single file (see appImage in build.gradle)
+//   Fountainizer-<version>-windows-x64.exe         single file; unpacks itself to %LOCALAPPDATA%\warp on first start
+//   Fountainizer-<version>-mac-arm64.zip           Fountainizer.app for Apple Silicon
+//   Fountainizer-<version>-mac-x64.zip             Fountainizer.app for Intel Macs
+// Every one brings its own Java runtime. The runtimes are built on this machine with jlink from Eclipse Temurin JDKs
+// of the same release for every platform (downloaded once to build/tools/jdks), and the Windows exe is packed with
+// warp-packer (https://github.com/kirbylink/warp, downloaded once to build/tools). None of it is signed.
+
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+def temurinRelease = 'jdk-21.0.13.1+2'
+def javafxVersion = '19.0.2.1'
+def mainModule = 'fountainizer.gui.simplegui'
+def mainClass = 'at.hsol.fountainizer.ui.simplegui.SimpleGui'
+def runtimeModules = 'java.base,java.desktop,java.logging,java.prefs,jdk.jfr,jdk.unsupported'
+def iconFile = file('src/main/resources/at/hsol/fountainizer/ui/simplegui/icon.png')
+def toolsDir = layout.buildDirectory.dir('tools')
+def exportDir = rootProject.file('export')
+
+// name: Temurin os/arch, JavaFX classifier, where the JDK keeps jmods
+def platforms = [
+        linuxX64  : [os: 'linux', arch: 'x64', javafx: 'linux', home: ''],
+        windowsX64: [os: 'windows', arch: 'x64', javafx: 'win', home: ''],
+        macX64    : [os: 'mac', arch: 'x64', javafx: 'mac', home: 'Contents/Home'],
+        macArm64  : [os: 'mac', arch: 'aarch64', javafx: 'mac-aarch64', home: 'Contents/Home'],
+]
+
+/** Home of the downloaded Temurin JDK for a platform. */
+ext.temurinHome = { String platform ->
+    def p = platforms[platform]
+    toolsDir.get().dir("jdks/${p.os}-${p.arch}").asFile.with { p.home ? new File(it, p.home) : it }
+}
+
+static void download(String url, File target) {
+    target.parentFile.mkdirs()
+    def part = new File(target.path + '.part')
+    new URL(url).withInputStream { i -> part.withOutputStream { it << i } }
+    if (!part.renameTo(target)) throw new GradleException("Could not write ${target}")
+}
+
+platforms.each { name, p ->
+    tasks.register("downloadJdk${name.capitalize()}") {
+        group = 'distribution'
+        description = "Downloads Eclipse Temurin ${temurinRelease} for ${p.os}/${p.arch} (once)."
+        def dir = toolsDir.map { it.dir("jdks/${p.os}-${p.arch}") }
+        outputs.dir(dir)
+        onlyIf { !new File(dir.get().asFile, "${p.home ? p.home + '/' : ''}jmods/java.base.jmod").exists() }
+        doLast {
+            def target = dir.get().asFile
+            def archive = new File(target.parentFile, "${target.name}.download")
+            def unpacked = new File(target.parentFile, "${target.name}.unpacked")
+            logger.lifecycle("Downloading Temurin ${temurinRelease} for ${p.os}/${p.arch}")
+            download("https://api.adoptium.net/v3/binary/version/${URLEncoder.encode(temurinRelease, 'UTF-8')}" +
+                    "/${p.os}/${p.arch}/jdk/hotspot/normal/eclipse", archive)
+            delete unpacked, target
+            // tar keeps the file modes and symlinks; zipTree would drop them
+            unpacked.mkdirs()
+            project.exec {
+                commandLine p.os == 'windows' ? ['unzip', '-q', archive.path, '-d', unpacked.path]
+                        : ['tar', 'xzf', archive.path, '-C', unpacked.path]
+            }
+            def top = unpacked.listFiles().find { it.isDirectory() }
+            if (!top?.renameTo(target)) throw new GradleException("Unexpected JDK archive layout in ${archive}")
+            delete unpacked, archive
+        }
+    }
+
+    configurations.create("javafx${name.capitalize()}") { transitive = false }
+    ['base', 'graphics', 'controls'].each {
+        dependencies.add("javafx${name.capitalize()}", "org.openjfx:javafx-${it}:${javafxVersion}:${p.javafx}")
+    }
+}
+
+/** The app and its libraries without JavaFX (JavaFX comes per platform). */
+def appLibs = files(tasks.named('jar')).plus(configurations.runtimeClasspath.filter {
+    it.name.endsWith('.jar') && !it.name.startsWith('javafx-')
+})
+
+/** Builds the Java runtime for a platform into dir, with the Linux Temurin jlink and the platform's jmods. */
+def linkRuntime = { String platform, File dir ->
+    delete dir
+    project.exec {
+        commandLine "${temurinHome('linuxX64')}/bin/jlink", '--module-path', "${temurinHome(platform)}/jmods",
+                '--add-modules', runtimeModules, '--output', dir.path,
+                // --strip-debug would also run this machine's objcopy on the native binaries, which fails for
+                // other platforms (and would break the macOS signatures); Java debug info only
+                platform == 'linuxX64' ? '--strip-debug' : '--strip-java-debug-attributes',
+                '--no-header-files', '--no-man-pages', '--compress=zip-6'
+    }
+}
+
+def copyLibs = { String platform, File dir ->
+    delete dir
+    copy {
+        from appLibs
+        from configurations.getByName("javafx${platform.capitalize()}")
+        into dir
+    }
+}
+
+/** Scaled PNG of the icon. */
+def scaledIcon = { int size ->
+    def source = ImageIO.read(iconFile)
+    def image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+    def g = image.createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+    g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+    g.drawImage(source, 0, 0, size, size, null)
+    g.dispose()
+    def bytes = new ByteArrayOutputStream()
+    ImageIO.write(image, 'png', bytes)
+    bytes.toByteArray()
+}
+
+/** macOS icon file: an "icns" header and one PNG per size (ic07 = 128, ic08 = 256, ic09 = 512 px). */
+def writeIcns = { File target ->
+    def entries = [ic07: 128, ic08: 256, ic09: 512].collect { type, size -> [type, scaledIcon(size)] }
+    def out = new DataOutputStream(new FileOutputStream(target))
+    try {
+        out.writeBytes('icns')
+        out.writeInt(8 + entries.sum { 8 + it[1].length } as int)
+        entries.each { type, png ->
+            out.writeBytes(type)
+            out.writeInt(8 + png.length)
+            out.write(png)
+        }
+    } finally {
+        out.close()
+    }
+}
+
+def warpPacker = toolsDir.map { it.file('warp-packer') }
+
+tasks.register('exportWindows') {
+    group = 'distribution'
+    description = 'Builds the Windows exe (single file, own Java runtime) into export/.'
+    dependsOn 'jar', 'downloadJdkLinuxX64', 'downloadJdkWindowsX64'
+    def output = new File(exportDir, "Fountainizer-${project.version}-windows-x64.exe")
+    inputs.files(appLibs)
+    outputs.file(output)
+    doLast {
+        def dir = layout.buildDirectory.dir('export/windows').get().asFile
+        linkRuntime('windowsX64', new File(dir, 'runtime'))
+        copyLibs('windowsX64', new File(dir, 'lib'))
+        // javaw: no console window; the packer's --hidden keeps the runner's console hidden as well
+        new File(dir, 'Fountainizer.cmd').text = [
+                '@echo off',
+                "\"%~dp0runtime\\bin\\javaw.exe\" --module-path \"%~dp0lib\" --module ${mainModule}/${mainClass} %*",
+                ''].join('\r\n')
+
+        def packer = warpPacker.get().asFile
+        if (!packer.exists()) {
+            logger.lifecycle("Downloading warp-packer to ${packer}")
+            download('https://github.com/kirbylink/warp/releases/latest/download/linux-x64.warp-packer', packer)
+            packer.setExecutable(true)
+        }
+        exportDir.mkdirs()
+        delete output
+        project.exec {
+            // --unique-id: a new build unpacks again instead of using an older version from the cache
+            commandLine packer.path, 'pack', '--arch', 'windows-x64', '--hidden', '--unique-id',
+                    '--prefix', 'fountainizer',
+                    '--input-dir', dir.path, '--exec', 'Fountainizer.cmd', '--output', output.path
+        }
+    }
+}
+
+[macArm64: 'arm64', macX64: 'x64'].each { platform, label ->
+    tasks.register("export${platform.capitalize()}") {
+        group = 'distribution'
+        description = "Builds Fountainizer.app for macOS ${label} (zipped, own Java runtime) into export/."
+        dependsOn 'jar', 'downloadJdkLinuxX64', "downloadJdk${platform.capitalize()}"
+        def output = new File(exportDir, "Fountainizer-${project.version}-mac-${label}.zip")
+        inputs.files(appLibs)
+        outputs.file(output)
+        doLast {
+            def dir = layout.buildDirectory.dir("export/${platform}").get().asFile
+            def contents = new File(dir, 'Fountainizer.app/Contents')
+            delete dir
+            linkRuntime(platform, new File(contents, 'runtime'))
+            copyLibs(platform, new File(contents, 'lib'))
+
+            def launcher = new File(contents, 'MacOS/Fountainizer')
+            launcher.parentFile.mkdirs()
+            launcher.text = """#!/bin/sh
+# Starts Fountainizer with the Java runtime inside the app.
+CONTENTS="\$(cd "\$(dirname "\$0")/.." && pwd)"
+exec "\$CONTENTS/runtime/bin/java" -Xdock:name=Fountainizer -Xdock:icon="\$CONTENTS/Resources/Fountainizer.icns" \\
+    --module-path "\$CONTENTS/lib" --module ${mainModule}/${mainClass} "\$@"
+"""
+            launcher.setExecutable(true, false)
+
+            new File(contents, 'Resources').mkdirs()
+            writeIcns(new File(contents, 'Resources/Fountainizer.icns'))
+            new File(contents, 'Info.plist').text = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Fountainizer</string>
+    <key>CFBundleDisplayName</key><string>Fountainizer</string>
+    <key>CFBundleIdentifier</key><string>at.hsol.fountainizer</string>
+    <key>CFBundleVersion</key><string>${project.version}</string>
+    <key>CFBundleShortVersionString</key><string>${project.version}</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleExecutable</key><string>Fountainizer</string>
+    <key>CFBundleIconFile</key><string>Fountainizer</string>
+    <key>LSMinimumSystemVersion</key><string>11.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+"""
+            // zip on the command line: it keeps the executable bits and symlinks that the app needs
+            exportDir.mkdirs()
+            delete output
+            project.exec {
+                workingDir dir
+                commandLine 'zip', '-q', '-r', '-y', output.path, 'Fountainizer.app'
+            }
+        }
+    }
+}
+
+tasks.register('exportLinux') {
+    group = 'distribution'
+    description = 'Copies the Linux AppImage into export/.'
+    dependsOn 'appImage'
+    def output = new File(exportDir, "Fountainizer-${project.version}-linux-x86_64.AppImage")
+    outputs.file(output)
+    doLast {
+        copy {
+            from layout.buildDirectory.file("appimage/Fountainizer-${project.version}-x86_64.AppImage")
+            into exportDir
+            rename { output.name }
+        }
+        output.setExecutable(true, false)
+    }
+}
+
+tasks.register('export') {
+    group = 'distribution'
+    description = 'Builds standalone executables for Linux, Windows and macOS into export/.'
+    dependsOn 'exportLinux', 'exportWindows', 'exportMacArm64', 'exportMacX64'
+}

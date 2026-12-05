@@ -53,14 +53,16 @@ jlink {
         }
     }
 }
+apply from: 'export.gradle' // standalone executables for Linux, Windows and macOS
+
 // ---- AppImage (Linux) ----------------------------------------------------------------------------------------------
 // ./gradlew :fountainizer-gui-simplegui:appImage [-PappImageJdk=/path/to/jdk]
 // Bundles a Java runtime (jlink, only the modules the app needs), the app and its libraries into
-// build/appimage/Fountainizer-<version>-x86_64.AppImage. The JDK used for jlink is -PappImageJdk, else JAVA_HOME.
-// A JDK without jmods (Fedora) works from JDK 24 on (it links from its own runtime).
+// build/appimage/Fountainizer-<version>-x86_64.AppImage. The JDK used for jlink is -PappImageJdk, else the Temurin
+// JDK that export.gradle downloads. A JDK without jmods (Fedora) works from JDK 24 on (it links from its own runtime).
 
-def appImageJdk = providers.gradleProperty('appImageJdk')
-        .orElse(providers.environmentVariable('JAVA_HOME'))
+def appImageJdkProperty = providers.gradleProperty('appImageJdk')
+def appImageJdk = appImageJdkProperty.orElse(provider { temurinHome('linuxX64').path })
 def appDir = layout.buildDirectory.dir('appimage/Fountainizer.AppDir')
 def appImageTool = layout.buildDirectory.file('tools/appimagetool-x86_64.AppImage')
 def appImageModules = 'java.base,java.desktop,java.logging,java.prefs,jdk.jfr,jdk.unsupported'
@@ -69,6 +71,10 @@ tasks.register('appImageRuntime', Exec) {
     group = 'distribution'
     description = 'Builds the Java runtime for the AppImage with jlink.'
     def runtimeDir = appDir.map { it.dir('usr/runtime') }
+    if (!appImageJdkProperty.isPresent()) {
+        dependsOn 'downloadJdkLinuxX64'
+    }
+    inputs.property('jdk', appImageJdk)
     outputs.dir(runtimeDir)
     doFirst {
         def jdk = file(appImageJdk.get())
