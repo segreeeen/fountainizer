@@ -1,7 +1,6 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.Options;
-import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import at.hsol.fountainizer.core.api.parser.MetaData;
 import at.hsol.fountainizer.core.api.types.LineType;
 
@@ -14,7 +13,7 @@ class ParserMetaData implements MetaData {
     private int action = 0;
     private int lyrics = 0;
     private int centered = 0;
-    private int emtpy = 0;
+    private int empty = 0;
     /** Number of character lines so far = take number of the current character line. */
     private int characterLines = 0;
 
@@ -36,10 +35,6 @@ class ParserMetaData implements MetaData {
     ParserMetaData(Options options) {
         this.sceneMetaData = new SceneMetaData();
         this.options = options;
-    }
-
-    public List<? extends CharacterInfo> getCharacterStats() {
-        return (List)getCharacters();
     }
 
     /**
@@ -78,8 +73,8 @@ class ParserMetaData implements MetaData {
         return this.centered;
     }
 
-    public int getEmtpy() {
-        return this.emtpy;
+    public int getEmpty() {
+        return this.empty;
     }
 
     public void considerLine(ParserLine l) {
@@ -99,7 +94,7 @@ class ParserMetaData implements MetaData {
         } else if (t == LineType.DIALOGUE) {
             this.dialogue++;
         } else if (t == LineType.EMPTY) {
-            this.emtpy++;
+            this.empty++;
         } else {
             this.action++;
         }

@@ -3,7 +3,11 @@ package at.hsol.fountainizer.core.api.parser;
 import java.util.List;
 
 public interface MetaData {
-    List<? extends CharacterInfo> getCharacterStats();
+    /** @deprecated same as {@link #getCharacters()}; use that. */
+    @Deprecated
+    default List<? extends CharacterInfo> getCharacterStats() {
+        return getCharacters();
+    }
 
     int getCharacterLines();
 
@@ -21,7 +25,14 @@ public interface MetaData {
 
     int getCentered();
 
-    int getEmtpy();
+    /** Number of empty lines in the body. */
+    int getEmpty();
+
+    /** @deprecated misspelled; use {@link #getEmpty()}. */
+    @Deprecated
+    default int getEmtpy() {
+        return getEmpty();
+    }
 
     List<? extends CharacterInfo> getCharacters();
 

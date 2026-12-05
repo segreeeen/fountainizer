@@ -76,22 +76,6 @@ class ParserContent implements Content {
         return this.parserContent.size() - titleOffset;
     }
 
-    public boolean prevLineIsEmpty(Line l) {
-        if (l.hasPrev())
-            return l.getPrev().emptyText();
-        return true;
-    }
-
-    public boolean nextLineIsEmpty(Line l) {
-        if (l.hasNext())
-            return l.getNext().emptyText();
-        return true;
-    }
-
-    public boolean hasNext(Line l) {
-        return l.hasNext();
-    }
-
 
     public Map<LineType, List<Line>> getTitlepageLines() {
         return this.titlePageLines;

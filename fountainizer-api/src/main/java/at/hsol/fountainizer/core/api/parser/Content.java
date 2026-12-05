@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.core.api.parser;
 
 import at.hsol.fountainizer.core.api.types.LineType;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,14 +15,26 @@ public interface Content extends Iterable<Line> {
 
     Optional<Line> getPrev(Line paramLine);
 
-    boolean hasNext(Line paramLine);
+    /** @deprecated use {@link Line#hasNext()}. */
+    @Deprecated
+    default boolean hasNext(Line paramLine) {
+        return paramLine.hasNext();
+    }
 
     int getLineCount();
 
-    boolean prevLineIsEmpty(Line paramLine);
+    /** @deprecated use {@code !l.hasPrev() || l.getPrev().emptyText()}. */
+    @Deprecated
+    default boolean prevLineIsEmpty(Line paramLine) {
+        return !paramLine.hasPrev() || paramLine.getPrev().emptyText();
+    }
 
-    boolean nextLineIsEmpty(Line paramLine);
+    /** @deprecated use {@code !l.hasNext() || l.getNext().emptyText()}. */
+    @Deprecated
+    default boolean nextLineIsEmpty(Line paramLine) {
+        return !paramLine.hasNext() || paramLine.getNext().emptyText();
+    }
 
-    Map<at.hsol.fountainizer.core.api.types.LineType, List<Line>> getTitlepageLines();
+    Map<LineType, List<Line>> getTitlepageLines();
 
 }

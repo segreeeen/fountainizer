@@ -105,7 +105,7 @@ class MetaDataTest {
     @Test
     void emptyLinesAreCounted() {
         ParserResult r = parse("Action.\n\nMore action.\n\n\nEven more.");
-        assertEquals(3, r.metaData().getEmtpy());
+        assertEquals(3, r.metaData().getEmpty());
     }
 
     @Test

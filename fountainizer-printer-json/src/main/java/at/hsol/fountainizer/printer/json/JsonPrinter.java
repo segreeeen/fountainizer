@@ -58,7 +58,7 @@ class JsonPrinter implements StringPrinter {
 
         records.add(new MetaRecord(content.getLineCount(), meta.getCharacterLines(), meta.getHeading(),
                 meta.getDialogue(), meta.getParenthetical(), meta.getTransition(), meta.getAction(),
-                meta.getLyrics(), meta.getCentered(), meta.getEmtpy()));
+                meta.getLyrics(), meta.getCentered(), meta.getEmpty()));
 
         content.getTitlepageLines().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(Comparator.comparing(LineType::name)))
