@@ -18,7 +18,7 @@ public class Settings {
 			this.propz.loadFromXML(new FileInputStream(filePath + filePath + "settings.fu"));
 		} catch (Exception e) {
 			Dump.thatShit("Settings file does not exist or is corrupted. Creating new one!", e);
-			store(new Options());
+			store(new Options() {});
 		}
 	}
 
@@ -40,7 +40,7 @@ public class Settings {
 		boolean customCharacterScript = Boolean.getBoolean(this.propz.getProperty("printTakeNumbers"));
 		Options.SortMode sortCharacters = Options.SortMode.valueOf(this.propz.getProperty("sortCharacters"));
 		String customCharacter = this.propz.getProperty("customCharacter");
-		return new Options(printTakeNumbers, printPageNumbers, printTitlePage, printCharacterPage, customCharacterScript, sortCharacters, customCharacter);
+		return new Options(printTakeNumbers, printPageNumbers, printTitlePage, printCharacterPage, customCharacterScript, sortCharacters, customCharacter) {};
 	}
 
 	public static synchronized Settings getInstance() {

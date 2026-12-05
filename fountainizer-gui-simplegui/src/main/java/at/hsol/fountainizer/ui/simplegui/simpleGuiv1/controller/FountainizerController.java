@@ -6,6 +6,7 @@ import at.hsol.fountainizer.core.api.parser.Parser;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.parser.FountainParserFactory;
+import at.hsol.fountainizer.printer.html.HtmlOptions;
 import at.hsol.fountainizer.printer.html.HtmlPrinterFactory;
 import at.hsol.fountainizer.printer.pdf.PdfPrinterFactory;
 import java.io.IOException;
@@ -25,7 +26,7 @@ public class FountainizerController {
 			String fileAsString = Files.readString(Path.of(fileIn), StandardCharsets.UTF_8);
 			Parser parser = FountainParserFactory.create(options);
 			FilePrinter printerAPI = PdfPrinterFactory.createFilePrinter(options);
-            FilePrinter printerHtml = HtmlPrinterFactory.createFilePrinter(options);
+            FilePrinter printerHtml = HtmlPrinterFactory.createFilePrinter(toHtmlOptions(options));
 
 			long time = System.currentTimeMillis();
             ParserResult parserResult = parser.parse(fileAsString);
@@ -39,6 +40,20 @@ public class FountainizerController {
 		} else {
 			throw new IllegalArgumentException("input/output file can't be null");
 		}
+	}
+
+	private static HtmlOptions toHtmlOptions(Options o) {
+		if (o instanceof HtmlOptions h)
+			return h;
+		HtmlOptions h = new HtmlOptions(false);
+		h.setPrintTakeNumbers(o.printTakeNumber());
+		h.setPrintPageNumbers(o.printPageNumber());
+		h.setPrintTitlePage(o.printTitlePage());
+		h.setPrintCharacterPage(o.printCharacterPage());
+		h.setCustomCharacterScript(o.customCharacterScript());
+		h.setSortCharacters(o.sortCharacters());
+		h.setCustomCharacter(o.getCustomCharacter());
+		return h;
 	}
 
 	public int numOfLines() {
