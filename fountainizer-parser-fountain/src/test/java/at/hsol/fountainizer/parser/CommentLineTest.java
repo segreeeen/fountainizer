@@ -14,9 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /** Lines that only contain comments are typed COMMENT and are invisible to their neighbors. */
 class CommentLineTest {
 
-    // Note: the first line of a script can currently never be a heading or character (it has no previous empty
-    // line), so the scripts below start with an action line and an empty line.
-
     private static Content parse(String text) {
         return FountainParserFactory.create(new Options() {}).parse(text).content();
     }

@@ -25,13 +25,8 @@ class LineClassifier {
     }
 
     private static boolean isHeading(ParserLine l) {
-        ParserLine prev = l.prevSkippingComments();
-        if (prev != null) {
-            if (l.getText() != null && prev.emptyText()) {
-                return ParserConstants.L_HEADING.matcher(l.getText()).matches();
-            }
-        }
-        return false;
+        return l.getText() != null && l.hasEmptyLineBefore()
+                && ParserConstants.L_HEADING.matcher(l.getText()).matches();
     }
 
     private static HeadingType getHeading(ParserLine l) {

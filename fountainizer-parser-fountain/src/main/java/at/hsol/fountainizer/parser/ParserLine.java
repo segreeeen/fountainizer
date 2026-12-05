@@ -111,9 +111,10 @@ public class ParserLine implements Line {
         return hasEmptyLineAfter() && hasEmptyLineBefore();
     }
 
+    /** True if the previous line is empty, or if there is none (the start of the script counts as empty). */
     boolean hasEmptyLineBefore() {
         ParserLine prev = prevSkippingComments();
-        return prev != null && prev.emptyText();
+        return prev == null || prev.emptyText();
     }
 
     boolean hasEmptyLineAfter() {
