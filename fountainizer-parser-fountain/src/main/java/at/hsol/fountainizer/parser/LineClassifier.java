@@ -62,7 +62,10 @@ class LineClassifier {
 
         boolean isUpper = l.getText().chars().noneMatch(Character::isLowerCase);
 
-        return isUpper && l.hasEmptyLineBefore();
+        // Fountain: entirely uppercase, an empty line before and no empty line after (dialogue must follow).
+        ParserLine next = l.nextSkippingComments();
+        boolean textFollows = next != null && !next.emptyText();
+        return isUpper && l.hasEmptyLineBefore() && textFollows;
 
     }
 
