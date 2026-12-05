@@ -24,6 +24,13 @@ class ParserMetaData implements MetaData {
 
     private final HashMap<String, CharacterDescription> charRegister = new HashMap<>();
 
+    /**
+     * Abbreviation -> characters that define it. Lets {@link #resolveCharacterAbbreviation(String)} avoid scanning
+     * the whole register for every line. Kept in sync in {@link #addCharacter(CharacterTokens)}, the only place
+     * abbreviations are added.
+     */
+    private final HashMap<String, List<CharacterDescription>> abbreviationIndex = new HashMap<>();
+
     ParserMetaData(Options options) {
         this.sceneMetaData = new SceneMetaData();
         this.options = options;
@@ -121,6 +128,14 @@ class ParserMetaData implements MetaData {
         }
 
         // 2) Match against abbreviations
+        List<CharacterDescription> owners = abbreviationIndex.get(normalized);
+        if (owners == null) {
+            return null;
+        }
+        if (owners.size() == 1) {
+            return owners.get(0).getName();
+        }
+        // Several characters share this abbreviation: keep the previous behavior (first one in register order).
         return charRegister.values().stream()
                 .filter(desc -> desc.getAbbreviations().contains(normalized))
                 .map(CharacterDescription::getName)
@@ -169,6 +184,9 @@ class ParserMetaData implements MetaData {
         description.getAbbreviations().addAll(tokens.abbreviations);
         description.incTakes();
         this.charRegister.put(description.getName(), description);
+        for (String abbreviation : description.getAbbreviations()) {
+            abbreviationIndex.computeIfAbsent(abbreviation, k -> new ArrayList<>()).add(description);
+        }
     }
 
     /**
