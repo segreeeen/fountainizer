@@ -15,13 +15,23 @@ public class PdfLineWrapper implements Line {
 
     public LinkedList<Paragraph> getParagraphForPDF() {
         LineTypeMarginDecorator margins = LineTypeMarginDecorator.getFromLineType(this.line.getLineType());
+        boolean lyrics = this.line.getLineType() == LineType.LYRICS;
+        if (lyrics && isInDialogueBlock(this.line)) {
+            // sung by a character: printed in the dialogue column, not centered on the page
+            margins = LineTypeMarginDecorator.DIALOGUE;
+        }
         if (getText() != null) {
             Paragraph p = new Paragraph(this.line.getRichString());
             p.setLinetype(this.line.getLineType());
             p.setUppercase(margins.isUppercase());
             p.setUnderlined(margins.isUnderlined());
             p.setCentered(margins.isCentered());
-            p.setMargin(margins.getMarginTop(), margins.getMarginLeft(), margins.getMarginRight(), margins.getMarginBottom());
+            float marginBottom = margins.getMarginBottom();
+            if (lyrics && nextSkippingComments(this.line) != null
+                    && nextSkippingComments(this.line).getLineType() == LineType.LYRICS) {
+                marginBottom = 0F; // the lines of one song stay together
+            }
+            p.setMargin(margins.getMarginTop(), margins.getMarginLeft(), margins.getMarginRight(), marginBottom);
             LinkedList<Paragraph> linkedList = new LinkedList<>();
             p.setLineTypeNumber(getLineTypeNumber());
             p.setDualDialogue(isDualDialogue());
@@ -31,6 +41,37 @@ public class PdfLineWrapper implements Line {
         LinkedList<Paragraph> paragraphs = new LinkedList<>();
         paragraphs.add(Paragraph.getEmptyParagraph());
         return paragraphs;
+    }
+
+    /**
+     * True if {@code l} follows a character, dialogue or parenthetical, with only lyrics (and comments) in between.
+     */
+    static boolean isInDialogueBlock(Line l) {
+        Line prev = prevSkippingComments(l);
+        while (prev != null && prev.getLineType() == LineType.LYRICS) {
+            prev = prevSkippingComments(prev);
+        }
+        if (prev == null) {
+            return false;
+        }
+        LineType t = prev.getLineType();
+        return t == LineType.CHARACTER || t == LineType.DIALOGUE || t == LineType.PARENTHETICAL;
+    }
+
+    private static Line prevSkippingComments(Line l) {
+        Line p = l.hasPrev() ? l.getPrev() : null;
+        while (p != null && p.getLineType() == LineType.COMMENT) {
+            p = p.hasPrev() ? p.getPrev() : null;
+        }
+        return p;
+    }
+
+    private static Line nextSkippingComments(Line l) {
+        Line n = l.hasNext() ? l.getNext() : null;
+        while (n != null && n.getLineType() == LineType.COMMENT) {
+            n = n.hasNext() ? n.getNext() : null;
+        }
+        return n;
     }
 
     public LineType getLineType() {
