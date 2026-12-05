@@ -86,16 +86,5 @@ final class ParserConstants {
 	 */
 	static final Pattern L_PAGEBREAK = Pattern.compile("={3,}+");
 
-	/**
-	 * Matches TitlePageLines linestarts for the centered text
-	 */
-	static final Pattern TP_CENTERED = Pattern.compile("^(\\s+)?[cC]redit:(.*?)|^(\\s+)?[Aa]uthor:(.*?)|^(\\s+)?[Ss]ource:(.*?)");
-
-	/**
-	 * Matches TitlePageLines linestarts for the down-left text
-	 */
-	static final Pattern TP_LEFT = Pattern.compile("^(\\s+)?[Cc]ontact:(.*?)|^(\\s+)?[Nn]otes:(.*?)|^(\\s+)?[Cc]opyright:(.*?)|^(\\s+)?[Dd]raft [Dd]ate:(.*?)");
-
-	static final Pattern TP_TITLE = Pattern.compile("^(\\s+)?[Tt]itle:(.*?)");
 
 }

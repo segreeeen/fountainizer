@@ -4,7 +4,6 @@ import java.util.Objects;
 
 public class CommentInfo {
     public final String comment;
-    private int startPos;
 
     public CommentInfo(String comment) {
         this.comment = comment;
@@ -20,13 +19,5 @@ public class CommentInfo {
     @Override
     public int hashCode() {
         return Objects.hashCode(comment);
-    }
-
-    public void setStartPos(int startPos) {
-        this.startPos = startPos;
-    }
-
-    public int getStartPos() {
-        return startPos;
     }
 }

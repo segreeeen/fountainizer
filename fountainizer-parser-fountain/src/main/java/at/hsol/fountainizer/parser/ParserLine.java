@@ -4,23 +4,17 @@ import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.types.HeadingType;
 import at.hsol.fountainizer.core.api.types.LineType;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Function;
 
 public class ParserLine implements Line {
 	private int lineNr;
     private int lineTypeNumber;
-    private final List<Integer> commentReferences = new ArrayList<>();
 
     private boolean dualDialogue;
 
     private String text = "";
 
-    private CommentInfo commentInfo;
     private LineType type;
-    private ParserLine prev = null;
-	private ParserLine next = null;
 	private HeadingType headingType;
 	private Function<ParserLine, ParserLine> getPreviousLineFunction;
     private Function<ParserLine, ParserLine> getNextLineFunction;
@@ -29,10 +23,6 @@ public class ParserLine implements Line {
 		this.text = text;
 		this.dualDialogue = false;
 	}
-
-    public void addCommentReference(int commentId) {
-        commentReferences.add(commentId);
-    }
 
 	public void setLineNr(int lineNr) {
 		this.lineNr = lineNr;

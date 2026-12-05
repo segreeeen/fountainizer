@@ -8,7 +8,6 @@ import at.hsol.fountainizer.core.api.types.LineType;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 class ParserContent implements Content {
@@ -109,18 +108,7 @@ class ParserContent implements Content {
 
         if (setText == null) return l;
 
-        Matcher mm = COMMENT_MARKER.matcher(setText);
-        boolean hadComment = false;
-
-        while (mm.find()) {
-            hadComment = true;
-            String id = mm.group(1);
-            CommentInfo info = commentInfos.get(Integer.parseInt(id));
-            if (info != null) {
-                l.addCommentReference(Integer.parseInt(id)); //there can not be an error here since the code is fountainizer created
-                info.setStartPos(mm.start());
-            }
-        }
+        boolean hadComment = COMMENT_MARKER.matcher(setText).find();
 
         String withoutComments = removeCommentMarkers(setText);
         l.setText(withoutComments);
@@ -160,10 +148,6 @@ class ParserContent implements Content {
         this.getNextLineFunction = (line ->
                 (ParserLine) getNext(line).orElse(null));
         this.titlePageLines = new HashMap<>();
-    }
-
-    public void removeAll(List<ParserLine> titleParserLines) {
-        this.parserContent.removeAll(titleParserLines);
     }
 
     /** Number of lines at the start (title page incl. the empty line after it) that do not belong to the body. */

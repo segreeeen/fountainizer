@@ -1,10 +1,8 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.parser.CharacterInfo;
-import at.hsol.fountainizer.core.api.parser.Scene;
 
 import java.util.HashSet;
-import java.util.TreeSet;
 
 class CharacterDescription implements CharacterInfo {
 
@@ -73,10 +71,6 @@ class CharacterDescription implements CharacterInfo {
 
 	void setAge(int age) {
 		this.age = age;
-	}
-
-	void setName(String name) {
-		this.name = name;
 	}
 
 	void incTakes() {

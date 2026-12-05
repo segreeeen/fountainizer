@@ -3,7 +3,6 @@ package at.hsol.fountainizer.parser;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.Objects;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -36,22 +35,8 @@ public class Formatter {
             case TRANSITION -> GT.matcher(textTrimmed.toUpperCase()).replaceFirst("").trim();
             case CENTERED -> GT.matcher(textTrimmed.toUpperCase()).replaceFirst("")
                     .replace("<", "").trim();
-            case TITLEPAGE_CENTERED -> formatTitleText(textTrimmed, ParserConstants.TP_CENTERED);
-            case TITLEPAGE_LEFT -> formatTitleText(textTrimmed, ParserConstants.TP_LEFT);
-            case TITLEPAGE_TITLE -> formatTitleText(textTrimmed, ParserConstants.TP_TITLE);
             default -> textTrimmed;
         };
     }
 
-    private static String formatTitleText(String s, Pattern p) {
-        Matcher m = p.matcher(s);
-        if (m.find()) {
-            String rets = s.substring(m.end());
-            if (rets.isEmpty()) {
-                return s;
-            }
-        }
-
-        return s;
-    }
 }
