@@ -14,7 +14,7 @@ repositories {
 
 // If you're using application plugin
 application {
-    mainClassName = 'at.hsol.fountainizer.ui.simplegui.simpleGuiv1.Fountainizer'
+    mainClass = 'at.hsol.fountainizer.ui.simplegui.SimpleGui'
     mainModule = 'fountainizer.gui.simplegui'
 }
 
@@ -22,7 +22,6 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.1'
     implementation 'org.openjfx:javafx-controls:19.0.2.1'
-    implementation 'org.openjfx:javafx-fxml:19.0.2.1'
     implementation project(':fountainizer-parser-fountain')
     implementation project(':fountainizer-printer-pdf')
     implementation project(':fountainizer-printer-html')
@@ -31,7 +30,7 @@ dependencies {
 
 javafx {
     version = "19.0.2.1"
-    modules = [ 'javafx.controls', 'javafx.fxml' ]
+    modules = [ 'javafx.controls' ]
 }
 
 test {

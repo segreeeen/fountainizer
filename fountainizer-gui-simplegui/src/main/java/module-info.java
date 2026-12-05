@@ -1,7 +1,6 @@
 module fountainizer.gui.simplegui {
-    requires java.desktop;
+    requires java.prefs;
     requires javafx.base;
-    requires javafx.fxml;
     requires javafx.graphics;
     requires javafx.controls;
 
@@ -10,6 +9,5 @@ module fountainizer.gui.simplegui {
     requires fountainizer.printer.pdf;
     requires fountainizer.printer.html;
 
-    exports at.hsol.fountainizer.ui.simplegui.simpleGuiv1;
-    opens at.hsol.fountainizer.ui.simplegui.simpleGuiv1.controller;
+    exports at.hsol.fountainizer.ui.simplegui to javafx.graphics;
 }
