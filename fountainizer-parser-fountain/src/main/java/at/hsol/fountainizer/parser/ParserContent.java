@@ -15,6 +15,8 @@ class ParserContent implements Content {
     private final ArrayList<Line> parserContent = new ArrayList<>(1000);
     private final Map<LineType, List<Line>> titlePageLines;
     private final Map<Integer, CommentInfo> commentInfos = new HashMap<>();
+    /** Next comment id. Ids are unique per parse and never negative, so the marker pattern always matches. */
+    private int nextCommentId = 0;
 
     Function<ParserLine, ParserLine> getPreviousLineFunction;
     Function<ParserLine, ParserLine> getNextLineFunction;
@@ -110,8 +112,9 @@ class ParserContent implements Content {
     }
 
     public int addComment(CommentInfo comment) {
-        commentInfos.put(comment.hashCode(), comment);
-        return comment.hashCode();
+        int id = nextCommentId++;
+        commentInfos.put(id, comment);
+        return id;
     }
 
     public void addTitlePageLine(LineType t, Line l) {

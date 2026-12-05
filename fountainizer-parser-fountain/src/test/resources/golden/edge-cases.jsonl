@@ -1,4 +1,4 @@
-{"kind":"meta","lineCount":67,"characterLines":13,"heading":5,"dialogue":12,"parenthetical":1,"transition":3,"action":6,"lyrics":0,"centered":1,"empty":0}
+{"kind":"meta","lineCount":67,"characterLines":13,"heading":5,"dialogue":10,"parenthetical":1,"transition":3,"action":7,"lyrics":0,"centered":1,"empty":0}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":1,"text":"written by"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":2,"text":"Test Author"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":3,"text":"05.12.2026"}
@@ -43,7 +43,7 @@
 {"kind":"line","nr":35,"body":26,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":34,"next":36,"text":"","parts":[]}
 {"kind":"line","nr":36,"body":27,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":35,"next":37,"text":null,"parts":[]}
 {"kind":"line","nr":37,"body":28,"type":"CHARACTER","heading":null,"take":9,"dual":false,"prev":36,"next":38,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":38,"body":29,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":37,"next":39,"text":"Line with an [!fzr[-1584483544]!] inside.","parts":[{"text":"Line with an [!fzr[-1584483544]!] inside.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":38,"body":29,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":37,"next":39,"text":"Line with an  inside.","parts":[{"text":"Line with an  inside.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":39,"body":30,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":38,"next":40,"text":null,"parts":[]}
 {"kind":"line","nr":40,"body":31,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":39,"next":41,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":41,"body":32,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":40,"next":42,"text":null,"parts":[]}
@@ -75,8 +75,8 @@
 {"kind":"line","nr":67,"body":58,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":66,"next":68,"text":"EST. CITY","parts":[{"text":"EST. CITY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":68,"body":59,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":67,"next":69,"text":null,"parts":[]}
 {"kind":"line","nr":69,"body":60,"type":"CHARACTER","heading":null,"take":12,"dual":false,"prev":68,"next":70,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":70,"body":61,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":69,"next":71,"text":"[!fzr[-1861225824]!]","parts":[{"text":"[!fzr[-1861225824]!]","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":71,"body":62,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":70,"next":72,"text":"Dialogue after a comment-only line.","parts":[{"text":"Dialogue after a comment-only line.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":70,"body":61,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":69,"next":71,"text":"","parts":[]}
+{"kind":"line","nr":71,"body":62,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":70,"next":72,"text":"Dialogue after a comment-only line.","parts":[{"text":"Dialogue after a comment-only line.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":72,"body":63,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":71,"next":73,"text":null,"parts":[]}
 {"kind":"line","nr":73,"body":64,"type":"CHARACTER","heading":null,"take":13,"dual":false,"prev":72,"next":74,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":74,"body":65,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":73,"next":75,"text":"","parts":[]}
