@@ -91,6 +91,9 @@ public class TitleParser extends Pass<ParserObject> {
 
         // The body starts after the title page and the empty line that ends it.
         boolean emptyLineFollows = line != null;
+        if (emptyLineFollows) {
+            line.setType(LineType.EMPTY); // BodyParser only types the body, this line is before it
+        }
         content.setTitleOffset(titleLines + (emptyLineFollows ? 1 : 0));
         return parserObject;
     }

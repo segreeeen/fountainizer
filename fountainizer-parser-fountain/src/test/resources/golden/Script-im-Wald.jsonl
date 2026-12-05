@@ -21,7 +21,7 @@
 {"kind":"line","nr":9,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":"Reitbahnstr. 47","parts":[{"text":"Reitbahnstr. 47","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":10,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":9,"next":11,"text":"D-41236 Mönchengladbach","parts":[{"text":"D-41236 Mönchengladbach","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":11,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":"info@strange-world-productions.de","parts":[{"text":"info@strange-world-productions.de","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":12,"body":null,"type":null,"heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":null,"parts":[]}
+{"kind":"line","nr":12,"body":null,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":null,"parts":[]}
 {"kind":"line","nr":13,"body":0,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":"IM WALD","parts":[{"text":"IM WALD","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":14,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":13,"next":15,"text":null,"parts":[]}
 {"kind":"line","nr":15,"body":2,"type":"HEADING","heading":"EXT","take":0,"dual":false,"prev":14,"next":16,"text":"EXT. - Wald - Tag","parts":[{"text":"EXT. - Wald - Tag","bold":false,"italic":false,"underline":false,"comment":false}]}

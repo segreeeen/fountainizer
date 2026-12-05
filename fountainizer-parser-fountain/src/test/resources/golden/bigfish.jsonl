@@ -20,7 +20,7 @@
 {"kind":"line","nr":10,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":9,"next":11,"text":"includes post-production dialogue","parts":[{"text":"includes post-production dialogue","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":11,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":"and omitted scenes","parts":[{"text":"and omitted scenes","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":12,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":"(c) 2003 Columbia Pictures","parts":[{"text":"(c) 2003 Columbia Pictures","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":13,"body":null,"type":null,"heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":null,"parts":[]}
+{"kind":"line","nr":13,"body":null,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":null,"parts":[]}
 {"kind":"line","nr":14,"body":0,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":13,"next":15,"text":"This is a Southern story, full of lies and fabrications, but truer for their inclusion.","parts":[{"text":"This is a Southern story, full of lies and fabrications, but truer for their inclusion.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":15,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":14,"next":16,"text":null,"parts":[]}
 {"kind":"line","nr":16,"body":2,"type":"PAGEBREAK","heading":null,"take":0,"dual":false,"prev":15,"next":17,"text":"====","parts":[{"text":"====","bold":false,"italic":false,"underline":false,"comment":false}]}

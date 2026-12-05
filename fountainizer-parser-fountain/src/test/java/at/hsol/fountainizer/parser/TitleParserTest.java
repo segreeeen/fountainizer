@@ -36,6 +36,17 @@ class TitleParserTest {
     }
 
     @Test
+    void everyLineHasAType() {
+        // the empty line that ends the title page belongs neither to the title page nor to the body
+        Content c = parse("Title: Big Fish\nAuthor: Me\n\nINT. HOUSE - DAY");
+        for (Line l : c) {
+            assertTrue(l.getLineType() != null, "line " + l.getLineNr() + " has no type");
+        }
+        Line separator = c.get(0).getPrev();
+        assertEquals(LineType.EMPTY, separator.getLineType());
+    }
+
+    @Test
     void singleTitleLine() {
         Content c = parse("Title: Big Fish\n\nINT. HOUSE - DAY");
         assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
