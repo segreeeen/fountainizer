@@ -1,31 +1,36 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My App</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
-        .card { border: 1px solid #ddd; border-radius: 12px; padding: 20px; }
-        label { display:block; margin-top: 12px; font-weight: 600; }
-        input { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 10px; }
-        button { margin-top: 16px; padding: 10px 14px; border: 0; border-radius: 10px; cursor: pointer; }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fountainizer</title>
+    <link rel="stylesheet" th:href="@{/app/style.css}">
 </head>
-<body>
-<h1>Welcome</h1>
-<p>Create a new document to get started.</p>
+<body class="page">
+<main class="card">
+    <h1>Fountainizer</h1>
+    <p class="muted">Write a screenplay together in <a href="https://fountain.io/">Fountain</a> and export it as PDF.</p>
 
-<div class="card">
-    <form th:action="@{/}" th:object="${form}" method="post">
-        <label for="yourName">Your name</label>
-        <input id="yourName" type="text" th:field="*{userName}" placeholder="e.g. Alex" required />
-
-        <label for="documentName">Document name</label>
-        <input id="documentName" type="text" th:field="*{documentName}" placeholder="e.g. Meeting notes" required />
-
+    <form id="create" th:action="@{/}" method="post">
+        <label>Your name
+            <input name="owner" type="text" maxlength="60" placeholder="e.g. Alex" autocomplete="name">
+        </label>
+        <label>Title
+            <input name="name" type="text" maxlength="200" placeholder="e.g. Big Fish" required autofocus>
+        </label>
         <button type="submit">Create document</button>
     </form>
-</div>
+    <p class="muted small">Share the link of the document with your co-authors. Documents live in memory only
+        and are gone when the server restarts.</p>
+</main>
+<script>
+    // The editor shows this name to your co-authors (same key as in editor.js).
+    const form = document.getElementById("create");
+    const owner = form.elements.owner;
+    owner.value = localStorage.getItem("fountainizer.name") || "";
+    form.addEventListener("submit", () => {
+        if (owner.value.trim()) localStorage.setItem("fountainizer.name", owner.value.trim());
+    });
+</script>
 </body>
 </html>

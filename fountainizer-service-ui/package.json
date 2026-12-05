@@ -1,18 +1,18 @@
 {
-  "name": "fountainizer-ui-assets",
+  "name": "fountainizer-service-ui-client",
   "private": true,
   "type": "module",
-  "devDependencies": {
-    "esbuild": "0.24.0"
+  "scripts": {
+    "build": "esbuild src/client/editor.js --bundle --format=esm --platform=browser --minify --sourcemap --outfile=src/main/resources/static/app/editor.js"
   },
   "dependencies": {
-    "@codemirror/state": "6.4.1",
-    "@codemirror/view": "6.28.2",
+    "@codemirror/collab": "6.1.1",
     "@codemirror/commands": "6.6.0",
     "@codemirror/language": "6.10.2",
-    "@codemirror/lang-markdown": "6.2.5"
+    "@codemirror/state": "6.4.1",
+    "@codemirror/view": "6.28.2"
   },
-  "scripts": {
-    "build:cm6": "esbuild src/cm6-editor-entry.js --bundle --format=esm --platform=browser --outfile=src/main/resources/static/assets/cm6-editor-bundle.js"
+  "devDependencies": {
+    "esbuild": "0.24.0"
   }
 }

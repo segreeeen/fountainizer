@@ -21,12 +21,6 @@ repositories {
     }
 }
 
-configurations {
-    compileOnly {
-        extendsFrom annotationProcessor
-    }
-}
-
 configurations.all {
     resolutionStrategy {
         cacheChangingModulesFor 0, 'seconds'
@@ -34,12 +28,13 @@ configurations.all {
     }
 }
 
+// The browser editor bundle (src/client -> src/main/resources/static/app/editor.js) is built with
+// `npm install && npm run build` and committed, so the Java build does not need Node.
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
-
-    implementation 'com.j2html:j2html:1.6.0'
 
     implementation 'at.felixb:energa-core:0.1.0-SNAPSHOT'
     implementation 'at.felixb:energa-presence:0.1.0-SNAPSHOT'
@@ -47,7 +42,6 @@ dependencies {
     implementation project(':fountainizer-api')
     implementation project(':fountainizer-parser-fountain')
     implementation project(':fountainizer-printer-pdf')
-    implementation project(':fountainizer-printer-html')
 
     testImplementation('org.springframework.boot:spring-boot-starter-test') {
         // Fix: verhindert split-package org.json via android-json
@@ -57,4 +51,9 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // On the module path, spring-jcl and commons-logging (pulled in by PDFBox) both export
+    // org.apache.commons.logging, which aborts the test JVM. Tests do not need the module path.
+    moduleOptions {
+        runOnClasspath = true
+    }
 }

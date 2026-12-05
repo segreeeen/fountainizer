@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Document not found – Fountainizer</title>
+    <link rel="stylesheet" th:href="@{/app/style.css}">
+</head>
+<body class="page">
+<main class="card">
+    <h1>Document not found</h1>
+    <p class="muted">This document does not exist (anymore). Documents are lost when the server restarts.</p>
+    <p><a th:href="@{/}">Create a new document</a></p>
+</main>
+</body>
+</html>

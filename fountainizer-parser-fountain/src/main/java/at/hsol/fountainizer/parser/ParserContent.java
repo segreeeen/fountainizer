@@ -132,7 +132,8 @@ class ParserContent implements Content {
         this.parserContent.removeAll(titleParserLines);
     }
 
-    public void setTitleOffset(int titleLineCount) {
-        this.titleOffset = titleLineCount + 1;
+    /** Number of lines at the start (title page incl. the empty line after it) that do not belong to the body. */
+    public void setTitleOffset(int linesBeforeBody) {
+        this.titleOffset = linesBeforeBody;
     }
 }

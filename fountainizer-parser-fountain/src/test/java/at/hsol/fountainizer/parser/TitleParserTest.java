@@ -1,0 +1,134 @@
+package at.hsol.fountainizer.parser;
+
+import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.types.LineType;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TitleParserTest {
+
+    private static Content parse(String text) {
+        // A hanging parser was the original bug, so never wait forever.
+        return assertTimeoutPreemptively(Duration.ofSeconds(5),
+                () -> FountainParserFactory.create(new Options() {}).parse(text).content());
+    }
+
+    private static List<String> title(Content c, LineType type) {
+        return c.getTitlepageLines().getOrDefault(type, List.of()).stream().map(Line::getText).toList();
+    }
+
+    private static List<String> body(Content c) {
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < c.getLineCount(); i++) {
+            Line l = c.get(i);
+            lines.add(l.getLineType() + ":" + (l.getText() == null ? "" : l.getText()));
+        }
+        return lines;
+    }
+
+    @Test
+    void singleTitleLine() {
+        Content c = parse("Title: Big Fish\n\nINT. HOUSE - DAY");
+        assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
+        assertEquals(List.of("HEADING:INT. HOUSE - DAY"), body(c));
+    }
+
+    @Test
+    void fullTitlePage() {
+        Content c = parse("""
+                Title: Big Fish
+                Credit: Written by
+                Author: John August
+                Source: Based on the novel by Daniel Wallace
+                Draft date: 1/20/2003
+                Contact: john@example.com
+                Notes: First draft
+                Copyright: (c) 2003
+
+                INT. HOUSE - DAY
+
+                BOB
+                Hi.""");
+
+        assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
+        assertEquals(List.of("Written by", "John August", "Based on the novel by Daniel Wallace"),
+                title(c, LineType.TITLEPAGE_CENTERED));
+        assertEquals(List.of("1/20/2003", "john@example.com", "First draft", "(c) 2003"),
+                title(c, LineType.TITLEPAGE_LEFT));
+        assertEquals(LineType.HEADING, c.getFirst().getLineType());
+        assertEquals("INT. HOUSE - DAY", c.getFirst().getText());
+        assertEquals(4, c.getLineCount()); // heading, empty, BOB, Hi.
+    }
+
+    @Test
+    void multiLineValues() {
+        // In Fountain the continuation lines are indented; the parser sees them trimmed.
+        Content c = parse("""
+                Title:
+                    _**BRICK & STEEL**_
+                    _**FULL RETIRED**_
+                Credit: Written by
+                Author: Stu Maschwitz
+                Contact:
+                    Next Level Productions
+                    1588 Mission Dr.
+                    Solvang, CA 93463
+
+                EXT. BRICK'S PATIO - DAY""");
+
+        assertEquals(List.of("_**BRICK & STEEL**_", "_**FULL RETIRED**_"), title(c, LineType.TITLEPAGE_TITLE));
+        assertEquals(List.of("Written by", "Stu Maschwitz"), title(c, LineType.TITLEPAGE_CENTERED));
+        assertEquals(List.of("Next Level Productions", "1588 Mission Dr.", "Solvang, CA 93463"),
+                title(c, LineType.TITLEPAGE_LEFT));
+        assertEquals("EXT. BRICK'S PATIO - DAY", c.getFirst().getText());
+    }
+
+    @Test
+    void keysAreCaseInsensitiveAndAuthorsIsSupported() {
+        Content c = parse("TITLE: Big Fish\nAUTHORS: A and B\ndraft DATE: today\n\nINT. HOUSE - DAY");
+        assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
+        assertEquals(List.of("A and B"), title(c, LineType.TITLEPAGE_CENTERED));
+        assertEquals(List.of("today"), title(c, LineType.TITLEPAGE_LEFT));
+    }
+
+    @Test
+    void unknownKeysAreNotPrintedButStillBelongToTheTitlePage() {
+        Content c = parse("Title: Big Fish\nRevision: Blue\nFoo: bar\n  baz\n\nINT. HOUSE - DAY");
+        assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
+        assertTrue(title(c, LineType.TITLEPAGE_LEFT).isEmpty());
+        assertTrue(title(c, LineType.TITLEPAGE_CENTERED).isEmpty());
+        assertEquals(List.of("HEADING:INT. HOUSE - DAY"), body(c));
+    }
+
+    @Test
+    void noTitlePage() {
+        Content c = parse("INT. HOUSE - DAY\n\nBOB\nHi.");
+        assertTrue(c.getTitlepageLines().isEmpty());
+        assertEquals("INT. HOUSE - DAY", c.getFirst().getText());
+        assertEquals(4, c.getLineCount());
+    }
+
+    @Test
+    void firstLineWithUnknownKeyIsNoTitlePage() {
+        Content c = parse("Note to self: fix act two\n\nINT. HOUSE - DAY");
+        assertTrue(c.getTitlepageLines().isEmpty());
+        assertEquals(3, c.getLineCount());
+    }
+
+    @Test
+    void scriptConsistingOnlyOfATitlePage() {
+        Content c = parse("Title: Big Fish\nAuthor: John August");
+        assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
+        assertEquals(List.of("John August"), title(c, LineType.TITLEPAGE_CENTERED));
+        assertEquals(0, c.getLineCount());
+    }
+}

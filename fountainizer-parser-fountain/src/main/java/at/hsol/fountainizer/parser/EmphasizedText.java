@@ -3,8 +3,11 @@ package at.hsol.fountainizer.parser;
 import at.hsol.fountainizer.core.api.parser.StylizedText;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Stack;
 
 /**
@@ -80,62 +83,78 @@ public class EmphasizedText implements StylizedText {
 		return new EmphasizedText(formattings);
 	}
 
-	LinkedList<EmphasizedTextPart> parse(String rawText) {
-		LinkedList<EmphasizedTextPart> formats = new LinkedList<>();
+	/** A potential emphasis marker ({@code *}, {@code **}, {@code ***} or {@code _}) at a position in the text. */
+	private record Marker(int pos, EmphasisIndicator indicator) {
+		int length() {
+			return indicator.skip + 1;
+		}
+	}
 
+	LinkedList<EmphasizedTextPart> parse(String rawText) {
 		char[] text = rawText.toCharArray();
 
-		// the only rule we are going to follow is, that what has been activated last has to be deactivated first,
-		// therefore we want a LIFO stack to push the starting format and if we detect a format again, we
-		// compare if it is the one that should be closed.
-		// if not -> exception,
-		// if it is -> remove from stack
-		Stack<EmphasisIndicator> emphasisQueue = new Stack<>();
-
-		StringBuilder currentStyledTextBuilder = new StringBuilder();
-
-		// going to use while so we can skip positions easier
-		int pos = 0;
-		while (pos < text.length) {
-			char currentChar = text[pos];
-			switch (currentChar) {
-				case '_', '[', '*', '/' -> {
-					EmphasisIndicator nextEmphasis = checkStyle(pos, text); // may be Italic, Bold or BoldItalic here
-					boolean addStyle = false; //set this if style is not closing or no style is opened
-					String currentStyledText = currentStyledTextBuilder.toString();
-					if (!emphasisQueue.isEmpty()) {
-                        EmphasisIndicator currentEmphasis = emphasisQueue.peek();
-						if (currentEmphasis.pairsWith(nextEmphasis)) {
-							pos += nextEmphasis.skip;
-							if (!currentStyledText.isEmpty()) {
-								formats.add(new EmphasizedTextPart(currentStyledText, new LinkedList<>(emphasisQueue.stream().map(EmphasisIndicator::getEmphasis).toList())));
-							}
-							currentStyledTextBuilder.setLength(0);
-							emphasisQueue.pop();
-						} else {
-							addStyle = true;
-						}
-					} else {
-						addStyle = true;
-					}
-					if (addStyle) {
-						pos += nextEmphasis.skip;
-						if (!currentStyledText.isEmpty()) {
-							formats.add(new EmphasizedTextPart(currentStyledText, new LinkedList<>(emphasisQueue.stream().map(EmphasisIndicator::getEmphasis).toList())));
-						}
-						currentStyledTextBuilder.setLength(0);
-						emphasisQueue.push(nextEmphasis);
-					}
-				}
-				default -> currentStyledTextBuilder.append(currentChar);
+		// 1) Find all potential markers.
+		List<Marker> markers = new ArrayList<>();
+		for (int pos = 0; pos < text.length; pos++) {
+			if (text[pos] == '*' || text[pos] == '_') {
+				Marker m = new Marker(pos, checkStyle(pos, text));
+				markers.add(m);
+				pos += m.length() - 1;
 			}
-
-			pos++;
 		}
 
-		formats.add(new EmphasizedTextPart(currentStyledTextBuilder.toString(), new LinkedList<>(emphasisQueue.stream().map(EmphasisIndicator::getEmphasis).toList())));
+		// 2) Pair them. The rule is: what has been opened last has to be closed first (LIFO). A marker that
+		//    closes the one on top of the stack pairs with it, otherwise it may open a new one.
+		//    Like in Markdown, an opening marker must be followed and a closing marker preceded by a
+		//    non-whitespace character. Markers that end up without a partner are plain text, as in Fountain
+		//    ("5 * 3 * 2" stays as it is).
+		Stack<Marker> open = new Stack<>();
+		Map<Integer, Marker> paired = new HashMap<>(); // position -> marker, for markers that have a partner
+		for (Marker m : markers) {
+			boolean canClose = m.pos > 0 && !Character.isWhitespace(text[m.pos - 1]);
+			boolean canOpen = m.pos + m.length() < text.length && !Character.isWhitespace(text[m.pos + m.length()]);
 
+			if (canClose && !open.isEmpty() && open.peek().indicator.pairsWith(m.indicator)) {
+				Marker opener = open.pop();
+				paired.put(opener.pos, opener);
+				paired.put(m.pos, m);
+			} else if (canOpen) {
+				open.push(m);
+			}
+		}
+
+		// 3) Build the parts. Paired markers switch emphasis on and off, everything else is text.
+		LinkedList<EmphasizedTextPart> formats = new LinkedList<>();
+		Stack<EmphasisIndicator> active = new Stack<>();
+		StringBuilder current = new StringBuilder();
+
+		int pos = 0;
+		while (pos < text.length) {
+			Marker m = paired.get(pos);
+			if (m == null) {
+				current.append(text[pos]);
+				pos++;
+				continue;
+			}
+
+			if (!current.isEmpty()) {
+				formats.add(new EmphasizedTextPart(current.toString(), emphasesOf(active)));
+				current.setLength(0);
+			}
+			if (!active.isEmpty() && active.peek().pairsWith(m.indicator)) {
+				active.pop();
+			} else {
+				active.push(m.indicator);
+			}
+			pos += m.length();
+		}
+
+		formats.add(new EmphasizedTextPart(current.toString(), emphasesOf(active)));
 		return formats;
+	}
+
+	private static LinkedList<Emphasis> emphasesOf(Stack<EmphasisIndicator> active) {
+		return new LinkedList<>(active.stream().map(EmphasisIndicator::getEmphasis).toList());
 	}
 
 
