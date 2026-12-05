@@ -196,7 +196,7 @@ class ParserMetaData implements MetaData {
     }
 
     private String format(String charName) {
-        charName = charName.replaceAll("\\^", "");
+        charName = charName.replace("^", "");
 
         int parPos = charName.indexOf("(");
 

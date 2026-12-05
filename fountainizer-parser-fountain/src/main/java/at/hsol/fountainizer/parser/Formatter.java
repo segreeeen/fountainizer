@@ -10,6 +10,9 @@ import java.util.regex.Pattern;
  * @author Felix Batusic
  */
 public class Formatter {
+    private static final Pattern AT = Pattern.compile("@");
+    private static final Pattern GT = Pattern.compile(">");
+
     static String format(String text, LineType type) {
         Objects.requireNonNull(type);
 
@@ -23,13 +26,9 @@ public class Formatter {
 
         String textTrimmed = text.trim();
         return switch (type) {
-            case CHARACTER -> textTrimmed.replaceFirst("@", "");
-            case TRANSITION -> textTrimmed.trim()
-                    .toUpperCase()
-                    .replaceFirst(">", "");
-            case CENTERED -> textTrimmed.trim()
-                    .toUpperCase()
-                    .replaceFirst(">", "")
+            case CHARACTER -> AT.matcher(textTrimmed).replaceFirst("");
+            case TRANSITION -> GT.matcher(textTrimmed.trim().toUpperCase()).replaceFirst("");
+            case CENTERED -> GT.matcher(textTrimmed.trim().toUpperCase()).replaceFirst("")
                     .replace("<", "");
             case TITLEPAGE_CENTERED -> formatTitleText(textTrimmed, ParserConstants.TP_CENTERED);
             case TITLEPAGE_LEFT -> formatTitleText(textTrimmed, ParserConstants.TP_LEFT);
@@ -38,8 +37,7 @@ public class Formatter {
         };
     }
 
-    private static String formatTitleText(String s, String regex) {
-        Pattern p = Pattern.compile(regex);
+    private static String formatTitleText(String s, Pattern p) {
         Matcher m = p.matcher(s);
         if (m.find()) {
             String rets = s.substring(m.end());

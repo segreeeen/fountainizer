@@ -43,9 +43,9 @@ public class BodyParser extends Pass<ParserObject> {
             l.setText(resolved);
             l.setLineTypeNumber(stats.getCharacterLines());
 
-            if (l.getText().matches(ParserConstants.L_DUAL_DIALOGUE)) {
+            if (ParserConstants.L_DUAL_DIALOGUE.matcher(l.getText()).matches()) {
                 l.setDualDialogue(true);
-                l.setText(l.getText().replaceAll("\\^", ""));
+                l.setText(l.getText().replace("^", ""));
                 if (l.hasPrev()) {
                     l.getPrev().setDualDialogue(true);
                 }

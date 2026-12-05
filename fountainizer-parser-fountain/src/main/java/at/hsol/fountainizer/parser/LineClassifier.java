@@ -27,7 +27,7 @@ class LineClassifier {
     private static boolean isHeading(ParserLine l) {
         if (l.getPrev() != null) {
             if (l.getText() != null && l.getPrev().emptyText()) {
-                return l.getText().matches(ParserConstants.L_HEADING);
+                return ParserConstants.L_HEADING.matcher(l.getText()).matches();
             }
         }
         return false;
@@ -35,15 +35,15 @@ class LineClassifier {
 
     private static HeadingType getHeading(ParserLine l) {
         String text = l.getText();
-        if (text.matches(ParserConstants.L_HEADING_INT)) {
+        if (ParserConstants.L_HEADING_INT.matcher(text).matches()) {
             return HeadingType.INT;
-        } else if (text.matches(ParserConstants.L_HEADING_EXT)) {
+        } else if (ParserConstants.L_HEADING_EXT.matcher(text).matches()) {
             return HeadingType.EXT;
-        } else if (text.matches(ParserConstants.L_HEADING_EST)) {
+        } else if (ParserConstants.L_HEADING_EST.matcher(text).matches()) {
             return HeadingType.EST;
-        } else if (text.matches(ParserConstants.L_HEADING_INT_EXT)) {
+        } else if (ParserConstants.L_HEADING_INT_EXT.matcher(text).matches()) {
             return HeadingType.INT_EXT;
-        } else if (text.matches(ParserConstants.L_HEADING_CUSTOM)) {
+        } else if (ParserConstants.L_HEADING_CUSTOM.matcher(text).matches()) {
             return HeadingType.CUSTOM;
         } else {
             return null;
@@ -55,7 +55,7 @@ class LineClassifier {
             return true;
         }
 
-        if (l.getText().matches(ParserConstants.L_CHARACTER)) {
+        if (ParserConstants.L_CHARACTER.matcher(l.getText()).matches()) {
             return true;
         }
 
@@ -77,13 +77,13 @@ class LineClassifier {
     }
 
     private static boolean isParenthetical(ParserLine l) {
-        return l.getText().matches(ParserConstants.L_PARENTHETICAL);
+        return ParserConstants.L_PARENTHETICAL.matcher(l.getText()).matches();
 
     }
 
     private static boolean isTransition(ParserLine l) {
         if (l.hasEmptyLineBefore() && l.hasEmptyLineAfter()) {
-            return l.getText().matches(ParserConstants.L_TRANSITION_2) || l.getText().matches(ParserConstants.L_TRANSITION_1);
+            return ParserConstants.L_TRANSITION_2.matcher(l.getText()).matches() || ParserConstants.L_TRANSITION_1.matcher(l.getText()).matches();
         }
         return false;
     }
@@ -93,11 +93,11 @@ class LineClassifier {
     }
 
     private static boolean isCentered(ParserLine l) {
-        return l.getText().matches(ParserConstants.L_CENTERED);
+        return ParserConstants.L_CENTERED.matcher(l.getText()).matches();
     }
 
     private static boolean isPagebreak(ParserLine l) {
-        return l.getText().matches(ParserConstants.L_PAGEBREAK);
+        return ParserConstants.L_PAGEBREAK.matcher(l.getText()).matches();
     }
 
 }

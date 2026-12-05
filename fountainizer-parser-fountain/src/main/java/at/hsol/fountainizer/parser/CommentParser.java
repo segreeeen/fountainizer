@@ -4,10 +4,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class CommentParser extends Pass<ParserObject> {
+    private static final Pattern BLOCK_COMMENT = Pattern.compile("/\\*([\\s\\S]*?)\\*/");
+
     @Override
     public ParserObject apply(ParserObject parserObject) {
-        Pattern p = Pattern.compile("/\\*([\\s\\S]*?)\\*/");
-        Matcher m = p.matcher(parserObject.text());
+        Matcher m = BLOCK_COMMENT.matcher(parserObject.text());
 
         StringBuffer out = new StringBuffer();
 

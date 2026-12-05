@@ -22,6 +22,8 @@ import java.util.regex.Pattern;
 public class TitleParser extends Pass<ParserObject> {
 
     /** {@code Key: value}, the key consisting of letters and spaces. */
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+
     private static final Pattern KEY_VALUE = Pattern.compile("^([A-Za-z][A-Za-z ]{0,30}?)\\s*:\\s*(.*)$");
 
     /**
@@ -94,6 +96,6 @@ public class TitleParser extends Pass<ParserObject> {
     }
 
     private static String normalize(String key) {
-        return key.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return WHITESPACE.matcher(key.trim()).replaceAll(" ").toLowerCase(Locale.ROOT);
     }
 }

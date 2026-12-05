@@ -20,7 +20,7 @@ class ParserContent implements Content {
     Function<ParserLine, ParserLine> getNextLineFunction;
 
     private final AtomicInteger currentLineNumber = new AtomicInteger(0);
-    private Pattern COMMENT_MARKER = Pattern.compile("\\[!fzr\\[(\\d+)]!]");
+    private static final Pattern COMMENT_MARKER = Pattern.compile("\\[!fzr\\[(\\d+)]!]");
 
     private int titleOffset = 0;
 
