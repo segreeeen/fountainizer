@@ -43,7 +43,7 @@
 {"kind":"line","nr":35,"body":26,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":34,"next":36,"text":"","parts":[]}
 {"kind":"line","nr":36,"body":27,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":35,"next":37,"text":null,"parts":[]}
 {"kind":"line","nr":37,"body":28,"type":"CHARACTER","heading":null,"take":9,"dual":false,"prev":36,"next":38,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":38,"body":29,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":37,"next":39,"text":"Line with an  inside.","parts":[{"text":"Line with an  inside.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":38,"body":29,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":37,"next":39,"text":"Line with an inside.","parts":[{"text":"Line with an inside.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":39,"body":30,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":38,"next":40,"text":null,"parts":[]}
 {"kind":"line","nr":40,"body":31,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":39,"next":41,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":41,"body":32,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":40,"next":42,"text":null,"parts":[]}

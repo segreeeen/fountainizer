@@ -23,6 +23,8 @@ class ParserContent implements Content {
 
     private final AtomicInteger currentLineNumber = new AtomicInteger(0);
     private static final Pattern COMMENT_MARKER = Pattern.compile("\\[!fzr\\[(\\d+)]!]");
+    /** One or more markers together with the whitespace around them. */
+    private static final Pattern COMMENT_MARKERS_WITH_SPACE = Pattern.compile("\\s*(?:\\[!fzr\\[\\d+]!]\\s*)+");
 
     private int titleOffset = 0;
 
@@ -106,9 +108,19 @@ class ParserContent implements Content {
             }
         }
 
-        l.setText(mm.replaceAll(""));
+        l.setText(removeCommentMarkers(setText));
 
         return l;
+    }
+
+    /**
+     * Removes comment markers. The whitespace around them collapses to a single space (none if there was none):
+     * "word [marker] word" becomes "word word" (not "word  word"), "word[marker]word" becomes "wordword".
+     */
+    static String removeCommentMarkers(String text) {
+        return COMMENT_MARKERS_WITH_SPACE.matcher(text)
+                .replaceAll(m -> COMMENT_MARKER.matcher(m.group()).replaceAll("").isEmpty() ? "" : " ")
+                .trim();
     }
 
     public int addComment(CommentInfo comment) {
