@@ -27,7 +27,6 @@ public class ParserLine implements Line {
 
 	ParserLine(String text) {
 		this.text = text;
-		this.lineNr = this.lineNr;
 		this.dualDialogue = false;
 	}
 

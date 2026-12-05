@@ -27,6 +27,8 @@ class ParserContent implements Content {
     private static final Pattern COMMENT_MARKERS_WITH_SPACE = Pattern.compile("\\s*(?:\\[!fzr\\[\\d+]!]\\s*)+");
 
     private int titleOffset = 0;
+    /** Line number of the first line: empty lines removed at the start of the text (see PreProcessing). */
+    private int firstLineNr = 0;
 
     public Line get(int index) {
         int indexOffset = index + titleOffset;
@@ -41,7 +43,17 @@ class ParserContent implements Content {
     }
 
     public Optional<Line> getNext(Line l) {
-        return this.getIfPresent(l.getLineNr() + 1);
+        return this.getIfPresent(indexOf(l) + 1);
+    }
+
+    /** Position in the list. Line numbers are those of the original text, which starts {@link #firstLineNr} earlier. */
+    private int indexOf(Line l) {
+        return l.getLineNr() - firstLineNr;
+    }
+
+    void setFirstLineNr(int firstLineNr) {
+        this.firstLineNr = firstLineNr;
+        this.currentLineNumber.set(firstLineNr);
     }
 
     public Iterator<Line> iterator() {
@@ -49,7 +61,7 @@ class ParserContent implements Content {
     }
 
     public Optional<Line> getPrev(Line l) {
-        return this.getIfPresent(l.getLineNr() - 1);
+        return this.getIfPresent(indexOf(l) - 1);
     }
 
     private Optional<Line> getIfPresent(int i) {

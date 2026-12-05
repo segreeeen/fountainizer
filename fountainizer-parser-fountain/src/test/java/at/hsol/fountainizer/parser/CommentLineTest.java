@@ -38,10 +38,11 @@ class CommentLineTest {
     }
 
     @Test
-    void multiLineCommentBecomesOneCommentLine() {
+    void multiLineCommentBecomesOneCommentLinePerLine() {
+        // the comment keeps its lines, so line numbers stay those of the file (see SourceLineNumberTest)
         Content c = parse("Some action.\n\nALICE\n/* a note\n   over two lines */\nHello.");
-        assertEquals(List.of(LineType.ACTION, LineType.EMPTY, LineType.CHARACTER, LineType.COMMENT, LineType.DIALOGUE),
-                bodyTypes(c));
+        assertEquals(List.of(LineType.ACTION, LineType.EMPTY, LineType.CHARACTER, LineType.COMMENT, LineType.COMMENT,
+                LineType.DIALOGUE), bodyTypes(c));
     }
 
     @Test
