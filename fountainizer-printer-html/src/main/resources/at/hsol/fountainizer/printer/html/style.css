@@ -53,6 +53,10 @@ body {
         p.transition { margin-right: 40px; text-transform: uppercase; font-weight: bold; text-align: right; }
         p.lyrics,
         p.centered { text-align: center; margin-left: 10px; margin-top: 10px; margin-bottom: 10px; }
+        /* lyrics sung by a character sit in the dialogue column; the lines of one song stay together */
+        p.lyrics.in-dialogue { text-align: left; margin-left: 40px; margin-right: 80px; margin-top: 0; margin-bottom: 0; }
+        p.lyrics.song-continues { margin-bottom: 0; }
+        p.lyrics.song-continues + p.lyrics { margin-top: 0; }
         p.empty { margin: 0; }
 
         /* Title page layout — no height override */

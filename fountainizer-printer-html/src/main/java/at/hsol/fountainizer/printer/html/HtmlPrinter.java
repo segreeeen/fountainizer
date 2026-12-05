@@ -100,7 +100,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 case TRANSITION -> p(attrs(".transition"), current.getText());
                 case HEADING -> p(attrs(".heading"), current.getText());
                 case PARENTHETICAL -> p(attrs(".parenthetical"), current.getText());
-                case LYRICS -> p(attrs(".lyrics"), current.getText());
+                case LYRICS -> p(current.getText()).withClass(lyricsClasses(current));
                 default -> null;
             };
 
@@ -112,6 +112,52 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         }
 
         return scripts;
+    }
+
+    /**
+     * CSS classes of a lyric line: {@code in-dialogue} if a character sings it (printed in the dialogue column, kept
+     * in the dialogue block when paginating), {@code song-continues} if the next line is lyrics as well (no gap
+     * between the lines of one song).
+     */
+    static String lyricsClasses(Line l) {
+        String classes = "lyrics";
+        if (isInDialogueBlock(l)) {
+            classes += " in-dialogue";
+        }
+        Line next = nextSkippingComments(l);
+        if (next != null && next.getLineType() == LineType.LYRICS) {
+            classes += " song-continues";
+        }
+        return classes;
+    }
+
+    /** True if {@code l} follows a character, dialogue or parenthetical, with only lyrics (and comments) in between. */
+    static boolean isInDialogueBlock(Line l) {
+        Line prev = prevSkippingComments(l);
+        while (prev != null && prev.getLineType() == LineType.LYRICS) {
+            prev = prevSkippingComments(prev);
+        }
+        if (prev == null) {
+            return false;
+        }
+        LineType t = prev.getLineType();
+        return t == LineType.CHARACTER || t == LineType.DIALOGUE || t == LineType.PARENTHETICAL;
+    }
+
+    private static Line prevSkippingComments(Line l) {
+        Line p = l.hasPrev() ? l.getPrev() : null;
+        while (p != null && p.getLineType() == LineType.COMMENT) {
+            p = p.hasPrev() ? p.getPrev() : null;
+        }
+        return p;
+    }
+
+    private static Line nextSkippingComments(Line l) {
+        Line n = l.hasNext() ? l.getNext() : null;
+        while (n != null && n.getLineType() == LineType.COMMENT) {
+            n = n.hasNext() ? n.getNext() : null;
+        }
+        return n;
     }
 
     private DomContent createTitlePage(Map<LineType, List<Line>> titlepageLines) {

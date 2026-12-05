@@ -6,7 +6,7 @@
 
     // Build logical blocks:
     // - Titlepage blocks.
-    // - Dialogue blocks: CHARACTER + following PARENTHETICAL/DIALOGUE.
+    // - Dialogue blocks: CHARACTER + following PARENTHETICAL/DIALOGUE/lyrics sung in the dialogue.
     // - Single-element blocks for others (heading, action, transition, etc.)
     function buildBlocks(source) {
       const blocks = [];
@@ -23,14 +23,15 @@
           continue;
         }
 
-        // Dialogue block: character + (parenthetical/dialogue)+
+        // Dialogue block: character + (parenthetical/dialogue/lyrics in dialogue)+
         if (el.classList.contains('character')) {
           const group = [el];
           let j = i + 1;
           while (j < children.length) {
             const next = children[j];
             if (!next.classList) break;
-            if (next.classList.contains('dialogue') || next.classList.contains('parenthetical')) {
+            if (next.classList.contains('dialogue') || next.classList.contains('parenthetical')
+                || next.classList.contains('in-dialogue')) {
               group.push(next);
               j++;
             } else {
