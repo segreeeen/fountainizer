@@ -31,7 +31,7 @@ final class ParserConstants {
 	/**
 	 * Matches int/ext heading
 	 */
-	static final Pattern L_HEADING_INT_EXT = Pattern.compile("INT[\\.?]/EXT[\\.?](.*?)|INT/EXT(.*?)|I/E(.*?)");
+	static final Pattern L_HEADING_INT_EXT = Pattern.compile("INT[\\.?]/EXT[\\.?](.*?)|INT/EXT(.*?)|I[\\.?]/E[\\.?](.*?)|I/E(.*?)");
 
 	/**
 	 * Matches . (heading start)

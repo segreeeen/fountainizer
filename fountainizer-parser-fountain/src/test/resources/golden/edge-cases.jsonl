@@ -1,4 +1,4 @@
-{"kind":"meta","lineCount":67,"characterLines":13,"heading":5,"dialogue":12,"parenthetical":1,"transition":3,"action":3,"lyrics":2,"centered":1,"empty":0}
+{"kind":"meta","lineCount":67,"characterLines":13,"heading":5,"dialogue":12,"parenthetical":1,"transition":3,"action":3,"lyrics":2,"centered":1,"empty":25}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":1,"text":"written by"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":2,"text":"Test Author"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":3,"text":"05.12.2026"}
@@ -14,7 +14,7 @@
 {"kind":"line","nr":6,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":5,"next":7,"text":"Street 1","parts":[{"text":"Street 1","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":7,"body":null,"type":"TITLEPAGE","heading":null,"take":0,"dual":false,"prev":6,"next":8,"text":"blue","parts":[{"text":"blue","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":8,"body":null,"type":null,"heading":null,"take":0,"dual":false,"prev":7,"next":9,"text":null,"parts":[]}
-{"kind":"line","nr":9,"body":0,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":"INT. HOUSE - DAY","parts":[{"text":"INT. HOUSE - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":9,"body":0,"type":"HEADING","heading":"INT","take":0,"dual":false,"prev":8,"next":10,"text":"INT. HOUSE - DAY","parts":[{"text":"INT. HOUSE - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":10,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":9,"next":11,"text":null,"parts":[]}
 {"kind":"line","nr":11,"body":2,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":"Plain action line with *italic*, **bold**, _underline_ and ***bold italic***.","parts":[{"text":"Plain action line with ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"italic","bold":false,"italic":true,"underline":false,"comment":false},{"text":", ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"bold","bold":true,"italic":false,"underline":false,"comment":false},{"text":", ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"underline","bold":false,"italic":false,"underline":true,"comment":false},{"text":" and ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"bold italic","bold":true,"italic":true,"underline":false,"comment":false},{"text":".","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":12,"body":3,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":null,"parts":[]}
@@ -58,7 +58,7 @@
 {"kind":"line","nr":50,"body":41,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":49,"next":51,"text":null,"parts":[]}
 {"kind":"line","nr":51,"body":42,"type":"PAGEBREAK","heading":null,"take":0,"dual":false,"prev":50,"next":52,"text":"===","parts":[{"text":"===","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":52,"body":43,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":51,"next":53,"text":null,"parts":[]}
-{"kind":"line","nr":53,"body":44,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":52,"next":54,"text":"EXT. FOREST - NIGHT","parts":[{"text":"EXT. FOREST - NIGHT","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":53,"body":44,"type":"HEADING","heading":"EXT","take":0,"dual":false,"prev":52,"next":54,"text":"EXT. FOREST - NIGHT","parts":[{"text":"EXT. FOREST - NIGHT","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":54,"body":45,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":53,"next":55,"text":null,"parts":[]}
 {"kind":"line","nr":55,"body":46,"type":"CHARACTER","heading":null,"take":10,"dual":false,"prev":54,"next":56,"text":"robert","parts":[{"text":"robert","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":56,"body":47,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":55,"next":57,"text":"Voice over.","parts":[{"text":"Voice over.","bold":false,"italic":false,"underline":false,"comment":false}]}
@@ -66,13 +66,13 @@
 {"kind":"line","nr":58,"body":49,"type":"CHARACTER","heading":null,"take":11,"dual":false,"prev":57,"next":59,"text":"robert","parts":[{"text":"robert","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":59,"body":50,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":58,"next":60,"text":"Continued.","parts":[{"text":"Continued.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":60,"body":51,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":59,"next":61,"text":null,"parts":[]}
-{"kind":"line","nr":61,"body":52,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":60,"next":62,"text":".FLASHBACK","parts":[{"text":".FLASHBACK","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":61,"body":52,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":60,"next":62,"text":".FLASHBACK","parts":[{"text":".FLASHBACK","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":62,"body":53,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":61,"next":63,"text":null,"parts":[]}
 {"kind":"line","nr":63,"body":54,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":62,"next":64,"text":"Action after a forced heading.","parts":[{"text":"Action after a forced heading.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":64,"body":55,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":63,"next":65,"text":null,"parts":[]}
-{"kind":"line","nr":65,"body":56,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":64,"next":66,"text":"INT./EXT. CAR - MOVING","parts":[{"text":"INT./EXT. CAR - MOVING","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":65,"body":56,"type":"HEADING","heading":"INT_EXT","take":0,"dual":false,"prev":64,"next":66,"text":"INT./EXT. CAR - MOVING","parts":[{"text":"INT./EXT. CAR - MOVING","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":66,"body":57,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":65,"next":67,"text":null,"parts":[]}
-{"kind":"line","nr":67,"body":58,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":66,"next":68,"text":"EST. CITY","parts":[{"text":"EST. CITY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":67,"body":58,"type":"HEADING","heading":"EST","take":0,"dual":false,"prev":66,"next":68,"text":"EST. CITY","parts":[{"text":"EST. CITY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":68,"body":59,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":67,"next":69,"text":null,"parts":[]}
 {"kind":"line","nr":69,"body":60,"type":"CHARACTER","heading":null,"take":12,"dual":false,"prev":68,"next":70,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":70,"body":61,"type":"COMMENT","heading":null,"take":0,"dual":false,"prev":69,"next":71,"text":"","parts":[]}
@@ -81,7 +81,7 @@
 {"kind":"line","nr":73,"body":64,"type":"CHARACTER","heading":null,"take":13,"dual":false,"prev":72,"next":74,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":74,"body":65,"type":"COMMENT","heading":null,"take":0,"dual":false,"prev":73,"next":75,"text":"","parts":[]}
 {"kind":"line","nr":75,"body":66,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":74,"next":null,"text":"And again the same comment text.","parts":[{"text":"And again the same comment text.","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"alice","takes":5,"firstTake":null,"lastTake":73,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"bob","takes":2,"firstTake":null,"lastTake":32,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"mcclane","takes":1,"firstTake":null,"lastTake":null,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"robert","takes":5,"firstTake":null,"lastTake":58,"gender":3,"age":3,"empty":false}
+{"kind":"character","name":"alice","takes":5,"firstTake":5,"lastTake":13,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"bob","takes":2,"firstTake":6,"lastTake":8,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"mcclane","takes":1,"firstTake":4,"lastTake":4,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"robert","takes":5,"firstTake":1,"lastTake":11,"gender":3,"age":3,"empty":false}

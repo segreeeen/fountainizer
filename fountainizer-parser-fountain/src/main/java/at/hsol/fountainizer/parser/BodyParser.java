@@ -17,10 +17,17 @@ public class BodyParser extends Pass<ParserObject> {
             }
             if (l.getText() == null || l.getText().isBlank()) {
                 l.setLineType(LineType.EMPTY);
+                parserObject.metaData().considerLine(l);
                 continue;
             }
 
             setAttributes(l, parserObject);
+        }
+
+        // #13: the last scene ends with the last line
+        int count = parserObject.content().getLineCount();
+        if (count > 0) {
+            parserObject.metaData().endLastScene(parserObject.content().get(count - 1).getLineNr());
         }
 
         return parserObject;
@@ -60,6 +67,9 @@ public class BodyParser extends Pass<ParserObject> {
 
         LineType type = LineClassifier.getType(l, parserObject);
         l.setLineType(type);
+        if (type == LineType.HEADING) {
+            l.setHeadingType(LineClassifier.getHeading(l));
+        }
 
         // format text if it conforms to a linetype
         String fText = Formatter.format(l.getText(), type);

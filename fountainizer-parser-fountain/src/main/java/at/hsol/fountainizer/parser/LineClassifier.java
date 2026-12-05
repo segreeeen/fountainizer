@@ -28,16 +28,17 @@ class LineClassifier {
                 && ParserConstants.L_HEADING.matcher(l.getText()).matches();
     }
 
-    private static HeadingType getHeading(ParserLine l) {
+    /** Type of a heading line, from its unformatted text. INT/EXT is checked first: "INT./EXT." also matches INT. */
+    static HeadingType getHeading(ParserLine l) {
         String text = l.getText();
-        if (ParserConstants.L_HEADING_INT.matcher(text).matches()) {
+        if (ParserConstants.L_HEADING_INT_EXT.matcher(text).matches()) {
+            return HeadingType.INT_EXT;
+        } else if (ParserConstants.L_HEADING_INT.matcher(text).matches()) {
             return HeadingType.INT;
         } else if (ParserConstants.L_HEADING_EXT.matcher(text).matches()) {
             return HeadingType.EXT;
         } else if (ParserConstants.L_HEADING_EST.matcher(text).matches()) {
             return HeadingType.EST;
-        } else if (ParserConstants.L_HEADING_INT_EXT.matcher(text).matches()) {
-            return HeadingType.INT_EXT;
         } else if (ParserConstants.L_HEADING_CUSTOM.matcher(text).matches()) {
             return HeadingType.CUSTOM;
         } else {

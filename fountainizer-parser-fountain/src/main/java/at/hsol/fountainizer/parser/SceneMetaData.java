@@ -33,6 +33,18 @@ public class SceneMetaData {
 		}
 	}
 
+	/** Ends the current (last) scene; before, only a following heading ended a scene. */
+	void endLastScene(int lastLineNr) {
+		if (this.totalScenes > 0) {
+			this.currentSceneDescription.setSceneEnd(lastLineNr);
+		}
+	}
+
+	/** All scenes in script order. */
+	java.util.List<SceneDescription> getScenes() {
+		return this.scenes.values().stream().flatMap(java.util.List::stream).sorted().toList();
+	}
+
 	SceneDescription getCurrentScene() {
 		return this.currentSceneDescription;
 	}

@@ -1,4 +1,4 @@
-{"kind":"meta","lineCount":43,"characterLines":9,"heading":2,"dialogue":9,"parenthetical":5,"transition":0,"action":3,"lyrics":0,"centered":1,"empty":0}
+{"kind":"meta","lineCount":43,"characterLines":9,"heading":2,"dialogue":9,"parenthetical":5,"transition":0,"action":3,"lyrics":0,"centered":1,"empty":14}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":3,"text":"Story von"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":4,"text":"Ralf »Searge« Pappers"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":5,"text":"Originalstory"}
@@ -24,7 +24,7 @@
 {"kind":"line","nr":12,"body":null,"type":null,"heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":null,"parts":[]}
 {"kind":"line","nr":13,"body":0,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":"IM WALD","parts":[{"text":"IM WALD","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":14,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":13,"next":15,"text":null,"parts":[]}
-{"kind":"line","nr":15,"body":2,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":14,"next":16,"text":"EXT. - Wald - Tag","parts":[{"text":"EXT. - Wald - Tag","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":15,"body":2,"type":"HEADING","heading":"EXT","take":0,"dual":false,"prev":14,"next":16,"text":"EXT. - Wald - Tag","parts":[{"text":"EXT. - Wald - Tag","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":16,"body":3,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":15,"next":17,"text":null,"parts":[]}
 {"kind":"line","nr":17,"body":4,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":16,"next":18,"text":"Am Tag des Unfalls treffen sich Cosima und Mueller im heimischen Wald.","parts":[{"text":"Am Tag des Unfalls treffen sich Cosima und Mueller im heimischen Wald.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":18,"body":5,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":17,"next":19,"text":null,"parts":[]}
@@ -52,7 +52,7 @@
 {"kind":"line","nr":40,"body":27,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":39,"next":41,"text":null,"parts":[]}
 {"kind":"line","nr":41,"body":28,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":40,"next":42,"text":"Abschlußmusik.","parts":[{"text":"Abschlußmusik.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":42,"body":29,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":41,"next":43,"text":null,"parts":[]}
-{"kind":"line","nr":43,"body":30,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":42,"next":44,"text":"INT. - Saloon - Morgens","parts":[{"text":"INT. - Saloon - Morgens","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":43,"body":30,"type":"HEADING","heading":"INT","take":0,"dual":false,"prev":42,"next":44,"text":"INT. - Saloon - Morgens","parts":[{"text":"INT. - Saloon - Morgens","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":44,"body":31,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":43,"next":45,"text":null,"parts":[]}
 {"kind":"line","nr":45,"body":32,"type":"CHARACTER","heading":null,"take":7,"dual":false,"prev":44,"next":46,"text":"kreitmeier","parts":[{"text":"kreitmeier","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":46,"body":33,"type":"PARENTHETICAL","heading":null,"take":0,"dual":false,"prev":45,"next":47,"text":"(leise)","parts":[{"text":"(leise)","bold":false,"italic":false,"underline":false,"comment":false}]}
@@ -65,7 +65,7 @@
 {"kind":"line","nr":53,"body":40,"type":"CHARACTER","heading":null,"take":9,"dual":false,"prev":52,"next":54,"text":"kreitmeier","parts":[{"text":"kreitmeier","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":54,"body":41,"type":"PARENTHETICAL","heading":null,"take":0,"dual":false,"prev":53,"next":55,"text":"(empört)","parts":[{"text":"(empört)","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":55,"body":42,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":54,"next":null,"text":"Ich? Gesoffen? Niemals.","parts":[{"text":"Ich? Gesoffen? Niemals.","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"barkeeper","takes":1,"firstTake":null,"lastTake":null,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"cosima","takes":3,"firstTake":null,"lastTake":35,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"kreitmeier","takes":2,"firstTake":null,"lastTake":53,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"mueller","takes":3,"firstTake":null,"lastTake":38,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"barkeeper","takes":1,"firstTake":8,"lastTake":8,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"cosima","takes":3,"firstTake":1,"lastTake":5,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"kreitmeier","takes":2,"firstTake":7,"lastTake":9,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"mueller","takes":3,"firstTake":2,"lastTake":6,"gender":3,"age":3,"empty":true}

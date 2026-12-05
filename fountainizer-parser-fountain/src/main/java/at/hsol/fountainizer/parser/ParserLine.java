@@ -59,6 +59,10 @@ public class ParserLine implements Line {
 		return this.headingType;
 	}
 
+	void setHeadingType(HeadingType headingType) {
+		this.headingType = headingType;
+	}
+
 	public int getLineNr() {
 		return this.lineNr;
 	}

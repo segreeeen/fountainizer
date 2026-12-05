@@ -1,4 +1,4 @@
-{"kind":"meta","lineCount":295,"characterLines":87,"heading":2,"dialogue":89,"parenthetical":11,"transition":2,"action":5,"lyrics":0,"centered":1,"empty":0}
+{"kind":"meta","lineCount":295,"characterLines":87,"heading":2,"dialogue":89,"parenthetical":11,"transition":2,"action":5,"lyrics":0,"centered":1,"empty":98}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":1,"text":"*von*"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":2,"text":"_SeGreeeen_"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":3,"text":"***02.01.2016***"}
@@ -17,9 +17,9 @@
 {"kind":"line","nr":7,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":6,"next":8,"text":"Hörtalk Forum","parts":[{"text":"Hörtalk Forum","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":8,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":7,"next":9,"text":"Österreich","parts":[{"text":"Österreich","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":9,"body":null,"type":null,"heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":null,"parts":[]}
-{"kind":"line","nr":10,"body":0,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":9,"next":11,"text":".Szene: 1","parts":[{"text":".Szene: 1","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":10,"body":0,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":9,"next":11,"text":".Szene: 1","parts":[{"text":".Szene: 1","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":11,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":null,"parts":[]}
-{"kind":"line","nr":12,"body":2,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":"INT. Im Königlichen Saal #1a#","parts":[{"text":"INT. Im Königlichen Saal #1a#","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":12,"body":2,"type":"HEADING","heading":"INT","take":0,"dual":false,"prev":11,"next":13,"text":"INT. Im Königlichen Saal #1a#","parts":[{"text":"INT. Im Königlichen Saal #1a#","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":13,"body":3,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":null,"parts":[]}
 {"kind":"line","nr":14,"body":4,"type":"CHARACTER","heading":null,"take":1,"dual":false,"prev":13,"next":15,"text":"könig","parts":[{"text":"könig","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":15,"body":5,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":14,"next":16,"text":"So... Was steht *an*, Hofmeister? Sage er es mir doch, ich kann mich nicht mehr erinnern.","parts":[{"text":"So... Was steht ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"an","bold":false,"italic":true,"underline":false,"comment":false},{"text":", Hofmeister? Sage er es mir doch, ich kann mich nicht mehr erinnern.","bold":false,"italic":false,"underline":false,"comment":false}]}
@@ -312,7 +312,7 @@
 {"kind":"line","nr":302,"body":292,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":301,"next":303,"text":null,"parts":[]}
 {"kind":"line","nr":303,"body":293,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":302,"next":304,"text":null,"parts":[]}
 {"kind":"line","nr":304,"body":294,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":303,"next":null,"text":"ENDE.","parts":[{"text":"ENDE.","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"hofmeister","takes":13,"firstTake":null,"lastTake":273,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"händler","takes":26,"firstTake":null,"lastTake":294,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"könig","takes":42,"firstTake":null,"lastTake":299,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"wache","takes":6,"firstTake":null,"lastTake":279,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"hofmeister","takes":13,"firstTake":2,"lastTake":79,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"händler","takes":26,"firstTake":16,"lastTake":86,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"könig","takes":42,"firstTake":1,"lastTake":87,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"wache","takes":6,"firstTake":62,"lastTake":81,"gender":3,"age":3,"empty":true}

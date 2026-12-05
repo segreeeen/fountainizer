@@ -100,10 +100,6 @@ class ParserMetaData implements MetaData {
     }
 
     public List<CharacterDescription> getCharacters() {
-        if (this.charRegister.isEmpty()) {
-            return null;
-        }
-
         LinkedList<CharacterDescription> sortedChars = new LinkedList<>();
 
         for (Map.Entry<String, CharacterDescription> e : this.charRegister.entrySet())
@@ -159,40 +155,32 @@ class ParserMetaData implements MetaData {
 
     private void incOrAddCharacter(ParserLine l) {
         String raw = format(l.getText());
-        List<String> characters = null;
-        if (raw.contains("+")) {
-            characters = Arrays.stream(raw.split("\\+")).map(this::format).toList();
-        }
-        if (characters != null) {
-            characters.forEach(c -> {
-                CharacterTokens tokens = CharacterTokens.parse(c);
-                incOrAddCharacter(tokens, l.getLineNr());
-            });
-            return;
-        }
-
-        CharacterTokens tokens = CharacterTokens.parse(raw);
-        incOrAddCharacter(tokens, l.getLineNr());
-    }
-
-    private void incOrAddCharacter(CharacterTokens tokens, int lineNr) {
-        Optional<String> charNameInRegister = Optional.ofNullable(resolveCharacterAbbreviation(tokens.fullName));
-        charNameInRegister.ifPresent(name -> incCharacter(name, lineNr));
-
-        if (charNameInRegister.isEmpty()) {
-            addCharacter(tokens);
+        List<String> names = raw.contains("+")
+                ? Arrays.stream(raw.split("\\+")).map(this::format).toList()
+                : List.of(raw);
+        // Every speaker gets a take number of their own, in the order of the names: in "ALICE + BOB" after take 4,
+        // Alice has take 5 and Bob take 6 (the line itself shows the last one, 6).
+        for (String name : names) {
+            CharacterDescription d = incOrAddCharacter(CharacterTokens.parse(name));
+            int take = getTotalTakes();
+            if (d.getFirstTake() == null) {
+                d.setFirstTake(take);
+            }
+            d.setLastTake(take);
         }
     }
 
-    private void incCharacter(String name, int lineNr) {
-        Optional.ofNullable(charRegister.get(name)).ifPresent(desc -> {
-            desc.incTakes();
-            desc.setLastTake(lineNr);
-        });
-
+    private CharacterDescription incOrAddCharacter(CharacterTokens tokens) {
+        String name = resolveCharacterAbbreviation(tokens.fullName);
+        CharacterDescription desc = name == null ? null : charRegister.get(name);
+        if (desc == null) {
+            return addCharacter(tokens);
+        }
+        desc.incTakes();
+        return desc;
     }
 
-    void addCharacter(CharacterTokens tokens) {
+    CharacterDescription addCharacter(CharacterTokens tokens) {
         CharacterDescription description = new CharacterDescription(tokens.fullName);
         description.getAbbreviations().addAll(tokens.abbreviations);
         description.incTakes();
@@ -200,6 +188,16 @@ class ParserMetaData implements MetaData {
         for (String abbreviation : description.getAbbreviations()) {
             abbreviationIndex.computeIfAbsent(abbreviation, k -> new ArrayList<>()).add(description);
         }
+        return description;
+    }
+
+    void endLastScene(int lastLineNr) {
+        this.sceneMetaData.endLastScene(lastLineNr);
+    }
+
+    /** All scenes in script order. Package-private: scenes are not part of the public API yet. */
+    List<SceneDescription> getScenes() {
+        return this.sceneMetaData.getScenes();
     }
 
     /**

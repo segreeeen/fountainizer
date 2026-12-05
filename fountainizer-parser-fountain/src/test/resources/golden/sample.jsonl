@@ -1,4 +1,4 @@
-{"kind":"meta","lineCount":152,"characterLines":20,"heading":8,"dialogue":22,"parenthetical":6,"transition":7,"action":25,"lyrics":0,"centered":5,"empty":0}
+{"kind":"meta","lineCount":152,"characterLines":20,"heading":8,"dialogue":22,"parenthetical":6,"transition":7,"action":25,"lyrics":0,"centered":5,"empty":59}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":3,"text":"Written by"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":4,"text":"Stu Maschwitz"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":5,"text":"Story by KTM"}
@@ -20,7 +20,7 @@
 {"kind":"line","nr":9,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":"1588 Mission Dr.","parts":[{"text":"1588 Mission Dr.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":10,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":9,"next":11,"text":"Solvang, CA 93463","parts":[{"text":"Solvang, CA 93463","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":11,"body":null,"type":null,"heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":null,"parts":[]}
-{"kind":"line","nr":12,"body":0,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":"EXT. BRICK'S PATIO - DAY","parts":[{"text":"EXT. BRICK'S PATIO - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":12,"body":0,"type":"HEADING","heading":"EXT","take":0,"dual":false,"prev":11,"next":13,"text":"EXT. BRICK'S PATIO - DAY","parts":[{"text":"EXT. BRICK'S PATIO - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":13,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":null,"parts":[]}
 {"kind":"line","nr":14,"body":2,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":13,"next":15,"text":"A gorgeous day.  The sun is shining.  But BRICK BRADDOCK, retired police detective, is sitting quietly, contemplating -- something.","parts":[{"text":"A gorgeous day.  The sun is shining.  But BRICK BRADDOCK, retired police detective, is sitting quietly, contemplating -- something.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":15,"body":3,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":14,"next":16,"text":null,"parts":[]}
@@ -60,7 +60,7 @@
 {"kind":"line","nr":49,"body":37,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":48,"next":50,"text":null,"parts":[]}
 {"kind":"line","nr":50,"body":38,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":49,"next":51,"text":"SMASH CUT TO:","parts":[{"text":"SMASH CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":51,"body":39,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":50,"next":52,"text":null,"parts":[]}
-{"kind":"line","nr":52,"body":40,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":51,"next":53,"text":"INT. TRAILER HOME - DAY","parts":[{"text":"INT. TRAILER HOME - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":52,"body":40,"type":"HEADING","heading":"INT","take":0,"dual":false,"prev":51,"next":53,"text":"INT. TRAILER HOME - DAY","parts":[{"text":"INT. TRAILER HOME - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":53,"body":41,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":52,"next":54,"text":null,"parts":[]}
 {"kind":"line","nr":54,"body":42,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":53,"next":55,"text":"This is the home of THE BOY BAND, AKA DAN and JACK.  They too are drinking beer, and counting the take from their last smash-and-grab.  Money, drugs, and ridiculous props are strewn about the table.","parts":[{"text":"This is the home of THE BOY BAND, AKA DAN and JACK.  They too are drinking beer, and counting the take from their last smash-and-grab.  Money, drugs, and ridiculous props are strewn about the table.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":55,"body":43,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":54,"next":56,"text":null,"parts":[]}
@@ -77,7 +77,7 @@
 {"kind":"line","nr":66,"body":54,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":65,"next":67,"text":null,"parts":[]}
 {"kind":"line","nr":67,"body":55,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":66,"next":68,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":68,"body":56,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":67,"next":69,"text":null,"parts":[]}
-{"kind":"line","nr":69,"body":57,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":68,"next":70,"text":"EXT. BRICK'S POOL - DAY","parts":[{"text":"EXT. BRICK'S POOL - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":69,"body":57,"type":"HEADING","heading":"EXT","take":0,"dual":false,"prev":68,"next":70,"text":"EXT. BRICK'S POOL - DAY","parts":[{"text":"EXT. BRICK'S POOL - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":70,"body":58,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":69,"next":71,"text":null,"parts":[]}
 {"kind":"line","nr":71,"body":59,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":70,"next":72,"text":"Steel, in the middle of a heated phone call:","parts":[{"text":"Steel, in the middle of a heated phone call:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":72,"body":60,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":71,"next":73,"text":null,"parts":[]}
@@ -88,7 +88,7 @@
 {"kind":"line","nr":77,"body":65,"type":"PARENTHETICAL","heading":null,"take":0,"dual":false,"prev":76,"next":78,"text":"(pause)","parts":[{"text":"(pause)","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":78,"body":66,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":77,"next":79,"text":"Point Blank Sniper?","parts":[{"text":"Point Blank Sniper?","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":79,"body":67,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":78,"next":80,"text":null,"parts":[]}
-{"kind":"line","nr":80,"body":68,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":79,"next":81,"text":".SNIPER SCOPE POV","parts":[{"text":".SNIPER SCOPE POV","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":80,"body":68,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":79,"next":81,"text":".SNIPER SCOPE POV","parts":[{"text":".SNIPER SCOPE POV","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":81,"body":69,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":80,"next":82,"text":null,"parts":[]}
 {"kind":"line","nr":82,"body":70,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":81,"next":83,"text":"From what seems like only INCHES AWAY.  _Steel's face FILLS the *Leupold Mark 4* scope_.","parts":[{"text":"From what seems like only INCHES AWAY.  ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"Steel's face FILLS the ","bold":false,"italic":false,"underline":true,"comment":false},{"text":"Leupold Mark 4","bold":false,"italic":true,"underline":true,"comment":false},{"text":" scope","bold":false,"italic":false,"underline":true,"comment":false},{"text":".","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":83,"body":71,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":82,"next":84,"text":null,"parts":[]}
@@ -103,7 +103,7 @@
 {"kind":"line","nr":92,"body":80,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":91,"next":93,"text":null,"parts":[]}
 {"kind":"line","nr":93,"body":81,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":92,"next":94,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":94,"body":82,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":93,"next":95,"text":null,"parts":[]}
-{"kind":"line","nr":95,"body":83,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":94,"next":96,"text":".OPENING TITLES","parts":[{"text":".OPENING TITLES","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":95,"body":83,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":94,"next":96,"text":".OPENING TITLES","parts":[{"text":".OPENING TITLES","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":96,"body":84,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":95,"next":97,"text":null,"parts":[]}
 {"kind":"line","nr":97,"body":85,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":96,"next":98,"text":"BRICK BRADDOCK","parts":[{"text":"BRICK BRADDOCK","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":98,"body":86,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":97,"next":99,"text":"& DICK STEEL IN","parts":[{"text":"& DICK STEEL IN","bold":false,"italic":false,"underline":false,"comment":false}]}
@@ -113,7 +113,7 @@
 {"kind":"line","nr":102,"body":90,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":101,"next":103,"text":null,"parts":[]}
 {"kind":"line","nr":103,"body":91,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":102,"next":104,"text":"SMASH CUT TO:","parts":[{"text":"SMASH CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":104,"body":92,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":103,"next":105,"text":null,"parts":[]}
-{"kind":"line","nr":105,"body":93,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":104,"next":106,"text":"EXT. WOODEN SHACK - DAY","parts":[{"text":"EXT. WOODEN SHACK - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":105,"body":93,"type":"HEADING","heading":"EXT","take":0,"dual":false,"prev":104,"next":106,"text":"EXT. WOODEN SHACK - DAY","parts":[{"text":"EXT. WOODEN SHACK - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":106,"body":94,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":105,"next":107,"text":null,"parts":[]}
 {"kind":"line","nr":107,"body":95,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":106,"next":108,"text":"COGNITO, the criminal mastermind, is SLAMMED against the wall.","parts":[{"text":"COGNITO, the criminal mastermind, is SLAMMED against the wall.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":108,"body":96,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":107,"next":109,"text":null,"parts":[]}
@@ -137,7 +137,7 @@
 {"kind":"line","nr":126,"body":114,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":125,"next":127,"text":null,"parts":[]}
 {"kind":"line","nr":127,"body":115,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":126,"next":128,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":128,"body":116,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":127,"next":129,"text":null,"parts":[]}
-{"kind":"line","nr":129,"body":117,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":128,"next":130,"text":"INT. GARAGE - DAY","parts":[{"text":"INT. GARAGE - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":129,"body":117,"type":"HEADING","heading":"INT","take":0,"dual":false,"prev":128,"next":130,"text":"INT. GARAGE - DAY","parts":[{"text":"INT. GARAGE - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":130,"body":118,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":129,"next":131,"text":null,"parts":[]}
 {"kind":"line","nr":131,"body":119,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":130,"next":132,"text":"BRICK and STEEL get into Mom's PORSCHE, Steel at the wheel.  They pause for a beat, the gravity of the situation catching up with them.","parts":[{"text":"BRICK and STEEL get into Mom's PORSCHE, Steel at the wheel.  They pause for a beat, the gravity of the situation catching up with them.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":132,"body":120,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":131,"next":133,"text":null,"parts":[]}
@@ -152,7 +152,7 @@
 {"kind":"line","nr":141,"body":129,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":140,"next":142,"text":null,"parts":[]}
 {"kind":"line","nr":142,"body":130,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":141,"next":143,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":143,"body":131,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":142,"next":144,"text":null,"parts":[]}
-{"kind":"line","nr":144,"body":132,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":143,"next":145,"text":"EXT. PALATIAL MANSION - DAY","parts":[{"text":"EXT. PALATIAL MANSION - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":144,"body":132,"type":"HEADING","heading":"EXT","take":0,"dual":false,"prev":143,"next":145,"text":"EXT. PALATIAL MANSION - DAY","parts":[{"text":"EXT. PALATIAL MANSION - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":145,"body":133,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":144,"next":146,"text":null,"parts":[]}
 {"kind":"line","nr":146,"body":134,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":145,"next":147,"text":"An EXTREMELY HANDSOME MAN drinks a beer.  Shirtless, unfortunately.","parts":[{"text":"An EXTREMELY HANDSOME MAN drinks a beer.  Shirtless, unfortunately.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":147,"body":135,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":146,"next":148,"text":null,"parts":[]}
@@ -172,10 +172,10 @@
 {"kind":"line","nr":161,"body":149,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":160,"next":162,"text":null,"parts":[]}
 {"kind":"line","nr":162,"body":150,"type":"CHARACTER","heading":null,"take":20,"dual":false,"prev":161,"next":163,"text":"marty mcfly","parts":[{"text":"marty mcfly","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":163,"body":151,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":162,"next":null,"text":"Niemand ... nennt mich eine FEIGE SAU!ÄÖÄÜßäöü?","parts":[{"text":"Niemand ... nennt mich eine FEIGE SAU!ÄÖÄÜßäöü?","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"brick","takes":4,"firstTake":null,"lastTake":133,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"cognito","takes":3,"firstTake":null,"lastTake":122,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"handsome man","takes":1,"firstTake":null,"lastTake":null,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"jack","takes":1,"firstTake":null,"lastTake":null,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"marty mcfly","takes":1,"firstTake":null,"lastTake":null,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"minion","takes":1,"firstTake":null,"lastTake":null,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"steel","takes":9,"firstTake":null,"lastTake":136,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"brick","takes":4,"firstTake":2,"lastTake":16,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"cognito","takes":3,"firstTake":12,"lastTake":15,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"handsome man","takes":1,"firstTake":19,"lastTake":19,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"jack","takes":1,"firstTake":8,"lastTake":8,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"marty mcfly","takes":1,"firstTake":20,"lastTake":20,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"minion","takes":1,"firstTake":18,"lastTake":18,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"steel","takes":9,"firstTake":1,"lastTake":17,"gender":3,"age":3,"empty":true}
