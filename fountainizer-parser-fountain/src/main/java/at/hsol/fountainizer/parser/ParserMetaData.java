@@ -115,7 +115,9 @@ class ParserMetaData implements MetaData {
             return sortedChars;
         }
         if (this.options.sortCharacters() == Options.SortMode.BY_TAKE_COUNT) {
-            sortedChars.sort(Comparator.comparing(CharacterDescription::getTakes));
+            // most takes first; equal take counts by name, so the order does not depend on the HashMap
+            sortedChars.sort(Comparator.comparing(CharacterDescription::getTakes).reversed()
+                    .thenComparing(CharacterDescription::getName));
             return sortedChars;
         }
         throw new IllegalArgumentException("\nsortCharacters has to be set.\n \n...Seriously, how did you get here?\n\nStop screwing around, god damnit. ");

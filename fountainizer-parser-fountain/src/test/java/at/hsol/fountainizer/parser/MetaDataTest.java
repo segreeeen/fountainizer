@@ -82,6 +82,27 @@ class MetaDataTest {
     }
 
     @Test
+    void sortByTakeCountPutsMostTakesFirst() {
+        Options byTakes = new Options() {};
+        byTakes.setSortCharacters(Options.SortMode.BY_TAKE_COUNT);
+        ParserResult r = FountainParserFactory.create(byTakes).parse(
+                "Action.\n\nBOB\nA.\n\nCAROL\nB.\n\nALICE\nC.\n\nCAROL\nD.\n\nALICE\nE.\n\nCAROL\nF.");
+        // carol 3, then alice and bob by name (alice 2, bob 1)
+        assertEquals(List.of("carol", "alice", "bob"),
+                r.metaData().getCharacters().stream().map(CharacterInfo::getName).toList());
+    }
+
+    @Test
+    void equalTakeCountsAreSortedByName() {
+        Options byTakes = new Options() {};
+        byTakes.setSortCharacters(Options.SortMode.BY_TAKE_COUNT);
+        ParserResult r = FountainParserFactory.create(byTakes).parse(
+                "Action.\n\nZOE\nA.\n\nANNA\nB.\n\nMIA\nC.");
+        assertEquals(List.of("anna", "mia", "zoe"),
+                r.metaData().getCharacters().stream().map(CharacterInfo::getName).toList());
+    }
+
+    @Test
     void emptyLinesAreCounted() {
         ParserResult r = parse("Action.\n\nMore action.\n\n\nEven more.");
         assertEquals(3, r.metaData().getEmtpy());
