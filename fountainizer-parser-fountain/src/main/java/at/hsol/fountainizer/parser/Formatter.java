@@ -29,9 +29,10 @@ public class Formatter {
         return switch (type) {
             case CHARACTER -> AT.matcher(textTrimmed).replaceFirst("");
             case LYRICS -> TILDE.matcher(textTrimmed).replaceFirst("").trim();
-            case TRANSITION -> GT.matcher(textTrimmed.trim().toUpperCase()).replaceFirst("");
-            case CENTERED -> GT.matcher(textTrimmed.trim().toUpperCase()).replaceFirst("")
-                    .replace("<", "");
+            // trim after removing the markup, "> FADE OUT." must not keep the space after ">"
+            case TRANSITION -> GT.matcher(textTrimmed.toUpperCase()).replaceFirst("").trim();
+            case CENTERED -> GT.matcher(textTrimmed.toUpperCase()).replaceFirst("")
+                    .replace("<", "").trim();
             case TITLEPAGE_CENTERED -> formatTitleText(textTrimmed, ParserConstants.TP_CENTERED);
             case TITLEPAGE_LEFT -> formatTitleText(textTrimmed, ParserConstants.TP_LEFT);
             case TITLEPAGE_TITLE -> formatTitleText(textTrimmed, ParserConstants.TP_TITLE);

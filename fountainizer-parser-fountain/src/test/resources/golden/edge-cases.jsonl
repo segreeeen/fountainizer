@@ -49,9 +49,9 @@
 {"kind":"line","nr":41,"body":32,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":40,"next":42,"text":null,"parts":[]}
 {"kind":"line","nr":42,"body":33,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":41,"next":43,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":43,"body":34,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":42,"next":44,"text":null,"parts":[]}
-{"kind":"line","nr":44,"body":35,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":43,"next":45,"text":" FADE OUT.","parts":[{"text":" FADE OUT.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":44,"body":35,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":43,"next":45,"text":"FADE OUT.","parts":[{"text":"FADE OUT.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":45,"body":36,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":44,"next":46,"text":null,"parts":[]}
-{"kind":"line","nr":46,"body":37,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":45,"next":47,"text":" THE END ","parts":[{"text":" THE END ","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":46,"body":37,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":45,"next":47,"text":"THE END","parts":[{"text":"THE END","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":47,"body":38,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":46,"next":48,"text":null,"parts":[]}
 {"kind":"line","nr":48,"body":39,"type":"LYRICS","heading":null,"take":0,"dual":false,"prev":47,"next":49,"text":"Singing a song","parts":[{"text":"Singing a song","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":49,"body":40,"type":"LYRICS","heading":null,"take":0,"dual":false,"prev":48,"next":50,"text":"with two lines","parts":[{"text":"with two lines","bold":false,"italic":false,"underline":false,"comment":false}]}

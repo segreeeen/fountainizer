@@ -105,11 +105,11 @@
 {"kind":"line","nr":94,"body":82,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":93,"next":95,"text":null,"parts":[]}
 {"kind":"line","nr":95,"body":83,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":94,"next":96,"text":".OPENING TITLES","parts":[{"text":".OPENING TITLES","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":96,"body":84,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":95,"next":97,"text":null,"parts":[]}
-{"kind":"line","nr":97,"body":85,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":96,"next":98,"text":" BRICK BRADDOCK ","parts":[{"text":" BRICK BRADDOCK ","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":98,"body":86,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":97,"next":99,"text":" & DICK STEEL IN ","parts":[{"text":" & DICK STEEL IN ","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":97,"body":85,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":96,"next":98,"text":"BRICK BRADDOCK","parts":[{"text":"BRICK BRADDOCK","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":98,"body":86,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":97,"next":99,"text":"& DICK STEEL IN","parts":[{"text":"& DICK STEEL IN","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":99,"body":87,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":98,"next":100,"text":null,"parts":[]}
-{"kind":"line","nr":100,"body":88,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":99,"next":101,"text":" BRICK & STEEL ","parts":[{"text":" BRICK & STEEL ","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":101,"body":89,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":100,"next":102,"text":" FULL RETIRED ","parts":[{"text":" FULL RETIRED ","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":100,"body":88,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":99,"next":101,"text":"BRICK & STEEL","parts":[{"text":"BRICK & STEEL","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":101,"body":89,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":100,"next":102,"text":"FULL RETIRED","parts":[{"text":"FULL RETIRED","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":102,"body":90,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":101,"next":103,"text":null,"parts":[]}
 {"kind":"line","nr":103,"body":91,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":102,"next":104,"text":"SMASH CUT TO:","parts":[{"text":"SMASH CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":104,"body":92,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":103,"next":105,"text":null,"parts":[]}
@@ -166,9 +166,9 @@
 {"kind":"line","nr":155,"body":143,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":154,"next":156,"text":null,"parts":[]}
 {"kind":"line","nr":156,"body":144,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":155,"next":157,"text":"Beer flies.","parts":[{"text":"Beer flies.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":157,"body":145,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":156,"next":158,"text":null,"parts":[]}
-{"kind":"line","nr":158,"body":146,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":157,"next":159,"text":" BURN TO PINK.","parts":[{"text":" BURN TO PINK.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":158,"body":146,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":157,"next":159,"text":"BURN TO PINK.","parts":[{"text":"BURN TO PINK.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":159,"body":147,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":158,"next":160,"text":null,"parts":[]}
-{"kind":"line","nr":160,"body":148,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":159,"next":161,"text":" THE END ","parts":[{"text":" THE END ","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":160,"body":148,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":159,"next":161,"text":"THE END","parts":[{"text":"THE END","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":161,"body":149,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":160,"next":162,"text":null,"parts":[]}
 {"kind":"line","nr":162,"body":150,"type":"CHARACTER","heading":null,"take":20,"dual":false,"prev":161,"next":163,"text":"marty mcfly","parts":[{"text":"marty mcfly","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":163,"body":151,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":162,"next":null,"text":"Niemand ... nennt mich eine FEIGE SAU!ÄÖÄÜßäöü?","parts":[{"text":"Niemand ... nennt mich eine FEIGE SAU!ÄÖÄÜßäöü?","bold":false,"italic":false,"underline":false,"comment":false}]}

@@ -41,7 +41,7 @@
 {"kind":"line","nr":31,"body":21,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":30,"next":32,"text":null,"parts":[]}
 {"kind":"line","nr":32,"body":22,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":31,"next":33,"text":"TRANSITION TO:","parts":[{"text":"TRANSITION TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":33,"body":23,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":32,"next":34,"text":null,"parts":[]}
-{"kind":"line","nr":34,"body":24,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":33,"next":35,"text":" TRANSITION ZU:","parts":[{"text":" TRANSITION ZU:","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":34,"body":24,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":33,"next":35,"text":"TRANSITION ZU:","parts":[{"text":"TRANSITION ZU:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":35,"body":25,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":34,"next":36,"text":null,"parts":[]}
 {"kind":"line","nr":36,"body":26,"type":"CHARACTER","heading":null,"take":7,"dual":false,"prev":35,"next":37,"text":"könig","parts":[{"text":"könig","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":37,"body":27,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":36,"next":38,"text":"Hm...","parts":[{"text":"Hm...","bold":false,"italic":false,"underline":false,"comment":false}]}
