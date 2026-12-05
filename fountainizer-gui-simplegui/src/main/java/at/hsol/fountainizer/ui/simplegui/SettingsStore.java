@@ -32,8 +32,9 @@ final class SettingsStore {
                 sortMode(node.get("sort", d.sort().name())),
                 node.getBoolean("takeNumbers", d.takeNumbers()),
                 node.getBoolean("pageNumbers", d.pageNumbers()),
-                node.getBoolean("highlight", d.highlight()),
-                node.get("highlightCharacter", d.highlightCharacter()));
+                // the highlighted character belongs to one script, so it is not kept
+                d.highlight(),
+                d.highlightCharacter());
     }
 
     void save(GuiSettings s) {
@@ -44,8 +45,8 @@ final class SettingsStore {
         node.put("sort", s.sort().name());
         node.putBoolean("takeNumbers", s.takeNumbers());
         node.putBoolean("pageNumbers", s.pageNumbers());
-        node.putBoolean("highlight", s.highlight());
-        node.put("highlightCharacter", s.highlightCharacter());
+        node.remove("highlight"); // stored by earlier versions
+        node.remove("highlightCharacter");
         flush();
     }
 

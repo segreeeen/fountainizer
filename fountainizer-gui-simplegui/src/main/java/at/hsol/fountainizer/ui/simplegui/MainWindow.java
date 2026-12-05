@@ -130,7 +130,7 @@ final class MainWindow {
         sort.setAlignment(Pos.CENTER_LEFT);
         sort.setPadding(new Insets(0, 0, 0, 24));
 
-        highlightCharacter.setPromptText("Choose a script first");
+        highlightCharacter.setPromptText("Load script first");
         highlightCharacter.setPrefWidth(220);
         HBox highlightRow = new HBox(8, highlight, highlightCharacter);
         highlightRow.setAlignment(Pos.CENTER_LEFT);
@@ -394,8 +394,6 @@ final class MainWindow {
         (s.sort() == Options.SortMode.BY_TAKE_COUNT ? sortByTakes : sortByName).setSelected(true);
         takeNumbers.setSelected(s.takeNumbers());
         pageNumbers.setSelected(s.pageNumbers());
-        highlight.setSelected(s.highlight() && !s.highlightCharacter().isEmpty()); // nothing to highlight otherwise
-        highlightCharacter.setValue(s.highlightCharacter().isEmpty() ? null : s.highlightCharacter());
     }
 
     private GuiSettings currentSettings() {

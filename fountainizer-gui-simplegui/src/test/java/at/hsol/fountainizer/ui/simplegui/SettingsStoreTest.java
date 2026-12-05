@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.prefs.Preferences;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class SettingsStoreTest {
     private Preferences node;
@@ -36,9 +37,18 @@ class SettingsStoreTest {
     @Test
     void savedSettingsAreLoadedAgain() {
         GuiSettings s = new GuiSettings(false, true, false, false, Options.SortMode.BY_TAKE_COUNT, false, false,
-                true, "McCLANE");
+                false, "");
         store.save(s);
         assertEquals(s, new SettingsStore(node).load());
+    }
+
+    @Test
+    void highlightedCharacterIsNotKept() {
+        // it belongs to one script; the list is empty until a script is loaded
+        store.save(new GuiSettings(true, false, true, true, Options.SortMode.BY_NAME, true, true, true, "McCLANE"));
+        GuiSettings loaded = new SettingsStore(node).load();
+        assertFalse(loaded.highlight());
+        assertEquals("", loaded.highlightCharacter());
     }
 
     @Test
