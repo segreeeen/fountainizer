@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fountainizer
+Comment=Turn Fountain screenplays into PDF and HTML
+Exec=AppRun %f
+Icon=fountainizer
+Categories=Office;
+Terminal=false
+StartupWMClass=at.hsol.fountainizer.ui.simplegui.SimpleGui

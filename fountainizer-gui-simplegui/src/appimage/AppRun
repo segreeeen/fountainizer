@@ -1,0 +1,25 @@
+#!/bin/sh
+# Starts Fountainizer from inside the AppImage: bundled Java runtime, app and libraries on the module path.
+HERE="$(dirname "$(readlink -f "$0")")"
+
+# Desktop integration: GNOME and others take the name and icon of a window from a .desktop file whose
+# StartupWMClass matches the window class (JavaFX uses the main class name). The one inside the AppImage is not
+# visible to them, so it is installed for the current user, pointing to this AppImage. Only when run as AppImage.
+if [ -n "$APPIMAGE" ]; then
+    DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+    ICON="$DATA/icons/hicolor/512x512/apps/fountainizer.png"
+    DESKTOP="$DATA/applications/fountainizer.desktop"
+    mkdir -p "$(dirname "$ICON")" "$(dirname "$DESKTOP")"
+    cmp -s "$HERE/fountainizer.png" "$ICON" || cp "$HERE/fountainizer.png" "$ICON"
+    ENTRY="$(sed -e "s|^Exec=.*|Exec=\"$APPIMAGE\" %f|" -e "s|^Icon=.*|Icon=$ICON|" "$HERE/fountainizer.desktop")"
+    if [ "$ENTRY" != "$(cat "$DESKTOP" 2>/dev/null)" ]; then
+        printf '%s\n' "$ENTRY" > "$DESKTOP"
+        command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" 2>/dev/null
+    fi
+fi
+
+exec "$HERE/usr/runtime/bin/java" \
+    --enable-native-access=javafx.graphics \
+    --sun-misc-unsafe-memory-access=allow \
+    --module-path "$HERE/usr/lib" \
+    --module fountainizer.gui.simplegui/at.hsol.fountainizer.ui.simplegui.SimpleGui "$@"

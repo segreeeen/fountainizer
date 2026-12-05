@@ -53,3 +53,96 @@ jlink {
         }
     }
 }
+// ---- AppImage (Linux) ----------------------------------------------------------------------------------------------
+// ./gradlew :fountainizer-gui-simplegui:appImage [-PappImageJdk=/path/to/jdk]
+// Bundles a Java runtime (jlink, only the modules the app needs), the app and its libraries into
+// build/appimage/Fountainizer-<version>-x86_64.AppImage. The JDK used for jlink is -PappImageJdk, else JAVA_HOME.
+// A JDK without jmods (Fedora) works from JDK 24 on (it links from its own runtime).
+
+def appImageJdk = providers.gradleProperty('appImageJdk')
+        .orElse(providers.environmentVariable('JAVA_HOME'))
+def appDir = layout.buildDirectory.dir('appimage/Fountainizer.AppDir')
+def appImageTool = layout.buildDirectory.file('tools/appimagetool-x86_64.AppImage')
+def appImageModules = 'java.base,java.desktop,java.logging,java.prefs,jdk.jfr,jdk.unsupported'
+
+tasks.register('appImageRuntime', Exec) {
+    group = 'distribution'
+    description = 'Builds the Java runtime for the AppImage with jlink.'
+    def runtimeDir = appDir.map { it.dir('usr/runtime') }
+    outputs.dir(runtimeDir)
+    doFirst {
+        def jdk = file(appImageJdk.get())
+        delete runtimeDir
+        def args = ["${jdk}/bin/jlink", '--add-modules', appImageModules, '--output', runtimeDir.get().asFile.path,
+                    '--strip-debug', '--no-header-files', '--no-man-pages', '--compress=zip-6']
+        if (!new File(jdk, 'jmods').isDirectory()) {
+            // linking from the JDK's own runtime; Fedora changes java.security, which jlink would refuse
+            args << '--ignore-modified-runtime'
+        }
+        commandLine args
+    }
+    doLast {
+        // Fedora's java.security includes its system crypto policies, which jlink does not copy and other
+        // distributions do not have. The AppImage gets the unmodified upstream file instead.
+        def upstream = new File(appImageJdk.get(), 'conf/security/java.security.upstream')
+        if (upstream.isFile()) {
+            copy {
+                from upstream
+                into runtimeDir.get().dir('conf/security')
+                rename { 'java.security' }
+            }
+        }
+    }
+}
+
+tasks.register('appImageDir') {
+    group = 'distribution'
+    description = 'Assembles the AppDir (runtime, jars, start script, desktop file, icon).'
+    dependsOn 'appImageRuntime', 'jar'
+    def libs = files(tasks.named('jar')).plus(configurations.runtimeClasspath.filter { it.name.endsWith('.jar') })
+    inputs.files(libs)
+    inputs.dir('src/appimage')
+    outputs.dir(appDir.map { it.dir('usr/lib') })
+    doLast {
+        def dir = appDir.get().asFile
+        delete "${dir}/usr/lib"
+        copy { from libs; into "${dir}/usr/lib" }
+        copy { from 'src/appimage'; into dir }
+        // leave out start options the bundled Java does not know (both exist from Java 22/23 on)
+        def release = file("${dir}/usr/runtime/release").text
+        int javaMajor = (release =~ /JAVA_VERSION="(\d+)/)[0][1] as int
+        def appRun = file("${dir}/AppRun")
+        appRun.text = appRun.readLines().findAll { line ->
+            !(line.contains('--sun-misc-unsafe-memory-access') && javaMajor < 23) &&
+                    !(line.contains('--enable-native-access') && javaMajor < 22)
+        }.join('\n') + '\n'
+        appRun.setExecutable(true, false)
+        def icon = file('src/main/resources/at/hsol/fountainizer/ui/simplegui/icon.png')
+        copy { from icon; into dir; rename { 'fountainizer.png' } }
+        copy { from icon; into dir; rename { '.DirIcon' } }
+    }
+}
+
+tasks.register('appImage', Exec) {
+    group = 'distribution'
+    description = 'Packs the AppDir into an AppImage (downloads appimagetool if it is not on the PATH).'
+    dependsOn 'appImageDir'
+    def output = layout.buildDirectory.file("appimage/Fountainizer-${project.version}-x86_64.AppImage")
+    outputs.file(output)
+    doFirst {
+        delete output // also works while an older AppImage is still running (mksquashfs fails on a busy file)
+        def onPath = System.getenv('PATH').split(File.pathSeparator)
+                .collect { new File(it, 'appimagetool') }.find { it.canExecute() }
+        def tool = onPath ?: appImageTool.get().asFile
+        if (!tool.exists()) {
+            logger.lifecycle("Downloading appimagetool to ${tool}")
+            tool.parentFile.mkdirs()
+            new URL('https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage')
+                    .withInputStream { i -> tool.withOutputStream { it << i } }
+            tool.setExecutable(true)
+        }
+        environment 'ARCH', 'x86_64'
+        environment 'VERSION', project.version.toString()
+        commandLine tool.path, '--no-appstream', appDir.get().asFile.path, output.get().asFile.path
+    }
+}
