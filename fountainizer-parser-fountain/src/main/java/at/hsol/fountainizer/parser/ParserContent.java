@@ -98,8 +98,10 @@ class ParserContent implements Content {
         if (setText == null) return l;
 
         Matcher mm = COMMENT_MARKER.matcher(setText);
+        boolean hadComment = false;
 
         while (mm.find()) {
+            hadComment = true;
             String id = mm.group(1);
             CommentInfo info = commentInfos.get(Integer.parseInt(id));
             if (info != null) {
@@ -108,7 +110,12 @@ class ParserContent implements Content {
             }
         }
 
-        l.setText(removeCommentMarkers(setText));
+        String withoutComments = removeCommentMarkers(setText);
+        l.setText(withoutComments);
+        if (hadComment && withoutComments.isEmpty()) {
+            // Only comments on this line: it must not count as an empty line (see ParserLine#prevSkippingComments).
+            l.setType(LineType.COMMENT);
+        }
 
         return l;
     }

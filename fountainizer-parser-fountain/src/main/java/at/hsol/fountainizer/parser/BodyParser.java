@@ -10,6 +10,9 @@ public class BodyParser extends Pass<ParserObject> {
     public ParserObject apply(ParserObject parserObject) {
         for (int i = 0; i < parserObject.content().getLineCount(); i++) {
             ParserLine l = (ParserLine) parserObject.content().get(i);
+            if (l.getLineType() == LineType.COMMENT) {
+                continue; // typed in ParserContent#addLine, invisible for classification
+            }
             if (l.getText() == null || l.getText().isBlank()) {
                 l.setLineType(LineType.EMPTY);
                 continue;

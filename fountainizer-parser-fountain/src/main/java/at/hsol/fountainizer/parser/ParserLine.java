@@ -112,11 +112,31 @@ public class ParserLine implements Line {
     }
 
     boolean hasEmptyLineBefore() {
-        return getPrev() != null && getPrev().emptyText();
+        ParserLine prev = prevSkippingComments();
+        return prev != null && prev.emptyText();
     }
 
     boolean hasEmptyLineAfter() {
-        return getNext() != null && getNext().emptyText();
+        ParserLine next = nextSkippingComments();
+        return next != null && next.emptyText();
+    }
+
+    /** Previous line, ignoring lines that only contained comments ({@link LineType#COMMENT}). */
+    ParserLine prevSkippingComments() {
+        ParserLine prev = getPrev();
+        while (prev != null && prev.getLineType() == LineType.COMMENT) {
+            prev = prev.getPrev();
+        }
+        return prev;
+    }
+
+    /** Next line, ignoring lines that only contained comments ({@link LineType#COMMENT}). */
+    ParserLine nextSkippingComments() {
+        ParserLine next = getNext();
+        while (next != null && next.getLineType() == LineType.COMMENT) {
+            next = next.getNext();
+        }
+        return next;
     }
 
 	public void setGetPrevLineFunction(Function<ParserLine, ParserLine> getPreviousLineFunction) {

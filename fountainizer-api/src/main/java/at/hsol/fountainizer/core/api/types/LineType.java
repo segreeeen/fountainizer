@@ -16,6 +16,8 @@ public enum LineType {
     PAGEBREAK(false, false, false),
     LINENUMBER(false, false, false),
     EMPTY(false, false, false),
+    /** A line that contained only comments (boneyard). Not printed, and invisible to its neighbors. */
+    COMMENT(false, false, false),
     TITLEPAGE(false, false, false),
 
     TITLEPAGE_TITLE(false, false, false),

@@ -47,7 +47,11 @@ public class TitleParser extends Pass<ParserObject> {
     @Override
     public ParserObject apply(ParserObject parserObject) {
         ParserContent content = parserObject.content();
-        ParserLine first = (ParserLine) content.get(0);
+        ParserLine start = (ParserLine) content.get(0);
+        ParserLine first = start;
+        while (first != null && first.getLineType() == LineType.COMMENT) {
+            first = first.getNext(); // comment-only lines before the title page do not count
+        }
 
         // A title page must start with a known key in the very first line.
         if (first == null || first.emptyText() || keyOf(first.getText()).filter(KEYS::containsKey).isEmpty()) {
@@ -56,10 +60,15 @@ public class TitleParser extends Pass<ParserObject> {
 
         int titleLines = 0;
         LineType currentType = null; // where values of the current key go; null = not printed
-        ParserLine line = first;
+        ParserLine line = start;
 
-        while (line != null && !line.emptyText()) {
+        // Comment-only lines neither end the title page nor become part of it.
+        while (line != null && (line.getLineType() == LineType.COMMENT || !line.emptyText())) {
             titleLines++;
+            if (line.getLineType() == LineType.COMMENT) {
+                line = line.getNext();
+                continue;
+            }
             String text = line.getText().trim();
             String value;
 

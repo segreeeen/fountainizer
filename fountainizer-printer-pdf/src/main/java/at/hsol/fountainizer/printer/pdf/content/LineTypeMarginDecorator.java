@@ -79,6 +79,7 @@ public enum LineTypeMarginDecorator implements Margin {
         return switch (lineType) {
             case ACTION -> LineTypeMarginDecorator.ACTION;
             case EMPTY -> LineTypeMarginDecorator.EMPTY;
+            case COMMENT -> LineTypeMarginDecorator.EMPTY; // never printed, StandardPager skips comment lines
             case HEADING -> LineTypeMarginDecorator.HEADING;
             case CHARACTER -> LineTypeMarginDecorator.CHARACTER;
             case DIALOGUE -> LineTypeMarginDecorator.DIALOGUE;

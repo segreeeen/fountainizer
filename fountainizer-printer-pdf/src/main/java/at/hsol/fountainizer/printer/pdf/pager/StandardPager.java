@@ -38,6 +38,9 @@ public class StandardPager extends AbstractPager<Content> {
 	public void printContent(Content parserContent) throws IOException {
         for (int i = 0; i < parserContent.getLineCount(); i++) {
             Line line = parserContent.get(i);
+            if (line.getLineType() == LineType.COMMENT) {
+                continue; // comments are not printed
+            }
             PdfLineWrapper pdfLine = new PdfLineWrapper(line);
             LinkedList<Paragraph> paragraphs = pdfLine.getParagraphForPDF();
             if (paragraphs != null) {

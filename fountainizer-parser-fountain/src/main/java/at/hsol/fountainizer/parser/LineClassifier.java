@@ -25,8 +25,9 @@ class LineClassifier {
     }
 
     private static boolean isHeading(ParserLine l) {
-        if (l.getPrev() != null) {
-            if (l.getText() != null && l.getPrev().emptyText()) {
+        ParserLine prev = l.prevSkippingComments();
+        if (prev != null) {
+            if (l.getText() != null && prev.emptyText()) {
                 return ParserConstants.L_HEADING.matcher(l.getText()).matches();
             }
         }
@@ -66,8 +67,8 @@ class LineClassifier {
     }
 
     private static boolean isDialogue(ParserLine l) {
-        if (l.hasPrev()) {
-            Line prevLine = l.getPrev();
+        Line prevLine = l.prevSkippingComments();
+        if (prevLine != null) {
             return prevLine.getLineType() == LineType.CHARACTER
                     || prevLine.getLineType() == LineType.PARENTHETICAL
                     || prevLine.getLineType() == LineType.DIALOGUE;
