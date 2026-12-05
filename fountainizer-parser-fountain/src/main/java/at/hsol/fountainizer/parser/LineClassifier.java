@@ -47,15 +47,20 @@ class LineClassifier {
     }
 
     private static boolean isCharacter(ParserLine l, ParserMetaData stats) {
-        if (stats.resolveCharacterAbbreviation(l.getText()) != null) {
-            return true;
-        }
-
         if (ParserConstants.L_CHARACTER.matcher(l.getText()).matches()) {
             return true;
         }
 
-        boolean isUpper = l.getText().chars().noneMatch(Character::isLowerCase);
+        // the extension may be lowercase: "HANS (on the radio)" (https://fountain.io/syntax#character)
+        String text = l.getText();
+        int parPos = text.indexOf('(');
+        String name = parPos > -1 ? text.substring(0, parPos) : text;
+        boolean isUpper = !name.isBlank() && name.chars().noneMatch(Character::isLowerCase);
+
+        // a known name or abbreviation, but only in uppercase: "Will (6) sits on the floor." is action
+        if (isUpper && stats.resolveCharacterAbbreviation(text) != null) {
+            return true;
+        }
 
         // Fountain: entirely uppercase, an empty line before and no empty line after (dialogue must follow).
         ParserLine next = l.nextSkippingComments();

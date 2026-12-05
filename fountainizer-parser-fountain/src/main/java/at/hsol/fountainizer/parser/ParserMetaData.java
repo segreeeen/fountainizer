@@ -160,15 +160,11 @@ class ParserMetaData implements MetaData {
 
 
     private void incOrAddCharacter(ParserLine l) {
-        String raw = format(l.getText());
-        List<String> names = raw.contains("+")
-                ? Arrays.stream(raw.split("\\+")).map(this::format).toList()
-                : List.of(raw);
         // One line is one take, also for a group ("ALICE + BOB"): every speaker's take count goes up by one,
         // and all of them share the take number of this line.
         int take = ++this.characterLines;
-        for (String name : names) {
-            CharacterDescription d = incOrAddCharacter(CharacterTokens.parse(name));
+        for (String part : l.getText().split("\\+")) {
+            CharacterDescription d = incOrAddCharacter(CharacterTokens.parse(format(part)), writtenName(part));
             if (d.getFirstTake() == null) {
                 d.setFirstTake(take);
             }
@@ -176,18 +172,18 @@ class ParserMetaData implements MetaData {
         }
     }
 
-    private CharacterDescription incOrAddCharacter(CharacterTokens tokens) {
+    private CharacterDescription incOrAddCharacter(CharacterTokens tokens, String writtenName) {
         String name = resolveCharacterAbbreviation(tokens.fullName);
         CharacterDescription desc = name == null ? null : charRegister.get(name);
         if (desc == null) {
-            return addCharacter(tokens);
+            return addCharacter(tokens, writtenName);
         }
         desc.incTakes();
         return desc;
     }
 
-    CharacterDescription addCharacter(CharacterTokens tokens) {
-        CharacterDescription description = new CharacterDescription(tokens.fullName);
+    CharacterDescription addCharacter(CharacterTokens tokens, String writtenName) {
+        CharacterDescription description = new CharacterDescription(tokens.fullName, writtenName);
         description.getAbbreviations().addAll(tokens.abbreviations);
         description.incTakes();
         this.charRegister.put(description.getName(), description);
@@ -195,6 +191,40 @@ class ParserMetaData implements MetaData {
             abbreviationIndex.computeIfAbsent(abbreviation, k -> new ArrayList<>()).add(description);
         }
         return description;
+    }
+
+    /**
+     * The name of one speaker as written, without definitions, extension and dual marker:
+     * "ROBERT = ROB (V.O.) ^" gives "ROBERT".
+     */
+    private static String writtenName(String speaker) {
+        String name = speaker.split(CHARACTER_ASSIGNMENT)[0].replace("^", "");
+        int parPos = name.indexOf('(');
+        return (parPos > -1 ? name.substring(0, parPos) : name).trim();
+    }
+
+    /**
+     * Text of a character line for printing: every speaker keeps the name as written and its extension, an
+     * abbreviation becomes the full name as first written. "ROB + ALICE (O.S.)" gives "ROBERT + ALICE (O.S.)".
+     * Expects the text without definitions and dual marker.
+     */
+    String displayText(String characterLine) {
+        return Arrays.stream(characterLine.split("\\+"))
+                .map(String::trim)
+                .map(this::displaySpeaker)
+                .collect(java.util.stream.Collectors.joining(" + "));
+    }
+
+    private String displaySpeaker(String speaker) {
+        int parPos = speaker.indexOf('(');
+        String name = (parPos > -1 ? speaker.substring(0, parPos) : speaker).trim();
+        String extension = parPos > -1 ? " " + speaker.substring(parPos).trim() : "";
+
+        String key = resolveCharacterAbbreviation(name);
+        if (key != null && !key.equals(format(name))) {
+            name = charRegister.get(key).getDisplayName(); // abbreviation
+        }
+        return name + extension;
     }
 
     void endLastScene(int lastLineNr) {

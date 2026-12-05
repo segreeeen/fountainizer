@@ -6,7 +6,8 @@ package at.hsol.fountainizer.core.api.types;
 public enum LineType {
     // @formatter:off
     HEADING(true, false, false),
-    CHARACTER(true, false, false),
+    // printed as written: "@McCLANE" keeps its mixed case, extensions like "(on the radio)" may be lowercase
+    CHARACTER(false, false, false),
     DIALOGUE(false, false, false),
     PARENTHETICAL(false, false, false),
     TRANSITION(false, false, false),

@@ -4,7 +4,6 @@ import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public class BodyParser extends Pass<ParserObject> {
 
@@ -92,8 +91,8 @@ public class BodyParser extends Pass<ParserObject> {
                 markDualPair(l);
             }
 
-            String resolved = Optional.ofNullable(stats.resolveCharacterAbbreviation(l.getText())).orElse(l.getText());
-            l.setText(resolved);
+            // names as written (with extension), abbreviations replaced by the full name
+            l.setText(stats.displayText(l.getText()));
             l.setLineTypeNumber(stats.getCharacterLines());
         } else if (isDialoguePart(l.getLineType())) {
             // dialogue, parentheticals and lyrics belong to the dual block of their character.

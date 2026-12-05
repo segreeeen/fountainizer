@@ -47,7 +47,7 @@ body {
             margin-bottom: 10px;
         }
 
-        p.character { text-transform: uppercase; margin-left: 0; margin-bottom: 0;  margin-top: 18px;}
+        p.character { margin-left: 0; margin-bottom: 0;  margin-top: 18px;}
         p.dialogue { margin-left: 40px; margin-right: 80px; margin-bottom: 0;}
         p.parenthetical { margin-left: 20px; margin-right: 0; margin-bottom: 0; font-style: italic; }
         p.transition { margin-right: 40px; text-transform: uppercase; font-weight: bold; text-align: right; }

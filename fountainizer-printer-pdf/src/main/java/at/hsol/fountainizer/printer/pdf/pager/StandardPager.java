@@ -87,7 +87,7 @@ public class StandardPager extends AbstractPager<Content> {
 		for (StylizedText rs : lines) {
 			setColor(null);
 			if (p.getLinetype() == LineType.CHARACTER && super.controller.options.customCharacterScript()) {
-				if (p.getRichString().getRawText().equals(controller.options.getCustomCharacter().toLowerCase())) {
+				if (speaksCustomCharacter(p.getRichString().getRawText(), controller.options.getCustomCharacter())) {
 					setColor(Color.RED);
 				}
 			}
@@ -131,6 +131,25 @@ public class StandardPager extends AbstractPager<Content> {
 
 		super.finishLine(p.getMarginBottom()); // finish paragraph
 
+	}
+
+	/**
+	 * True if the character line ("ROBERT (V.O.)", "ALICE + BOB") contains the chosen character, compared without
+	 * extension and case.
+	 */
+	static boolean speaksCustomCharacter(String characterLine, String customCharacter) {
+		if (characterLine == null || customCharacter == null || customCharacter.isBlank()) {
+			return false;
+		}
+		String wanted = customCharacter.trim();
+		for (String speaker : characterLine.split("\\+")) {
+			int parPos = speaker.indexOf('(');
+			String name = (parPos > -1 ? speaker.substring(0, parPos) : speaker).trim();
+			if (name.equalsIgnoreCase(wanted)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override

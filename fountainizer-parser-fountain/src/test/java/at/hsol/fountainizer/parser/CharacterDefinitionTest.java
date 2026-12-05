@@ -18,8 +18,8 @@ class CharacterDefinitionTest {
     void definitionIsRemovedFromText() {
         Content c = parse("Some action.\n\nROBERT = ROB = R\nHello.\n\nROB\nHi.");
         assertEquals(LineType.CHARACTER, c.get(2).getLineType());
-        assertEquals("robert", c.get(2).getText());
-        assertEquals("robert", c.get(5).getText()); // abbreviation still resolves
+        assertEquals("ROBERT", c.get(2).getText());
+        assertEquals("ROBERT", c.get(5).getText()); // abbreviation still resolves
     }
 
     @Test

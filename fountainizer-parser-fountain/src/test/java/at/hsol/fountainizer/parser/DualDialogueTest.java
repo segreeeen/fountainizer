@@ -29,14 +29,14 @@ class DualDialogueTest {
         Content c = parse("Some action.\n\nBRICK\n(angry)\nScrew retirement.\n\nSTEEL ^\nScrew retirement.\n\nMore action.");
         // action, empty, BRICK, (angry), dialogue, empty, STEEL, dialogue, empty, action
         assertEquals(List.of(false, false, true, true, true, false, true, true, false, false), dual(c));
-        assertEquals("steel", c.get(6).getText());
+        assertEquals("STEEL", c.get(6).getText());
     }
 
     @Test
     void caretWithoutPrecedingBlockIsNoPair() {
         Content c = parse("Some action.\n\nSTEEL ^\nHello.");
         assertEquals(List.of(false, false, false, false), dual(c));
-        assertEquals("steel", c.get(2).getText());
+        assertEquals("STEEL", c.get(2).getText());
     }
 
     @Test

@@ -15,13 +15,20 @@ class CharacterDescription implements CharacterInfo {
 	private final HashSet<String> abbreviations = new HashSet<>();
 	private int takes = 0;
 	private String name;
+	/** The name as first written in the script ("McCLANE"), without extension; {@link #name} is normalized. */
+	private String displayName;
 	private int age = G_UNKNOWN;
 	private int gender = G_UNKNOWN;
 	private Integer firstTake = null;
 	private Integer lastTake = null;
 
-	CharacterDescription(String name) {
+	CharacterDescription(String name, String displayName) {
 		this.name = name;
+		this.displayName = displayName;
+	}
+
+	String getDisplayName() {
+		return displayName;
 	}
 
 	@Override
