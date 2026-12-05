@@ -54,18 +54,23 @@ class MetaDataTest {
     }
 
     @Test
-    void groupLineGivesEverySpeakerTheirOwnTake() {
-        // takes: ALICE 1, ALICE + BOB -> Alice 2, Bob 3, BOB 4
+    void groupLineIsOneTakeButCountsForEverySpeaker() {
+        // takes: ALICE 1, ALICE + BOB 2 (both), BOB 3
         ParserResult r = parse("Action.\n\nALICE\nOne.\n\nALICE + BOB\nTogether.\n\nBOB\nAlone.");
         Content c = r.content();
         Map<String, CharacterInfo> chars = characters(r);
         assertEquals(LineType.CHARACTER, c.get(5).getLineType());
-        assertEquals(3, c.get(5).getLineTypeNumber());
+        assertEquals(1, c.get(2).getLineTypeNumber());
+        assertEquals(2, c.get(5).getLineTypeNumber());
+        assertEquals(3, c.get(8).getLineTypeNumber());
+        assertEquals(3, r.metaData().getCharacterLines());
+
+        assertEquals(2, chars.get("alice").getTakes());
         assertEquals(1, chars.get("alice").getFirstTake());
         assertEquals(2, chars.get("alice").getLastTake());
-        assertEquals(3, chars.get("bob").getFirstTake());
-        assertEquals(4, chars.get("bob").getLastTake());
-        assertEquals(c.get(8).getLineTypeNumber(), chars.get("bob").getLastTake());
+        assertEquals(2, chars.get("bob").getTakes());
+        assertEquals(2, chars.get("bob").getFirstTake());
+        assertEquals(3, chars.get("bob").getLastTake());
     }
 
     @Test

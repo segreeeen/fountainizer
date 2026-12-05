@@ -15,6 +15,8 @@ class ParserMetaData implements MetaData {
     private int lyrics = 0;
     private int centered = 0;
     private int emtpy = 0;
+    /** Number of character lines so far = take number of the current character line. */
+    private int characterLines = 0;
 
     private final SceneMetaData sceneMetaData;
 
@@ -40,8 +42,12 @@ class ParserMetaData implements MetaData {
         return (List)getCharacters();
     }
 
+    /**
+     * Number of character lines, i.e. the take number of the last one. A group line ("ALICE + BOB") is one take,
+     * so this can be less than {@link #getTotalTakes()}.
+     */
     public int getCharacterLines() {
-        return getTotalTakes();
+        return this.characterLines;
     }
 
     public int getHeading() {
@@ -158,11 +164,11 @@ class ParserMetaData implements MetaData {
         List<String> names = raw.contains("+")
                 ? Arrays.stream(raw.split("\\+")).map(this::format).toList()
                 : List.of(raw);
-        // Every speaker gets a take number of their own, in the order of the names: in "ALICE + BOB" after take 4,
-        // Alice has take 5 and Bob take 6 (the line itself shows the last one, 6).
+        // One line is one take, also for a group ("ALICE + BOB"): every speaker's take count goes up by one,
+        // and all of them share the take number of this line.
+        int take = ++this.characterLines;
         for (String name : names) {
             CharacterDescription d = incOrAddCharacter(CharacterTokens.parse(name));
-            int take = getTotalTakes();
             if (d.getFirstTake() == null) {
                 d.setFirstTake(take);
             }
@@ -238,6 +244,7 @@ class ParserMetaData implements MetaData {
         return charName;
     }
 
+    /** Sum of the takes of all characters; a group line counts once for every speaker. */
     public int getTotalTakes() {
         return charRegister.values().stream()
                 .mapToInt(CharacterDescription::getTakes)
