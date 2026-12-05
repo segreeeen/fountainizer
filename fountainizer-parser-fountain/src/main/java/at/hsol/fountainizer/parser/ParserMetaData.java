@@ -119,6 +119,19 @@ class ParserMetaData implements MetaData {
         throw new IllegalArgumentException("\nsortCharacters has to be set.\n \n...Seriously, how did you get here?\n\nStop screwing around, god damnit. ");
     }
 
+    /**
+     * Removes abbreviation definitions from a character line: "ROBERT = ROB = R" becomes "ROBERT",
+     * "ALICE = A + BOB" becomes "ALICE + BOB". Text without {@code =} is returned unchanged.
+     */
+    static String withoutDefinitions(String text) {
+        if (!text.contains(CHARACTER_ASSIGNMENT)) {
+            return text;
+        }
+        return Arrays.stream(text.split("\\+"))
+                .map(part -> part.split(CHARACTER_ASSIGNMENT)[0].trim())
+                .collect(java.util.stream.Collectors.joining(" + "));
+    }
+
     public String resolveCharacterAbbreviation(String charName) {
         String normalized = format(charName);
 

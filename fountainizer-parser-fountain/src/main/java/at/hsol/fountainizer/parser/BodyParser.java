@@ -42,6 +42,8 @@ public class BodyParser extends Pass<ParserObject> {
 
         // check if character is an abbreviation, if so, replace text (maybe in the future move this as well as character register into ParserContent)
         if (l.getLineType() == LineType.CHARACTER) {
+            // "ROBERT = ROB = R" defines abbreviations (registered in considerLine above); only the name is shown.
+            l.setText(ParserMetaData.withoutDefinitions(l.getText()));
             String resolved = Optional.ofNullable(stats.resolveCharacterAbbreviation(l.getText())).orElse(l.getText());
             l.setText(resolved);
             l.setLineTypeNumber(stats.getCharacterLines());
