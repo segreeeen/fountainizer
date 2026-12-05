@@ -1,0 +1,87 @@
+{"kind":"meta","lineCount":67,"characterLines":13,"heading":5,"dialogue":12,"parenthetical":1,"transition":3,"action":6,"lyrics":0,"centered":1,"empty":0}
+{"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":1,"text":"written by"}
+{"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":2,"text":"Test Author"}
+{"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":3,"text":"05.12.2026"}
+{"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":5,"text":"Somewhere"}
+{"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":6,"text":"Street 1"}
+{"kind":"titlepage","type":"TITLEPAGE_TITLE","nr":0,"text":"Edge Cases"}
+{"kind":"line","nr":0,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":0,"dual":false,"prev":null,"next":1,"text":"Edge Cases","parts":[{"text":"Edge Cases","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":1,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":0,"next":2,"text":"written by","parts":[{"text":"written by","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":2,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":1,"next":3,"text":"Test Author","parts":[{"text":"Test Author","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":3,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":2,"next":4,"text":"05.12.2026","parts":[{"text":"05.12.2026","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":4,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":3,"next":5,"text":"","parts":[]}
+{"kind":"line","nr":5,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":4,"next":6,"text":"Somewhere","parts":[{"text":"Somewhere","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":6,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":5,"next":7,"text":"Street 1","parts":[{"text":"Street 1","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":7,"body":null,"type":"TITLEPAGE","heading":null,"take":0,"dual":false,"prev":6,"next":8,"text":"blue","parts":[{"text":"blue","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":8,"body":null,"type":null,"heading":null,"take":0,"dual":false,"prev":7,"next":9,"text":null,"parts":[]}
+{"kind":"line","nr":9,"body":0,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":"INT. HOUSE - DAY","parts":[{"text":"INT. HOUSE - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":10,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":9,"next":11,"text":null,"parts":[]}
+{"kind":"line","nr":11,"body":2,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":"Plain action line with *italic*, **bold**, _underline_ and ***bold italic***.","parts":[{"text":"Plain action line with ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"italic","bold":false,"italic":true,"underline":false,"comment":false},{"text":", ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"bold","bold":true,"italic":false,"underline":false,"comment":false},{"text":", ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"underline","bold":false,"italic":false,"underline":true,"comment":false},{"text":" and ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"bold italic","bold":true,"italic":true,"underline":false,"comment":false},{"text":".","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":12,"body":3,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":null,"parts":[]}
+{"kind":"line","nr":13,"body":4,"type":"CHARACTER","heading":null,"take":1,"dual":false,"prev":12,"next":14,"text":"ROBERT = ROB = R","parts":[{"text":"ROBERT = ROB = R","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":14,"body":5,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":13,"next":15,"text":"Hello there.","parts":[{"text":"Hello there.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":15,"body":6,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":14,"next":16,"text":null,"parts":[]}
+{"kind":"line","nr":16,"body":7,"type":"CHARACTER","heading":null,"take":2,"dual":false,"prev":15,"next":17,"text":"robert","parts":[{"text":"robert","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":17,"body":8,"type":"PARENTHETICAL","heading":null,"take":0,"dual":false,"prev":16,"next":18,"text":"(quietly)","parts":[{"text":"(quietly)","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":18,"body":9,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":17,"next":19,"text":"Short name works.","parts":[{"text":"Short name works.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":19,"body":10,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":18,"next":20,"text":null,"parts":[]}
+{"kind":"line","nr":20,"body":11,"type":"CHARACTER","heading":null,"take":3,"dual":false,"prev":19,"next":21,"text":"robert","parts":[{"text":"robert","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":21,"body":12,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":20,"next":22,"text":"Even shorter.","parts":[{"text":"Even shorter.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":22,"body":13,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":21,"next":23,"text":null,"parts":[]}
+{"kind":"line","nr":23,"body":14,"type":"CHARACTER","heading":null,"take":4,"dual":false,"prev":22,"next":24,"text":"mcclane","parts":[{"text":"mcclane","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":24,"body":15,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":23,"next":25,"text":"Forced character.","parts":[{"text":"Forced character.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":25,"body":16,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":24,"next":26,"text":null,"parts":[]}
+{"kind":"line","nr":26,"body":17,"type":"CHARACTER","heading":null,"take":6,"dual":false,"prev":25,"next":27,"text":"ALICE + BOB","parts":[{"text":"ALICE + BOB","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":27,"body":18,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":26,"next":28,"text":"Together now.","parts":[{"text":"Together now.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":28,"body":19,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":27,"next":29,"text":null,"parts":[]}
+{"kind":"line","nr":29,"body":20,"type":"CHARACTER","heading":null,"take":7,"dual":false,"prev":28,"next":30,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":30,"body":21,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":29,"next":31,"text":"Left side.","parts":[{"text":"Left side.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":31,"body":22,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":30,"next":32,"text":null,"parts":[]}
+{"kind":"line","nr":32,"body":23,"type":"CHARACTER","heading":null,"take":8,"dual":false,"prev":31,"next":33,"text":"bob","parts":[{"text":"bob","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":33,"body":24,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":32,"next":34,"text":"Right side.","parts":[{"text":"Right side.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":34,"body":25,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":33,"next":35,"text":null,"parts":[]}
+{"kind":"line","nr":35,"body":26,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":34,"next":36,"text":"","parts":[]}
+{"kind":"line","nr":36,"body":27,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":35,"next":37,"text":null,"parts":[]}
+{"kind":"line","nr":37,"body":28,"type":"CHARACTER","heading":null,"take":9,"dual":false,"prev":36,"next":38,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":38,"body":29,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":37,"next":39,"text":"Line with an [!fzr[-1584483544]!] inside.","parts":[{"text":"Line with an [!fzr[-1584483544]!] inside.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":39,"body":30,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":38,"next":40,"text":null,"parts":[]}
+{"kind":"line","nr":40,"body":31,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":39,"next":41,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":41,"body":32,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":40,"next":42,"text":null,"parts":[]}
+{"kind":"line","nr":42,"body":33,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":41,"next":43,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":43,"body":34,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":42,"next":44,"text":null,"parts":[]}
+{"kind":"line","nr":44,"body":35,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":43,"next":45,"text":" FADE OUT.","parts":[{"text":" FADE OUT.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":45,"body":36,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":44,"next":46,"text":null,"parts":[]}
+{"kind":"line","nr":46,"body":37,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":45,"next":47,"text":" THE END ","parts":[{"text":" THE END ","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":47,"body":38,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":46,"next":48,"text":null,"parts":[]}
+{"kind":"line","nr":48,"body":39,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":47,"next":49,"text":"~Singing a song","parts":[{"text":"~Singing a song","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":49,"body":40,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":48,"next":50,"text":"~with two lines","parts":[{"text":"~with two lines","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":50,"body":41,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":49,"next":51,"text":null,"parts":[]}
+{"kind":"line","nr":51,"body":42,"type":"PAGEBREAK","heading":null,"take":0,"dual":false,"prev":50,"next":52,"text":"===","parts":[{"text":"===","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":52,"body":43,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":51,"next":53,"text":null,"parts":[]}
+{"kind":"line","nr":53,"body":44,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":52,"next":54,"text":"EXT. FOREST - NIGHT","parts":[{"text":"EXT. FOREST - NIGHT","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":54,"body":45,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":53,"next":55,"text":null,"parts":[]}
+{"kind":"line","nr":55,"body":46,"type":"CHARACTER","heading":null,"take":10,"dual":false,"prev":54,"next":56,"text":"robert","parts":[{"text":"robert","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":56,"body":47,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":55,"next":57,"text":"Voice over.","parts":[{"text":"Voice over.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":57,"body":48,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":56,"next":58,"text":null,"parts":[]}
+{"kind":"line","nr":58,"body":49,"type":"CHARACTER","heading":null,"take":11,"dual":false,"prev":57,"next":59,"text":"robert","parts":[{"text":"robert","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":59,"body":50,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":58,"next":60,"text":"Continued.","parts":[{"text":"Continued.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":60,"body":51,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":59,"next":61,"text":null,"parts":[]}
+{"kind":"line","nr":61,"body":52,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":60,"next":62,"text":".FLASHBACK","parts":[{"text":".FLASHBACK","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":62,"body":53,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":61,"next":63,"text":null,"parts":[]}
+{"kind":"line","nr":63,"body":54,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":62,"next":64,"text":"Action after a forced heading.","parts":[{"text":"Action after a forced heading.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":64,"body":55,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":63,"next":65,"text":null,"parts":[]}
+{"kind":"line","nr":65,"body":56,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":64,"next":66,"text":"INT./EXT. CAR - MOVING","parts":[{"text":"INT./EXT. CAR - MOVING","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":66,"body":57,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":65,"next":67,"text":null,"parts":[]}
+{"kind":"line","nr":67,"body":58,"type":"HEADING","heading":null,"take":0,"dual":false,"prev":66,"next":68,"text":"EST. CITY","parts":[{"text":"EST. CITY","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":68,"body":59,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":67,"next":69,"text":null,"parts":[]}
+{"kind":"line","nr":69,"body":60,"type":"CHARACTER","heading":null,"take":12,"dual":false,"prev":68,"next":70,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":70,"body":61,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":69,"next":71,"text":"[!fzr[-1861225824]!]","parts":[{"text":"[!fzr[-1861225824]!]","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":71,"body":62,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":70,"next":72,"text":"Dialogue after a comment-only line.","parts":[{"text":"Dialogue after a comment-only line.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":72,"body":63,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":71,"next":73,"text":null,"parts":[]}
+{"kind":"line","nr":73,"body":64,"type":"CHARACTER","heading":null,"take":13,"dual":false,"prev":72,"next":74,"text":"alice","parts":[{"text":"alice","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":74,"body":65,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":73,"next":75,"text":"","parts":[]}
+{"kind":"line","nr":75,"body":66,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":74,"next":null,"text":"And again the same comment text.","parts":[{"text":"And again the same comment text.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"character","name":"alice","takes":5,"firstTake":null,"lastTake":73,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"bob","takes":2,"firstTake":null,"lastTake":32,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"mcclane","takes":1,"firstTake":null,"lastTake":null,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"robert","takes":5,"firstTake":null,"lastTake":58,"gender":3,"age":3,"empty":false}

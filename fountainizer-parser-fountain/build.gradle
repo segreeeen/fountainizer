@@ -12,8 +12,19 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.1'
     implementation project(':fountainizer-api')
+    testImplementation project(':fountainizer-printer-json')
+}
+
+// The golden test prints results with fountainizer-printer-json. The parser module must not depend on it,
+// so the test code gets read access to it only for compiling and running tests.
+def testReadsJsonPrinter = ['--add-modules', 'fountainizer.printer.json',
+                            '--add-reads', 'fountainizer.parser=fountainizer.printer.json']
+
+tasks.named('compileTestJava') {
+    options.compilerArgs += testReadsJsonPrinter
 }
 
 test {
     useJUnitPlatform()
+    jvmArgs testReadsJsonPrinter
 }

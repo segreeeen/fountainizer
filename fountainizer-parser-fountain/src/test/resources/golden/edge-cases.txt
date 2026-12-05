@@ -1,0 +1,81 @@
+
+
+Title: Edge Cases
+Credit: written by
+Author: Test Author
+Draft date: 05.12.2026
+Contact:
+	Somewhere
+	Street 1
+Revision: blue
+
+INT. HOUSE - DAY
+
+Plain action line with *italic*, **bold**, _underline_ and ***bold italic***.
+
+ROBERT = ROB = R
+Hello there.
+
+ROB
+(quietly)
+Short name works.
+
+R
+Even shorter.
+
+@McCLANE
+Forced character.
+
+ALICE + BOB
+Together now.
+
+ALICE
+Left side.
+
+BOB ^
+Right side.
+
+/* a block comment
+   spanning several lines */
+
+ALICE
+Line with an /* inline comment */ inside.
+
+/* first */ CUT TO:
+
+CUT TO:
+
+> FADE OUT.
+
+> THE END <
+
+~Singing a song
+~with two lines
+
+===
+
+EXT. FOREST - NIGHT
+
+ROBERT (V.O.)
+Voice over.
+
+ROBERT (CONT'D)
+Continued.
+
+.FLASHBACK
+
+Action after a forced heading.
+
+INT./EXT. CAR - MOVING
+
+EST. CITY
+
+ALICE
+/* a comment */
+Dialogue after a comment-only line.
+
+ALICE
+/* first */
+And again the same comment text.
+
+
