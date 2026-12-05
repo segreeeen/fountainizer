@@ -28,6 +28,9 @@ public class Formatter {
         String textTrimmed = text.trim();
         return switch (type) {
             case CHARACTER -> AT.matcher(textTrimmed).replaceFirst("");
+            // forced heading ".FLASHBACK": the period is markup and not printed
+            case HEADING -> ParserConstants.L_HEADING_CUSTOM.matcher(textTrimmed).matches()
+                    ? textTrimmed.substring(1) : textTrimmed;
             case LYRICS -> TILDE.matcher(textTrimmed).replaceFirst("").trim();
             // trim after removing the markup, "> FADE OUT." must not keep the space after ">"
             case TRANSITION -> GT.matcher(textTrimmed.toUpperCase()).replaceFirst("").trim();

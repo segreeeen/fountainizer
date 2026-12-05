@@ -17,7 +17,7 @@
 {"kind":"line","nr":7,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":6,"next":8,"text":"Hörtalk Forum","parts":[{"text":"Hörtalk Forum","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":8,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":7,"next":9,"text":"Österreich","parts":[{"text":"Österreich","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":9,"body":null,"type":null,"heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":null,"parts":[]}
-{"kind":"line","nr":10,"body":0,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":9,"next":11,"text":".Szene: 1","parts":[{"text":".Szene: 1","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":10,"body":0,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":9,"next":11,"text":"Szene: 1","parts":[{"text":"Szene: 1","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":11,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":null,"parts":[]}
 {"kind":"line","nr":12,"body":2,"type":"HEADING","heading":"INT","take":0,"dual":false,"prev":11,"next":13,"text":"INT. Im Königlichen Saal #1a#","parts":[{"text":"INT. Im Königlichen Saal #1a#","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":13,"body":3,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":null,"parts":[]}

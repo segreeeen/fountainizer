@@ -9,34 +9,42 @@ final class ParserConstants {
 	// Precompiled: String.matches/replaceAll would compile the regex again on every call.
 
 	/**
-	 * Matches headings
+	 * Scene heading prefixes are followed by a dot or a space and are case-insensitive
+	 * (https://fountain.io/syntax#scene-headings).
 	 */
-	static final Pattern L_HEADING = Pattern.compile("INT[\\.?](.*?)|EXT[\\.?](.*?)|EST[\\.?](.*?)|INT[\\.?]/EXT[\\.?](.*?)|I[\\.?]/E[\\.?](.*?)|\\.(.*?)");
+	private static final int HEADING_FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
 
 	/**
 	 * Matches int heading
 	 */
-	static final Pattern L_HEADING_INT = Pattern.compile("INT[\\.?](.*?)");
+	static final Pattern L_HEADING_INT = Pattern.compile("INT[. ].*", HEADING_FLAGS);
 
 	/**
 	 * Matches ext heading
 	 */
-	static final Pattern L_HEADING_EXT = Pattern.compile("EXT[\\.?](.*?)");
+	static final Pattern L_HEADING_EXT = Pattern.compile("EXT[. ].*", HEADING_FLAGS);
 
 	/**
 	 * Matches est heading
 	 */
-	static final Pattern L_HEADING_EST = Pattern.compile("EST[\\.?](.*?)");
+	static final Pattern L_HEADING_EST = Pattern.compile("EST[. ].*", HEADING_FLAGS);
 
 	/**
-	 * Matches int/ext heading
+	 * Matches int/ext heading: INT./EXT, INT/EXT, I/E (and I./E.)
 	 */
-	static final Pattern L_HEADING_INT_EXT = Pattern.compile("INT[\\.?]/EXT[\\.?](.*?)|INT/EXT(.*?)|I[\\.?]/E[\\.?](.*?)|I/E(.*?)");
+	static final Pattern L_HEADING_INT_EXT = Pattern.compile("(?:INT\\.?/EXT|I\\.?/E)[. ].*", HEADING_FLAGS);
 
 	/**
-	 * Matches . (heading start)
+	 * Matches a forced heading: a single period followed by a letter or digit (".FLASHBACK", not "...")
 	 */
-	static final Pattern L_HEADING_CUSTOM = Pattern.compile("\\.(.*?)");
+	static final Pattern L_HEADING_CUSTOM = Pattern.compile("\\.[\\p{L}\\p{N}].*");
+
+	/**
+	 * Matches headings
+	 */
+	static final Pattern L_HEADING = Pattern.compile(L_HEADING_INT_EXT.pattern() + "|" + L_HEADING_INT.pattern()
+			+ "|" + L_HEADING_EXT.pattern() + "|" + L_HEADING_EST.pattern() + "|" + L_HEADING_CUSTOM.pattern(),
+			HEADING_FLAGS);
 
 	/**
 	 * Matches "text ^"

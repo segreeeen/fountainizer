@@ -88,7 +88,7 @@
 {"kind":"line","nr":77,"body":65,"type":"PARENTHETICAL","heading":null,"take":0,"dual":false,"prev":76,"next":78,"text":"(pause)","parts":[{"text":"(pause)","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":78,"body":66,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":77,"next":79,"text":"Point Blank Sniper?","parts":[{"text":"Point Blank Sniper?","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":79,"body":67,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":78,"next":80,"text":null,"parts":[]}
-{"kind":"line","nr":80,"body":68,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":79,"next":81,"text":".SNIPER SCOPE POV","parts":[{"text":".SNIPER SCOPE POV","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":80,"body":68,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":79,"next":81,"text":"SNIPER SCOPE POV","parts":[{"text":"SNIPER SCOPE POV","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":81,"body":69,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":80,"next":82,"text":null,"parts":[]}
 {"kind":"line","nr":82,"body":70,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":81,"next":83,"text":"From what seems like only INCHES AWAY.  _Steel's face FILLS the *Leupold Mark 4* scope_.","parts":[{"text":"From what seems like only INCHES AWAY.  ","bold":false,"italic":false,"underline":false,"comment":false},{"text":"Steel's face FILLS the ","bold":false,"italic":false,"underline":true,"comment":false},{"text":"Leupold Mark 4","bold":false,"italic":true,"underline":true,"comment":false},{"text":" scope","bold":false,"italic":false,"underline":true,"comment":false},{"text":".","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":83,"body":71,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":82,"next":84,"text":null,"parts":[]}
@@ -103,7 +103,7 @@
 {"kind":"line","nr":92,"body":80,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":91,"next":93,"text":null,"parts":[]}
 {"kind":"line","nr":93,"body":81,"type":"TRANSITION","heading":null,"take":0,"dual":false,"prev":92,"next":94,"text":"CUT TO:","parts":[{"text":"CUT TO:","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":94,"body":82,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":93,"next":95,"text":null,"parts":[]}
-{"kind":"line","nr":95,"body":83,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":94,"next":96,"text":".OPENING TITLES","parts":[{"text":".OPENING TITLES","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":95,"body":83,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":94,"next":96,"text":"OPENING TITLES","parts":[{"text":"OPENING TITLES","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":96,"body":84,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":95,"next":97,"text":null,"parts":[]}
 {"kind":"line","nr":97,"body":85,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":96,"next":98,"text":"BRICK BRADDOCK","parts":[{"text":"BRICK BRADDOCK","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":98,"body":86,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":97,"next":99,"text":"& DICK STEEL IN","parts":[{"text":"& DICK STEEL IN","bold":false,"italic":false,"underline":false,"comment":false}]}
