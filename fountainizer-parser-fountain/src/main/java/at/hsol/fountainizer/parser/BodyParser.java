@@ -26,13 +26,14 @@ public class BodyParser extends Pass<ParserObject> {
         return parserObject;
     }
 
+    /** Lines after the character that belong to its block: dialogue, parentheticals and lyrics sung there. */
     private static boolean isDialoguePart(LineType type) {
-        return type == LineType.DIALOGUE || type == LineType.PARENTHETICAL;
+        return type == LineType.DIALOGUE || type == LineType.PARENTHETICAL || type == LineType.LYRICS;
     }
 
     /**
-     * Marks the second character of a dual dialogue and the whole block before it (its dialogue, parentheticals and
-     * character). The PDF pager places every marked line into the left or right column. Without a preceding
+     * Marks the second character of a dual dialogue and the whole block before it (its dialogue, parentheticals,
+     * lyrics and character). The PDF pager places every marked line into the left or right column. Without a preceding
      * character block there is no pair, and nothing is marked.
      */
     private static void markDualPair(ParserLine secondCharacter) {
@@ -85,7 +86,8 @@ public class BodyParser extends Pass<ParserObject> {
             l.setText(resolved);
             l.setLineTypeNumber(stats.getCharacterLines());
         } else if (isDialoguePart(l.getLineType())) {
-            // dialogue and parentheticals belong to the dual block of their character
+            // dialogue, parentheticals and lyrics belong to the dual block of their character.
+            // Standalone lyrics are never marked: their previous line is empty or action, never dual.
             ParserLine prev = l.prevSkippingComments();
             if (prev != null && prev.isDualDialogue()
                     && (prev.getLineType() == LineType.CHARACTER || isDialoguePart(prev.getLineType()))) {

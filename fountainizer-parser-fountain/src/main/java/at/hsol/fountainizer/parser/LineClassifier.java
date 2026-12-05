@@ -1,7 +1,6 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.types.HeadingType;
-import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 
@@ -65,14 +64,22 @@ class LineClassifier {
     }
 
     private static boolean isDialogue(ParserLine l) {
-        Line prevLine = l.prevSkippingComments();
-        if (prevLine != null) {
-            return prevLine.getLineType() == LineType.CHARACTER
-                    || prevLine.getLineType() == LineType.PARENTHETICAL
-                    || prevLine.getLineType() == LineType.DIALOGUE;
-        }
+        return continuesDialogueBlock(l.prevSkippingComments());
+    }
 
-        return false;
+    /**
+     * True if a line directly after {@code prev} still belongs to a dialogue block: {@code prev} is the character,
+     * dialogue or a parenthetical, or lyrics sung inside such a block (~ lines between character and dialogue).
+     */
+    static boolean continuesDialogueBlock(ParserLine prev) {
+        while (prev != null && prev.getLineType() == LineType.LYRICS) {
+            prev = prev.prevSkippingComments();
+        }
+        if (prev == null) {
+            return false;
+        }
+        LineType t = prev.getLineType();
+        return t == LineType.CHARACTER || t == LineType.PARENTHETICAL || t == LineType.DIALOGUE;
     }
 
     private static boolean isParenthetical(ParserLine l) {
