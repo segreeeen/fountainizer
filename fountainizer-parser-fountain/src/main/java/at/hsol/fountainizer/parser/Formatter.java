@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 public class Formatter {
     private static final Pattern AT = Pattern.compile("@");
     private static final Pattern GT = Pattern.compile(">");
+    private static final Pattern TILDE = Pattern.compile("~");
 
     static String format(String text, LineType type) {
         Objects.requireNonNull(type);
@@ -27,6 +28,7 @@ public class Formatter {
         String textTrimmed = text.trim();
         return switch (type) {
             case CHARACTER -> AT.matcher(textTrimmed).replaceFirst("");
+            case LYRICS -> TILDE.matcher(textTrimmed).replaceFirst("").trim();
             case TRANSITION -> GT.matcher(textTrimmed.trim().toUpperCase()).replaceFirst("");
             case CENTERED -> GT.matcher(textTrimmed.trim().toUpperCase()).replaceFirst("")
                     .replace("<", "");

@@ -90,7 +90,7 @@ class LineClassifier {
     }
 
     private static boolean isLyrics(ParserLine l) {
-        return l.getText().startsWith(ParserConstants.L_LYRICS);
+        return ParserConstants.L_LYRICS.matcher(l.getText()).matches();
     }
 
     private static boolean isCentered(ParserLine l) {

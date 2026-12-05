@@ -1,4 +1,4 @@
-{"kind":"meta","lineCount":67,"characterLines":13,"heading":5,"dialogue":12,"parenthetical":1,"transition":3,"action":5,"lyrics":0,"centered":1,"empty":0}
+{"kind":"meta","lineCount":67,"characterLines":13,"heading":5,"dialogue":12,"parenthetical":1,"transition":3,"action":3,"lyrics":2,"centered":1,"empty":0}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":1,"text":"written by"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":2,"text":"Test Author"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":3,"text":"05.12.2026"}
@@ -53,8 +53,8 @@
 {"kind":"line","nr":45,"body":36,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":44,"next":46,"text":null,"parts":[]}
 {"kind":"line","nr":46,"body":37,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":45,"next":47,"text":" THE END ","parts":[{"text":" THE END ","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":47,"body":38,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":46,"next":48,"text":null,"parts":[]}
-{"kind":"line","nr":48,"body":39,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":47,"next":49,"text":"~Singing a song","parts":[{"text":"~Singing a song","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":49,"body":40,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":48,"next":50,"text":"~with two lines","parts":[{"text":"~with two lines","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":48,"body":39,"type":"LYRICS","heading":null,"take":0,"dual":false,"prev":47,"next":49,"text":"Singing a song","parts":[{"text":"Singing a song","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":49,"body":40,"type":"LYRICS","heading":null,"take":0,"dual":false,"prev":48,"next":50,"text":"with two lines","parts":[{"text":"with two lines","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":50,"body":41,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":49,"next":51,"text":null,"parts":[]}
 {"kind":"line","nr":51,"body":42,"type":"PAGEBREAK","heading":null,"take":0,"dual":false,"prev":50,"next":52,"text":"===","parts":[{"text":"===","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":52,"body":43,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":51,"next":53,"text":null,"parts":[]}

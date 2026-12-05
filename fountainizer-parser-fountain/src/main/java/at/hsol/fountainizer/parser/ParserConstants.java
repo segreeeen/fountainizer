@@ -66,7 +66,7 @@ final class ParserConstants {
 	/**
 	 * Matches ~
 	 */
-	static final String L_LYRICS = "~(.*?)";
+	static final Pattern L_LYRICS = Pattern.compile("~(.*?)");
 
 	/**
 	 * Matches < text >
