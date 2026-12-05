@@ -199,3 +199,5 @@ README.html
 *.iml
 .idea
 .exercism
+### Node (service-ui client bundle)
+node_modules/
