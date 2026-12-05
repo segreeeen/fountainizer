@@ -312,7 +312,7 @@
 {"kind":"line","nr":302,"body":292,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":301,"next":303,"text":null,"parts":[]}
 {"kind":"line","nr":303,"body":293,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":302,"next":304,"text":null,"parts":[]}
 {"kind":"line","nr":304,"body":294,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":303,"next":null,"text":"ENDE.","parts":[{"text":"ENDE.","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"hofmeister","takes":13,"firstTake":2,"lastTake":79,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"händler","takes":26,"firstTake":16,"lastTake":86,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"könig","takes":42,"firstTake":1,"lastTake":87,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"wache","takes":6,"firstTake":62,"lastTake":81,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"hofmeister","displayName":"HOFMEISTER","takes":13,"firstTake":2,"lastTake":79,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"händler","displayName":"HÄNDLER","takes":26,"firstTake":16,"lastTake":86,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"könig","displayName":"KÖNIG","takes":42,"firstTake":1,"lastTake":87,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"wache","displayName":"WACHE","takes":6,"firstTake":62,"lastTake":81,"gender":3,"age":3,"empty":true}

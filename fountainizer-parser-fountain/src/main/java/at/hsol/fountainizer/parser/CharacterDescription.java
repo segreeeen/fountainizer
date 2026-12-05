@@ -27,7 +27,8 @@ class CharacterDescription implements CharacterInfo {
 		this.displayName = displayName;
 	}
 
-	String getDisplayName() {
+	@Override
+	public String getDisplayName() {
 		return displayName;
 	}
 

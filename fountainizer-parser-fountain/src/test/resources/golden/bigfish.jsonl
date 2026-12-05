@@ -4657,51 +4657,51 @@
 {"kind":"line","nr":4647,"body":4633,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":4646,"next":4648,"text":"CUT TO BLACK.","parts":[{"text":"CUT TO BLACK.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":4648,"body":4634,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":4647,"next":4649,"text":null,"parts":[]}
 {"kind":"line","nr":4649,"body":4635,"type":"CENTERED","heading":null,"take":0,"dual":false,"prev":4648,"next":null,"text":"_**THE END**_","parts":[{"text":"THE END","bold":true,"italic":false,"underline":true,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"a deep voice","takes":1,"firstTake":300,"lastTake":300,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"a girl's voice","takes":1,"firstTake":269,"lastTake":269,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"a man's voice","takes":1,"firstTake":439,"lastTake":439,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"a voice","takes":1,"firstTake":183,"lastTake":183,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"adult edward","takes":3,"firstTake":74,"lastTake":97,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"amos","takes":25,"firstTake":365,"lastTake":419,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"beamen","takes":14,"firstTake":231,"lastTake":293,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"cashier","takes":1,"firstTake":335,"lastTake":335,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"don price","takes":14,"firstTake":62,"lastTake":453,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"dr. bennett","takes":15,"firstTake":116,"lastTake":741,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"edward","takes":293,"firstTake":1,"lastTake":762,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"edward and will","takes":1,"firstTake":17,"lastTake":17,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"girl","takes":1,"firstTake":175,"lastTake":175,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"hot-blooded shotgun toter","takes":1,"firstTake":179,"lastTake":179,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"jenny","takes":58,"firstTake":271,"lastTake":684,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"jing","takes":5,"firstTake":478,"lastTake":631,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"josephine","takes":46,"firstTake":41,"lastTake":706,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"jump leader","takes":1,"firstTake":472,"lastTake":472,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"karl","takes":14,"firstTake":192,"lastTake":369,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"kid","takes":1,"firstTake":766,"lastTake":766,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"little brave","takes":1,"firstTake":5,"lastTake":5,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"little girl","takes":1,"firstTake":178,"lastTake":178,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"man's voice","takes":1,"firstTake":230,"lastTake":230,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"mayor","takes":3,"firstTake":180,"lastTake":213,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"mildred","takes":5,"firstTake":238,"lastTake":286,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"norther winslow","takes":16,"firstTake":251,"lastTake":586,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"nurse","takes":1,"firstTake":742,"lastTake":742,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"ping","takes":12,"firstTake":473,"lastTake":753,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"ruthie","takes":2,"firstTake":69,"lastTake":85,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"sandra","takes":60,"firstTake":18,"lastTake":705,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"sharecropper","takes":1,"firstTake":177,"lastTake":177,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"shephard","takes":1,"firstTake":182,"lastTake":182,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"some farmer","takes":1,"firstTake":181,"lastTake":181,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"son","takes":3,"firstTake":765,"lastTake":769,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"student","takes":1,"firstTake":610,"lastTake":610,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"teller woman","takes":3,"firstTake":574,"lastTake":577,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"the crowd","takes":1,"firstTake":759,"lastTake":759,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"the man","takes":1,"firstTake":563,"lastTake":563,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"various townfolk","takes":1,"firstTake":215,"lastTake":215,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"voice","takes":1,"firstTake":189,"lastTake":189,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"wilbur freely","takes":4,"firstTake":65,"lastTake":86,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"will","takes":141,"firstTake":10,"lastTake":771,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"will's date","takes":1,"firstTake":11,"lastTake":11,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"woman's voice","takes":1,"firstTake":603,"lastTake":603,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"young dr. bennett","takes":2,"firstTake":38,"lastTake":39,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"young edward","takes":2,"firstTake":172,"lastTake":754,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"young will","takes":2,"firstTake":166,"lastTake":168,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"zacky","takes":5,"firstTake":61,"lastTake":91,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"a deep voice","displayName":"A DEEP VOICE","takes":1,"firstTake":300,"lastTake":300,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"a girl's voice","displayName":"A GIRL'S VOICE","takes":1,"firstTake":269,"lastTake":269,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"a man's voice","displayName":"A MAN'S VOICE","takes":1,"firstTake":439,"lastTake":439,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"a voice","displayName":"A VOICE","takes":1,"firstTake":183,"lastTake":183,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"adult edward","displayName":"ADULT EDWARD","takes":3,"firstTake":74,"lastTake":97,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"amos","displayName":"AMOS","takes":25,"firstTake":365,"lastTake":419,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"beamen","displayName":"BEAMEN","takes":14,"firstTake":231,"lastTake":293,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"cashier","displayName":"CASHIER","takes":1,"firstTake":335,"lastTake":335,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"don price","displayName":"DON PRICE","takes":14,"firstTake":62,"lastTake":453,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"dr. bennett","displayName":"DR. BENNETT","takes":15,"firstTake":116,"lastTake":741,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"edward","displayName":"EDWARD","takes":293,"firstTake":1,"lastTake":762,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"edward and will","displayName":"EDWARD AND WILL","takes":1,"firstTake":17,"lastTake":17,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"girl","displayName":"GIRL","takes":1,"firstTake":175,"lastTake":175,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"hot-blooded shotgun toter","displayName":"HOT-BLOODED SHOTGUN TOTER","takes":1,"firstTake":179,"lastTake":179,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"jenny","displayName":"JENNY","takes":58,"firstTake":271,"lastTake":684,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"jing","displayName":"JING","takes":5,"firstTake":478,"lastTake":631,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"josephine","displayName":"JOSEPHINE","takes":46,"firstTake":41,"lastTake":706,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"jump leader","displayName":"JUMP LEADER","takes":1,"firstTake":472,"lastTake":472,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"karl","displayName":"KARL","takes":14,"firstTake":192,"lastTake":369,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"kid","displayName":"KID","takes":1,"firstTake":766,"lastTake":766,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"little brave","displayName":"LITTLE BRAVE","takes":1,"firstTake":5,"lastTake":5,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"little girl","displayName":"LITTLE GIRL","takes":1,"firstTake":178,"lastTake":178,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"man's voice","displayName":"MAN'S VOICE","takes":1,"firstTake":230,"lastTake":230,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"mayor","displayName":"MAYOR","takes":3,"firstTake":180,"lastTake":213,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"mildred","displayName":"MILDRED","takes":5,"firstTake":238,"lastTake":286,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"norther winslow","displayName":"NORTHER WINSLOW","takes":16,"firstTake":251,"lastTake":586,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"nurse","displayName":"NURSE","takes":1,"firstTake":742,"lastTake":742,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"ping","displayName":"PING","takes":12,"firstTake":473,"lastTake":753,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"ruthie","displayName":"RUTHIE","takes":2,"firstTake":69,"lastTake":85,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"sandra","displayName":"SANDRA","takes":60,"firstTake":18,"lastTake":705,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"sharecropper","displayName":"SHARECROPPER","takes":1,"firstTake":177,"lastTake":177,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"shephard","displayName":"SHEPHARD","takes":1,"firstTake":182,"lastTake":182,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"some farmer","displayName":"SOME FARMER","takes":1,"firstTake":181,"lastTake":181,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"son","displayName":"SON","takes":3,"firstTake":765,"lastTake":769,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"student","displayName":"STUDENT","takes":1,"firstTake":610,"lastTake":610,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"teller woman","displayName":"TELLER WOMAN","takes":3,"firstTake":574,"lastTake":577,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"the crowd","displayName":"THE CROWD","takes":1,"firstTake":759,"lastTake":759,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"the man","displayName":"THE MAN","takes":1,"firstTake":563,"lastTake":563,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"various townfolk","displayName":"VARIOUS TOWNFOLK","takes":1,"firstTake":215,"lastTake":215,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"voice","displayName":"VOICE","takes":1,"firstTake":189,"lastTake":189,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"wilbur freely","displayName":"WILBUR FREELY","takes":4,"firstTake":65,"lastTake":86,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"will","displayName":"WILL","takes":141,"firstTake":10,"lastTake":771,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"will's date","displayName":"WILL'S DATE","takes":1,"firstTake":11,"lastTake":11,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"woman's voice","displayName":"WOMAN'S VOICE","takes":1,"firstTake":603,"lastTake":603,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"young dr. bennett","displayName":"YOUNG DR. BENNETT","takes":2,"firstTake":38,"lastTake":39,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"young edward","displayName":"YOUNG EDWARD","takes":2,"firstTake":172,"lastTake":754,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"young will","displayName":"YOUNG WILL","takes":2,"firstTake":166,"lastTake":168,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"zacky","displayName":"ZACKY","takes":5,"firstTake":61,"lastTake":91,"gender":3,"age":3,"empty":true}

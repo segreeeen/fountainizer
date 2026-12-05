@@ -82,7 +82,7 @@
 {"kind":"line","nr":76,"body":65,"type":"CHARACTER","heading":null,"take":12,"dual":false,"prev":75,"next":77,"text":"ALICE","parts":[{"text":"ALICE","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":77,"body":66,"type":"COMMENT","heading":null,"take":0,"dual":false,"prev":76,"next":78,"text":"","parts":[]}
 {"kind":"line","nr":78,"body":67,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":77,"next":null,"text":"And again the same comment text.","parts":[{"text":"And again the same comment text.","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"alice","takes":5,"firstTake":5,"lastTake":12,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"bob","takes":2,"firstTake":5,"lastTake":7,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"mcclane","takes":1,"firstTake":4,"lastTake":4,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"robert","takes":5,"firstTake":1,"lastTake":10,"gender":3,"age":3,"empty":false}
+{"kind":"character","name":"alice","displayName":"ALICE","takes":5,"firstTake":5,"lastTake":12,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"bob","displayName":"BOB","takes":2,"firstTake":5,"lastTake":7,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"mcclane","displayName":"McCLANE","takes":1,"firstTake":4,"lastTake":4,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"robert","displayName":"ROBERT","takes":5,"firstTake":1,"lastTake":10,"gender":3,"age":3,"empty":false}

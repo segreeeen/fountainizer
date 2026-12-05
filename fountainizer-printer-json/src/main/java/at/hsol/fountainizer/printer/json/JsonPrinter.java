@@ -86,7 +86,7 @@ class JsonPrinter implements StringPrinter {
         List<? extends CharacterInfo> characters = meta.getCharacters();
         if (characters != null) {
             for (CharacterInfo c : characters) {
-                records.add(new CharacterRecord(c.getName(), c.getTakes(), c.getFirstTake(), c.getLastTake(),
+                records.add(new CharacterRecord(c.getName(), c.getDisplayName(), c.getTakes(), c.getFirstTake(), c.getLastTake(),
                         c.getGender(), c.getAge(), c.isEmpty()));
             }
         }

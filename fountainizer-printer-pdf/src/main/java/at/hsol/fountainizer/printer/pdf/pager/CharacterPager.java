@@ -27,7 +27,7 @@ public class CharacterPager extends AbstractPager<List<? extends CharacterInfo>>
 		nextLine(5f);
 		super.fontSize = null;
 		for (CharacterInfo c : characterDescriptionList) {
-			super.printString(c.getName().toUpperCase(), super.xPos, super.yPos, getFont(), getFontSize(),
+			super.printString(c.getDisplayName(), super.xPos, super.yPos, getFont(), getFontSize(),
 					PagerController.STANDARD_TEXT_COLOR);
 			super.printString(Integer.toString(c.getTakes()), super.xPos + xLines, super.yPos, getFont(), getFontSize(),
 					PagerController.STANDARD_TEXT_COLOR);
@@ -41,7 +41,7 @@ public class CharacterPager extends AbstractPager<List<? extends CharacterInfo>>
 
 	private void printHeader() throws IOException {
 		super.fontSize = 18;
-		super.printString("CharacterInfo Index", super.xPos, super.yPos, getFont(), getFontSize(),
+		super.printString("Character Index", super.xPos, super.yPos, getFont(), getFontSize(),
 				PagerController.STANDARD_TEXT_COLOR);
 		super.nextLine(30f);
 		super.fontSize = null;

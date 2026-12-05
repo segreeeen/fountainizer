@@ -85,6 +85,14 @@ class CharacterNameTest {
     }
 
     @Test
+    void displayNameIsTheNameAsFirstWritten() {
+        ParserResult r = parse("Action.\n\n@McCLANE = MC\nHi.\n\nROBERT = ROB (V.O.)\nHey.\n\nMC\nBye.");
+        java.util.Map<String, String> names = r.metaData().getCharacters().stream()
+                .collect(java.util.stream.Collectors.toMap(CharacterInfo::getName, CharacterInfo::getDisplayName));
+        assertEquals(java.util.Map.of("mcclane", "McCLANE", "robert", "ROBERT"), names);
+    }
+
+    @Test
     void groupLineResolvesEveryName() {
         Content c = content("Action.\n\nROBERT = ROB\nHi.\n\nROB + ALICE (O.S.)\nTogether.");
         assertEquals("ROBERT + ALICE (O.S.)", c.get(5).getText());

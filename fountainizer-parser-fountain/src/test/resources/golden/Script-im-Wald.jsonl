@@ -65,7 +65,7 @@
 {"kind":"line","nr":53,"body":40,"type":"CHARACTER","heading":null,"take":9,"dual":false,"prev":52,"next":54,"text":"KREITMEIER","parts":[{"text":"KREITMEIER","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":54,"body":41,"type":"PARENTHETICAL","heading":null,"take":0,"dual":false,"prev":53,"next":55,"text":"(empört)","parts":[{"text":"(empört)","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":55,"body":42,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":54,"next":null,"text":"Ich? Gesoffen? Niemals.","parts":[{"text":"Ich? Gesoffen? Niemals.","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"barkeeper","takes":1,"firstTake":8,"lastTake":8,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"cosima","takes":3,"firstTake":1,"lastTake":5,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"kreitmeier","takes":2,"firstTake":7,"lastTake":9,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"mueller","takes":3,"firstTake":2,"lastTake":6,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"barkeeper","displayName":"BARKEEPER","takes":1,"firstTake":8,"lastTake":8,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"cosima","displayName":"COSIMA","takes":3,"firstTake":1,"lastTake":5,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"kreitmeier","displayName":"KREITMEIER","takes":2,"firstTake":7,"lastTake":9,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"mueller","displayName":"MUELLER","takes":3,"firstTake":2,"lastTake":6,"gender":3,"age":3,"empty":true}

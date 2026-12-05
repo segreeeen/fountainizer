@@ -172,10 +172,10 @@
 {"kind":"line","nr":161,"body":149,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":160,"next":162,"text":null,"parts":[]}
 {"kind":"line","nr":162,"body":150,"type":"CHARACTER","heading":null,"take":20,"dual":false,"prev":161,"next":163,"text":"Marty McFly","parts":[{"text":"Marty McFly","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":163,"body":151,"type":"DIALOGUE","heading":null,"take":0,"dual":false,"prev":162,"next":null,"text":"Niemand ... nennt mich eine FEIGE SAU!ÄÖÄÜßäöü?","parts":[{"text":"Niemand ... nennt mich eine FEIGE SAU!ÄÖÄÜßäöü?","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"character","name":"brick","takes":4,"firstTake":2,"lastTake":16,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"cognito","takes":3,"firstTake":12,"lastTake":15,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"handsome man","takes":1,"firstTake":19,"lastTake":19,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"jack","takes":1,"firstTake":8,"lastTake":8,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"marty mcfly","takes":1,"firstTake":20,"lastTake":20,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"minion","takes":1,"firstTake":18,"lastTake":18,"gender":3,"age":3,"empty":true}
-{"kind":"character","name":"steel","takes":9,"firstTake":1,"lastTake":17,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"brick","displayName":"BRICK","takes":4,"firstTake":2,"lastTake":16,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"cognito","displayName":"COGNITO","takes":3,"firstTake":12,"lastTake":15,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"handsome man","displayName":"HANDSOME MAN","takes":1,"firstTake":19,"lastTake":19,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"jack","displayName":"JACK","takes":1,"firstTake":8,"lastTake":8,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"marty mcfly","displayName":"Marty McFly","takes":1,"firstTake":20,"lastTake":20,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"minion","displayName":"MINION","takes":1,"firstTake":18,"lastTake":18,"gender":3,"age":3,"empty":true}
+{"kind":"character","name":"steel","displayName":"STEEL","takes":9,"firstTake":1,"lastTake":17,"gender":3,"age":3,"empty":true}
