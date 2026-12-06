@@ -100,6 +100,14 @@ Ein **Export-Dialog** erzeugt PDF und/oder HTML. Dort sind alle Optionen wählba
 - Liste der zuletzt geöffneten Dateien.
 - **Keine Warnung** bei ungespeicherten Änderungen, weder beim Schließen eines Tabs noch eines Fensters oder
   der Anwendung. Grund: In editorUI kann nichts verloren gehen (siehe 4.7).
+- Menü **Datei**: Neu (Strg+N), Öffnen… (Strg+O, mehrere Dateien auf einmal), Zuletzt geöffnet, Speichern
+  (Strg+S), Speichern unter… (Strg+Umschalt+S), Tab schließen (Strg+W).
+- Eine Datei, die schon offen ist, wird nicht ein zweites Mal geöffnet; ihr Tab kommt nach vorne.
+- Das leere Skript beim Start wird durch die erste geöffnete Datei ersetzt, solange niemand hineingetippt hat.
+- Ein **Punkt** vor dem Tab-Titel (`• bigfish.txt`) zeigt, dass der Text von der Datei abweicht.
+- Gespeichert wird in UTF-8 mit `\n` als Zeilenende.
+- Die zuletzt geöffneten Dateien (höchstens 10) stehen in `~/.fountainizer/recent-files.txt`. Eine Datei, die
+  sich nicht mehr öffnen lässt, fällt aus der Liste.
 
 ### 4.6 Tabs und Fenster
 
@@ -107,6 +115,11 @@ Ein **Export-Dialog** erzeugt PDF und/oder HTML. Dort sind alle Optionen wählba
   und seine eigene Vorschau.
 - Tabs lassen sich **abdocken** und in ein **eigenes Fenster** ziehen (und wieder zurück in ein anderes Fenster).
 - Schließen eines Fensters schließt seine Tabs ohne Rückfrage.
+- Ziehen am Tab-Titel: Auf die Tab-Leiste eines Fensters (desselben oder eines anderen) fallen gelassen, kommt
+  der Tab dorthin, zwischen die Tabs, wo er losgelassen wurde. Irgendwo anders bekommt er ein eigenes Fenster an
+  dieser Stelle. Ist er allein in seinem Fenster, wandert einfach das Fenster dorthin.
+- Rechtsklick auf einen Tab: „In neues Fenster verschieben“ und „Schließen“.
+- Ein Fenster, dessen letzter Tab geschlossen oder weggezogen wird, verschwindet – außer es ist das einzige.
 
 ### 4.7 Backups
 

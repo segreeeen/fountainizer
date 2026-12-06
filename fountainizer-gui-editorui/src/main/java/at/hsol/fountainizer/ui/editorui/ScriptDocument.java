@@ -1,0 +1,127 @@
+package at.hsol.fountainizer.ui.editorui;
+
+import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
+import at.hsol.fountainizer.core.api.types.LineType;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * One open script: its editor and preview ({@link ScriptView}) in a tab, and the file it belongs to.
+ * <p>
+ * The tab shows the file name, or for a script that was never saved a {@link PlaceholderName}. A dot in front
+ * means the text differs from the file.
+ */
+final class ScriptDocument {
+
+    private static final String MODIFIED_MARK = "• ";
+
+    private final ScriptView view = new ScriptView();
+    private final Tab tab = new Tab();
+    /** The title of the tab; also where a tab is grabbed to drag it ({@link TabDragging}). */
+    private final Label tabTitle = new Label();
+    private final ReadOnlyStringWrapper name = new ReadOnlyStringWrapper();
+
+    /** Null while the script was never saved. */
+    private Path file;
+    /** The text as it is in the file. */
+    private String savedText = "";
+
+    ScriptDocument() {
+        tab.setContent(view.node());
+        tab.setGraphic(tabTitle);
+        tab.setUserData(this);
+        view.onTextChanged(this::updateName);
+        updateName();
+    }
+
+    /** The document shown in a tab. */
+    static ScriptDocument of(Tab tab) {
+        return (ScriptDocument) tab.getUserData();
+    }
+
+    Tab tab() {
+        return tab;
+    }
+
+    Label tabTitle() {
+        return tabTitle;
+    }
+
+    Optional<Path> file() {
+        return Optional.ofNullable(file);
+    }
+
+    String text() {
+        return view.text();
+    }
+
+    /** File name or placeholder, without the mark for changes. */
+    ReadOnlyStringProperty nameProperty() {
+        return name.getReadOnlyProperty();
+    }
+
+    /** A new script nobody has typed into: opening a file may replace it. */
+    boolean isUnused() {
+        return file == null && text().isEmpty();
+    }
+
+    /** Shows the text of a file that was just read. */
+    void load(Path file, String text) {
+        this.file = file;
+        this.savedText = text;
+        view.setText(text);
+        updateName();
+    }
+
+    /** Remembers that {@code text} is now what is in {@code file}. */
+    void saved(Path file, String text) {
+        this.file = file;
+        this.savedText = text;
+        updateName();
+    }
+
+    void requestFocus() {
+        view.requestFocus();
+    }
+
+    /** Stops the background work of the preview; the document is not used any more. */
+    void close() {
+        view.close();
+    }
+
+    private void updateName() {
+        String text = view.text();
+        name.set(file != null ? file.getFileName().toString() : placeholderName(text));
+        tabTitle.setText((text.equals(savedText) ? "" : MODIFIED_MARK) + name.get());
+    }
+
+    private String placeholderName(String text) {
+        String placeholder = PlaceholderName.of(title(view.parsed()), text);
+        return placeholder.isEmpty() ? Messages.get("document.untitled") : placeholder;
+    }
+
+    /** The title of the title page without markup, or null if there is none. */
+    private static String title(ParserResult script) {
+        List<Line> titleLines = script.content().getTitlepageLines().get(LineType.TITLEPAGE_TITLE);
+        if (titleLines == null) {
+            return null;
+        }
+        return titleLines.stream().map(ScriptDocument::withoutMarkup).collect(Collectors.joining(" "));
+    }
+
+    private static String withoutMarkup(Line line) {
+        return line.getRichString().getStylizedTextParts().stream()
+                .filter(part -> !part.isComment())
+                .map(StylizedTextPart::getText)
+                .collect(Collectors.joining());
+    }
+}

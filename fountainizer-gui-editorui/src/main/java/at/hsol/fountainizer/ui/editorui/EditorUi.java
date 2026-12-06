@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Starts the Fountainizer editor. A file given on the command line is opened:
+ * Starts the Fountainizer editor. Files given on the command line are opened, each in a tab:
  * {@code ./gradlew :fountainizer-gui-editorui:run --args="$PWD/samples/bigfish.txt"}
  * (Gradle runs the app in the module folder, so relative paths start there).
  */
@@ -20,12 +20,12 @@ public class EditorUi extends Application {
     @Override
     public void start(Stage stage) {
         EditorFonts.load();
-        EditorWindow window = new EditorWindow(stage);
+        Workspace workspace = new Workspace();
+        EditorWindow window = workspace.firstWindow(stage);
+        workspace.newScript(window); // replaced by the first file that is opened
         window.show();
 
         List<String> files = getParameters().getUnnamed();
-        if (!files.isEmpty()) {
-            window.open(Path.of(files.get(0)).toAbsolutePath());
-        }
+        files.forEach(file -> workspace.open(window, Path.of(file)));
     }
 }

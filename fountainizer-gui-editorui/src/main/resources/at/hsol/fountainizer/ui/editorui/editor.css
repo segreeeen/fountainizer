@@ -117,3 +117,10 @@
     -fx-background-color: #8a2b8f;
     -fx-text-fill: white;
 }
+
+/* ---- Dragging tabs ---- */
+
+.tab-drop-marker {
+    -fx-background-color: #1e6fd9;
+    -fx-background-radius: 2px;
+}

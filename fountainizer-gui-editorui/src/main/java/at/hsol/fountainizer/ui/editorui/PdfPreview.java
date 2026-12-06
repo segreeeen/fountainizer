@@ -80,6 +80,17 @@ final class PdfPreview {
                 }, Platform::runLater);
     }
 
+    /** Stops making PDFs and frees the shown one; the preview is not used any more. */
+    void close() {
+        pdfMaker.shutdownNow();
+        newestRequest++; // a PDF that is still on its way is dropped
+        pageIndexes.clear();
+        if (document != null) {
+            closeQuietly(document);
+            document = null;
+        }
+    }
+
     private static PdfPreviewDocument makeDocument(String text) {
         try {
             return PdfPreviewDocument.of(text);

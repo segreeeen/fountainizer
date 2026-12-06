@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.parser.ParserResult;
 import javafx.animation.PauseTransition;
 import javafx.scene.Node;
 import javafx.scene.control.SplitPane;
@@ -65,6 +66,27 @@ final class ScriptView {
     /** Replaces the whole text, e.g. after opening a file. */
     void setText(String text) {
         editor.setText(text);
+    }
+
+    String text() {
+        return editor.getText();
+    }
+
+    /** The current text, parsed. */
+    ParserResult parsed() {
+        return latest.parsed();
+    }
+
+    /** {@code listener} runs after every change, when the new text has been parsed. */
+    void onTextChanged(Runnable listener) {
+        editor.onTextChanged(text -> listener.run()); // after show(), which was added first
+    }
+
+    /** Stops the background work; the view is not used any more. */
+    void close() {
+        htmlPreviewDelay.stop();
+        pdfPreviewDelay.stop();
+        pdfPreview.close();
     }
 
     void requestFocus() {
