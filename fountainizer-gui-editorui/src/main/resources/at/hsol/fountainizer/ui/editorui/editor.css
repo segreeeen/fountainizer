@@ -1,0 +1,90 @@
+/* Light color scheme of the script editor. The style classes come from ScriptHighlighter. */
+
+.script-editor {
+    -fx-background-color: #fdfdfb;
+}
+
+.script-editor .text {
+    -fx-font-family: "Courier Prime"; /* loaded by EditorFonts */
+    -fx-font-size: 15px;
+    -fx-fill: #2b2b2b;
+}
+
+.script-editor .lineno {
+    -fx-background-color: #f0efea;
+    -fx-text-fill: #9a978c;
+}
+
+/* ---- line types ---- */
+
+.script-editor .line-heading {
+    -fx-fill: #1f4e8c;
+    -fx-font-weight: bold;
+}
+
+.script-editor .line-character {
+    -fx-fill: #8a2b8f;
+    -fx-font-weight: bold;
+}
+
+.script-editor .line-dialogue {
+    -fx-fill: #1c1c1c;
+}
+
+.script-editor .line-parenthetical {
+    -fx-fill: #6b6b6b;
+    -fx-font-style: italic;
+}
+
+.script-editor .line-transition {
+    -fx-fill: #b0560f;
+    -fx-font-weight: bold;
+}
+
+.script-editor .line-action {
+    -fx-fill: #3c3c3c;
+}
+
+.script-editor .line-lyrics {
+    -fx-fill: #0f7468;
+    -fx-font-style: italic;
+}
+
+.script-editor .line-centered {
+    -fx-fill: #4f5b66;
+}
+
+.script-editor .line-pagebreak {
+    -fx-fill: #a0a0a0;
+}
+
+.script-editor .line-titlepage,
+.script-editor .line-titlepage-title,
+.script-editor .line-titlepage-centered,
+.script-editor .line-titlepage-left,
+.script-editor .line-titlepage-right {
+    -fx-fill: #7b5a3c;
+}
+
+.script-editor .line-titlepage-title {
+    -fx-font-weight: bold;
+}
+
+/* ---- emphasis and comments: after the line types, so they win ---- */
+
+.script-editor .bold {
+    -fx-font-weight: bold;
+}
+
+.script-editor .italic {
+    -fx-font-style: italic;
+}
+
+.script-editor .underline {
+    -fx-underline: true;
+}
+
+.script-editor .comment {
+    -fx-fill: #9e9e9e;
+    -fx-font-style: italic;
+}

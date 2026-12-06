@@ -193,3 +193,10 @@ Im Browser stehen beide auf eigenen Seiten ohne Seitennummer; eine lange Figuren
 weiter, mit wiederholtem Spaltenkopf. Getestet in `HtmlPagesTest`, geprüft mit `samples/bigfish.txt` in Firefox.
 
 Auswirkung: Der HTML-Export von simplegui beachtet jetzt die Häkchen für Titelseite und Figurenseite.
+
+### 6.3 Schrift Courier Prime für den Editor (`fountainizer-printer-pdf`) – umgesetzt
+
+Der Editor zeigt das Skript in Courier Prime, der Schrift der gedruckten Skripte, damit er auf jedem System gleich
+aussieht und Fett/Kursiv richtig darstellt. Die Schriftdateien liegen nur einmal im Repository, in
+`fountainizer-printer-pdf`. Dessen `module-info.java` öffnet dafür das Package
+`at.hsol.fountainizer.printer.pdf.fonts` (`opens`); editorUI lädt die Schriften beim Start (`EditorFonts`).
