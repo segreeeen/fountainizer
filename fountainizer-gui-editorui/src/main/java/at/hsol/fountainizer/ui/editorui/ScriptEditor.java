@@ -9,25 +9,26 @@ import org.fxmisc.richtext.model.StyleSpansBuilder;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
- * Text editor for one Fountain script, with line numbers and syntax highlighting after every change.
+ * Text editor for one Fountain script, with line numbers.
  * <p>
- * A component: it contains a RichTextFX {@link CodeArea} and shows it via {@link #node()}.
+ * A component: it contains a RichTextFX {@link CodeArea} and shows it via {@link #node()}. It reports changes of the
+ * text and of the cursor line; what is highlighted is decided outside ({@link ScriptView}).
  */
 final class ScriptEditor {
 
     private static final String STYLE_CLASS = "script-editor";
 
     private final CodeArea codeArea = new CodeArea();
-    private final ScriptHighlighter highlighter = new ScriptHighlighter();
     private final Node node = new VirtualizedScrollPane<>(codeArea);
 
     ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
         codeArea.setWrapText(true);
-        codeArea.textProperty().addListener((observable, oldText, newText) -> highlight(newText));
     }
 
     /** The editor to put into a window. */
@@ -47,12 +48,28 @@ final class ScriptEditor {
         return codeArea.getText();
     }
 
+    /** The line of the cursor, counted from 0 like {@code Line.getLineNr()}. */
+    int cursorLine() {
+        return codeArea.getCurrentParagraph();
+    }
+
     void requestFocus() {
         codeArea.requestFocus();
     }
 
-    private void highlight(String text) {
-        codeArea.setStyleSpans(0, toStyleSpans(highlighter.highlight(text)));
+    /** {@code listener} gets the new text after every change. */
+    void onTextChanged(Consumer<String> listener) {
+        codeArea.textProperty().addListener((observable, oldText, newText) -> listener.accept(newText));
+    }
+
+    /** {@code listener} gets the new {@link #cursorLine()} whenever the cursor moves to another line. */
+    void onCursorLineChanged(IntConsumer listener) {
+        codeArea.currentParagraphProperty().addListener((observable, oldLine, newLine) -> listener.accept(newLine));
+    }
+
+    /** Shows the highlighting for the current text; the spans must cover exactly the whole text. */
+    void showHighlighting(List<StyledSpan> spans) {
+        codeArea.setStyleSpans(0, toStyleSpans(spans));
     }
 
     private static StyleSpans<Collection<String>> toStyleSpans(List<StyledSpan> spans) {

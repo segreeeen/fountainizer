@@ -53,7 +53,7 @@ Neben dem Editor zeigt eine Vorschau das formatierte Skript. Man kann zwischen z
 | | HTML (Standard) | PDF |
 |---|---|---|
 | erzeugt mit | `fountainizer-printer-html` | `fountainizer-printer-pdf` |
-| aktualisiert | bei jeder Änderung | im Hintergrund, nach **500 ms** Schreibpause |
+| aktualisiert | nach **250 ms** Schreibpause | im Hintergrund, nach **500 ms** Schreibpause |
 | folgt dem Cursor | ja | **nein** |
 
 Für beide Ansichten gilt:
@@ -66,6 +66,9 @@ Für beide Ansichten gilt:
 - Beim Aktualisieren bleibt die Scroll-Position erhalten.
 
 Nur HTML:
+- Das Highlighting kommt bei jedem Tastendruck, die HTML-Vorschau nach einer kurzen Schreibpause: Die Seite eines
+  langen Skripts zu laden und in Seiten aufzuteilen dauert im FX-Thread spürbar (gemessen: `bigfish`, 155 Seiten,
+  ca. 260 ms; `DasUrteil`, 307 Zeilen, ca. 20–40 ms) und würde das Tippen ruckeln lassen.
 - Die Vorschau **folgt dem Cursor**: Die Zeile, in der der Cursor steht, wird in der Vorschau sichtbar
   gescrollt (und markiert). Grundlage ist das Attribut `data-line` im HTML (siehe 6.1).
 
@@ -200,3 +203,10 @@ Der Editor zeigt das Skript in Courier Prime, der Schrift der gedruckten Skripte
 aussieht und Fett/Kursiv richtig darstellt. Die Schriftdateien liegen nur einmal im Repository, in
 `fountainizer-printer-pdf`. Dessen `module-info.java` öffnet dafür das Package
 `at.hsol.fountainizer.printer.pdf.fonts` (`opens`); editorUI lädt die Schriften beim Start (`EditorFonts`).
+
+### 6.4 Hervorhebungen im HTML (`fountainizer-printer-html`) – umgesetzt
+
+Der HTML-Printer gab bei jeder Zeile den Rohtext aus, mit den Markup-Zeichen (`**Das Urteil**`, `_**IM WALD**_`).
+Jetzt setzt er jede Zeile wie das PDF aus `Line.getRichString()` zusammen: fett als `<strong>`, kursiv als `<em>`,
+unterstrichen als `<u>`; Kommentarteile werden nicht ausgegeben. Gilt für alle Zeilentypen und die Titelseite,
+also auch für den HTML-Export von simplegui. Getestet in `HtmlEmphasisTest`.

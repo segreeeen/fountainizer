@@ -1,10 +1,8 @@
 package at.hsol.fountainizer.ui.editorui;
 
-import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
-import at.hsol.fountainizer.core.api.parser.Parser;
 import at.hsol.fountainizer.core.api.types.LineType;
-import at.hsol.fountainizer.parser.FountainParserFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -18,7 +16,7 @@ import java.util.regex.Pattern;
 /**
  * Computes the syntax highlighting of a Fountain script: which CSS style classes every part of the text gets.
  * <p>
- * The type of a line comes from the real parser, so the editor shows exactly what will be printed. On top of that
+ * The type of a line comes from the parser's result, so the editor shows exactly what will be printed. On top of that
  * come emphasis ({@link EmphasisScanner}) and block comments ({@code /* ... *}{@code /}).
  * <p>
  * No JavaFX here: the result is a list of {@link StyledSpan}s that the editor turns into RichTextFX style spans.
@@ -34,17 +32,12 @@ final class ScriptHighlighter {
     private static final Pattern BLOCK_COMMENT = Pattern.compile("/\\*[\\s\\S]*?\\*/");
 
     /**
-     * The parser only needs options to sort characters, which highlighting does not use. {@link Options} is abstract
-     * so that every printer can add its own settings; the highlighter has none.
+     * Style spans covering the whole text, in order. Their lengths add up to {@code text.length()}.
+     *
+     * @param parsed the parser's result for exactly this text
      */
-    private static final Options NO_PRINTER_OPTIONS = new Options() {
-    };
-
-    private final Parser parser = FountainParserFactory.create(NO_PRINTER_OPTIONS);
-
-    /** Style spans covering the whole text, in order. Their lengths add up to {@code text.length()}. */
-    List<StyledSpan> highlight(String text) {
-        Map<Integer, LineType> lineTypes = lineTypesByLineNr(text);
+    List<StyledSpan> highlight(String text, Content parsed) {
+        Map<Integer, LineType> lineTypes = lineTypesByLineNr(parsed);
         boolean[] inComment = commentCharacters(text);
 
         List<StyledSpan> spans = new ArrayList<>();
@@ -69,9 +62,9 @@ final class ScriptHighlighter {
     }
 
     /** Line types by line number in the text ({@link Line#getLineNr()}, counted from 0). */
-    private Map<Integer, LineType> lineTypesByLineNr(String text) {
+    private static Map<Integer, LineType> lineTypesByLineNr(Content parsed) {
         Map<Integer, LineType> types = new HashMap<>();
-        for (Line line : parser.parse(text).content()) {
+        for (Line line : parsed) {
             if (line.getLineType() != null) {
                 types.put(line.getLineNr(), line.getLineType());
             }

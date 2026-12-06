@@ -14,19 +14,19 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
-/** The main window: for now one editor for one script. Tabs, preview and menus follow. */
+/** The main window: for now editor and preview of one script. Tabs and menus follow. */
 final class EditorWindow {
 
-    private static final double WIDTH = 1100;
+    private static final double WIDTH = 1400;
     private static final double HEIGHT = 800;
 
     private final Stage stage;
-    private final ScriptEditor editor = new ScriptEditor();
+    private final ScriptView scriptView = new ScriptView();
 
     EditorWindow(Stage stage) {
         this.stage = stage;
 
-        Scene scene = new Scene(new BorderPane(editor.node()), WIDTH, HEIGHT);
+        Scene scene = new Scene(new BorderPane(scriptView.node()), WIDTH, HEIGHT);
         scene.getStylesheets().add(Objects.requireNonNull(
                 EditorWindow.class.getResource("editor.css"), "editor.css is missing").toExternalForm());
         stage.setScene(scene);
@@ -35,14 +35,14 @@ final class EditorWindow {
 
     void show() {
         stage.show();
-        editor.requestFocus();
+        scriptView.requestFocus();
     }
 
     /** Loads a script in the background and shows it in the editor. */
     void open(Path script) {
         CompletableFuture.supplyAsync(() -> read(script))
                 .thenAcceptAsync(text -> {
-                    editor.setText(text);
+                    scriptView.setText(text);
                     showTitle(script.getFileName().toString());
                 }, Platform::runLater)
                 .exceptionallyAsync(error -> {

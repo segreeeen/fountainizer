@@ -20,6 +20,7 @@ dependencies {
     implementation project(':fountainizer-api')
     implementation project(':fountainizer-parser-fountain')
     implementation project(':fountainizer-printer-pdf')
+    implementation project(':fountainizer-printer-html')
     implementation 'org.fxmisc.richtext:richtextfx:0.11.7'
 
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
@@ -28,7 +29,7 @@ dependencies {
 
 javafx {
     version = "19.0.2.1" // same as simplegui
-    modules = ['javafx.controls']
+    modules = ['javafx.controls', 'javafx.web']
 }
 
 test {
