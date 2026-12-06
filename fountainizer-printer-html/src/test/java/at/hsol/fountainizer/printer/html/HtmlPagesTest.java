@@ -19,7 +19,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Title page and character page are printed as set in the options, as in the PDF. */
+/** Title page and character page are printed as set in the options, as in the PDF, but never as empty pages. */
 class HtmlPagesTest {
 
     private record StubLine(LineType type, int lineNr, String text) implements Line {
@@ -72,8 +72,10 @@ class HtmlPagesTest {
     private record StubResult(Content content, MetaData metaData) implements ParserResult {
     }
 
+    private static final Line TITLE = new StubLine(LineType.TITLEPAGE_TITLE, 0, "Big Fish");
+
     private static final ParserResult SCRIPT = new StubResult(
-            new StubContent(Map.of(LineType.TITLEPAGE_TITLE, List.of(new StubLine(LineType.TITLEPAGE_TITLE, 0, "Big Fish")))),
+            new StubContent(Map.of(LineType.TITLEPAGE_TITLE, List.of(TITLE))),
             new StubMetaData(List.of(new StubCharacter("McCLANE", 12), new StubCharacter("ALICE", 3))));
 
     private static String print(boolean titlePage, boolean characterPage) {
@@ -100,6 +102,15 @@ class HtmlPagesTest {
         assertFalse(html.contains("Character Index"), html);
         assertFalse(html.contains("class=\"titlepage\""), html);
         assertFalse(html.contains("class=\"characterpage\""), html);
+    }
+
+    @Test
+    void noTitlePageWithoutTitlePageLines() {
+        HtmlOptions options = new HtmlOptions(false);
+        options.setPrintTitlePage(true);
+        String html = new HtmlPrinter(options).printToString(
+                new StubResult(new StubContent(Map.of()), new StubMetaData(List.of())));
+        assertFalse(html.contains("class=\"titlepage\""), html);
     }
 
     @Test

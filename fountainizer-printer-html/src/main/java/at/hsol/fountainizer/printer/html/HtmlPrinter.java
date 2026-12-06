@@ -83,15 +83,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /**
-     * Title page (if {@link Options#printTitlePage()}), character page (if {@link Options#printCharacterPage()} and
-     * the script has characters) and the script. Same order as in the PDF.
+     * Title page (if {@link Options#printTitlePage()} and the script has one), character page (if
+     * {@link Options#printCharacterPage()} and the script has characters) and the script. Same order as in the PDF;
+     * like the PDF, no empty pages.
      */
     private DomContent createScriptContent(ParserResult result) {
         Content content = result.content();
         List<? extends CharacterInfo> characters = result.metaData() == null ? List.of()
                 : result.metaData().getCharacters();
         return div(
-                iff(options.printTitlePage(), div(
+                iff(options.printTitlePage() && !content.getTitlepageLines().isEmpty(), div(
                         createTitlePage(content.getTitlepageLines())
                 ).withClass("titlepage")),
                 iff(options.printCharacterPage() && !characters.isEmpty(), div(
