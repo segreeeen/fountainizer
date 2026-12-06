@@ -34,7 +34,7 @@ class HtmlPagesTest {
         @Override public Line getNext() { return null; }
         @Override public boolean hasNext() { return false; }
         @Override public boolean hasPrev() { return false; }
-        @Override public StylizedText getRichString() { return null; }
+        @Override public StylizedText getRichString() { return StubText.plain(text); }
     }
 
     private record StubContent(Map<LineType, List<Line>> titlePage) implements Content {

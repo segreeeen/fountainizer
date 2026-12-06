@@ -5,6 +5,7 @@ import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.core.api.printer.StringPrinter;
 import at.hsol.fountainizer.core.api.types.LineType;
@@ -117,13 +118,13 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         while (current != null) {
             DomContent domLine = switch (current.getLineType()) {
                 case EMPTY -> br();
-                case ACTION -> withLineNr(p(attrs(".action"), current.getText()), current);
-                case CHARACTER -> withLineNr(p(attrs(".character"), current.getText()), current);
-                case DIALOGUE -> withLineNr(p(attrs(".dialogue"), current.getText()), current);
-                case TRANSITION -> withLineNr(p(attrs(".transition"), current.getText()), current);
-                case HEADING -> withLineNr(p(attrs(".heading"), current.getText()), current);
-                case PARENTHETICAL -> withLineNr(p(attrs(".parenthetical"), current.getText()), current);
-                case LYRICS -> withLineNr(p(current.getText()).withClass(lyricsClasses(current)), current);
+                case ACTION -> withLineNr(p(attrs(".action")).with(formattedText(current)), current);
+                case CHARACTER -> withLineNr(p(attrs(".character")).with(formattedText(current)), current);
+                case DIALOGUE -> withLineNr(p(attrs(".dialogue")).with(formattedText(current)), current);
+                case TRANSITION -> withLineNr(p(attrs(".transition")).with(formattedText(current)), current);
+                case HEADING -> withLineNr(p(attrs(".heading")).with(formattedText(current)), current);
+                case PARENTHETICAL -> withLineNr(p(attrs(".parenthetical")).with(formattedText(current)), current);
+                case LYRICS -> withLineNr(p().with(formattedText(current)).withClass(lyricsClasses(current)), current);
                 default -> null;
             };
 
@@ -135,6 +136,35 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         }
 
         return scripts;
+    }
+
+    /**
+     * The text of a line with its emphasis, like the PDF prints it: {@code "Jim is **very** angry"} gives
+     * {@code Jim is <strong>very</strong> angry}. Bold becomes {@code <strong>}, italic {@code <em>}, underline
+     * {@code <u>}; the markup characters are not printed.
+     */
+    static List<DomContent> formattedText(Line line) {
+        List<DomContent> parts = new ArrayList<>();
+        for (StylizedTextPart part : line.getRichString().getStylizedTextParts()) {
+            if (!part.isComment()) {
+                parts.add(emphasized(part));
+            }
+        }
+        return parts;
+    }
+
+    private static DomContent emphasized(StylizedTextPart part) {
+        DomContent content = text(part.getText());
+        if (part.isUnderline()) {
+            content = u(content);
+        }
+        if (part.isItalic()) {
+            content = em(content);
+        }
+        if (part.isBold()) {
+            content = strong(content);
+        }
+        return content;
     }
 
     /**
@@ -202,16 +232,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         DivTag titlePageCreator = div(attrs(".titlepage"));
 
         if (titleLines != null)
-            titlePageCreator.with(each(titleLines, l -> withLineNr(p(attrs("p.titlepage_title"), l.getText()), l)));
+            titlePageCreator.with(each(titleLines, l -> withLineNr(p(attrs("p.titlepage_title")).with(formattedText(l)), l)));
 
         if (titleLinesCenter != null)
-            titlePageCreator.with(each(titleLinesCenter, l -> withLineNr(p(attrs("p.titlepage_center"), l.getText()), l)));
+            titlePageCreator.with(each(titleLinesCenter, l -> withLineNr(p(attrs("p.titlepage_center")).with(formattedText(l)), l)));
 
         if (titleLinesLeft != null)
-            titlePageCreator.with(each(titleLinesLeft, l -> withLineNr(p(attrs("p.titlepage_left"), l.getText()), l)));
+            titlePageCreator.with(each(titleLinesLeft, l -> withLineNr(p(attrs("p.titlepage_left")).with(formattedText(l)), l)));
 
         if (titleLinesRight != null)
-            titlePageCreator.with(each(titleLinesRight, l -> withLineNr(p(attrs("p.titlepage_right"), l.getText()), l)));
+            titlePageCreator.with(each(titleLinesRight, l -> withLineNr(p(attrs("p.titlepage_right")).with(formattedText(l)), l)));
 
         return titlePageCreator;
     }

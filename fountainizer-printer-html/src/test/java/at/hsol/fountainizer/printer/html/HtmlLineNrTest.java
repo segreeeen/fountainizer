@@ -34,7 +34,7 @@ class HtmlLineNrTest {
         @Override public Line getNext() { return hasNext() ? all.get(all.indexOf(this) + 1) : null; }
         @Override public boolean hasNext() { return all.indexOf(this) < all.size() - 1; }
         @Override public boolean hasPrev() { return all.indexOf(this) > 0; }
-        @Override public StylizedText getRichString() { return null; }
+        @Override public StylizedText getRichString() { return StubText.plain(text); }
     }
 
     private record StubContent(List<StubLine> lines, Map<LineType, List<Line>> titlePage) implements Content {
