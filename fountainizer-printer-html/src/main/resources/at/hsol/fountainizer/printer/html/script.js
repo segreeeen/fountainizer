@@ -16,9 +16,9 @@
       while (i < children.length) {
         const el = children[i];
 
-        // Titlepage container as its own block
-        if (el.classList.contains('titlepage')) {
-          blocks.push({ type: 'titlepage', nodes: [el] });
+        // Title page and character page: each on its own page
+        if (el.classList.contains('titlepage') || el.classList.contains('characterpage')) {
+          blocks.push({ type: 'standalone', pageClass: el.classList.contains('titlepage') ? 'titlepage' : 'characterpage', nodes: [el] });
           i++;
           continue;
         }
@@ -51,12 +51,47 @@
       return blocks;
     }
 
+    // Character page: rows that do not fit continue on the next page, under the repeated column header
+    // (like the character index in the PDF).
+    function paginateCharacters(src, docEl) {
+      const inner = src.querySelector('.characterpage') || src;
+      const heading = inner.querySelector('h1');
+      const table = inner.querySelector('table');
+      const rows = Array.from(table.tBodies[0].rows);
+      let page;
+      let tbody;
+
+      function newPage(withHeading) {
+        page = createPage('characterpage');
+        const box = document.createElement('div');
+        box.className = 'characterpage';
+        if (withHeading && heading) box.appendChild(heading.cloneNode(true));
+        const t = table.cloneNode(false);
+        if (table.tHead) t.appendChild(table.tHead.cloneNode(true));
+        tbody = document.createElement('tbody');
+        t.appendChild(tbody);
+        box.appendChild(t);
+        page.appendChild(box);
+        docEl.appendChild(page);
+      }
+
+      newPage(true);
+      for (const row of rows) {
+        tbody.appendChild(row.cloneNode(true));
+        if (page.scrollHeight > page.clientHeight && tbody.rows.length > 1) {
+          tbody.removeChild(tbody.lastChild);
+          newPage(false);
+          tbody.appendChild(row.cloneNode(true));
+        }
+      }
+    }
+
     function addPageNumbers() {
       const pages = Array.from(document.querySelectorAll('.document .page'));
       let num = 1;
       pages.forEach(page => {
-        // Skip titlepage from numbering
-        if (page.classList.contains('titlepage')) {
+        // Skip title page and character page from numbering
+        if (page.classList.contains('titlepage') || page.classList.contains('characterpage')) {
           const existing = page.querySelector('.page-number');
           if (existing) existing.remove();
           return;
@@ -89,11 +124,17 @@
       }
 
       for (const block of blocks) {
-        if (block.type === 'titlepage') {
-          // Titlepage: forced standalone page
-          const page = createPage('titlepage');
+        if (block.type === 'standalone' && block.pageClass === 'characterpage') {
+          paginateCharacters(block.nodes[0], docEl);
+          currentPage = null; // reset for next normal page
+          continue;
+        }
 
-          // Clone children of the titlepage container
+        if (block.type === 'standalone') {
+          // Title page or character page: forced standalone page
+          const page = createPage(block.pageClass);
+
+          // Clone children of the container
           const src = block.nodes[0];
           Array.from(src.childNodes).forEach(node => {
             page.appendChild(node.cloneNode(true));

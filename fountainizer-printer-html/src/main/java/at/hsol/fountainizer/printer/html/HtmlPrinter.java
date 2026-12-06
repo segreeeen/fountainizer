@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.printer.html;
 
 import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
@@ -9,6 +10,7 @@ import at.hsol.fountainizer.core.api.printer.StringPrinter;
 import at.hsol.fountainizer.core.api.types.LineType;
 import j2html.tags.DomContent;
 import j2html.tags.specialized.DivTag;
+import j2html.tags.specialized.PTag;
 import j2html.tags.specialized.HtmlTag;
 
 import java.io.File;
@@ -40,7 +42,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
             this.options = new HtmlOptions(false);
         }
 
-        return createHtml(parserResult.content()).render();
+        return createHtml(parserResult).render();
     }
 
     @Override
@@ -53,16 +55,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         FileOutputStream fos = new FileOutputStream(file);
         String html;
         if (this.options.isInnerHtmlOnly()) {
-            html = createScriptContent(parserResult.content()).render();
+            html = createScriptContent(parserResult).render();
         } else {
-            html = createHtml(parserResult.content()).render();
+            html = createHtml(parserResult).render();
         }
 
         fos.write(html.getBytes(StandardCharsets.UTF_8));
         fos.close();
     }
 
-    private HtmlTag createHtml(Content content) {
+    private HtmlTag createHtml(ParserResult result) {
         String css = readCssFromResources();
         String js = readJsFromResources();
 
@@ -73,19 +75,40 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 ),
                 body(
                         div().withId("document").withClass("document"),
-                        createScriptContent(content),
+                        createScriptContent(result),
                         script(js)
                 )
         );
     }
 
-    private DomContent createScriptContent(Content content) {
+    /**
+     * Title page (if {@link Options#printTitlePage()}), character page (if {@link Options#printCharacterPage()} and
+     * the script has characters) and the script. Same order as in the PDF.
+     */
+    private DomContent createScriptContent(ParserResult result) {
+        Content content = result.content();
+        List<? extends CharacterInfo> characters = result.metaData() == null ? List.of()
+                : result.metaData().getCharacters();
         return div(
-                div(
+                iff(options.printTitlePage(), div(
                         createTitlePage(content.getTitlepageLines())
-                ).withClass("titlepage"),
+                ).withClass("titlepage")),
+                iff(options.printCharacterPage() && !characters.isEmpty(), div(
+                        createCharacterPage(characters)
+                ).withClass("characterpage")),
                 each(createScript(content), s -> s)
         ).withId("script-content");
+    }
+
+    /** Character index as in the PDF: every character as written in the script and its number of takes. */
+    static DomContent createCharacterPage(List<? extends CharacterInfo> characters) {
+        return div(
+                h1("Character Index").withClass("characterpage_heading"),
+                table(
+                        thead(tr(th("Name"), th("Takes"))),
+                        tbody(each(characters, c -> tr(td(c.getDisplayName()), td(Integer.toString(c.getTakes())))))
+                ).withClass("characterpage_table")
+        ).withClass("characterpage");
     }
 
     private List<DomContent> createScript(Content content) {Line current = content.getFirst();
@@ -94,13 +117,13 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         while (current != null) {
             DomContent domLine = switch (current.getLineType()) {
                 case EMPTY -> br();
-                case ACTION -> p(attrs(".action"), current.getText());
-                case CHARACTER -> p(attrs(".character"), current.getText());
-                case DIALOGUE -> p(attrs(".dialogue"), current.getText());
-                case TRANSITION -> p(attrs(".transition"), current.getText());
-                case HEADING -> p(attrs(".heading"), current.getText());
-                case PARENTHETICAL -> p(attrs(".parenthetical"), current.getText());
-                case LYRICS -> p(current.getText()).withClass(lyricsClasses(current));
+                case ACTION -> withLineNr(p(attrs(".action"), current.getText()), current);
+                case CHARACTER -> withLineNr(p(attrs(".character"), current.getText()), current);
+                case DIALOGUE -> withLineNr(p(attrs(".dialogue"), current.getText()), current);
+                case TRANSITION -> withLineNr(p(attrs(".transition"), current.getText()), current);
+                case HEADING -> withLineNr(p(attrs(".heading"), current.getText()), current);
+                case PARENTHETICAL -> withLineNr(p(attrs(".parenthetical"), current.getText()), current);
+                case LYRICS -> withLineNr(p(current.getText()).withClass(lyricsClasses(current)), current);
                 default -> null;
             };
 
@@ -112,6 +135,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         }
 
         return scripts;
+    }
+
+    /**
+     * Name of the attribute that holds the line of the original text ({@link Line#getLineNr()}, counted from 0).
+     * An editor can use it to find the element of a source line, e.g. to scroll a preview to the cursor.
+     */
+    static final String LINE_NR_ATTRIBUTE = "data-line";
+
+    private static PTag withLineNr(PTag tag, Line l) {
+        return tag.attr(LINE_NR_ATTRIBUTE, l.getLineNr());
     }
 
     /**
@@ -169,16 +202,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         DivTag titlePageCreator = div(attrs(".titlepage"));
 
         if (titleLines != null)
-            titlePageCreator.with(each(titleLines, l -> p(attrs("p.titlepage_title"), l.getText())));
+            titlePageCreator.with(each(titleLines, l -> withLineNr(p(attrs("p.titlepage_title"), l.getText()), l)));
 
         if (titleLinesCenter != null)
-            titlePageCreator.with(each(titleLinesCenter, l -> p(attrs("p.titlepage_center"), l.getText())));
+            titlePageCreator.with(each(titleLinesCenter, l -> withLineNr(p(attrs("p.titlepage_center"), l.getText()), l)));
 
         if (titleLinesLeft != null)
-            titlePageCreator.with(each(titleLinesLeft, l -> p(attrs("p.titlepage_left"), l.getText())));
+            titlePageCreator.with(each(titleLinesLeft, l -> withLineNr(p(attrs("p.titlepage_left"), l.getText()), l)));
 
         if (titleLinesRight != null)
-            titlePageCreator.with(each(titleLinesRight, l -> p(attrs("p.titlepage_right"), l.getText())));
+            titlePageCreator.with(each(titleLinesRight, l -> withLineNr(p(attrs("p.titlepage_right"), l.getText()), l)));
 
         return titlePageCreator;
     }

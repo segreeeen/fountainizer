@@ -1,0 +1,113 @@
+package at.hsol.fountainizer.printer.html;
+
+import at.hsol.fountainizer.core.api.parser.CharacterInfo;
+import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.MetaData;
+import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.StylizedText;
+import at.hsol.fountainizer.core.api.types.HeadingType;
+import at.hsol.fountainizer.core.api.types.LineType;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Title page and character page are printed as set in the options, as in the PDF. */
+class HtmlPagesTest {
+
+    private record StubLine(LineType type, int lineNr, String text) implements Line {
+        @Override public LineType getLineType() { return type; }
+        @Override public HeadingType getHeadingType() { return null; }
+        @Override public int getLineNr() { return lineNr; }
+        @Override public boolean emptyText() { return false; }
+        @Override public boolean isDualDialogue() { return false; }
+        @Override public int getLineTypeNumber() { return 0; }
+        @Override public String getText() { return text; }
+        @Override public Line getPrev() { return null; }
+        @Override public Line getNext() { return null; }
+        @Override public boolean hasNext() { return false; }
+        @Override public boolean hasPrev() { return false; }
+        @Override public StylizedText getRichString() { return null; }
+    }
+
+    private record StubContent(Map<LineType, List<Line>> titlePage) implements Content {
+        @Override public Line get(int i) { return null; }
+        @Override public Line getFirst() { return null; }
+        @Override public Optional<Line> getNext(Line l) { return Optional.empty(); }
+        @Override public Optional<Line> getPrev(Line l) { return Optional.empty(); }
+        @Override public int getLineCount() { return 0; }
+        @Override public Map<LineType, List<Line>> getTitlepageLines() { return titlePage; }
+        @Override public Iterator<Line> iterator() { return Collections.emptyIterator(); }
+    }
+
+    private record StubCharacter(String getDisplayName, int getTakes) implements CharacterInfo {
+        @Override public int getGender() { return 0; }
+        @Override public boolean isEmpty() { return false; }
+        @Override public int getAge() { return 0; }
+        @Override public String getName() { return getDisplayName.toLowerCase(); }
+        @Override public Integer getFirstTake() { return 1; }
+        @Override public Integer getLastTake() { return getTakes; }
+    }
+
+    private record StubMetaData(List<StubCharacter> getCharacters) implements MetaData {
+        @Override public int getCharacterLines() { return 0; }
+        @Override public int getHeading() { return 0; }
+        @Override public int getDialogue() { return 0; }
+        @Override public int getParenthetical() { return 0; }
+        @Override public int getTransition() { return 0; }
+        @Override public int getAction() { return 0; }
+        @Override public int getLyrics() { return 0; }
+        @Override public int getCentered() { return 0; }
+        @Override public int getEmpty() { return 0; }
+        @Override public String resolveCharacterAbbreviation(String text) { return null; }
+    }
+
+    private record StubResult(Content content, MetaData metaData) implements ParserResult {
+    }
+
+    private static final ParserResult SCRIPT = new StubResult(
+            new StubContent(Map.of(LineType.TITLEPAGE_TITLE, List.of(new StubLine(LineType.TITLEPAGE_TITLE, 0, "Big Fish")))),
+            new StubMetaData(List.of(new StubCharacter("McCLANE", 12), new StubCharacter("ALICE", 3))));
+
+    private static String print(boolean titlePage, boolean characterPage) {
+        HtmlOptions options = new HtmlOptions(false);
+        options.setPrintTitlePage(titlePage);
+        options.setPrintCharacterPage(characterPage);
+        return new HtmlPrinter(options).printToString(SCRIPT);
+    }
+
+    @Test
+    void bothPagesInPdfOrder() {
+        String html = print(true, true);
+        int title = html.indexOf("Big Fish");
+        int index = html.indexOf("<h1 class=\"characterpage_heading\">Character Index</h1>");
+        assertTrue(title >= 0 && index > title, "title page before character page: " + html);
+        assertTrue(html.contains("<tr><td>McCLANE</td><td>12</td></tr><tr><td>ALICE</td><td>3</td></tr>"),
+                "characters as written, in the order of the metadata: " + html);
+    }
+
+    @Test
+    void pagesCanBeSwitchedOff() {
+        String html = print(false, false);
+        assertFalse(html.contains("Big Fish"), html);
+        assertFalse(html.contains("Character Index"), html);
+        assertFalse(html.contains("class=\"titlepage\""), html);
+        assertFalse(html.contains("class=\"characterpage\""), html);
+    }
+
+    @Test
+    void noCharacterPageWithoutCharacters() {
+        HtmlOptions options = new HtmlOptions(false);
+        options.setPrintCharacterPage(true);
+        String html = new HtmlPrinter(options).printToString(
+                new StubResult(new StubContent(Map.of()), new StubMetaData(List.of())));
+        assertFalse(html.contains("Character Index"), html);
+    }
+}
