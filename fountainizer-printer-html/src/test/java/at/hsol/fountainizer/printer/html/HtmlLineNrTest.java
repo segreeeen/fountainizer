@@ -86,7 +86,7 @@ class HtmlLineNrTest {
                 LineType.TITLEPAGE_TITLE, List.of(titleLines.get(0)),
                 LineType.TITLEPAGE_CENTERED, List.of(titleLines.get(1)))));
 
-        assertTrue(html.contains("<p class=\"p titlepage_title\" data-line=\"0\">Big Fish</p>"), html);
-        assertTrue(html.contains("<p class=\"p titlepage_center\" data-line=\"1\">John August</p>"), html);
+        assertTrue(html.contains("<p class=\"titlepage_title\" data-line=\"0\">Big Fish</p>"), html);
+        assertTrue(html.contains("<p class=\"titlepage_center\" data-line=\"1\">John August</p>"), html);
     }
 }

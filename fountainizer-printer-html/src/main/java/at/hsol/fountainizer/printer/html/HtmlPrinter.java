@@ -232,16 +232,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         DivTag titlePageCreator = div(attrs(".titlepage"));
 
         if (titleLines != null)
-            titlePageCreator.with(each(titleLines, l -> withLineNr(p(attrs("p.titlepage_title")).with(formattedText(l)), l)));
+            titlePageCreator.with(each(titleLines, l -> withLineNr(p(attrs(".titlepage_title")).with(formattedText(l)), l)));
 
         if (titleLinesCenter != null)
-            titlePageCreator.with(each(titleLinesCenter, l -> withLineNr(p(attrs("p.titlepage_center")).with(formattedText(l)), l)));
+            titlePageCreator.with(each(titleLinesCenter, l -> withLineNr(p(attrs(".titlepage_center")).with(formattedText(l)), l)));
 
         if (titleLinesLeft != null)
-            titlePageCreator.with(each(titleLinesLeft, l -> withLineNr(p(attrs("p.titlepage_left")).with(formattedText(l)), l)));
+            titlePageCreator.with(each(titleLinesLeft, l -> withLineNr(p(attrs(".titlepage_left")).with(formattedText(l)), l)));
 
         if (titleLinesRight != null)
-            titlePageCreator.with(each(titleLinesRight, l -> withLineNr(p(attrs("p.titlepage_right")).with(formattedText(l)), l)));
+            titlePageCreator.with(each(titleLinesRight, l -> withLineNr(p(attrs(".titlepage_right")).with(formattedText(l)), l)));
 
         return titlePageCreator;
     }
