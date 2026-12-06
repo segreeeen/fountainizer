@@ -1,0 +1,92 @@
+package at.hsol.fountainizer.printer.html;
+
+import at.hsol.fountainizer.core.api.parser.CharacterInfo;
+import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.MetaData;
+import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.StylizedText;
+import at.hsol.fountainizer.core.api.types.HeadingType;
+import at.hsol.fountainizer.core.api.types.LineType;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Every printed line carries its line in the original text, so an editor can find the element of a source line. */
+class HtmlLineNrTest {
+
+    private record StubLine(LineType type, int lineNr, String text, List<StubLine> all) implements Line {
+        @Override public LineType getLineType() { return type; }
+        @Override public HeadingType getHeadingType() { return null; }
+        @Override public int getLineNr() { return lineNr; }
+        @Override public boolean emptyText() { return type == LineType.EMPTY; }
+        @Override public boolean isDualDialogue() { return false; }
+        @Override public int getLineTypeNumber() { return 0; }
+        @Override public String getText() { return text; }
+        @Override public Line getPrev() { return hasPrev() ? all.get(all.indexOf(this) - 1) : null; }
+        @Override public Line getNext() { return hasNext() ? all.get(all.indexOf(this) + 1) : null; }
+        @Override public boolean hasNext() { return all.indexOf(this) < all.size() - 1; }
+        @Override public boolean hasPrev() { return all.indexOf(this) > 0; }
+        @Override public StylizedText getRichString() { return null; }
+    }
+
+    private record StubContent(List<StubLine> lines, Map<LineType, List<Line>> titlePage) implements Content {
+        @Override public Line get(int i) { return i < lines.size() ? lines.get(i) : null; }
+        @Override public Line getFirst() { return lines.isEmpty() ? null : lines.get(0); }
+        @Override public Optional<Line> getNext(Line l) { return Optional.ofNullable(l.getNext()); }
+        @Override public Optional<Line> getPrev(Line l) { return Optional.ofNullable(l.getPrev()); }
+        @Override public int getLineCount() { return lines.size(); }
+        @Override public Map<LineType, List<Line>> getTitlepageLines() { return titlePage; }
+        @Override public Iterator<Line> iterator() { return new ArrayList<Line>(lines).iterator(); }
+    }
+
+    private record StubResult(Content content) implements ParserResult {
+        @Override public MetaData metaData() { return null; }
+    }
+
+    private static String print(Content content) {
+        HtmlOptions options = new HtmlOptions(false);
+        options.setPrintTitlePage(true);
+        HtmlPrinter printer = new HtmlPrinter(options);
+        return printer.printToString(new StubResult(content));
+    }
+
+    @Test
+    void scriptLinesCarryTheirLineNr() {
+        List<StubLine> lines = new ArrayList<>();
+        lines.add(new StubLine(LineType.HEADING, 3, "INT. HOUSE - DAY", lines));
+        lines.add(new StubLine(LineType.EMPTY, 4, "", lines));
+        lines.add(new StubLine(LineType.CHARACTER, 5, "ALICE", lines));
+        lines.add(new StubLine(LineType.DIALOGUE, 6, "Hello.", lines));
+        lines.add(new StubLine(LineType.LYRICS, 7, "La la la", lines));
+
+        String html = print(new StubContent(lines, Map.of()));
+
+        assertTrue(html.contains("<p class=\"heading\" data-line=\"3\">INT. HOUSE - DAY</p>"), html);
+        assertTrue(html.contains("<p class=\"character\" data-line=\"5\">ALICE</p>"), html);
+        assertTrue(html.contains("<p class=\"dialogue\" data-line=\"6\">Hello.</p>"), html);
+        assertTrue(html.contains("<p class=\"lyrics in-dialogue\" data-line=\"7\">La la la</p>"), html);
+        assertFalse(html.contains("data-line=\"4\""), "empty lines are not printed as elements: " + html);
+    }
+
+    @Test
+    void titlePageLinesCarryTheirLineNr() {
+        List<StubLine> titleLines = new ArrayList<>();
+        titleLines.add(new StubLine(LineType.TITLEPAGE_TITLE, 0, "Big Fish", titleLines));
+        titleLines.add(new StubLine(LineType.TITLEPAGE_CENTERED, 1, "John August", titleLines));
+
+        String html = print(new StubContent(List.of(), Map.of(
+                LineType.TITLEPAGE_TITLE, List.of(titleLines.get(0)),
+                LineType.TITLEPAGE_CENTERED, List.of(titleLines.get(1)))));
+
+        assertTrue(html.contains("<p class=\"p titlepage_title\" data-line=\"0\">Big Fish</p>"), html);
+        assertTrue(html.contains("<p class=\"p titlepage_center\" data-line=\"1\">John August</p>"), html);
+    }
+}
