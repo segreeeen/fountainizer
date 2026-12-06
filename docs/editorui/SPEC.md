@@ -62,8 +62,8 @@ Für beide Ansichten gilt:
 
   Die Vorschau zeigt **immer Titelseite und Figurenseite**, unabhängig von den Export-Optionen. Das ist der
   angestrebte Normalzustand eines Skripts, so wie es exportiert werden sollte. Dafür setzt die Vorschau
-  `printTitlePage()` und `printCharacterPage()` immer (siehe 6.2) – sofern das Skript eine Titelseite bzw. Figuren
-  hat, sonst druckt der PDF-Printer eine leere Seite.
+  `printTitlePage()` und `printCharacterPage()` immer (siehe 6.2). Hat das Skript keine Titelseite bzw. keine
+  Figuren, lassen beide Printer die Seite weg (keine leeren Seiten).
 - Beim Aktualisieren bleibt die Scroll-Position erhalten.
 
 Nur HTML:

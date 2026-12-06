@@ -32,18 +32,18 @@ final class PreviewDocument {
     }
 
     /**
-     * Sets the options of a preview: title page and character page are always shown, but only if the script has a
-     * title page or characters; the PDF printer would print an empty page otherwise.
+     * Sets the options of a preview: title page and character page are always shown. The printers leave them out
+     * when the script has no title page or no characters.
      */
-    static void showTitleAndCharacterPage(Options options, ParserResult script) {
-        options.setPrintTitlePage(!script.content().getTitlepageLines().isEmpty());
-        options.setPrintCharacterPage(!script.metaData().getCharacters().isEmpty());
+    static void showTitleAndCharacterPage(Options options) {
+        options.setPrintTitlePage(true);
+        options.setPrintCharacterPage(true);
     }
 
     /** The complete page for a script parsed with {@link #previewOptions()}. */
     static String html(ParserResult script) {
         HtmlOptions options = previewOptions();
-        showTitleAndCharacterPage(options, script);
+        showTitleAndCharacterPage(options);
         String printed = HtmlPrinterFactory.createStringPrinter(options).printToString(script);
         String additions = "<style>" + PREVIEW_STYLE + "</style><script>" + PREVIEW_SCRIPT + "</script>";
         int bodyEnd = printed.lastIndexOf(BODY_END);

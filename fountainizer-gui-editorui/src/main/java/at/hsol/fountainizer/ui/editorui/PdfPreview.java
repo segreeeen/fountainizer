@@ -47,8 +47,10 @@ final class PdfPreview {
     });
 
     private final ObservableList<Integer> pageIndexes = FXCollections.observableArrayList();
-    private final VirtualFlow<Integer, Cell<Integer, Node>> pages = VirtualFlow.createVertical(pageIndexes, this::pageCell);
-    private final VirtualizedScrollPane<VirtualFlow<Integer, Cell<Integer, Node>>> node = new VirtualizedScrollPane<>(pages);
+    private final VirtualFlow<Integer, Cell<Integer, Node>> pages =
+            VirtualFlow.createVertical(pageIndexes, this::pageCell);
+    private final VirtualizedScrollPane<VirtualFlow<Integer, Cell<Integer, Node>>> node =
+            new VirtualizedScrollPane<>(pages);
 
     /** The document whose pages are shown; only used on the FX thread. */
     private PdfPreviewDocument document;
