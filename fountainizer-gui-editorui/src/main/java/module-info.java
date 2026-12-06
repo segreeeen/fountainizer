@@ -5,6 +5,8 @@ module fountainizer.gui.editorui {
     requires javafx.web;
     requires org.fxmisc.richtext;
     requires org.fxmisc.flowless;
+    requires org.apache.pdfbox;
+    requires java.desktop; // BufferedImage of rendered PDF pages
 
     requires fountainizer.api;
     requires fountainizer.parser;

@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.printer.html.HtmlOptions;
 import at.hsol.fountainizer.printer.html.HtmlPrinterFactory;
@@ -25,17 +26,25 @@ final class PreviewDocument {
     private PreviewDocument() {
     }
 
-    /** Options for parsing and printing the preview: the export defaults, with title and character page. */
+    /** Options for parsing the preview: the export defaults. */
     static HtmlOptions previewOptions() {
-        HtmlOptions options = new HtmlOptions(false);
-        options.setPrintTitlePage(true);
-        options.setPrintCharacterPage(true);
-        return options;
+        return new HtmlOptions(false);
+    }
+
+    /**
+     * Sets the options of a preview: title page and character page are always shown, but only if the script has a
+     * title page or characters; the PDF printer would print an empty page otherwise.
+     */
+    static void showTitleAndCharacterPage(Options options, ParserResult script) {
+        options.setPrintTitlePage(!script.content().getTitlepageLines().isEmpty());
+        options.setPrintCharacterPage(!script.metaData().getCharacters().isEmpty());
     }
 
     /** The complete page for a script parsed with {@link #previewOptions()}. */
     static String html(ParserResult script) {
-        String printed = HtmlPrinterFactory.createStringPrinter(previewOptions()).printToString(script);
+        HtmlOptions options = previewOptions();
+        showTitleAndCharacterPage(options, script);
+        String printed = HtmlPrinterFactory.createStringPrinter(options).printToString(script);
         String additions = "<style>" + PREVIEW_STYLE + "</style><script>" + PREVIEW_SCRIPT + "</script>";
         int bodyEnd = printed.lastIndexOf(BODY_END);
         return bodyEnd < 0

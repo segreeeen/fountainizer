@@ -88,3 +88,13 @@
     -fx-fill: #9e9e9e;
     -fx-font-style: italic;
 }
+
+/* ---- PDF preview ---- */
+
+.pdf-preview {
+    -fx-background-color: #dcdcdc;
+}
+
+.pdf-page ImageView {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0, 0, 0);
+}

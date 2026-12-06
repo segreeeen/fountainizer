@@ -62,7 +62,8 @@ Für beide Ansichten gilt:
 
   Die Vorschau zeigt **immer Titelseite und Figurenseite**, unabhängig von den Export-Optionen. Das ist der
   angestrebte Normalzustand eines Skripts, so wie es exportiert werden sollte. Dafür setzt die Vorschau
-  `printTitlePage()` und `printCharacterPage()` immer (siehe 6.2).
+  `printTitlePage()` und `printCharacterPage()` immer (siehe 6.2) – sofern das Skript eine Titelseite bzw. Figuren
+  hat, sonst druckt der PDF-Printer eine leere Seite.
 - Beim Aktualisieren bleibt die Scroll-Position erhalten.
 
 Nur HTML:
@@ -73,6 +74,10 @@ Nur HTML:
   gescrollt (und markiert). Grundlage ist das Attribut `data-line` im HTML (siehe 6.1).
 
 Nur PDF:
+- Umschalten über zwei Schaltflächen „HTML“ / „PDF“ über der Vorschau. Aktualisiert wird nur die sichtbare
+  Vorschau; beim Umschalten zeigt sie sofort den neuesten Stand.
+- Es werden nur die sichtbaren Seiten als Bild gerendert (ein langes Skript hat über 150 Seiten). Die Position
+  bleibt beim Aktualisieren auf derselben Seite.
 - Das PDF braucht deutlich länger als das HTML (gemessen mit `samples/bigfish.txt`, 155 Seiten: Parsen ca. 10 ms,
   HTML ca. 3 ms, PDF ca. 285 ms). Deshalb wird es im Hintergrund erzeugt und blockiert das Tippen nicht.
   Highlighting und HTML-Vorschau bleiben bei jedem Tastendruck.
