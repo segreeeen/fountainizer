@@ -1,7 +1,7 @@
 # editorUI – Spezifikation
 
 Status: Entwurf, wird gemeinsam verfeinert.
-Branch: `feature/editorUI`
+Branch: `feature/editor-ui`
 
 ## 1. Ziel
 
@@ -10,12 +10,11 @@ im Programm und sieht beim Schreiben, wie Fountainizer den Text versteht und wie
 
 ## 2. Abgrenzung
 
-- editorUI ist eine **eigenständige Anwendung** in einem neuen Modul (Vorschlag: `fountainizer-gui-editorui`).
-- Sie steht vorerst **neben** `fountainizer-gui-simplegui`. Ab einem noch festzulegenden Punkt **ersetzt** sie
-  simplegui. Bis dahin werden beide gepflegt.
+- editorUI ist eine **eigenständige Anwendung** im neuen Modul `fountainizer-gui-editorui`.
+- Sie steht vorerst **neben** `fountainizer-gui-simplegui` und **ersetzt** simplegui, **sobald editorUI gut genug
+  ist**. Das entscheidet Felix. Bis dahin werden beide gepflegt.
 - editorUI nutzt Parser und Printer nur über ihre öffentliche API (`fountainizer-api`, die Factories).
   Nötige Änderungen am Core (API, Parser, Printer) werden einzeln beschrieben und abgestimmt, siehe Abschnitt 6.
-- simplegui wird ersetzt, **sobald editorUI gut genug ist**. Das entscheidet Felix.
 - Der Editor ist **kein WYSIWYG-Editor**. Der Text bleibt reiner Fountain-Text, alle Markup-Zeichen
   (`@`, `>`, `~`, `*`, `_`, `/* */` …) bleiben sichtbar.
 
@@ -23,7 +22,11 @@ im Programm und sieht beim Schreiben, wie Fountainizer den Text versteht und wie
 
 - JavaFX-Desktop-Anwendung, Java 21, JPMS-Modul wie die übrigen Module.
 - Editor-Komponente: **RichTextFX** (`CodeArea`).
-- Vorschau: **JavaFX `WebView`** (Modul `javafx.web`).
+- HTML-Vorschau: **JavaFX `WebView`** (Modul `javafx.web`).
+- PDF-Vorschau: Seiten werden mit **PDFBox** (`PDFRenderer`) als Bilder gerendert und angezeigt. PDFBox ist über
+  `fountainizer-printer-pdf` ohnehin dabei; editorUI braucht es zusätzlich direkt als Abhängigkeit.
+- Oberfläche **Deutsch oder Englisch, je nach Sprache des Betriebssystems** (siehe `docs/CODING_GUIDELINES.md`,
+  Abschnitt 1).
 - Linux, Windows und macOS sollen unterstützt werden (Verpackung analog zu simplegui: jlink, AppImage, Export).
 
 ## 4. Funktionen
@@ -45,16 +48,31 @@ Kommentare/Boneyard und Titelseite.
 
 ### 4.2 Live-Vorschau
 
-Neben dem Editor zeigt eine Vorschau das formatierte Skript als **HTML** (erzeugt mit `fountainizer-printer-html`).
-Sie aktualisiert sich bei jeder Änderung, zusammen mit dem Highlighting.
+Neben dem Editor zeigt eine Vorschau das formatierte Skript. Man kann zwischen zwei Ansichten **umschalten**:
 
-- Die Vorschau zeigt **immer Titelseite und Figurenseite**, unabhängig von den Export-Optionen. Das ist der
-  angestrebte Normalzustand eines Skripts, so wie es exportiert werden sollte. (Die Figurenseite gibt es im
-  HTML noch nicht, siehe 6.2.)
+| | HTML (Standard) | PDF |
+|---|---|---|
+| erzeugt mit | `fountainizer-printer-html` | `fountainizer-printer-pdf` |
+| aktualisiert | bei jeder Änderung | im Hintergrund, nach **500 ms** Schreibpause |
+| folgt dem Cursor | ja | **nein** |
 
+Für beide Ansichten gilt:
+- Es gelten die **Standardoptionen**, mit denen auch der Export-Dialog vorbelegt ist (Take-Nummern,
+  Seitennummern, keine hervorgehobene Figur …), mit einer Ausnahme:
+
+  Die Vorschau zeigt **immer Titelseite und Figurenseite**, unabhängig von den Export-Optionen. Das ist der
+  angestrebte Normalzustand eines Skripts, so wie es exportiert werden sollte. Dafür setzt die Vorschau
+  `printTitlePage()` und `printCharacterPage()` immer (siehe 6.2).
+- Beim Aktualisieren bleibt die Scroll-Position erhalten.
+
+Nur HTML:
 - Die Vorschau **folgt dem Cursor**: Die Zeile, in der der Cursor steht, wird in der Vorschau sichtbar
-  gescrollt (und markiert).
-- Eine PDF-Vorschau gibt es vorerst nicht. PDF entsteht über den Export (4.4).
+  gescrollt (und markiert). Grundlage ist das Attribut `data-line` im HTML (siehe 6.1).
+
+Nur PDF:
+- Das PDF braucht deutlich länger als das HTML (gemessen mit `samples/bigfish.txt`, 155 Seiten: Parsen ca. 10 ms,
+  HTML ca. 3 ms, PDF ca. 285 ms). Deshalb wird es im Hintergrund erzeugt und blockiert das Tippen nicht.
+  Highlighting und HTML-Vorschau bleiben bei jedem Tastendruck.
 
 ### 4.3 Zeilenzuordnung
 
@@ -91,9 +109,9 @@ In editorUI kann nichts verloren gehen.
   wird, entscheidet der Nutzer, indem er speichert. In den Einstellungen kann man zusätzlich **Autosave**
   einschalten, dann wird im selben Takt auch die Datei gespeichert.
 - Zusätzlich werden **Backup-Stände** aufbewahrt. In den Einstellungen wählbar:
-  - **wie oft** ein neuer Stand aufbewahrt wird, z. B. alle 1000 Edits (oder ein ähnliches Maß),
-  - **wie lange** Stände aufbewahrt werden. Ältere werden gelöscht.
-- **Ort:** standardmäßig im Benutzerverzeichnis (Vorschlag: `~/.fountainizer/backups/`), in den Einstellungen
+  - **wie oft** ein neuer Stand aufbewahrt wird, standardmäßig **alle 1000 Edits**,
+  - **wie lange** Stände aufbewahrt werden, standardmäßig **30 Tage**. Ältere werden gelöscht.
+- **Ort:** standardmäßig `~/.fountainizer/backups/`, in den Einstellungen
   änderbar.
 - **Versionsliste:** Im Editor gibt es pro Datei eine Liste der aufbewahrten Stände. Daraus lässt sich ein Stand
   ansehen und wiederherstellen.
@@ -119,6 +137,31 @@ nicht erlaubt sind, werden entfernt. Der Platzhalter gilt auch als Tab-Titel und
   Dialog nicht mehr und die gewählte Antwort (wiederherstellen oder nicht) gilt bei jedem Start. In den
   Einstellungen lässt sich das zurücksetzen bzw. ändern.
 
+### 4.9 Autocomplete für Figurennamen
+
+Beim Schreiben eines Figurennamens schlägt der Editor bekannte Figuren vor.
+
+- **Wann:** in einer Zeile, die eine Figurenzeile werden kann: nach einer Leerzeile, wenn man in Großbuchstaben
+  zu tippen beginnt, oder nach `@`. Bei Gruppenzeilen auch nach `+` (`ALICE + B…`).
+- **Vorschläge:** alle Figuren des Skripts aus den Metadaten des Parsers (`getCharacters()`), so geschrieben wie
+  im Skript (`getDisplayName()`, z. B. `McCLANE`). Gefiltert wird nach dem Anfang des Namens, Groß-/Kleinschreibung
+  egal. Der Name, der gerade getippt wird, wird nicht selbst vorgeschlagen.
+- **Nicht der vorherige Sprecher:** Die Figur der letzten Figurenzeile vor dem Cursor wird nicht vorgeschlagen.
+  Hat JIM gerade gesprochen, fehlt JIM im nächsten Vorschlag, denn eine Figur antwortet selten sich selbst.
+  Bei einer Gruppenzeile (`ALICE + BOB`) fehlen alle ihre Sprecher.
+- **Reihenfolge:** Ganz oben steht die Figur, die **vor dem vorherigen Sprecher** gesprochen hat. Im Dialog
+  zwischen JIM und ANNA steht nach JIM also ANNA oben, und Strg+Leertaste trifft fast immer. Die übrigen Figuren
+  folgen nach Anzahl der Takes (häufige zuerst), bei Gleichstand alphabetisch.
+- **Abkürzungen** (`ROBERT = ROB`) werden nicht vorgeschlagen, nur die vollen Namen. Getippte Abkürzungen erkennt
+  der Parser weiterhin wie gewohnt (Highlighting, Vorschau, Takes).
+- **Bedienung:**
+  - Die Liste erscheint automatisch unter dem Cursor, sobald man einen Namen zu tippen beginnt.
+  - **Strg+Leertaste am leeren Zeilenanfang** öffnet die Liste, ohne dass man etwas getippt hat.
+  - **Strg+Leertaste mitten im Namen** vervollständigt direkt mit dem **ersten Eintrag**.
+  - **Pfeil rauf/runter** wählt einen Eintrag, **Enter** übernimmt ihn.
+  - **Esc** schließt die Liste; Weitertippen filtert sie weiter.
+- Vervollständigt wird nur der Name. Eine Extension wie `(V.O.)` tippt man danach selbst.
+
 ## 5. Offene Fragen
 
 Derzeit keine.
@@ -127,32 +170,26 @@ Derzeit keine.
 
 Nach `CLAUDE.md` ändern diese Punkte den Core und brauchen vorher eine Freigabe.
 
-### 6.1 Zeilennummern im HTML (`fountainizer-printer-html`) – nicht freigegeben
+### 6.1 Zeilennummern im HTML (`fountainizer-printer-html`) – umgesetzt
 
 Damit die Vorschau dem Cursor folgen kann, muss sie zu einer Editorzeile das passende HTML-Element finden.
-Heute tragen die Elemente, die `HtmlPrinter` erzeugt, nur CSS-Klassen (`.action`, `.character` …), aber
-keine Zeilennummer.
 
-Vorschlag: Jedes Element einer Skriptzeile bekommt ein Attribut `data-line="<getLineNr()>"`. Die Vorschau
-sucht damit das Element zur Cursorzeile (oder zur nächsten Zeile davor, die eines hat) und scrollt dorthin.
-Die Darstellung des HTML ändert sich dadurch nicht.
+Jedes Element einer Skriptzeile und jede Zeile der Titelseite trägt das Attribut `data-line="<getLineNr()>"`;
+Leerzeilen (`<br>`) nicht. Die Vorschau sucht damit das Element zur Cursorzeile (oder zur nächsten Zeile davor,
+die eines hat) und scrollt dorthin. Die Darstellung des HTML ändert sich dadurch nicht.
+Getestet in `HtmlLineNrTest`.
 
-**Freigegeben und umgesetzt:** Skriptzeilen und Titelseitenzeilen tragen `data-line`; Leerzeilen (`<br>`)
-nicht. Getestet in `HtmlLineNrTest`.
+### 6.2 Figurenseite im HTML (`fountainizer-printer-html`) – umgesetzt
 
-### 6.2 Figurenseite im HTML (`fountainizer-printer-html`) – freigegeben
+Die Vorschau soll immer die Figurenseite zeigen (4.2). Vorher gab `HtmlPrinter` nur Titelseite und Skript aus
+und wertete die `Options` nicht aus.
 
-Die Vorschau soll immer die Figurenseite zeigen (4.2). `HtmlPrinter` gibt bisher nur Titelseite und Skript aus;
-eine Figurenseite wie im PDF (`CharacterPager`: Name, Takes, erster/letzter Take) gibt es im HTML nicht.
-Außerdem wertet `HtmlPrinter` die `Options` nicht aus.
+Jetzt gibt `HtmlPrinter` wie das PDF aus:
+- die **Titelseite** nur, wenn `printTitlePage()` gesetzt ist,
+- danach die **Figurenseite** („Character Index“ mit Name und Takes, wie `CharacterPager` im PDF, Sortierung aus
+  den Metadaten), wenn `printCharacterPage()` gesetzt ist und das Skript Figuren hat.
 
-Vorschlag: `HtmlPrinter` gibt nach der Titelseite eine Figurenseite aus, wenn `printCharacterPage()` gesetzt
-ist, mit denselben Angaben und derselben Sortierung wie das PDF. Titelseite entsprechend nur, wenn
-`printTitlePage()` gesetzt ist. Die Vorschau setzt beide Optionen immer.
-Achtung: Das ändert die HTML-Ausgabe auch für bestehende Nutzer (simplegui-Export), weil `printTitlePage()`
-dort heute keine Wirkung hat.
+Im Browser stehen beide auf eigenen Seiten ohne Seitennummer; eine lange Figurenliste läuft auf Folgeseiten
+weiter, mit wiederholtem Spaltenkopf. Getestet in `HtmlPagesTest`, geprüft mit `samples/bigfish.txt` in Firefox.
 
-**Umgesetzt:** Titelseite nur mit `printTitlePage()`, danach die Figurenseite („Character Index“, Name und Takes,
-Sortierung aus den Metadaten) mit `printCharacterPage()`, wenn das Skript Figuren hat. Im Browser stehen beide
-auf eigenen Seiten ohne Seitennummer; eine lange Figurenliste läuft auf Folgeseiten weiter, mit wiederholtem
-Spaltenkopf. Getestet in `HtmlPagesTest`, geprüft mit `samples/bigfish.txt` in Firefox.
+Auswirkung: Der HTML-Export von simplegui beachtet jetzt die Häkchen für Titelseite und Figurenseite.
