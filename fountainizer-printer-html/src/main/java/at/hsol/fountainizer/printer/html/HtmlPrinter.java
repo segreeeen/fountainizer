@@ -224,26 +224,19 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     private DomContent createTitlePage(Map<LineType, List<Line>> titlepageLines) {
-        List<Line> titleLines = titlepageLines.get(LineType.TITLEPAGE_TITLE);
-        List<Line> titleLinesCenter = titlepageLines.get(LineType.TITLEPAGE_CENTERED);
-        List<Line> titleLinesLeft = titlepageLines.get(LineType.TITLEPAGE_LEFT);
-        List<Line> titleLinesRight = titlepageLines.get(LineType.TITLEPAGE_RIGHT);
+        DivTag titlePage = div(attrs(".titlepage"));
+        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_TITLE), "titlepage_title");
+        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_CENTERED), "titlepage_center");
+        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_LEFT), "titlepage_left");
+        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_RIGHT), "titlepage_right");
+        return titlePage;
+    }
 
-        DivTag titlePageCreator = div(attrs(".titlepage"));
-
-        if (titleLines != null)
-            titlePageCreator.with(each(titleLines, l -> withLineNr(p(attrs(".titlepage_title")).with(formattedText(l)), l)));
-
-        if (titleLinesCenter != null)
-            titlePageCreator.with(each(titleLinesCenter, l -> withLineNr(p(attrs(".titlepage_center")).with(formattedText(l)), l)));
-
-        if (titleLinesLeft != null)
-            titlePageCreator.with(each(titleLinesLeft, l -> withLineNr(p(attrs(".titlepage_left")).with(formattedText(l)), l)));
-
-        if (titleLinesRight != null)
-            titlePageCreator.with(each(titleLinesRight, l -> withLineNr(p(attrs(".titlepage_right")).with(formattedText(l)), l)));
-
-        return titlePageCreator;
+    /** Adds the lines of one part of the title page (none if {@code lines} is null) with the given CSS class. */
+    private static void addTitlePageLines(DivTag titlePage, List<Line> lines, String cssClass) {
+        if (lines != null) {
+            titlePage.with(each(lines, line -> withLineNr(p().withClass(cssClass).with(formattedText(line)), line)));
+        }
     }
 
     private String readJsFromResources() {
