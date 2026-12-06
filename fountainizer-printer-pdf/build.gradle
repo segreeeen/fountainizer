@@ -13,8 +13,19 @@ dependencies {
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.1'
     implementation project(':fountainizer-api')
     implementation 'org.apache.pdfbox:pdfbox:2.0.27'
+    testImplementation project(':fountainizer-parser-fountain')
+}
+
+// Tests print real scripts, parsed with fountainizer-parser-fountain. The printer module must not depend on the
+// parser, so the test code gets read access to it only for compiling and running tests.
+def testReadsParser = ['--add-modules', 'fountainizer.parser',
+                       '--add-reads', 'fountainizer.printer.pdf=fountainizer.parser']
+
+tasks.named('compileTestJava') {
+    options.compilerArgs += testReadsParser
 }
 
 test {
     useJUnitPlatform()
+    jvmArgs testReadsParser
 }
