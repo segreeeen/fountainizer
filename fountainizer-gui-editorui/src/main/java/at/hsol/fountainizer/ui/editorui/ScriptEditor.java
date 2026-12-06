@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.parser.ParserResult;
 import javafx.scene.Node;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
@@ -11,6 +12,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /**
  * Text editor for one Fountain script, with line numbers.
@@ -55,6 +57,15 @@ final class ScriptEditor {
 
     void requestFocus() {
         codeArea.requestFocus();
+    }
+
+    /**
+     * Suggests and completes character names while typing ({@link NameCompletion}).
+     *
+     * @param script the parsed current text
+     */
+    void completeCharacterNames(Supplier<ParserResult> script) {
+        new NameCompletion(codeArea, script);
     }
 
     /** {@code listener} gets the new text after every change. */

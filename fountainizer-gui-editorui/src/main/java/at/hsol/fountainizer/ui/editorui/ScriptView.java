@@ -51,6 +51,7 @@ final class ScriptView {
         previewArea.setCenter(htmlPreview.node());
 
         editor.onTextChanged(this::show);
+        editor.completeCharacterNames(() -> latest.parsed());
         editor.onCursorLineChanged(htmlPreview::followLine);
         htmlPreviewDelay.setOnFinished(event -> updateHtmlPreview());
         pdfPreviewDelay.setOnFinished(event -> updatePdfPreview());

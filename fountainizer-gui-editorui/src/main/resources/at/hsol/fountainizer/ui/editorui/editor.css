@@ -98,3 +98,22 @@
 .pdf-page ImageView {
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0, 0, 0);
 }
+
+/* ---- Completion of character names ---- */
+
+.name-completion {
+    -fx-font-family: "Courier Prime";
+    -fx-font-size: 14px;
+    -fx-pref-width: 260px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 8, 0, 0, 2);
+}
+
+.name-completion .list-cell {
+    -fx-text-fill: #8a2b8f; /* like a character line */
+    -fx-font-weight: bold;
+}
+
+.name-completion .list-cell:selected {
+    -fx-background-color: #8a2b8f;
+    -fx-text-fill: white;
+}

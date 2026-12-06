@@ -156,7 +156,8 @@ Beim Schreiben eines Figurennamens schlägt der Editor bekannte Figuren vor.
   egal. Der Name, der gerade getippt wird, wird nicht selbst vorgeschlagen.
 - **Nicht der vorherige Sprecher:** Die Figur der letzten Figurenzeile vor dem Cursor wird nicht vorgeschlagen.
   Hat JIM gerade gesprochen, fehlt JIM im nächsten Vorschlag, denn eine Figur antwortet selten sich selbst.
-  Bei einer Gruppenzeile (`ALICE + BOB`) fehlen alle ihre Sprecher.
+  Bei einer Gruppenzeile (`ALICE + BOB`) fehlen alle ihre Sprecher. Ebenso fehlen in einer Gruppenzeile, die
+  gerade geschrieben wird, die Sprecher, die schon darin stehen (`ALICE + ` schlägt ALICE nicht vor).
 - **Reihenfolge:** Ganz oben steht die Figur, die **vor dem vorherigen Sprecher** gesprochen hat. Im Dialog
   zwischen JIM und ANNA steht nach JIM also ANNA oben, und Strg+Leertaste trifft fast immer. Die übrigen Figuren
   folgen nach Anzahl der Takes (häufige zuerst), bei Gleichstand alphabetisch.
@@ -169,6 +170,8 @@ Beim Schreiben eines Figurennamens schlägt der Editor bekannte Figuren vor.
   - **Pfeil rauf/runter** wählt einen Eintrag, **Enter** übernimmt ihn.
   - **Esc** schließt die Liste; Weitertippen filtert sie weiter.
 - Vervollständigt wird nur der Name. Eine Extension wie `(V.O.)` tippt man danach selbst.
+- Umgesetzt in `TypedName` (wo ein Name getippt wird), `CharacterSuggestions` (welche Namen in welcher Reihenfolge,
+  beide ohne JavaFX und getestet) und `NameCompletion` (die Liste im Editor).
 
 ## 5. Offene Fragen
 
