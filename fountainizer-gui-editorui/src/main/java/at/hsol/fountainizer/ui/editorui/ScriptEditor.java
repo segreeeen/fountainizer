@@ -293,6 +293,18 @@ final class ScriptEditor {
         codeArea.getUndoManager().forgetHistory();
     }
 
+    /**
+     * Replaces a part of the text as one change that can be undone; the cursor keeps its place in the rest. For a
+     * new script, puts the cursor at the end, where writing starts.
+     */
+    void replace(int start, int end, String replacement, boolean caretToEnd) {
+        codeArea.replaceText(start, end, replacement);
+        if (caretToEnd) {
+            codeArea.moveTo(codeArea.getLength());
+            codeArea.requestFollowCaret();
+        }
+    }
+
     /** Replaces the whole text as one change that can be undone. */
     void replaceText(String text) {
         codeArea.replaceText(text);

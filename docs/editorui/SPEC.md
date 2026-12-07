@@ -475,6 +475,60 @@ Umsetzung (Schritt 11):
   letzten Zeile bleibt der Cursor dort, wo die freien Zeilen beginnen, auch nach Strg+Ende.
 - Gespeichert als `editor.linesBelowCursor` (0 bis 50).
 
+### 4.16 Neues Skript mit „+“
+
+- Am Ende der Tab-Leiste jedes Fenster ein **„+“**: legt ein neues Skript an, wie Datei > Neu (Strg+N).
+- Neue Skripte über „+“, Datei > Neu und Strg+N öffnen zuerst den Dialog **Skript-Eigenschaften** (4.17). OK legt
+  das Skript an (mit leeren Feldern ein leeres Skript), Abbrechen legt keines an.
+- Das leere Skript beim Start ohne Dateien bekommt keinen Dialog.
+- Abschaltbar unter Einstellungen > Allgemein („Beim Anlegen nach den Skript-Eigenschaften fragen“, Standard an);
+  aus: neue Skripte sind sofort leer da, wie bisher.
+
+### 4.17 Skript-Eigenschaften: Titelseite und Optionen
+
+Ein Dialog für die Titelseite und die Optionen eines Skripts; beim Anlegen (4.16) und später über
+**Datei > Skript-Eigenschaften…**.
+
+- **Titelseite:** die Angaben, die Fountain kennt: Titel, Credit, Autor(en), Vorlage (Source), Datum (Draft date;
+  beim Anlegen das heutige Datum), Kontakt und Notizen (mehrzeilig), Copyright. Leere Felder werden nicht
+  geschrieben.
+- **Optionen:** Titelseite drucken, Figurenseite drucken (sortiert nach Name oder Takes), Take-Nummern,
+  Seitenzahlen, Figur hervorheben (Auswahl aus den Figuren des Skripts; beim Anlegen noch leer).
+- **Im Skript gespeichert:** Titelseite und Optionen stehen in der Datei, die Optionen als eigene Zeile der
+  Titelseite, nur was vom Standard abweicht:
+
+      Title: Das Urteil
+      Author: SeGreeeen
+      Fountainizer: no character page, characters by takes, highlight KÖNIG
+
+  Werte: `no title page`, `no character page`, `characters by takes`, `no take numbers`, `no page numbers`,
+  `highlight <NAME>`. Ohne die Zeile gilt der Standard (alles drucken, Figuren nach Name, nichts hervorgehoben).
+  Fountainizer druckt die Zeile nicht; andere Programme ignorieren unbekannte Angaben meist.
+- **Vorschau und Export** nutzen die Optionen des Skripts: Die Vorschau (HTML und PDF) zeigt, was exportiert
+  wird, und der Export-Dialog ist damit vorausgefüllt. Ändert man dort etwas, wird es ins Skript übernommen.
+  Global bleiben nur Formate, Ziel und „Dateien danach öffnen“.
+- **Später ändern:** Der Dialog liest Titelseite und Optionen aus dem Text. OK schreibt die Titelseite neu, als
+  ein Schritt, den Rückgängig zurücknimmt. Angaben, die der Dialog nicht kennt (z. B. `Revision:`), bleiben stehen;
+  Hervorhebungen im Text (`**…**`) bleiben erhalten.
+
+Umsetzung (Schritt 13):
+
+- „+“ steht rechts neben dem letzten Tab; sind die Tabs zu viele, am rechten Ende der Leiste, rechts vom Menü der
+  übrigen Tabs.
+- Dialog (`ScriptPropertiesDialog`): Titelseite oben, Druck-Optionen unten; beim Anlegen „Anlegen“ und das heutige
+  Datum, sonst „Übernehmen“. Ein neues Skript bekommt die Titelseite und eine Leerzeile, der Cursor steht darunter.
+- Geschrieben werden nur geänderte Angaben, an ihrer Stelle; neue kommen ans Ende der Titelseite, die Zeile
+  `Fountainizer:` bleibt die letzte. Werte über mehrere Zeilen werden eingerückt. Wird ein Feld geleert, fallen
+  alle Angaben dieses Felds weg (Autor: `Author` und `Authors`). Ohne Angaben fällt die Titelseite samt Leerzeile
+  weg. Ein Byte Order Mark am Anfang der Datei bleibt vorne.
+- Die Titelseite liest der Editor nach den Regeln des Parsers (`TitlePage`): Sie beginnt mit einer bekannten Angabe
+  in der ersten Zeile und endet an der ersten Leerzeile.
+- Vorschau (HTML und PDF) und Export nehmen die Optionen des Skripts; der Export-Dialog zeigt sie, und was man dort
+  ändert, kommt als Zeile `Fountainizer:` ins Skript (rückgängig machbar). In den Einstellungen bleiben nur
+  Formate und „danach öffnen“.
+- Einstellungen > Allgemein: „Beim Anlegen eines Skripts nach Titelseite und Optionen fragen“
+  (`editor.askPropertiesOnNew`).
+
 ## 5. Offene Fragen
 
 Derzeit keine.
@@ -539,3 +593,17 @@ Für 4.14 müssen Papierformat und Abstände von außen kommen; bisher sind sie 
   (96 dpi); die Seitenaufteilung nimmt die Seitenhöhe daraus. Damit gleicht die Vorschau dem PDF. Auch ohne
   Einstellung ändert sich das HTML leicht: Es übernimmt die Werte des PDFs statt eigener, die bisher etwas
   davon abwichen.
+
+### 6.6 Optionen im Skript (`fountainizer-parser-fountain`, `fountainizer-printer-html`) – umgesetzt
+
+Für 4.17:
+
+- **Parser:** Die Angabe `Fountainizer:` auf der Titelseite ist bekannt und wird nicht gedruckt (wie `Revision:`).
+  Bisher erkennt der Parser eine Titelseite nur, wenn ihre erste Zeile eine bekannte Angabe ist; ein Skript mit nur
+  `Fountainizer: …` hätte die Zeile sonst als Handlung im Text.
+- **printer-html:** Die Vorschau soll alle Optionen zeigen, die das PDF kennt. Neu im HTML:
+  - Take-Nummern vor dem Figurennamen, wenn `printTakeNumber()` gesetzt ist (wie im PDF),
+  - keine Seitenzahlen, wenn `printPageNumber()` nicht gesetzt ist,
+  - die hervorgehobene Figur (`customCharacterScript()`, `getCustomCharacter()`) rot wie im PDF.
+  Take-Nummern sind in den Standard-Optionen an: Das HTML zeigt sie dann wie das PDF, auch beim HTML-Export von
+  simplegui.

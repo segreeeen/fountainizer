@@ -44,7 +44,8 @@ class ScriptProcessorTest {
     void previewLinesCarryTheirEditorLine() {
         String html = processor.process(SCRIPT).previewHtml();
         assertTrue(html.contains("data-line=\"2\">INT. HOUSE - DAY</p>"), html);
-        assertTrue(html.contains("data-line=\"4\">JIM</p>"), html);
+        // with its take number in front, as in the PDF
+        assertTrue(html.contains("data-line=\"4\"><span class=\"take-number\">1</span>JIM</p>"), html);
     }
 
     @Test

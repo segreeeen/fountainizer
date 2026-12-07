@@ -111,6 +111,11 @@ final class ScriptView {
         editor.replaceText(text);
     }
 
+    /** Replaces a part of the text as one change that can be undone ({@link ScriptEditor#replace}). */
+    void replace(TitlePage.TextEdit edit, boolean caretToEnd) {
+        editor.replace(edit.start(), edit.end(), edit.replacement(), caretToEnd);
+    }
+
     /** The current text, parsed. */
     ParserResult parsed() {
         return latest.parsed();

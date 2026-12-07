@@ -6,13 +6,15 @@ import at.hsol.fountainizer.printer.pdf.PdfOptions;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 
 /**
- * What the export dialog offers (spec, 4.4), the same as simplegui. Remembered for the next export, in
- * {@code ~/.fountainizer/settings.properties}.
+ * What the export dialog offers (spec, 4.4), the same as simplegui. Formats and "open afterwards" are remembered for
+ * the next export, in {@code ~/.fountainizer/settings.properties}; what the print contains comes from the script
+ * ({@link ScriptOptions}, spec 4.17).
  *
  * @param pdf                write a PDF
  * @param html               write an HTML file
@@ -50,6 +52,22 @@ record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean char
                 openAfterwards);
     }
 
+    /** The options of the script in these settings: they are the script's, not the last export's (spec, 4.17). */
+    ScriptOptions scriptOptions() {
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlightCharacter);
+    }
+
+    /**
+     * These settings with the options of a script. Its highlighted character is written as in {@code characters},
+     * the characters of the script, if it is one of them (case aside).
+     */
+    ExportSettings withScriptOptions(ScriptOptions options, List<String> characters) {
+        String highlight = characters.stream().filter(name -> name.equalsIgnoreCase(options.highlight()))
+                .findFirst().orElse(options.highlight());
+        return new ExportSettings(pdf, html, options.titlePage(), options.characterPage(), options.sort(),
+                options.takeNumbers(), options.pageNumbers(), highlight, openAfterwards);
+    }
+
     PdfOptions toPdfOptions() {
         return applyTo(new PdfOptions());
     }
@@ -59,16 +77,7 @@ record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean char
     }
 
     private <T extends Options> T applyTo(T options) {
-        options.setPrintTitlePage(titlePage);
-        options.setPrintCharacterPage(characterPage);
-        options.setSortCharacters(sort);
-        options.setPrintTakeNumbers(takeNumbers);
-        options.setPrintPageNumbers(pageNumbers);
-        boolean highlight = !highlightCharacter.isEmpty();
-        options.setCustomCharacterScript(highlight);
-        options.setCustomCharacter(highlight ? highlightCharacter : null);
-        options.setPageLayout(Theme.pageLayout()); // not an export setting: the same for every export (spec, 4.14)
-        return options;
+        return scriptOptions().applyTo(options);
     }
 
     /** The settings of the last export in {@code file}; the defaults for anything missing. */

@@ -114,6 +114,19 @@ final class ScriptDocument {
         view.replaceText(text);
     }
 
+    /**
+     * Gives the script these title page and options (spec, 4.17), as one change that can be undone. In a new script
+     * the cursor goes to the end, below the title page.
+     */
+    void apply(ScriptProperties properties, boolean newScript) {
+        properties.editOf(text()).ifPresent(edit -> view.replace(edit, newScript));
+    }
+
+    /** The title page and options the script has now. */
+    ScriptProperties properties() {
+        return ScriptProperties.of(text());
+    }
+
     /** Where it was exported last ({@link Exporter}), so the next export goes there too. */
     Optional<Path> exportBase() {
         return Optional.ofNullable(exportBase);

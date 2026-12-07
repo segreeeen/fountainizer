@@ -15,6 +15,7 @@ enum EditorAction {
     SAVE(Group.FILE, "Shortcut+S"),
     SAVE_AS(Group.FILE, "Shortcut+Shift+S"),
     EXPORT(Group.FILE, "Shortcut+E"),
+    PROPERTIES(Group.FILE, null),
     VERSIONS(Group.FILE, null),
     UNSAVED(Group.FILE, null),
     CLOSE_TAB(Group.FILE, "Shortcut+W"),

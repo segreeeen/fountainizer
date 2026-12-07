@@ -1,6 +1,5 @@
 package at.hsol.fountainizer.ui.editorui;
 
-import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.printer.html.HtmlOptions;
 import at.hsol.fountainizer.printer.html.HtmlPrinterFactory;
@@ -14,8 +13,7 @@ import java.nio.charset.StandardCharsets;
  * The HTML page of the preview: the script as fountainizer-printer-html prints it, plus a small script that marks
  * the line of the editor's cursor ({@code preview.js}).
  * <p>
- * The preview always shows the title page and the character page, whatever the export options are: that is how a
- * script should normally look.
+ * The preview shows what an export of the script contains: it follows the options of the script (spec, 4.17).
  */
 final class PreviewDocument {
 
@@ -26,26 +24,19 @@ final class PreviewDocument {
     private PreviewDocument() {
     }
 
-    /** Options for parsing the preview: the export defaults, with the page layout of the settings. */
+    /** Options for parsing a script without options of its own: the defaults, with the page layout of the settings. */
     static HtmlOptions previewOptions() {
-        HtmlOptions options = new HtmlOptions(false);
-        options.setPageLayout(Theme.pageLayout());
-        return options;
+        return previewOptions(ScriptOptions.DEFAULTS);
     }
 
-    /**
-     * Sets the options of a preview: title page and character page are always shown. The printers leave them out
-     * when the script has no title page or no characters.
-     */
-    static void showTitleAndCharacterPage(Options options) {
-        options.setPrintTitlePage(true);
-        options.setPrintCharacterPage(true);
+    /** Options for parsing and printing the preview of a script with these options. */
+    static HtmlOptions previewOptions(ScriptOptions scriptOptions) {
+        return scriptOptions.applyTo(new HtmlOptions(false));
     }
 
-    /** The complete page for a script parsed with {@link #previewOptions()}. */
-    static String html(ParserResult script) {
-        HtmlOptions options = previewOptions();
-        showTitleAndCharacterPage(options);
+    /** The complete page for a script parsed with {@link #previewOptions(ScriptOptions)}. */
+    static String html(ParserResult script, ScriptOptions scriptOptions) {
+        HtmlOptions options = previewOptions(scriptOptions);
         String printed = HtmlPrinterFactory.createStringPrinter(options).printToString(script);
         String additions = "<style>" + PREVIEW_STYLE + "</style><script>" + PREVIEW_SCRIPT + "</script>";
         int bodyEnd = printed.lastIndexOf(BODY_END);
