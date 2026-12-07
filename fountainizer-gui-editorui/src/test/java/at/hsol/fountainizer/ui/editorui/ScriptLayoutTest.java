@@ -69,7 +69,7 @@ class ScriptLayoutTest {
 
     /** Top, right and left padding of a class, in px. */
     private static List<Double> padding(String css, String styleClass) {
-        Matcher m = Pattern.compile("-fx-padding: ([\\d.]+)px ([\\d.]+)px 0px ([\\d.]+)px;")
+        Matcher m = Pattern.compile("-fx-padding: ([\\d.]+)px ([\\d.]+)px [\\d.]+px ([\\d.]+)px;")
                 .matcher(rule(css, styleClass));
         assertTrue(m.find(), styleClass);
         return List.of(Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)),

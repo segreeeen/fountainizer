@@ -5,6 +5,7 @@ module fountainizer.gui.editorui {
     requires javafx.web;
     requires org.fxmisc.richtext;
     requires org.fxmisc.flowless;
+    requires reactfx; // the changes of the text, as RichTextFX reports them (ScriptEditor)
     requires org.apache.pdfbox;
     requires java.desktop; // BufferedImage of rendered PDF pages
 
