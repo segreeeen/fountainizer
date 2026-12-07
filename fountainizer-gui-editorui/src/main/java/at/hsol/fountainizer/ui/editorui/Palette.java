@@ -25,6 +25,14 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
     private static final double DARK_BELOW = 0.5;
     private static final double BUTTON_LIGHTER = 0.08;
     private static final double BUTTON_DARKER = 0.03;
+    /** How much of the text color the scroll bar thumb has, mixed into the window background. */
+    private static final double SCROLL_THUMB_SHARE = 0.4;
+    private static final double SCROLL_THUMB_HOVER_SHARE = 0.6;
+    /**
+     * A bit wider than Modena's scroll bars (0.25em). The thumb is at least one and a half times as long as the
+     * bar is wide (ScrollBarSkin), so in a long script it gets longer too.
+     */
+    private static final String SCROLL_BAR_PADDING = "0.35em";
     private static final double FAINT_FOCUS_OPACITY = 0.2;
     private static final Color DARK_MID_TEXT = Color.web("#333333");
     /** WCAG contrast of normal text that reads without effort. */
@@ -81,6 +89,34 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
      * The stylesheet of the palette: every role as a looked-up color, and the colors of the JavaFX controls
      * (Modena) derived from it, so menus, tabs and dialogs take the palette too.
      */
+    /**
+     * Scroll bars: Modena draws them from the button color, which is close to the window background in every
+     * palette, so the thumb could hardly be seen. Here the track is the window background and the thumb a mix of
+     * window and text, stronger under the mouse and the accent color while dragged.
+     */
+    private static void appendScrollBars(StringBuilder css, Color window, Color text, Color accent) {
+        String thumb = hex(window.interpolate(text, SCROLL_THUMB_SHARE));
+        String hover = hex(window.interpolate(text, SCROLL_THUMB_HOVER_SHARE));
+        css.append(".scroll-bar, .scroll-bar > .track, .scroll-bar > .track-background {\n")
+                .append("    -fx-background-color: ").append(hex(window)).append(";\n")
+                .append("    -fx-background-insets: 0;\n}\n")
+                .append(".scroll-bar > .thumb {\n")
+                .append("    -fx-background-color: ").append(thumb).append(";\n")
+                .append("    -fx-background-insets: 2;\n")
+                .append("    -fx-background-radius: 4;\n}\n")
+                .append(".scroll-bar > .thumb:hover {\n    -fx-background-color: ").append(hover).append(";\n}\n")
+                .append(".scroll-bar > .thumb:pressed {\n    -fx-background-color: ").append(hex(accent))
+                .append(";\n}\n")
+                .append(".scroll-bar > .increment-button, .scroll-bar > .decrement-button {\n")
+                .append("    -fx-background-color: transparent;\n")
+                .append("    -fx-padding: ").append(SCROLL_BAR_PADDING).append(";\n}\n")
+                .append(".scroll-bar > .increment-button > .increment-arrow,")
+                .append(" .scroll-bar > .decrement-button > .decrement-arrow {\n")
+                .append("    -fx-background-color: ").append(thumb).append(";\n}\n")
+                .append(".scroll-pane > .corner, .virtualized-scroll-pane > .corner {\n")
+                .append("    -fx-background-color: ").append(hex(window)).append(";\n}\n");
+    }
+
     String css() {
         Color window = color(PaletteRole.WINDOW_BACKGROUND);
         Color text = color(PaletteRole.UI_TEXT);
@@ -108,6 +144,7 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
                 .append("}\n")
                 // the default button (OK) has the accent color: its text is chosen for it, not by brightness
                 .append(".button:default {\n    -fx-text-fill: ").append(hex(textOnAccent())).append(";\n}\n");
+        appendScrollBars(css, window, text, accent);
         return css.toString();
     }
 
