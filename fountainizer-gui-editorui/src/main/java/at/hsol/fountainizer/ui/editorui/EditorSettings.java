@@ -1,15 +1,11 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.io.UncheckedIOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -54,7 +50,7 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
         EditorSettings defaults = defaults();
         Properties properties;
         try {
-            properties = read(file);
+            properties = SettingsFile.read(file);
         } catch (IOException e) {
             LOG.log(System.Logger.Level.WARNING, "The settings could not be read from " + file, e);
             return defaults;
@@ -73,31 +69,12 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
 
     /** Writes the settings to {@code file}; other entries there stay as they are. */
     void save(Path file) {
-        try {
-            Properties properties = read(file);
-            properties.setProperty(BACKUP_DIRECTORY, backupDirectory.toString());
-            properties.setProperty(AUTOSAVE, Boolean.toString(autosave));
-            properties.setProperty(EDITS_PER_VERSION, Integer.toString(editsPerVersion));
-            properties.setProperty(KEEP_DAYS, keepVersions == null ? FOR_EVER : Long.toString(keepVersions.toDays()));
-            properties.setProperty(RESTORE_SESSION, restoreSession.name().toLowerCase(Locale.ROOT));
-            Files.createDirectories(file.getParent());
-            try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                properties.store(writer, "Fountainizer editor settings");
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    /** The properties in {@code file}; none if there is no file. */
-    private static Properties read(Path file) throws IOException {
-        Properties properties = new Properties();
-        if (Files.exists(file)) {
-            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                properties.load(reader);
-            }
-        }
-        return properties;
+        SettingsFile.update(file, Map.of(
+                BACKUP_DIRECTORY, backupDirectory.toString(),
+                AUTOSAVE, Boolean.toString(autosave),
+                EDITS_PER_VERSION, Integer.toString(editsPerVersion),
+                KEEP_DAYS, keepVersions == null ? FOR_EVER : Long.toString(keepVersions.toDays()),
+                RESTORE_SESSION, restoreSession.name().toLowerCase(Locale.ROOT)));
     }
 
     private static RestoreSession restoreSession(String value, RestoreSession fallback) {
