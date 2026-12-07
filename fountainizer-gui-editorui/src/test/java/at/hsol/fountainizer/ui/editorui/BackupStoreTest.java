@@ -205,19 +205,31 @@ class BackupStoreTest {
     void oldVersionsAndForgottenScriptsAreDeleted() throws IOException {
         BackupStore store = store();
         Instant limit = NOW.minus(Duration.ofDays(30));
-        store.keepVersion("u-kept", "old", limit.minusSeconds(1), BackupStore.Kind.EDITS);
-        store.keepVersion("u-kept", "new", limit.plusSeconds(1), BackupStore.Kind.EDITS);
-        store.writeCurrent("u-forgotten", "nobody touched me", null);
-        Files.setLastModifiedTime(backups.resolve("u-forgotten/current.fountain"),
+        String kept = BackupStore.newUnnamedKey();
+        String forgotten = BackupStore.newUnnamedKey();
+        String open = BackupStore.newUnnamedKey();
+        store.keepVersion(kept, "old", limit.minusSeconds(1), BackupStore.Kind.EDITS);
+        store.keepVersion(kept, "new", limit.plusSeconds(1), BackupStore.Kind.EDITS);
+        store.writeCurrent(forgotten, "nobody touched me", null);
+        Files.setLastModifiedTime(backups.resolve(forgotten + "/current.fountain"),
                 FileTime.from(limit.minusSeconds(1)));
-        store.writeCurrent("u-open", "old but open", null);
-        Files.setLastModifiedTime(backups.resolve("u-open/current.fountain"), FileTime.from(limit.minusSeconds(1)));
+        store.writeCurrent(open, "old but open", null);
+        Files.setLastModifiedTime(backups.resolve(open + "/current.fountain"), FileTime.from(limit.minusSeconds(1)));
 
-        store.deleteOlderThan(limit, List.of("u-open"));
+        store.deleteOlderThan(limit, List.of(open));
 
         assertEquals(List.of(limit.plusSeconds(1)),
-                store.versions("u-kept").stream().map(BackupStore.Version::time).toList());
-        assertFalse(Files.exists(backups.resolve("u-forgotten")));
-        assertTrue(Files.exists(backups.resolve("u-open/current.fountain")));
+                store.versions(kept).stream().map(BackupStore.Version::time).toList());
+        assertFalse(Files.exists(backups.resolve(forgotten)));
+        assertTrue(Files.exists(backups.resolve(open + "/current.fountain")));
+    }
+
+    @Test
+    void foldersThatAreNotBackupsAreNeverDeleted() throws IOException {
+        Path photos = Files.createDirectories(backups.resolve("Photos"));
+        Path oldVersions = Files.createDirectories(backups.resolve("u-1/versions"));
+        store().deleteOlderThan(NOW, List.of());
+        assertTrue(Files.exists(photos));
+        assertTrue(Files.exists(oldVersions));
     }
 }

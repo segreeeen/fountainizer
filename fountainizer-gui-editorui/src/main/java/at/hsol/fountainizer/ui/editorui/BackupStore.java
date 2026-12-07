@@ -316,7 +316,9 @@ final class BackupStore {
      */
     void deleteOlderThan(Instant limit, List<String> keep) {
         for (Path folder : list(directory)) {
-            if (!Files.isDirectory(folder) || keep.contains(folder.getFileName().toString())) {
+            String key = folder.getFileName().toString();
+            // only our folders: the backup folder may be one where the user keeps other things too
+            if (!isKey(key) || !Files.isDirectory(folder) || keep.contains(key)) {
                 continue;
             }
             try {
