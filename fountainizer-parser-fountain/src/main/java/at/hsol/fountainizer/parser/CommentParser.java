@@ -3,8 +3,13 @@ package at.hsol.fountainizer.parser;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Takes out what is not printed: boneyard ({@code /* … *}{@code /}) and notes ({@code [[ … ]]}). A note may span
+ * lines but not an empty line, as in Fountain; an unclosed {@code [[} so stays text instead of hiding the rest.
+ */
 public class CommentParser extends Pass<ParserObject> {
-    private static final Pattern BLOCK_COMMENT = Pattern.compile("/\\*([\\s\\S]*?)\\*/");
+    private static final Pattern BLOCK_COMMENT = Pattern.compile(
+            "/\\*([\\s\\S]*?)\\*/|\\[\\[((?:(?!\\n[ \\t]*\\n)[\\s\\S])*?)]]");
 
     @Override
     public ParserObject apply(ParserObject parserObject) {
@@ -13,7 +18,7 @@ public class CommentParser extends Pass<ParserObject> {
         StringBuffer out = new StringBuffer();
 
         while (m.find()) {
-            String contentText = m.group(1);
+            String contentText = m.group(1) != null ? m.group(1) : m.group(2);
 
             int id = parserObject.content().addComment(new CommentInfo(contentText));
 
