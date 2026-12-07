@@ -74,13 +74,23 @@ class BackupStoreTest {
         Instant typed = Instant.parse("2026-12-07T12:15:53Z");
         Files.setLastModifiedTime(backups.resolve("f-1/current.fountain"), FileTime.from(typed));
 
-        Optional<BackupStore.Version> kept = store.keepUnsavedChanges("f-1", "file text");
+        Optional<BackupStore.UnsavedChanges> unsaved = store.keepUnsavedChanges("f-1", "file text");
 
         List<BackupStore.Version> versions = store.versions("f-1");
         assertEquals(List.of(new BackupStore.Version(typed, BackupStore.Kind.UNSAVED, versions.get(0).file())),
                 versions);
-        assertEquals(Optional.of(versions.get(0)), kept);
+        assertEquals(Optional.of(new BackupStore.UnsavedChanges(typed, "file text\naha")), unsaved);
         assertEquals("file text\naha", store.read(versions.get(0)));
+    }
+
+    @Test
+    void unsavedChangesAreAsNewAsTheBackupEvenIfTheTextWasKeptBefore() throws IOException {
+        BackupStore store = store();
+        store.keepVersion("f-1", "file text\naha", NOW.minusSeconds(3600), BackupStore.Kind.EDITS);
+        store.writeCurrent("f-1", "file text\naha", null); // typed the same again, after the file was saved
+        Files.setLastModifiedTime(backups.resolve("f-1/current.fountain"), FileTime.from(NOW));
+
+        assertEquals(NOW, store.keepUnsavedChanges("f-1", "file text").orElseThrow().lastEdited());
     }
 
     @Test

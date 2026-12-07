@@ -78,12 +78,12 @@ final class Backups {
      * first backup overwrites them. If they are newer than the file, {@code newerChanges} gets them, to offer
      * loading them.
      */
-    void opened(ScriptDocument document, Consumer<BackupStore.Version> newerChanges) {
+    void opened(ScriptDocument document, Consumer<BackupStore.UnsavedChanges> newerChanges) {
         String key = document.backupKey();
         String fileText = document.savedText();
         Path file = document.file().orElseThrow();
         supply("Keeping unsaved changes of " + file, () -> store.keepUnsavedChanges(key, fileText)
-                        .filter(version -> version.time().isAfter(lastModified(file))),
+                        .filter(unsaved -> unsaved.lastEdited().isAfter(lastModified(file))),
                 newer -> newer.ifPresent(newerChanges));
     }
 

@@ -123,16 +123,16 @@ final class Workspace {
      * The backups hold changes to the file that are newer and were never saved: asks whether to load them. They are
      * kept as a version either way.
      */
-    private void offerNewerChanges(EditorWindow window, ScriptDocument document, BackupStore.Version newer) {
+    private void offerNewerChanges(EditorWindow window, ScriptDocument document, BackupStore.UnsavedChanges newer) {
         ButtonType load = new ButtonType(Messages.get("newerChanges.load"), ButtonBar.ButtonData.YES);
         ButtonType keep = new ButtonType(Messages.get("newerChanges.keep"), ButtonBar.ButtonData.NO);
         Alert question = new Alert(Alert.AlertType.CONFIRMATION, Messages.get("newerChanges.text",
-                VersionsDialog.TIME.format(newer.time())), load, keep);
+                VersionsDialog.TIME.format(newer.lastEdited())), load, keep);
         question.setHeaderText(Messages.get("newerChanges.header", document.nameProperty().get()));
         question.initOwner(window.stage());
         window.select(document);
         if (question.showAndWait().orElse(keep) == load) {
-            backups.read(newer, document::replaceText);
+            document.replaceText(newer.text());
         }
     }
 

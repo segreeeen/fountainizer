@@ -58,6 +58,14 @@ final class BackupStore {
         }
     }
 
+    /**
+     * Changes to a file that were never saved: the newest backup, when it differs from the file.
+     *
+     * @param lastEdited when the backup was written, the last time somebody typed
+     */
+    record UnsavedChanges(Instant lastEdited, String text) {
+    }
+
     /** One kept version of a script. */
     record Version(Instant time, Kind kind, Path file) {
     }
@@ -135,9 +143,9 @@ final class BackupStore {
      * A file is opened again: if its newest backup differs from the file (changes that were never saved), that
      * backup is kept as a version, from the time it was written. Otherwise the next backup would overwrite it.
      *
-     * @return the version kept, if there were unsaved changes
+     * @return the unsaved changes, if there are any
      */
-    Optional<Version> keepUnsavedChanges(String key, String fileText) {
+    Optional<UnsavedChanges> keepUnsavedChanges(String key, String fileText) {
         Path current = directory.resolve(key).resolve(CURRENT);
         if (!Files.exists(current)) {
             return Optional.empty();
@@ -147,7 +155,10 @@ final class BackupStore {
             if (backup.equals(fileText)) {
                 return Optional.empty();
             }
-            return Optional.of(keepVersion(key, backup, Files.getLastModifiedTime(current).toInstant(), Kind.UNSAVED));
+            // the time of the backup, not of the version: the same text may have been kept long before
+            Instant lastEdited = Files.getLastModifiedTime(current).toInstant();
+            keepVersion(key, backup, lastEdited, Kind.UNSAVED);
+            return Optional.of(new UnsavedChanges(lastEdited, backup));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
