@@ -28,6 +28,8 @@ import java.util.function.Supplier;
  *   <li>Ctrl+Space at the start of an empty line opens it without typing anything.</li>
  *   <li>Ctrl+Space in the middle of a name completes it with the first suggestion right away.</li>
  *   <li>Up/Down choose, Enter (or a click) takes the chosen name, Esc closes the list.</li>
+ *   <li>A name just taken is not completed again, though it may begin a longer one (WILL of WILL'S DATE): the
+ *   next Enter starts the dialogue. Typing on suggests again.</li>
  * </ul>
  */
 final class NameCompletion {
@@ -41,6 +43,8 @@ final class NameCompletion {
     private final Supplier<ParserResult> script;
     private final ListView<String> list = new ListView<>();
     private final Popup popup = new Popup();
+    /** Whether the last change of the text was taking a name; it opens no suggestions. */
+    private boolean nameTaken;
 
     /**
      * @param script the parsed current text; asked after a change has been parsed
@@ -118,6 +122,11 @@ final class NameCompletion {
 
     /** After a change: shows the suggestions for the name at the cursor, or hides the list if there is none. */
     private void nameTyped() {
+        if (nameTaken) {
+            nameTaken = false;
+            popup.hide();
+            return;
+        }
         Optional<TypedName> typed = typedName();
         if (typed.isEmpty() || (typed.get().prefix().isEmpty() && !popup.isShowing())) {
             popup.hide();
@@ -190,7 +199,10 @@ final class NameCompletion {
     /** Replaces what is typed of the name by the whole name; the cursor goes to its end. */
     private void take(TypedName typed, String name) {
         int lineStart = area.getAbsolutePosition(area.getCurrentParagraph(), 0);
-        area.replaceText(lineStart + typed.start(), area.getCaretPosition(), name);
+        int from = lineStart + typed.start();
+        int to = area.getCaretPosition();
+        nameTaken = !area.getText(from, to).equals(name); // an unchanged text calls no listener
+        area.replaceText(from, to, name);
         popup.hide();
     }
 
