@@ -14,6 +14,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.GridPane;
@@ -27,11 +29,19 @@ import java.io.File;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** The settings of the editor (spec, 4.7 and 4.8): backups and what happens at the start. */
+/**
+ * The settings of the editor, on two tabs: "General" with backups and what happens at the start (spec, 4.7 and
+ * 4.8), "Colors" with the palette (spec, 4.10).
+ */
 final class SettingsDialog {
+
+    /** The settings confirmed: the general ones and what changed in the palettes. */
+    record Result(EditorSettings settings, PaletteEditor.Changes palettes) {
+    }
 
     private static final int MIN_EDITS_PER_VERSION = 10;
     private static final int MAX_EDITS_PER_VERSION = 100_000;
@@ -43,7 +53,8 @@ final class SettingsDialog {
     private static final double SECTION_GAP = 16;
     private static final double FOLDER_FIELD_WIDTH = 360;
 
-    private final Dialog<EditorSettings> dialog = new Dialog<>();
+    private final Dialog<Result> dialog = new Dialog<>();
+    private final PaletteEditor paletteEditor;
     private final CheckBox autosave = new CheckBox(Messages.get("settings.autosave"));
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
     private final ToggleGroup keep = new ToggleGroup();
@@ -54,7 +65,8 @@ final class SettingsDialog {
     private final ChoiceBox<EditorSettings.RestoreSession> restoreSession =
             new ChoiceBox<>(FXCollections.observableArrayList(EditorSettings.RestoreSession.values()));
 
-    private SettingsDialog(Stage owner, EditorSettings current) {
+    private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette) {
+        paletteEditor = new PaletteEditor(customPalettes, palette);
         autosave.setSelected(current.autosave());
         editsPerVersion.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(
                 MIN_EDITS_PER_VERSION, MAX_EDITS_PER_VERSION, current.editsPerVersion(), EDITS_STEP));
@@ -84,17 +96,27 @@ final class SettingsDialog {
 
         dialog.setTitle(Messages.get("settings.title"));
         dialog.initOwner(owner);
-        dialog.getDialogPane().setContent(form());
+        TabPane tabs = new TabPane(new Tab(Messages.get("settings.tab.general"), form()),
+                new Tab(Messages.get("settings.tab.colors"), paletteEditor.node()));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        dialog.getDialogPane().setContent(tabs);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         Node ok = dialog.getDialogPane().lookupButton(ButtonType.OK);
         ok.disableProperty().bind(Bindings.createBooleanBinding(
                 () -> folder(backupDirectory.getText()).isEmpty(), backupDirectory.textProperty()));
-        dialog.setResultConverter(button -> button == ButtonType.OK ? settings() : null);
+        dialog.setResultConverter(button -> button == ButtonType.OK
+                ? new Result(settings(), paletteEditor.changes()) : null);
     }
 
-    /** Shows the settings; the changed ones if the user confirms. */
-    static Optional<EditorSettings> show(Stage owner, EditorSettings current) {
-        return new SettingsDialog(owner, current).dialog.showAndWait();
+    /**
+     * Shows the settings; what is set if the user confirms.
+     *
+     * @param customPalettes the user's own palettes
+     * @param palette        the palette in use
+     */
+    static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
+                                 Palette palette) {
+        return new SettingsDialog(owner, current, customPalettes, palette).dialog.showAndWait();
     }
 
     private GridPane form() {

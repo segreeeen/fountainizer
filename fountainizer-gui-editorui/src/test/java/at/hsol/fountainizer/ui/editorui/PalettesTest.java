@@ -1,0 +1,159 @@
+package at.hsol.fountainizer.ui.editorui;
+
+import javafx.scene.paint.Color;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The palettes of spec 4.10: built-in ones, own ones in files, the choice in the settings. */
+class PalettesTest {
+
+    /** WCAG contrast that text must have on its background to be read without effort, for large text. */
+    private static final double READABLE = 3.0;
+
+    @TempDir
+    Path directory;
+
+    @Test
+    void builtInPalettesAreTheOnesOfTheSpecPaperFirst() {
+        List<String> ids = Palettes.builtIn().stream().map(Palette::id).toList();
+        assertEquals(List.of("paper", "solarized-light", "github-light", "catppuccin-latte", "one-dark",
+                "solarized-dark", "dracula", "catppuccin-mocha", "nord", "gruvbox-dark", "tokyo-night"), ids);
+        assertEquals(Palettes.DEFAULT, ids.getFirst());
+        assertEquals("Nord", Palettes.builtIn("nord").name());
+        for (Palette palette : Palettes.builtIn()) {
+            assertTrue(palette.builtIn());
+            assertEquals(palette.id().matches("paper|.*-light|.*-latte"), !palette.isDark(), palette.id());
+        }
+    }
+
+    @Test
+    void scriptTextIsReadableInEveryBuiltInPalette() {
+        for (Palette palette : Palettes.builtIn()) {
+            Color background = palette.color(PaletteRole.EDITOR_BACKGROUND);
+            for (PaletteRole role : List.of(PaletteRole.EDITOR_TEXT, PaletteRole.HEADING, PaletteRole.CHARACTER,
+                    PaletteRole.DIALOGUE, PaletteRole.ACTION, PaletteRole.TRANSITION)) {
+                assertTrue(contrast(palette.color(role), background) >= READABLE, palette.id() + " " + role);
+            }
+            assertTrue(contrast(palette.color(PaletteRole.DIALOGUE), palette.color(PaletteRole.SELECTION))
+                    >= READABLE, palette.id() + " selection");
+            assertTrue(contrast(palette.color(PaletteRole.UI_TEXT), palette.color(PaletteRole.WINDOW_BACKGROUND))
+                    >= READABLE, palette.id() + " interface");
+        }
+    }
+
+    @Test
+    void stylesheetHasEveryRoleAndTheControlColors() {
+        String css = Palettes.builtIn("nord").css();
+        for (PaletteRole role : PaletteRole.values()) {
+            assertTrue(css.contains(role.cssName() + ": #"), role.cssName());
+        }
+        assertTrue(css.contains("-fe-heading: #88c0d0;"));
+        assertTrue(css.contains("-fx-background: #3b4252;"));
+        assertTrue(css.contains("-fe-preview-background: #"));
+        assertTrue(css.contains("-fx-light-text-color: #e5e9f0;")); // dark: light text on the controls
+        assertTrue(Palettes.builtIn("paper").css().contains("-fx-dark-text-color: #1f1f1f;"));
+    }
+
+    @Test
+    void hexColorsAreReadWithOrWithoutHash() {
+        assertEquals(Color.web("#1f4e8c"), Palette.parseHex(" #1F4E8C "));
+        assertEquals(Color.web("#1f4e8c"), Palette.parseHex("1f4e8c"));
+        assertNull(Palette.parseHex("#1f4e8"));
+        assertNull(Palette.parseHex("red"));
+        assertEquals("#1f4e8c", Palette.hex(Color.web("#1F4E8C")));
+    }
+
+    @Test
+    void ownPalettesAreSavedReadAndDeleted() {
+        Palettes store = new Palettes(directory.resolve("palettes"));
+        Palette own = Palettes.builtIn("nord").copy(Palettes.newId(), "Mein Nord")
+                .with(PaletteRole.HEADING, Color.web("#ff0000"));
+        store.save(own);
+        Palette other = Palettes.builtIn("paper").copy(Palettes.newId(), "anders");
+        store.save(other);
+
+        List<Palette> read = store.custom();
+        assertEquals(List.of(other, own), read); // by name, case ignored
+        assertEquals("nord", read.get(1).template());
+        assertFalse(read.get(1).builtIn());
+
+        store.delete(own.id());
+        assertEquals(List.of(other), store.custom());
+    }
+
+    @Test
+    void missingColorsComeFromTheTemplateAndBrokenFilesAreLeftOut() throws IOException {
+        Path folder = Files.createDirectories(directory.resolve("palettes"));
+        Files.writeString(folder.resolve("custom-1.properties"), "name=Halb\ntemplate=dracula\nheading=#123456\n"
+                + "dialogue=kein Hex\n");
+        Files.writeString(folder.resolve("custom-2.properties"), "name=\\u12"); // not readable
+        Files.writeString(folder.resolve("notes.properties"), "name=keine Palette\n");
+
+        List<Palette> read = new Palettes(folder).custom();
+        assertEquals(1, read.size());
+        Palette half = read.getFirst();
+        assertEquals("Halb", half.name());
+        assertEquals(Color.web("#123456"), half.color(PaletteRole.HEADING));
+        assertEquals(Palettes.builtIn("dracula").color(PaletteRole.DIALOGUE), half.color(PaletteRole.DIALOGUE));
+    }
+
+    @Test
+    void builtInPalettesAndForeignIdsAreNotWritten() {
+        Palettes store = new Palettes(directory);
+        assertThrows(IllegalArgumentException.class, () -> store.save(Palettes.builtIn("nord")));
+        assertThrows(IllegalArgumentException.class, () -> store.delete("custom-../settings"));
+        assertThrows(IllegalArgumentException.class, () -> store.delete("nord"));
+    }
+
+    @Test
+    void theChoiceIsInTheSettingsAndFallsBackToPaper() throws IOException {
+        Path settings = directory.resolve("settings.properties");
+        Files.writeString(settings, "backup.autosave=true\n");
+        List<Palette> all = new ArrayList<>(Palettes.builtIn());
+        assertEquals("paper", Palettes.selected(settings, all).id());
+
+        Palettes.select(settings, "tokyo-night");
+        assertEquals("tokyo-night", Palettes.selected(settings, all).id());
+        assertEquals("true", SettingsFile.read(settings).getProperty("backup.autosave")); // kept
+
+        Palettes.select(settings, "custom-gone");
+        assertEquals("paper", Palettes.selected(settings, all).id());
+    }
+
+    @Test
+    void aCopyKeepsTheTemplateOfItsBuiltInPalette() {
+        Palette copy = Palettes.builtIn("gruvbox-dark").copy("custom-a", "A");
+        Palette copyOfCopy = copy.copy("custom-b", "B");
+        assertEquals("gruvbox-dark", copy.template());
+        assertEquals("gruvbox-dark", copyOfCopy.template());
+        Palette changed = copy.with(PaletteRole.ACCENT, Color.WHITE);
+        assertEquals(Palettes.builtIn("gruvbox-dark").colors(),
+                changed.withColorsOf(Palettes.builtIn("gruvbox-dark")).colors());
+    }
+
+    private static double contrast(Color a, Color b) {
+        double lighter = Math.max(luminance(a), luminance(b));
+        double darker = Math.min(luminance(a), luminance(b));
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double luminance(Color color) {
+        return 0.2126 * linear(color.getRed()) + 0.7152 * linear(color.getGreen()) + 0.0722 * linear(color.getBlue());
+    }
+
+    private static double linear(double channel) {
+        return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+    }
+}

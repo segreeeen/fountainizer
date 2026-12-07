@@ -292,6 +292,24 @@ dunkle Palette macht also das ganze Programm dunkel, nicht nur die Textfläche.
 - Eigene Paletten liegen als eine Datei pro Palette in `~/.fountainizer/palettes/`; die gewählte Palette steht in
   den Einstellungen.
 
+Umsetzung (Schritt 8):
+
+- Einstellungen haben zwei Reiter: **Allgemein** (Backups, Start) und **Farben**. Unter Farben: Auswahl der
+  Palette, „Kopieren“, „Umbenennen…“, „Löschen“, „Auf Vorlage zurücksetzen“; die Rollen in zwei Spalten
+  (Oberfläche und Editor, Zeilentypen), daneben die Vorschau. Gespeichert und angewendet wird erst mit OK.
+- Ändert man eine Farbe einer mitgelieferten Palette, entsteht sofort die Kopie „Nord – eigene“ und wird gewählt.
+- Die mitgelieferten Paletten stehen in `palettes.properties` im Modul; Text und Szenenfarben haben auf dem
+  Editorhintergrund mindestens einen Kontrast von 3:1 (geprüft im Test). Solarized ist von Haus aus
+  kontrastarm und bleibt so.
+- Die Steuerelemente von JavaFX (Menüs, Reiter, Knöpfe, Listen) bekommen ihre Farben aus der Palette:
+  Fensterhintergrund, Akzent und Text der Oberfläche. Die Palette gilt für alle Fenster und Dialoge, auch für
+  Popups.
+- Die Vorschauen: Das Blatt bleibt weiß, die Fläche darum ist der Fensterhintergrund, etwas dunkler.
+- Die aktuelle Zeile ist eine Hinterlegung der Zeile mit dem Cursor; sie ändert weder den Text noch das
+  Rückgängigmachen.
+- Kommentare sind Boneyard `/* … */`. Notizen `[[ … ]]` kennt der Parser nicht; sie werden wie normaler Text
+  gezeigt und gedruckt.
+
 ### 4.11 Drehbuch-Layout im Editor
 
 Der Editor zeigt das Skript eingerückt wie im Druck, damit es sich schon beim Schreiben wie ein Drehbuch liest.

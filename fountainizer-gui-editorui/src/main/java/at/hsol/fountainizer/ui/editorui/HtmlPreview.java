@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.concurrent.Worker;
 import javafx.scene.Node;
 import javafx.scene.web.WebEngine;
@@ -26,9 +28,16 @@ final class HtmlPreview {
     private String waitingHtml = null;
     private double scrollPosition = 0;
     private int cursorLine = 0;
+    /** Held here: the palette knows it only weakly, so a closed preview can go. */
+    private final ChangeListener<Palette> paletteListener = (observable, oldPalette, palette) -> {
+        if (pageLoaded) {
+            showPaletteBackground();
+        }
+    };
 
     HtmlPreview() {
         webView.setContextMenuEnabled(false);
+        Theme.paletteProperty().addListener(new WeakChangeListener<>(paletteListener));
         webView.widthProperty().addListener((observable, oldWidth, newWidth) ->
                 webView.setZoom(Math.min(1, newWidth.doubleValue() / PAGE_WIDTH_WITH_MARGIN)));
         engine.getLoadWorker().stateProperty().addListener((observable, oldState, newState) -> {
@@ -36,6 +45,7 @@ final class HtmlPreview {
                 loading = false;
                 pageLoaded = true;
                 engine.executeScript("window.scrollTo(0, " + scrollPosition + ")");
+                showPaletteBackground();
                 markCursorLine();
                 loadWaitingPage();
             } else if (newState == Worker.State.FAILED || newState == Worker.State.CANCELLED) {
@@ -47,6 +57,18 @@ final class HtmlPreview {
 
     Node node() {
         return webView;
+    }
+
+    /**
+     * The pages lie on the palette's color (spec, 4.10); they stay white like paper. Set in the loaded page, so a
+     * new palette does not need a new page.
+     */
+    private void showPaletteBackground() {
+        Palette palette = Theme.palette();
+        if (palette != null) {
+            engine.executeScript("document.body.style.background = '"
+                    + Palette.hex(palette.previewBackground()) + "'");
+        }
     }
 
     /** Shows a new version of the page, at the same scroll position as the old one. */

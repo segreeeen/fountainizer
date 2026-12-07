@@ -15,7 +15,6 @@ import javafx.stage.Stage;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -79,8 +78,6 @@ final class ListWithTextDialog<T> {
         buttons.setPadding(new Insets(BUTTON_SPACING));
 
         Scene scene = new Scene(new BorderPane(text, null, null, buttons, list), WIDTH, HEIGHT);
-        scene.getStylesheets().add(Objects.requireNonNull(
-                ListWithTextDialog.class.getResource("editor.css"), "editor.css is missing").toExternalForm());
         stage.setScene(scene);
         stage.setTitle(title);
         stage.initOwner(owner);

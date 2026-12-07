@@ -1,0 +1,74 @@
+package at.hsol.fountainizer.ui.editorui;
+
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Objects;
+
+/**
+ * Gives every window of the editor, dialogs included, the chosen {@link Palette} (spec, 4.10) and the editor's
+ * stylesheet. The palette is a stylesheet of its own, made from its colors; changing the palette swaps it in all
+ * windows at once. Popups (menus, lists) take the styles of the window they open from.
+ */
+final class Theme {
+
+    private static final String EDITOR_CSS = Objects.requireNonNull(Theme.class.getResource("editor.css"),
+            "editor.css is missing").toExternalForm();
+
+    private static final ReadOnlyObjectWrapper<Palette> PALETTE = new ReadOnlyObjectWrapper<>();
+    private static String paletteCss;
+    private static boolean installed;
+
+    private Theme() {
+    }
+
+    /** Uses {@code palette} now and for every window opened from now on. Call on the JavaFX thread. */
+    static void use(Palette newPalette) {
+        String old = paletteCss;
+        paletteCss = "data:text/css;base64," + Base64.getEncoder().encodeToString(
+                newPalette.css().getBytes(StandardCharsets.UTF_8));
+        if (!installed) {
+            installed = true;
+            Window.getWindows().addListener((ListChangeListener<Window>) change -> {
+                while (change.next()) {
+                    change.getAddedSubList().forEach(window -> style(window, null));
+                }
+            });
+        }
+        Window.getWindows().forEach(window -> style(window, old));
+        PALETTE.set(newPalette);
+    }
+
+    static Palette palette() {
+        return PALETTE.get();
+    }
+
+    /** The palette in use; for what is not styled by the stylesheets, like the page of the HTML preview. */
+    static ReadOnlyObjectProperty<Palette> paletteProperty() {
+        return PALETTE.getReadOnlyProperty();
+    }
+
+    private static void style(Window window, String oldPaletteCss) {
+        Scene scene = window.getScene();
+        if (!(window instanceof Stage) || scene == null) {
+            return;
+        }
+        ObservableList<String> stylesheets = scene.getStylesheets();
+        if (oldPaletteCss != null) {
+            stylesheets.remove(oldPaletteCss);
+        }
+        if (!stylesheets.contains(paletteCss)) {
+            stylesheets.addFirst(paletteCss);
+        }
+        if (!stylesheets.contains(EDITOR_CSS)) {
+            stylesheets.add(EDITOR_CSS);
+        }
+    }
+}

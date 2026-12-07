@@ -23,6 +23,8 @@ import java.util.function.Supplier;
 final class ScriptEditor {
 
     private static final String STYLE_CLASS = "script-editor";
+    /** Paragraph style of the line with the cursor (spec, 4.10: "aktuelle Zeile"). */
+    private static final String CURRENT_LINE = "current-line";
 
     private final CodeArea codeArea = new CodeArea();
     private final Node node = new VirtualizedScrollPane<>(codeArea);
@@ -31,6 +33,23 @@ final class ScriptEditor {
         codeArea.getStyleClass().add(STYLE_CLASS);
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
         codeArea.setWrapText(true);
+        // a paragraph style, not text: it changes neither the text nor what undo goes back to
+        codeArea.currentParagraphProperty().addListener((observable, oldLine, newLine) -> markCurrentLine());
+        codeArea.textProperty().addListener((observable, oldText, newText) -> markCurrentLine());
+    }
+
+    /**
+     * Only the line of the cursor has the current-line style. Checks every line: a line split by Enter keeps the
+     * style of the line it comes from, and replacing the text keeps none.
+     */
+    private void markCurrentLine() {
+        int current = codeArea.getCurrentParagraph();
+        for (int line = 0; line < codeArea.getParagraphs().size(); line++) {
+            boolean marked = codeArea.getParagraph(line).getParagraphStyle().contains(CURRENT_LINE);
+            if (marked != (line == current)) {
+                codeArea.setParagraphStyle(line, line == current ? List.of(CURRENT_LINE) : List.of());
+            }
+        }
     }
 
     /** The editor to put into a window. */

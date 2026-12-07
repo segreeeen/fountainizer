@@ -44,6 +44,7 @@ final class Workspace {
     });
     private final RecentFiles recentFiles = RecentFiles.load(EditorHome.recentFiles());
     private EditorSettings settings = EditorSettings.load(EditorHome.settings());
+    private final Palettes palettes = new Palettes(EditorHome.palettes());
     private ExportSettings exportSettings = ExportSettings.load(EditorHome.settings());
     /** Opens a written file in the program the system has for it. */
     private final Consumer<Path> showFile;
@@ -61,6 +62,9 @@ final class Workspace {
      */
     Workspace(Consumer<Path> showFile) {
         this.showFile = showFile;
+        List<Palette> all = new ArrayList<>(Palettes.builtIn());
+        all.addAll(palettes.custom());
+        Theme.use(Palettes.selected(EditorHome.settings(), all));
     }
 
     /** Starts the backups; call once, when the first window is there. */
@@ -182,10 +186,24 @@ final class Workspace {
 
     /** Shows the settings; what is changed there applies at once. */
     void showSettings(EditorWindow window) {
-        SettingsDialog.show(window.stage(), settings).ifPresent(changed -> {
-            settings = changed;
-            saveSettings(backups.changeSettings(changed)); // only once the backups have moved, if they move
+        SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette()).ifPresent(result -> {
+            settings = result.settings();
+            saveSettings(backups.changeSettings(settings)); // only once the backups have moved, if they move
+            PaletteEditor.Changes colors = result.palettes();
+            Theme.use(colors.selected());
+            settingsSaver.execute(() -> savePalettes(colors));
         });
+    }
+
+    /** Writes the own palettes that changed and the choice; on the settings thread. */
+    private void savePalettes(PaletteEditor.Changes changes) {
+        try {
+            changes.deleted().forEach(palettes::delete);
+            changes.saved().forEach(palettes::save);
+            Palettes.select(EditorHome.settings(), changes.selected().id());
+        } catch (RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING, "The palettes could not be saved", e);
+        }
     }
 
     /** Saves the settings in the background, when {@code ready} is done. */

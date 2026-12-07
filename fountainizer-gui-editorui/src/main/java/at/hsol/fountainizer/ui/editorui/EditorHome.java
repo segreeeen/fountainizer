@@ -20,6 +20,11 @@ final class EditorHome {
         return directory().resolve("settings.properties");
     }
 
+    /** The user's own color palettes, one file each. */
+    static Path palettes() {
+        return directory().resolve("palettes");
+    }
+
     static Path session() {
         return directory().resolve("session.properties");
     }

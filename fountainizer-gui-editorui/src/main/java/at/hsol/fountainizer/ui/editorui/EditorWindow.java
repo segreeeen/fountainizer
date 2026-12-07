@@ -19,7 +19,6 @@ import javafx.stage.Stage;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -53,8 +52,6 @@ final class EditorWindow {
 
         StackPane content = new StackPane(tabs, dropMarkerLayer);
         Scene scene = new Scene(new BorderPane(content, menuBar(), null, null, null), WIDTH, HEIGHT);
-        scene.getStylesheets().add(Objects.requireNonNull(
-                EditorWindow.class.getResource("editor.css"), "editor.css is missing").toExternalForm());
         stage.setScene(scene);
         showTitle(null);
         tabs.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {

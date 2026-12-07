@@ -1,0 +1,159 @@
+package at.hsol.fountainizer.ui.editorui;
+
+import javafx.scene.paint.Color;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Properties;
+
+/**
+ * The colors of the whole editor (spec, 4.10): one color for every {@link PaletteRole}.
+ *
+ * @param id       stays the same when the palette is renamed: a built-in name like {@code nord}, or
+ *                 {@code custom-…} for one of the user's own
+ * @param builtIn  comes with the editor and cannot be changed
+ * @param template the built-in palette an own one was made from, for "reset to template"; null if none
+ */
+record Palette(String id, String name, boolean builtIn, String template, Map<PaletteRole, Color> colors) {
+
+    private static final String NAME = "name";
+    private static final String TEMPLATE = "template";
+    /** Window backgrounds darker than this make a dark palette: light text on dark controls. */
+    private static final double DARK_BELOW = 0.5;
+    private static final double BUTTON_LIGHTER = 0.08;
+    private static final double BUTTON_DARKER = 0.03;
+    private static final double FAINT_FOCUS_OPACITY = 0.2;
+    /** Around the pages of the previews: a little darker than the window. */
+    private static final double PREVIEW_BRIGHTNESS = 0.85;
+
+    Palette {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(name, "name");
+        EnumMap<PaletteRole, Color> all = new EnumMap<>(PaletteRole.class);
+        all.putAll(colors);
+        for (PaletteRole role : PaletteRole.values()) {
+            Objects.requireNonNull(all.get(role), () -> "The palette " + id + " has no color for " + role.key());
+        }
+        colors = Collections.unmodifiableMap(all);
+    }
+
+    Color color(PaletteRole role) {
+        return colors.get(role);
+    }
+
+    /** A copy with {@code role} in {@code color}. */
+    Palette with(PaletteRole role, Color color) {
+        EnumMap<PaletteRole, Color> changed = new EnumMap<>(colors);
+        changed.put(role, color);
+        return new Palette(id, name, builtIn, template, changed);
+    }
+
+    Palette named(String newName) {
+        return new Palette(id, newName, builtIn, template, colors);
+    }
+
+    /** An own palette with these colors; it remembers the built-in palette it comes from. */
+    Palette copy(String newId, String newName) {
+        return new Palette(newId, newName, false, builtIn ? id : template, colors);
+    }
+
+    /** The colors of {@code other}, keeping id, name and template. */
+    Palette withColorsOf(Palette other) {
+        return new Palette(id, name, builtIn, template, other.colors);
+    }
+
+    /** What the pages of the previews lie on: the white paper on the window's color, a little darker. */
+    Color previewBackground() {
+        return color(PaletteRole.WINDOW_BACKGROUND).deriveColor(0, 1, PREVIEW_BRIGHTNESS, 1);
+    }
+
+    boolean isDark() {
+        return color(PaletteRole.WINDOW_BACKGROUND).getBrightness() < DARK_BELOW;
+    }
+
+    /**
+     * The stylesheet of the palette: every role as a looked-up color, and the colors of the JavaFX controls
+     * (Modena) derived from it, so menus, tabs and dialogs take the palette too.
+     */
+    String css() {
+        Color window = color(PaletteRole.WINDOW_BACKGROUND);
+        Color text = color(PaletteRole.UI_TEXT);
+        Color accent = color(PaletteRole.ACCENT);
+        boolean dark = isDark();
+        StringBuilder css = new StringBuilder(".root {\n");
+        for (PaletteRole role : PaletteRole.values()) {
+            css.append("    ").append(role.cssName()).append(": ").append(hex(color(role))).append(";\n");
+        }
+        Color buttons = dark ? window.interpolate(Color.WHITE, BUTTON_LIGHTER)
+                : window.interpolate(Color.BLACK, BUTTON_DARKER);
+        css.append("    -fe-preview-background: ").append(hex(previewBackground())).append(";\n");
+        css.append("    -fx-base: ").append(hex(buttons)).append(";\n")
+                .append("    -fx-background: ").append(hex(window)).append(";\n")
+                .append("    -fx-control-inner-background: ").append(hex(color(PaletteRole.EDITOR_BACKGROUND)))
+                .append(";\n")
+                .append("    -fx-accent: ").append(hex(accent)).append(";\n")
+                .append("    -fx-focus-color: ").append(hex(accent)).append(";\n")
+                .append("    -fx-faint-focus-color: ").append(rgba(accent, FAINT_FOCUS_OPACITY)).append(";\n")
+                .append("    -fx-dark-text-color: ").append(dark ? "black" : hex(text)).append(";\n")
+                .append("    -fx-mid-text-color: ").append(hex(text)).append(";\n")
+                .append("    -fx-light-text-color: ").append(dark ? hex(text) : "white").append(";\n")
+                .append("}\n");
+        return css.toString();
+    }
+
+    /** {@code #1f4e8c}. */
+    static String hex(Color color) {
+        return String.format(Locale.ROOT, "#%02x%02x%02x", channel(color.getRed()), channel(color.getGreen()),
+                channel(color.getBlue()));
+    }
+
+    private static String rgba(Color color, double opacity) {
+        return String.format(Locale.ROOT, "rgba(%d, %d, %d, %.2f)", channel(color.getRed()),
+                channel(color.getGreen()), channel(color.getBlue()), opacity);
+    }
+
+    private static int channel(double value) {
+        return (int) Math.round(value * 255);
+    }
+
+    /** {@code #1f4e8c} or {@code 1f4e8c}, case ignored; null if it is not a color in this form. */
+    static Color parseHex(String text) {
+        String hex = text.strip();
+        if (!hex.matches("#?\\p{XDigit}{6}")) {
+            return null;
+        }
+        return Color.web(hex.startsWith("#") ? hex : "#" + hex);
+    }
+
+    /** The palette as written to a file; the id is the file name. */
+    Properties toProperties() {
+        Properties properties = new Properties();
+        properties.setProperty(NAME, name);
+        if (template != null) {
+            properties.setProperty(TEMPLATE, template);
+        }
+        colors.forEach((role, color) -> properties.setProperty(role.key(), hex(color)));
+        return properties;
+    }
+
+    /**
+     * Reads a palette. A color missing or not readable is taken from {@code fallback}, so an old or hand-edited
+     * file still gives a whole palette.
+     *
+     * @param prefix put before every key: {@code "nord."} in the file of the built-in palettes, "" in own files
+     */
+    static Palette fromProperties(String id, Properties properties, String prefix, boolean builtIn,
+                                  Palette fallback, String defaultName) {
+        EnumMap<PaletteRole, Color> colors = new EnumMap<>(PaletteRole.class);
+        for (PaletteRole role : PaletteRole.values()) {
+            Color color = parseHex(properties.getProperty(prefix + role.key(), ""));
+            colors.put(role, color != null ? color : Objects.requireNonNull(fallback,
+                    () -> "No color for " + role.key() + " in " + id).color(role));
+        }
+        String name = properties.getProperty(prefix + NAME, defaultName);
+        return new Palette(id, name, builtIn, properties.getProperty(prefix + TEMPLATE), colors);
+    }
+}
