@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.printer.pdf.PdfLayout;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -18,8 +19,8 @@ class ScriptLayoutTest {
 
     /** Courier Prime 15 px is 9 px wide per character: 1.25 px per point of the print. */
     private static final double CHARACTER = 9;
-    private static final double SCALE = CHARACTER / ScriptLayout.PRINT_CHARACTER_WIDTH;
-    private static final double COLUMN = ScriptLayout.PRINT_COLUMN_WIDTH * SCALE;
+    private static final double SCALE = CHARACTER / PdfLayout.CHARACTER_WIDTH;
+    private static final double COLUMN = PdfLayout.COLUMN_WIDTH * SCALE;
 
     private static Content parse(String text) {
         return new ScriptProcessor().process(text).parsed().content();
@@ -45,8 +46,8 @@ class ScriptLayoutTest {
     void indentsAreThoseOfThePrintInCharacters() {
         String css = ScriptLayout.css(CHARACTER, COLUMN);
         // dialogue: 40 pt left, 80 pt right in print
-        assertEquals(List.of(0.0, 80 * SCALE, 40 * SCALE), padding(css, "layout-dialogue"));
-        assertEquals(List.of(6.0, 0.0, 80 * SCALE), padding(css, "layout-heading")); // and space above
+        assertEquals(px(0.0, 80 * SCALE, 40 * SCALE), padding(css, "layout-dialogue"));
+        assertEquals(px(6.0, 0.0, 80 * SCALE), padding(css, "layout-heading")); // and space above
         assertTrue(rule(css, "layout-transition").contains("-fx-text-alignment: right;"));
         assertTrue(rule(css, "layout-centered").contains("-fx-text-alignment: center;"));
     }
@@ -57,8 +58,13 @@ class ScriptLayoutTest {
         assertEquals(300 + 80 * SCALE, padding(ScriptLayout.css(CHARACTER, wide), "layout-dialogue").get(1),
                 0.1);
         // a narrow one wraps earlier; the indents stay
-        assertEquals(List.of(0.0, 80 * SCALE, 40 * SCALE),
+        assertEquals(px(0.0, 80 * SCALE, 40 * SCALE),
                 padding(ScriptLayout.css(CHARACTER, COLUMN / 2), "layout-dialogue"));
+    }
+
+    /** Paddings as the stylesheet writes them: px with one decimal. */
+    private static List<Double> px(double... values) {
+        return Arrays.stream(values).map(value -> Math.round(value * 10) / 10.0).boxed().toList();
     }
 
     /** Top, right and left padding of a class, in px. */

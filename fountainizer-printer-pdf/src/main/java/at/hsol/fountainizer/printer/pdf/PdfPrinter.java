@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Map;
 
 public class PdfPrinter implements FilePrinter, ByteArrayPrinter {
-    /** Page margins in points (1/72 inch). */
-    private static final float MARGIN_LEFT = 80;
-    private static final float MARGIN_RIGHT = 40;
+    /** Page margins in points (1/72 inch). Left and right also in {@link PdfLayout}. */
+    static final float MARGIN_LEFT = 80;
+    static final float MARGIN_RIGHT = 40;
     private static final float MARGIN_TOP = 60;
     private static final float MARGIN_BOTTOM = 80;
 
