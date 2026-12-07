@@ -13,7 +13,7 @@ import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 
-def temurinRelease = 'jdk-21.0.13.1+2'
+def temurinRelease = 'jdk-25.0.5.1+2'
 def javafxVersion = '19.0.2.1'
 def mainModule = 'fountainizer.gui.simplegui'
 def mainClass = 'at.hsol.fountainizer.ui.simplegui.SimpleGui'
