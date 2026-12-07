@@ -139,6 +139,9 @@ final class EmphasisToggle {
             boolean target = c >= first && c < last;
             wanted[c] = target ? action == Action.ADD : model.styles.get(c).contains(kind);
         }
+        if (action == Action.ADD) {
+            joinNeighbors(model, wanted, first, last);
+        }
         noBlankEnds(model, wanted);
         List<EnumSet<Kind>> intended = new ArrayList<>();
         for (int c = 0; c < model.length(); c++) {
@@ -158,6 +161,20 @@ final class EmphasisToggle {
         int start = selectionFrom < model.length() ? written.positions[selectionFrom] : written.line.length();
         int end = selectionTo > selectionFrom ? written.positions[selectionTo - 1] + 1 : start;
         return new Result(written.line, start, end);
+    }
+
+    /**
+     * An emphasis added next to one of the same kind, with only blanks between, becomes one with it:
+     * {@code **a** b **c**} with b made bold is {@code **a b c**}, not {@code **a** **b** **c**}. Only the blanks
+     * right before and after the added range; the rest of the line stays as written.
+     */
+    private static void joinNeighbors(Model model, boolean[] wanted, int first, int last) {
+        for (int c = first - 1; c >= 0 && Character.isWhitespace(model.content(c)); c--) {
+            wanted[c] = true; // noBlankEnds takes it back if no emphasis comes before
+        }
+        for (int c = last; c < wanted.length && Character.isWhitespace(model.content(c)); c++) {
+            wanted[c] = true;
+        }
     }
 
     /** An emphasis must not start or end with a blank: a blank keeps it only between two that have it. */

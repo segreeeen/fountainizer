@@ -53,6 +53,17 @@ class EmphasisToggleTest {
     }
 
     @Test
+    void addedNextToTheSameKindJoinsIt() {
+        assertEquals("**was the ghost [of a thief, the usual] bait wasn't**",
+                toggle("**was the ghost** [of a thief, the usual] **bait wasn't**", Kind.BOLD));
+        assertEquals("*a [b]* c", toggle("*a* [b] c", Kind.ITALIC));
+        assertEquals("a *[b] c*", toggle("a [b] *c*", Kind.ITALIC));
+        // not across other text, and not with a different kind
+        assertEquals("*a*, *[b]*", toggle("*a*, [b]", Kind.ITALIC));
+        assertEquals("**a** *[b]*", toggle("**a** [b]", Kind.ITALIC));
+    }
+
+    @Test
     void partlyEmphasizedBecomesOneEmphasis() {
         assertEquals("*[das ist]*", toggle("[*das* ist]", Kind.ITALIC));
         assertEquals("*[das ist ein]* test", toggle("[*das* ist *ein*] test", Kind.ITALIC));
