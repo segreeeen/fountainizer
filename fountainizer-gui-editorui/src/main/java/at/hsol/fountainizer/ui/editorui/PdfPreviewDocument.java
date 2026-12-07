@@ -30,6 +30,7 @@ final class PdfPreviewDocument implements AutoCloseable {
     /** Parses and prints the script. Takes a while for long scripts (about 300 ms for 155 pages). */
     static PdfPreviewDocument of(String text) throws IOException {
         PdfOptions options = new PdfOptions();
+        options.setPageLayout(Theme.pageLayout());
         PreviewDocument.showTitleAndCharacterPage(options);
         ParserResult parsed = FountainParserFactory.create(options).parse(text);
         byte[] pdf = PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed);

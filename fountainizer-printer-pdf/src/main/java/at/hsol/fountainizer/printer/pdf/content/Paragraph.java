@@ -2,6 +2,7 @@ package at.hsol.fountainizer.printer.pdf.content;
 
 import at.hsol.fountainizer.core.api.parser.StylizedText;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import at.hsol.fountainizer.printer.pdf.pager.AbstractPager;
 import at.hsol.fountainizer.printer.pdf.pager.PagerUtils;
 
@@ -32,6 +33,8 @@ public class Paragraph implements Margin {
 
 	private boolean uppercase = false;
 	private boolean centered = false;
+	/** Where the lines stand between the margins of the paragraph; {@link #isCentered()} is CENTER. */
+	private PageLayout.Alignment alignment = PageLayout.Alignment.LEFT;
 	private boolean underlined = false;
 	private Integer lineTypeNumber;
 	private boolean dualDialogue;
@@ -151,6 +154,16 @@ public class Paragraph implements Margin {
 
 	public void setCentered(boolean centered) {
 		this.centered = centered;
+		this.alignment = centered ? PageLayout.Alignment.CENTER : PageLayout.Alignment.LEFT;
+	}
+
+	public PageLayout.Alignment getAlignment() {
+		return alignment;
+	}
+
+	public void setAlignment(PageLayout.Alignment alignment) {
+		this.alignment = alignment;
+		this.centered = alignment == PageLayout.Alignment.CENTER;
 	}
 
 	@Override

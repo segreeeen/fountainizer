@@ -79,6 +79,8 @@ final class ScriptEditor {
      * (the text would move away under the mouse) nor while the user scrolls.
      */
     private boolean keepLinesBelowCursor;
+    /** Held here like {@link #layoutSwitch}: another page layout indents the lines differently (spec, 4.14). */
+    private final ChangeListener<PageSetup> pageSwitch = (observable, oldSetup, setup) -> updateLayoutStylesheet();
     /** Held here like {@link #layoutSwitch}: the line of the cursor in the color of the palette. */
     private final ChangeListener<Palette> paletteSwitch = (observable, oldPalette, palette) -> showCurrentLine(palette);
 
@@ -96,6 +98,7 @@ final class ScriptEditor {
         codeArea.estimatedScrollYProperty().addListener((observable, oldY, newY) -> scrolled());
         codeArea.heightProperty().addListener((observable, oldHeight, newHeight) -> scrolled());
         Theme.screenplayLayoutProperty().addListener(new WeakChangeListener<>(layoutSwitch));
+        Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
 
         codeArea.heightProperty().addListener((observable, oldHeight, height) -> {
             endSpace.set(Math.max(0, height.doubleValue() - lineHeight()));
@@ -254,7 +257,8 @@ final class ScriptEditor {
         if (Theme.screenplayLayoutProperty().get() && codeArea.getWidth() > 0) {
             Node lineNumber = codeArea.lookup(".lineno");
             double numbers = lineNumber == null ? 0 : lineNumber.getLayoutBounds().getWidth();
-            css = ScriptLayout.css(characterWidth(), codeArea.getWidth() - numbers, endSpace.get());
+            css = ScriptLayout.css(Theme.pageLayout(), characterWidth(), codeArea.getWidth() - numbers,
+                    endSpace.get());
         }
         String stylesheet = "data:text/css;base64,"
                 + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));

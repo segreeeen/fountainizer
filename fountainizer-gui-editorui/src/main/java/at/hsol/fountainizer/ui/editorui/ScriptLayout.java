@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.editorui;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import at.hsol.fountainizer.printer.pdf.PdfLayout;
 
 import java.util.ArrayList;
@@ -16,9 +17,9 @@ import java.util.Set;
  * The screenplay layout of the editor (spec, 4.11): every line is indented as the PDF prints it. Only display: the
  * indents are paddings of the paragraphs, the text itself gets no spaces.
  * <p>
- * The indents come from the print ({@link PdfLayout}), in points of a page where one character is
- * {@link PdfLayout#CHARACTER_WIDTH} wide; they are turned into characters of the editor's font, so the editor wraps
- * where the print does.
+ * The indents come from the page layout of the print ({@link PageLayout}, spec 4.14), in points of a page where one
+ * character is {@link PdfLayout#CHARACTER_WIDTH} wide; they are turned into characters of the editor's font, so the
+ * editor wraps where the print does. The space before an element is added to the small space above headings.
  */
 final class ScriptLayout {
 
@@ -60,11 +61,12 @@ final class ScriptLayout {
     /**
      * The stylesheet of the layout for an editor.
      *
+     * @param layout         the page layout of the print (spec, 4.14)
      * @param characterWidth width of one character of the editor's font, in px
      * @param available      width the text of a line can have in the editor, in px
      */
-    static String css(double characterWidth, double available) {
-        return css(characterWidth, available, -1);
+    static String css(PageLayout layout, double characterWidth, double available) {
+        return css(layout, characterWidth, available, -1);
     }
 
     /**
@@ -72,14 +74,14 @@ final class ScriptLayout {
      *
      * @param endSpace height of the space in px; negative: no rules for it
      */
-    static String css(double characterWidth, double available, double endSpace) {
+    static String css(PageLayout layout, double characterWidth, double available, double endSpace) {
         double scale = characterWidth / PdfLayout.CHARACTER_WIDTH; // px per point of the print
         // a wide editor keeps the column of the print; a narrow one wraps earlier, the indents stay
-        double beyondColumn = Math.max(0, available - PdfLayout.COLUMN_WIDTH * scale);
+        double beyondColumn = Math.max(0, available - layout.columnWidth() * scale);
         StringBuilder css = new StringBuilder();
         for (LineType type : LAID_OUT) {
-            PdfLayout.Indent indent = PdfLayout.indent(type);
-            double top = type == LineType.HEADING ? HEADING_SPACE : 0;
+            PageLayout.Spacing indent = layout.spacing(type);
+            double top = indent.before() * scale + (type == LineType.HEADING ? HEADING_SPACE : 0);
             double right = beyondColumn + indent.right() * scale;
             double left = indent.left() * scale;
             css.append(".script-editor .").append(styleClassOf(type)).append(" {\n")

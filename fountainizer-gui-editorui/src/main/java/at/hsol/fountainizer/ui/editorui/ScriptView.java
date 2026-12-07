@@ -3,6 +3,8 @@ package at.hsol.fountainizer.ui.editorui;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.scene.Node;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
@@ -68,6 +70,12 @@ final class ScriptView {
     private final AtomicReference<String> waiting = new AtomicReference<>();
     private final List<Runnable> parsedListeners = new ArrayList<>();
     private boolean closed;
+    /** Held here: the setting knows it only weakly, so a closed view can go. Another page layout: a new preview. */
+    private final ChangeListener<PageSetup> pageSwitch = (observable, oldSetup, setup) -> {
+        if (!closed) {
+            showPreview(previewMode);
+        }
+    };
 
     ScriptView() {
         node.setDividerPositions(EDITOR_SHARE);
@@ -80,6 +88,7 @@ final class ScriptView {
         editor.onSelectionChanged(() -> toolbar.showEmphasis(editor.emphasisAtSelection()));
         htmlPreviewDelay.setOnFinished(event -> updateHtmlPreview());
         pdfPreviewDelay.setOnFinished(event -> updatePdfPreview());
+        Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
         latest = processor.process(editor.getText()); // the empty text: there is always a parse
         show(editor.getText());
     }

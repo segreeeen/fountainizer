@@ -4,34 +4,50 @@ import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.StylizedText;
 import at.hsol.fountainizer.core.api.types.HeadingType;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.types.PageLayout;
+
 import java.util.LinkedList;
 
 public class PdfLineWrapper implements Line {
     private final Line line;
+    private final PageLayout layout;
 
+    /** A line printed with the standard layout ({@link PageLayout#standard()}). */
     public PdfLineWrapper(Line line) {
+        this(line, PageLayout.standard());
+    }
+
+    /** A line printed with {@code layout}: the elements of the script take their spacing from it. */
+    public PdfLineWrapper(Line line, PageLayout layout) {
         this.line = line;
+        this.layout = layout;
     }
 
     public LinkedList<Paragraph> getParagraphForPDF() {
-        LineTypeMarginDecorator margins = LineTypeMarginDecorator.getFromLineType(this.line.getLineType());
-        boolean lyrics = this.line.getLineType() == LineType.LYRICS;
-        if (lyrics && isInDialogueBlock(this.line)) {
-            // sung by a character: printed in the dialogue column, not centered on the page
-            margins = LineTypeMarginDecorator.DIALOGUE;
-        }
+        LineType type = this.line.getLineType();
+        boolean lyrics = type == LineType.LYRICS;
         if (getText() != null) {
             Paragraph p = new Paragraph(this.line.getRichString());
-            p.setLinetype(this.line.getLineType());
-            p.setUppercase(margins.isUppercase());
-            p.setUnderlined(margins.isUnderlined());
-            p.setCentered(margins.isCentered());
-            float marginBottom = margins.getMarginBottom();
-            if (lyrics && nextSkippingComments(this.line) != null
-                    && nextSkippingComments(this.line).getLineType() == LineType.LYRICS) {
-                marginBottom = 0F; // the lines of one song stay together
+            p.setLinetype(type);
+            p.setUppercase(type.isUppercase());
+            p.setUnderlined(type.isUnderlined());
+            if (PageLayout.ELEMENTS.contains(type)) {
+                // sung by a character: printed in the dialogue column, not centered on the page
+                PageLayout.Spacing spacing = layout.spacing(lyrics && isInDialogueBlock(this.line)
+                        ? LineType.DIALOGUE : type);
+                float after = spacing.after();
+                if (lyrics && nextSkippingComments(this.line) != null
+                        && nextSkippingComments(this.line).getLineType() == LineType.LYRICS) {
+                    after = 0F; // the lines of one song stay together
+                }
+                p.setAlignment(spacing.alignment());
+                p.setMargin(spacing.before(), spacing.left(), spacing.right(), after);
+            } else {
+                LineTypeMarginDecorator margins = LineTypeMarginDecorator.getFromLineType(type);
+                p.setCentered(margins.isCentered());
+                p.setMargin(margins.getMarginTop(), margins.getMarginLeft(), margins.getMarginRight(),
+                        margins.getMarginBottom());
             }
-            p.setMargin(margins.getMarginTop(), margins.getMarginLeft(), margins.getMarginRight(), marginBottom);
             LinkedList<Paragraph> linkedList = new LinkedList<>();
             p.setLineTypeNumber(getLineTypeNumber());
             p.setDualDialogue(isDualDialogue());

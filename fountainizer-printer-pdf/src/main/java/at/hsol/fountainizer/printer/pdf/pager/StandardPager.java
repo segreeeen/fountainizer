@@ -2,6 +2,7 @@ package at.hsol.fountainizer.printer.pdf.pager;
 
 import at.hsol.fountainizer.core.api.parser.*;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import at.hsol.fountainizer.printer.pdf.content.PdfLineWrapper;
 import at.hsol.fountainizer.printer.pdf.content.Paragraph;
 
@@ -41,7 +42,7 @@ public class StandardPager extends AbstractPager<Content> {
             if (line.getLineType() == LineType.COMMENT) {
                 continue; // comments are not printed
             }
-            PdfLineWrapper pdfLine = new PdfLineWrapper(line);
+            PdfLineWrapper pdfLine = new PdfLineWrapper(line, controller.options.pageLayout());
             LinkedList<Paragraph> paragraphs = pdfLine.getParagraphForPDF();
             if (paragraphs != null) {
                 for (Paragraph p : paragraphs) {
@@ -66,6 +67,11 @@ public class StandardPager extends AbstractPager<Content> {
 			if (super.yExceeded(getLineHeight() * 3)) {
 				nextPage();
 			}
+		}
+
+		// space before the element; not at the top of a page
+		if (p.getMarginTop() > 0 && super.yPos < super.getPageHeight() - super.getMarginTop()) {
+			super.yPos -= p.getMarginTop();
 		}
 
 		if (super.yExceeded()) {
@@ -99,12 +105,11 @@ public class StandardPager extends AbstractPager<Content> {
 
 			float stringWith = PagerUtils.stringWidth(this, rs);
 
-			if (p.isCentered()) { // print centered
-				super.xPos = (super.getAbsoluteWidth() / 2) - (stringWith / 2) - p.getMarginLeft();
-			}
-
-			if (p.getLinetype() == LineType.TRANSITION) {
-				super.xPos = (p.getActualPageWidth() - stringWith - p.getMarginRight());
+			// the line is printed at xPos + the left margin of the paragraph
+			if (p.getAlignment() == PageLayout.Alignment.CENTER) {
+				super.xPos = getMarginLeft() + (p.getActualPageWidth() - stringWith) / 2;
+			} else if (p.getAlignment() == PageLayout.Alignment.RIGHT) {
+				super.xPos = getMarginLeft() + p.getActualPageWidth() - stringWith;
 			}
 
 			List<? extends StylizedTextPart> formats = rs.getStylizedTextParts();

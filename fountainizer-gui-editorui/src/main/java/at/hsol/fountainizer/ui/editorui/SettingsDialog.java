@@ -40,7 +40,7 @@ import java.util.Optional;
 final class SettingsDialog {
 
     /** The settings confirmed: the general ones, what changed in the palettes, and the shortcuts. */
-    record Result(EditorSettings settings, PaletteEditor.Changes palettes, Shortcuts shortcuts) {
+    record Result(EditorSettings settings, PaletteEditor.Changes palettes, Shortcuts shortcuts, PageSetup page) {
     }
 
     private static final int MIN_EDITS_PER_VERSION = 10;
@@ -57,6 +57,7 @@ final class SettingsDialog {
     private final Dialog<Result> dialog = new Dialog<>();
     private final PaletteEditor paletteEditor;
     private final ShortcutEditor shortcutEditor;
+    private final PageEditor pageEditor;
     private final CheckBox autosave = new CheckBox(Messages.get("settings.autosave"));
     private final CheckBox screenplayLayout = new CheckBox(Messages.get("settings.screenplayLayout"));
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
@@ -70,9 +71,10 @@ final class SettingsDialog {
             new ChoiceBox<>(FXCollections.observableArrayList(EditorSettings.RestoreSession.values()));
 
     private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette,
-                           Shortcuts shortcuts) {
+                           Shortcuts shortcuts, PageSetup page) {
         paletteEditor = new PaletteEditor(customPalettes, palette);
         shortcutEditor = new ShortcutEditor(shortcuts);
+        pageEditor = new PageEditor(page);
         autosave.setSelected(current.autosave());
         screenplayLayout.setSelected(current.screenplayLayout());
         linesBelowCursor.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(
@@ -109,6 +111,7 @@ final class SettingsDialog {
         dialog.initOwner(owner);
         TabPane tabs = new TabPane(new Tab(Messages.get("settings.tab.general"), form()),
                 new Tab(Messages.get("settings.tab.colors"), paletteEditor.node()),
+                new Tab(Messages.get("settings.tab.page"), pageEditor.node()),
                 new Tab(Messages.get("settings.tab.shortcuts"), shortcutEditor.node()));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         dialog.getDialogPane().setContent(tabs);
@@ -117,7 +120,8 @@ final class SettingsDialog {
         ok.disableProperty().bind(Bindings.createBooleanBinding(
                 () -> folder(backupDirectory.getText()).isEmpty(), backupDirectory.textProperty()));
         dialog.setResultConverter(button -> button == ButtonType.OK
-                ? new Result(settings(), paletteEditor.changes(), shortcutEditor.shortcuts()) : null);
+                ? new Result(settings(), paletteEditor.changes(), shortcutEditor.shortcuts(), pageEditor.pageSetup())
+                : null);
     }
 
     /**
@@ -126,10 +130,11 @@ final class SettingsDialog {
      * @param customPalettes the user's own palettes
      * @param palette        the palette in use
      * @param shortcuts      the shortcuts in use
+     * @param page           the page setup in use
      */
     static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
-                                 Palette palette, Shortcuts shortcuts) {
-        return new SettingsDialog(owner, current, customPalettes, palette, shortcuts).dialog.showAndWait();
+                                 Palette palette, Shortcuts shortcuts, PageSetup page) {
+        return new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page).dialog.showAndWait();
     }
 
     private GridPane form() {

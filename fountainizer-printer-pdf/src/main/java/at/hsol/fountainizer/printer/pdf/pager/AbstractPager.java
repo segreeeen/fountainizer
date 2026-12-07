@@ -1,9 +1,11 @@
 package at.hsol.fountainizer.printer.pdf.pager;
 
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDPageTree;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.awt.*;
@@ -46,7 +48,8 @@ public abstract class AbstractPager<T> implements Pager {
 			stream.close();
 		}
 
-		this.currentPage = new PDPage();
+		PageLayout.Paper paper = controller.options.pageLayout().paper();
+		this.currentPage = new PDPage(new PDRectangle(paper.width(), paper.height()));
 		this.document.addPage(currentPage);
 		this.stream = new PDPageContentStream(document, currentPage);
 		this.yPos = getPageHeight() - getMarginTop();

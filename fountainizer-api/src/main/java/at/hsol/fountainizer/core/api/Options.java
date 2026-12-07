@@ -1,5 +1,9 @@
 package at.hsol.fountainizer.core.api;
 
+import at.hsol.fountainizer.core.api.types.PageLayout;
+
+import java.util.Objects;
+
 public abstract class Options {
 	public enum SortMode {
 		BY_NAME, BY_TAKE_COUNT
@@ -12,6 +16,8 @@ public abstract class Options {
 	private boolean customCharacterScript;
 	private SortMode sortCharacters;
 	private String customCharacter;
+	/** Paper, margins and spacing of the printed pages; Fountainizer on US Letter unless set. */
+	private PageLayout pageLayout = PageLayout.standard();
 
 	public Options() {
 		this.printPageNumbers = true;
@@ -88,6 +94,14 @@ public abstract class Options {
 
 	public void setCustomCharacterScript(boolean customCharacterScript) {
 		this.customCharacterScript = customCharacterScript;
+	}
+
+	public PageLayout pageLayout() {
+		return pageLayout;
+	}
+
+	public void setPageLayout(PageLayout pageLayout) {
+		this.pageLayout = Objects.requireNonNull(pageLayout);
 	}
 
 }

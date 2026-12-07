@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyIntegerProperty;
@@ -28,6 +29,9 @@ final class Theme {
 
     private static final ReadOnlyObjectWrapper<Palette> PALETTE = new ReadOnlyObjectWrapper<>();
     private static final ReadOnlyBooleanWrapper SCREENPLAY_LAYOUT = new ReadOnlyBooleanWrapper(true);
+    private static final ReadOnlyObjectWrapper<PageSetup> PAGE_SETUP = new ReadOnlyObjectWrapper<>(PageSetup.defaults());
+    /** The layout of {@link #PAGE_SETUP}, for the threads that print (the preview parses in the background). */
+    private static volatile PageLayout pageLayout = PageSetup.defaults().layout();
     private static final ReadOnlyIntegerWrapper LINES_BELOW_CURSOR =
             new ReadOnlyIntegerWrapper(EditorSettings.DEFAULT_LINES_BELOW_CURSOR);
     private static String paletteCss;
@@ -78,6 +82,21 @@ final class Theme {
 
     static ReadOnlyIntegerProperty linesBelowCursorProperty() {
         return LINES_BELOW_CURSOR.getReadOnlyProperty();
+    }
+
+    /** The page layout of all scripts (spec, 4.14): preview, export and editor follow it. Call on the JavaFX thread. */
+    static void usePageSetup(PageSetup setup) {
+        pageLayout = setup.layout();
+        PAGE_SETUP.set(setup);
+    }
+
+    static ReadOnlyObjectProperty<PageSetup> pageSetupProperty() {
+        return PAGE_SETUP.getReadOnlyProperty();
+    }
+
+    /** The page layout in use; from any thread. */
+    static PageLayout pageLayout() {
+        return pageLayout;
     }
 
     private static void style(Window window, String oldPaletteCss) {
