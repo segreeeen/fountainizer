@@ -69,6 +69,12 @@ body {
           font-size: 14pt;
         }
 
+        /* On its page the title page fills the whole height: the free space is shared above the first line and
+           above the first left line, so the title block sits in the middle and contact and date at the bottom left. */
+        .page.titlepage > .titlepage { flex: 1; align-self: stretch; }
+        .page.titlepage > .titlepage > p:first-child { margin-top: auto; }
+        .page.titlepage > .titlepage > :not(.titlepage_left) + p.titlepage_left { margin-top: auto; }
+
         /* Character index: own page after the title page */
         .characterpage h1.characterpage_heading { font-size: 18pt; font-weight: normal; margin: 0 0 30px 0; }
         .characterpage table.characterpage_table { border-collapse: collapse; font-size: 12pt; table-layout: fixed; width: 380px; }
@@ -77,10 +83,10 @@ body {
         .characterpage table.characterpage_table td + td { width: 80px; text-align: right; }
 
         p.titlepage_title { font-size: 24pt; font-weight: bold; margin-bottom: 40px; }
-        p.titlepage_centered { margin-bottom: 20px; }
+        p.titlepage_center { margin-bottom: 20px; }
         p.titlepage_left {
           align-self: flex-start;
-          margin-top: auto;
+          margin-top: 0;
           margin-left: 80px;
           font-size: 11pt;
         }

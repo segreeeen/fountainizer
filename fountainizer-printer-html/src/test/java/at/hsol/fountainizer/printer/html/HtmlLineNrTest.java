@@ -34,7 +34,7 @@ class HtmlLineNrTest {
         @Override public Line getNext() { return hasNext() ? all.get(all.indexOf(this) + 1) : null; }
         @Override public boolean hasNext() { return all.indexOf(this) < all.size() - 1; }
         @Override public boolean hasPrev() { return all.indexOf(this) > 0; }
-        @Override public StylizedText getRichString() { return null; }
+        @Override public StylizedText getRichString() { return StubText.plain(text); }
     }
 
     private record StubContent(List<StubLine> lines, Map<LineType, List<Line>> titlePage) implements Content {
@@ -110,7 +110,7 @@ class HtmlLineNrTest {
                 LineType.TITLEPAGE_TITLE, List.of(titleLines.get(0)),
                 LineType.TITLEPAGE_CENTERED, List.of(titleLines.get(1)))));
 
-        assertTrue(html.contains("<p class=\"p titlepage_title\" data-line=\"0\">Big Fish</p>"), html);
-        assertTrue(html.contains("<p class=\"p titlepage_center\" data-line=\"1\">John August</p>"), html);
+        assertTrue(html.contains("<p class=\"titlepage_title\" data-line=\"0\">Big Fish</p>"), html);
+        assertTrue(html.contains("<p class=\"titlepage_center\" data-line=\"1\">John August</p>"), html);
     }
 }

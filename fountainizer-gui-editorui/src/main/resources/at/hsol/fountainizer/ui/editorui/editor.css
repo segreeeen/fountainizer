@@ -1,0 +1,205 @@
+/*
+ * Styles of the editor. The colors are looked-up colors of the chosen palette (-fe-…, see Palette and
+ * PaletteRole); Theme adds the palette and this stylesheet to every window. The style classes of the text come
+ * from ScriptHighlighter.
+ */
+
+.script-editor {
+    -fx-background-color: -fe-editor-background;
+}
+
+.script-editor .text {
+    -fx-font-family: "Courier Prime"; /* loaded by EditorFonts */
+    -fx-font-size: 15px;
+    -fx-fill: -fe-editor-text;
+}
+
+.script-editor .lineno {
+    -fx-background-color: -fe-line-number-background;
+    -fx-text-fill: -fe-line-number-text;
+    -fx-font-style: normal; /* RichTextFX gives line numbers an italic font of its own */
+}
+
+.script-editor .main-selection {
+    -fx-fill: -fe-selection;
+}
+
+.script-editor .caret {
+    -fx-stroke: -fe-caret;
+}
+
+/* ---- line types ---- */
+
+.script-editor .line-heading {
+    -fx-fill: -fe-heading;
+    -fx-font-weight: bold;
+}
+
+.script-editor .line-character {
+    -fx-fill: -fe-character;
+    -fx-font-weight: bold;
+}
+
+.script-editor .line-dialogue {
+    -fx-fill: -fe-dialogue;
+}
+
+.script-editor .line-parenthetical {
+    -fx-fill: -fe-parenthetical;
+    -fx-font-style: italic;
+}
+
+.script-editor .line-transition {
+    -fx-fill: -fe-transition;
+    -fx-font-weight: bold;
+}
+
+.script-editor .line-action {
+    -fx-fill: -fe-action;
+}
+
+.script-editor .line-lyrics {
+    -fx-fill: -fe-lyrics;
+    -fx-font-style: italic;
+}
+
+.script-editor .line-centered {
+    -fx-fill: -fe-centered;
+}
+
+.script-editor .line-pagebreak {
+    -fx-fill: -fe-page-break;
+}
+
+.script-editor .line-titlepage,
+.script-editor .line-titlepage-title,
+.script-editor .line-titlepage-centered,
+.script-editor .line-titlepage-left,
+.script-editor .line-titlepage-right {
+    -fx-fill: -fe-title-page;
+}
+
+.script-editor .line-titlepage-title {
+    -fx-font-weight: bold;
+}
+
+/* ---- emphasis and comments: after the line types, so they win ---- */
+
+.script-editor .bold {
+    -fx-font-weight: bold;
+}
+
+.script-editor .italic {
+    -fx-font-style: italic;
+}
+
+.script-editor .underline {
+    -fx-underline: true;
+}
+
+.script-editor .comment {
+    -fx-fill: -fe-comment;
+    -fx-font-style: italic;
+}
+
+/* ---- PDF preview ---- */
+
+.pdf-preview {
+    -fx-background-color: -fe-preview-background;
+}
+
+.pdf-page ImageView {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0, 0, 0);
+}
+
+/* ---- Completion of character names ---- */
+
+.name-completion {
+    -fx-control-inner-background: -fe-editor-background;
+    -fx-font-family: "Courier Prime";
+    -fx-font-size: 14px;
+    -fx-pref-width: 260px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 8, 0, 0, 2);
+}
+
+.name-completion .list-cell {
+    -fx-text-fill: -fe-character; /* like a character line */
+    -fx-font-weight: bold;
+}
+
+.name-completion .list-cell:selected {
+    -fx-background-color: -fe-character;
+    -fx-text-fill: -fe-editor-background;
+}
+
+/* ---- Dragging tabs ---- */
+
+.tab-drop-marker {
+    -fx-background-color: -fe-accent;
+    -fx-background-radius: 2px;
+}
+
+/* ---- Dialogs with a list and a text (versions, unsaved scripts) ---- */
+
+.list-dialog-text {
+    -fx-font-family: "Courier Prime";
+    -fx-font-size: 14px;
+}
+
+/* ---- Settings ---- */
+
+.settings-section {
+    -fx-font-weight: bold;
+}
+
+.settings-note {
+    -fx-text-fill: derive(-fx-text-base-color, 40%);
+    -fx-font-size: 0.9em;
+}
+
+/* ---- Shortcuts in the settings (ShortcutEditor) ---- */
+
+.shortcut-field {
+    -fx-alignment: center-left;
+}
+
+/* waiting for the keys */
+.shortcut-field.recording {
+    -fx-border-color: -fx-accent;
+    -fx-border-width: 2;
+    -fx-border-radius: 3;
+    -fx-font-style: italic;
+}
+
+/* ---- Colors in the settings (PaletteEditor) ---- */
+
+.palette-color-picker {
+    -fx-color-label-visible: false;
+}
+
+.palette-hex {
+    -fx-font-family: "Courier Prime";
+}
+
+/* ---- Toolbar over the editor (ScriptToolbar) ---- */
+
+.script-toolbar .button,
+.script-toolbar .toggle-button {
+    -fx-padding: 0.25em 0.5em 0.25em 0.5em;
+}
+
+.script-toolbar .toggle-button {
+    -fx-min-width: 2.2em;
+}
+
+.script-toolbar .toolbar-bold {
+    -fx-font-weight: bold;
+}
+
+.script-toolbar .toolbar-italic {
+    -fx-font-style: italic;
+}
+
+.script-toolbar .toolbar-underline {
+    -fx-underline: true;
+}

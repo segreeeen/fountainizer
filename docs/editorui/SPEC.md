@@ -1,7 +1,7 @@
 # editorUI – Spezifikation
 
 Status: Entwurf, wird gemeinsam verfeinert.
-Branch: `feature/editorUI`
+Branch: `feature/editor-ui`
 
 ## 1. Ziel
 
@@ -10,12 +10,11 @@ im Programm und sieht beim Schreiben, wie Fountainizer den Text versteht und wie
 
 ## 2. Abgrenzung
 
-- editorUI ist eine **eigenständige Anwendung** in einem neuen Modul (Vorschlag: `fountainizer-gui-editorui`).
-- Sie steht vorerst **neben** `fountainizer-gui-simplegui`. Ab einem noch festzulegenden Punkt **ersetzt** sie
-  simplegui. Bis dahin werden beide gepflegt.
+- editorUI ist eine **eigenständige Anwendung** im neuen Modul `fountainizer-gui-editorui`.
+- Sie steht vorerst **neben** `fountainizer-gui-simplegui` und **ersetzt** simplegui, **sobald editorUI gut genug
+  ist**. Das entscheidet Felix. Bis dahin werden beide gepflegt.
 - editorUI nutzt Parser und Printer nur über ihre öffentliche API (`fountainizer-api`, die Factories).
   Nötige Änderungen am Core (API, Parser, Printer) werden einzeln beschrieben und abgestimmt, siehe Abschnitt 6.
-- simplegui wird ersetzt, **sobald editorUI gut genug ist**. Das entscheidet Felix.
 - Der Editor ist **kein WYSIWYG-Editor**. Der Text bleibt reiner Fountain-Text, alle Markup-Zeichen
   (`@`, `>`, `~`, `*`, `_`, `/* */` …) bleiben sichtbar.
 
@@ -23,7 +22,11 @@ im Programm und sieht beim Schreiben, wie Fountainizer den Text versteht und wie
 
 - JavaFX-Desktop-Anwendung, Java 21, JPMS-Modul wie die übrigen Module.
 - Editor-Komponente: **RichTextFX** (`CodeArea`).
-- Vorschau: **JavaFX `WebView`** (Modul `javafx.web`).
+- HTML-Vorschau: **JavaFX `WebView`** (Modul `javafx.web`).
+- PDF-Vorschau: Seiten werden mit **PDFBox** (`PDFRenderer`) als Bilder gerendert und angezeigt. PDFBox ist über
+  `fountainizer-printer-pdf` ohnehin dabei; editorUI braucht es zusätzlich direkt als Abhängigkeit.
+- Oberfläche **Deutsch oder Englisch, je nach Sprache des Betriebssystems** (siehe `docs/CODING_GUIDELINES.md`,
+  Abschnitt 1).
 - Linux, Windows und macOS sollen unterstützt werden (Verpackung analog zu simplegui: jlink, AppImage, Export).
 
 ## 4. Funktionen
@@ -41,20 +44,43 @@ Kommentare/Boneyard und Titelseite.
   `*text*` kursiv, `**text**` fett, `***text***` fett und kursiv, `_text_` unterstrichen.
   Die Markup-Zeichen bleiben stehen und werden mit formatiert.
 - **Neu parsen:** nach **jedem Tastendruck**.
-- **Farbschema:** vorerst nur **hell**.
+- **Farben:** aus der gewählten Farbpalette, siehe 4.10.
 
 ### 4.2 Live-Vorschau
 
-Neben dem Editor zeigt eine Vorschau das formatierte Skript als **HTML** (erzeugt mit `fountainizer-printer-html`).
-Sie aktualisiert sich bei jeder Änderung, zusammen mit dem Highlighting.
+Neben dem Editor zeigt eine Vorschau das formatierte Skript. Man kann zwischen zwei Ansichten **umschalten**:
 
-- Die Vorschau zeigt **immer Titelseite und Figurenseite**, unabhängig von den Export-Optionen. Das ist der
-  angestrebte Normalzustand eines Skripts, so wie es exportiert werden sollte. (Die Figurenseite gibt es im
-  HTML noch nicht, siehe 6.2.)
+| | HTML (Standard) | PDF |
+|---|---|---|
+| erzeugt mit | `fountainizer-printer-html` | `fountainizer-printer-pdf` |
+| aktualisiert | nach **250 ms** Schreibpause | im Hintergrund, nach **500 ms** Schreibpause |
+| folgt dem Cursor | ja | **nein** |
 
+Für beide Ansichten gilt:
+- Es gelten die **Standardoptionen**, mit denen auch der Export-Dialog vorbelegt ist (Take-Nummern,
+  Seitennummern, keine hervorgehobene Figur …), mit einer Ausnahme:
+
+  Die Vorschau zeigt **immer Titelseite und Figurenseite**, unabhängig von den Export-Optionen. Das ist der
+  angestrebte Normalzustand eines Skripts, so wie es exportiert werden sollte. Dafür setzt die Vorschau
+  `printTitlePage()` und `printCharacterPage()` immer (siehe 6.2). Hat das Skript keine Titelseite bzw. keine
+  Figuren, lassen beide Printer die Seite weg (keine leeren Seiten).
+- Beim Aktualisieren bleibt die Scroll-Position erhalten.
+
+Nur HTML:
+- Das Highlighting kommt bei jedem Tastendruck, die HTML-Vorschau nach einer kurzen Schreibpause: Die Seite eines
+  langen Skripts zu laden und in Seiten aufzuteilen dauert im FX-Thread spürbar (gemessen: `bigfish`, 155 Seiten,
+  ca. 260 ms; `DasUrteil`, 307 Zeilen, ca. 20–40 ms) und würde das Tippen ruckeln lassen.
 - Die Vorschau **folgt dem Cursor**: Die Zeile, in der der Cursor steht, wird in der Vorschau sichtbar
-  gescrollt (und markiert).
-- Eine PDF-Vorschau gibt es vorerst nicht. PDF entsteht über den Export (4.4).
+  gescrollt (und markiert). Grundlage ist das Attribut `data-line` im HTML (siehe 6.1).
+
+Nur PDF:
+- Umschalten über zwei Schaltflächen „HTML“ / „PDF“ über der Vorschau. Aktualisiert wird nur die sichtbare
+  Vorschau; beim Umschalten zeigt sie sofort den neuesten Stand.
+- Es werden nur die sichtbaren Seiten als Bild gerendert (ein langes Skript hat über 150 Seiten). Die Position
+  bleibt beim Aktualisieren auf derselben Seite.
+- Das PDF braucht deutlich länger als das HTML (gemessen mit `samples/bigfish.txt`, 155 Seiten: Parsen ca. 10 ms,
+  HTML ca. 3 ms, PDF ca. 285 ms). Deshalb wird es im Hintergrund erzeugt und blockiert das Tippen nicht.
+  Highlighting und HTML-Vorschau bleiben bei jedem Tastendruck.
 
 ### 4.3 Zeilenzuordnung
 
@@ -68,12 +94,37 @@ Diese Zuordnung wird von Highlighting (4.1) und Cursor-Synchronisation (4.2) gem
 Ein **Export-Dialog** erzeugt PDF und/oder HTML. Dort sind alle Optionen wählbar, die simplegui heute anbietet
 (Take-Nummern, Seitennummern, Titelseite, Figurenseite, Sortierung der Figuren, hervorgehobene Figur).
 
+Umsetzung (Schritt 7):
+
+- **Datei > Exportieren…** (Strg+E) exportiert den Tab im Vordergrund. Exportiert wird der **Text im Editor**,
+  auch mit Änderungen, die noch nicht gespeichert sind.
+- Dialog: Formate (PDF, HTML), Ordner mit „Ändern…“ und die Namen der Dateien, die entstehen, dann Inhalt:
+  Titelseite, Figurenseite (sortiert nach Name oder nach Anzahl der Takes), Take-Nummern, Seitenzahlen, Figur
+  hervorheben (Auswahl aus den Figuren des Skripts) und „Dateien danach öffnen“. Die Optionen gelten für PDF und
+  HTML.
+- **Ziel:** beim ersten Export neben der Datei mit ihrem Namen (`bigfish.fountain` → `bigfish.pdf`), für ein Skript
+  ohne Datei im zuletzt benutzten Ordner mit seinem Platzhalternamen. Danach merkt sich jeder Tab sein Ziel für die
+  Sitzung.
+- Gibt es eine Datei schon, wird gefragt, ob sie überschrieben wird.
+- Die Optionen merkt sich der Editor für den nächsten Export (`export.*` in `settings.properties`); die
+  hervorgehobene Figur nur, wenn das nächste Skript sie auch hat.
+- Exportiert wird im Hintergrund; danach werden die Dateien im Programm des Systems geöffnet oder, ohne „danach
+  öffnen“, ihre Pfade angezeigt.
+
 ### 4.5 Datei-Handling
 
 - Neu, Öffnen, Speichern, Speichern unter.
 - Liste der zuletzt geöffneten Dateien.
 - **Keine Warnung** bei ungespeicherten Änderungen, weder beim Schließen eines Tabs noch eines Fensters oder
   der Anwendung. Grund: In editorUI kann nichts verloren gehen (siehe 4.7).
+- Menü **Datei**: Neu (Strg+N), Öffnen… (Strg+O, mehrere Dateien auf einmal), Zuletzt geöffnet, Speichern
+  (Strg+S), Speichern unter… (Strg+Umschalt+S), Tab schließen (Strg+W).
+- Eine Datei, die schon offen ist, wird nicht ein zweites Mal geöffnet; ihr Tab kommt nach vorne.
+- Das leere Skript beim Start wird durch die erste geöffnete Datei ersetzt, solange niemand hineingetippt hat.
+- Ein **Punkt** vor dem Tab-Titel (`• bigfish.txt`) zeigt, dass der Text von der Datei abweicht.
+- Gespeichert wird in UTF-8 mit `\n` als Zeilenende.
+- Die zuletzt geöffneten Dateien (höchstens 10) stehen in `~/.fountainizer/recent-files.txt`. Eine Datei, die
+  sich nicht mehr öffnen lässt, fällt aus der Liste.
 
 ### 4.6 Tabs und Fenster
 
@@ -81,6 +132,11 @@ Ein **Export-Dialog** erzeugt PDF und/oder HTML. Dort sind alle Optionen wählba
   und seine eigene Vorschau.
 - Tabs lassen sich **abdocken** und in ein **eigenes Fenster** ziehen (und wieder zurück in ein anderes Fenster).
 - Schließen eines Fensters schließt seine Tabs ohne Rückfrage.
+- Ziehen am Tab-Titel: Auf die Tab-Leiste eines Fensters (desselben oder eines anderen) fallen gelassen, kommt
+  der Tab dorthin, zwischen die Tabs, wo er losgelassen wurde. Irgendwo anders bekommt er ein eigenes Fenster an
+  dieser Stelle. Ist er allein in seinem Fenster, wandert einfach das Fenster dorthin.
+- Rechtsklick auf einen Tab: „In neues Fenster verschieben“ und „Schließen“.
+- Ein Fenster, dessen letzter Tab geschlossen oder weggezogen wird, verschwindet – außer es ist das einzige.
 
 ### 4.7 Backups
 
@@ -91,12 +147,55 @@ In editorUI kann nichts verloren gehen.
   wird, entscheidet der Nutzer, indem er speichert. In den Einstellungen kann man zusätzlich **Autosave**
   einschalten, dann wird im selben Takt auch die Datei gespeichert.
 - Zusätzlich werden **Backup-Stände** aufbewahrt. In den Einstellungen wählbar:
-  - **wie oft** ein neuer Stand aufbewahrt wird, z. B. alle 1000 Edits (oder ein ähnliches Maß),
-  - **wie lange** Stände aufbewahrt werden. Ältere werden gelöscht.
-- **Ort:** standardmäßig im Benutzerverzeichnis (Vorschlag: `~/.fountainizer/backups/`), in den Einstellungen
+  - **wie oft** ein neuer Stand aufbewahrt wird, standardmäßig **alle 1000 Edits**,
+  - **wie lange** Stände aufbewahrt werden, standardmäßig **für immer**. Wer eine Zahl von Tagen einstellt, bei dem
+    werden ältere beim Start gelöscht.
+- **Ort:** standardmäßig `~/.fountainizer/backups/`, in den Einstellungen
   änderbar.
 - **Versionsliste:** Im Editor gibt es pro Datei eine Liste der aufbewahrten Stände. Daraus lässt sich ein Stand
   ansehen und wiederherstellen.
+
+Umsetzung (Schritt 6a):
+
+- Ein **Edit** ist eine Änderung des Texts: ein Tastendruck, ein Einfügen, ein Wiederherstellen.
+- Beim ersten Backup einer Datei wird zusätzlich ihr **Stand beim Öffnen** als Version aufbewahrt (in der Liste
+  „(beim Öffnen)“). So kommt man immer zurück zu dem, was vor dem Bearbeiten in der Datei stand – auch mit Autosave.
+- Wer einen Tab oder die Anwendung schließt, bekommt sofort ein Backup des letzten Stands; beim Beenden wartet der
+  Editor, bis alle Backups geschrieben sind.
+- Wird eine Datei geöffnet, deren letztes Backup von der Datei abweicht (Änderungen einer früheren Sitzung, nie
+  gespeichert), wird dieses Backup zuerst als Version aufbewahrt („(nicht gespeichert)“, mit der Zeit des
+  letzten Tippens). Sonst würde das nächste Backup es überschreiben.
+- Menü **Datei > Ungespeicherte Skripte…**: alle Skripte, deren neuestes Backup Änderungen hat, die in keiner
+  Datei stehen und die gerade nicht offen sind – nie gespeicherte Skripte (z. B. aus einer Sitzung, die nicht
+  wiederhergestellt wurde) und Dateien, die ohne Speichern geschlossen wurden. „Öffnen“ zeigt das Skript mit
+  diesem Stand in einem Tab (bei einer Datei führt Strg+Z zurück zur Datei). „Verwerfen…“ fragt nach: ein nie
+  gespeichertes Skript wird mit allen Backups gelöscht; bei einer Datei verschwinden die Änderungen nur aus der
+  Liste und bleiben als Version erhalten.
+- Jeder Text wird nur einmal als Version aufbewahrt: Gibt es schon eine Version mit genau diesem Text (etwa beim
+  wiederholten Öffnen derselben unveränderten Datei), kommt keine neue dazu.
+- Ist dieser Stand **neuer als die Datei**, fragt der Editor: „„bigfish.txt“ hat Änderungen, die nie gespeichert
+  wurden. Zuletzt bearbeitet: … Sollen sie geladen werden?“ mit „Änderungen laden“ / „Datei so lassen“. Laden setzt
+  den Stand in den Editor (Strg+Z geht zurück zur Datei). Ist die Datei neuer (außerhalb des Editors geändert),
+  wird nicht gefragt; der Stand bleibt trotzdem als Version erhalten.
+- Gefragt wird nur, wenn eine Datei **während der Arbeit** geöffnet wird (Öffnen, Zuletzt geöffnet). Beim **Start
+  des Editors** – wiederhergestellte Sitzung (4.8) und Dateien auf der Kommandozeile – wird nicht gefragt: Ein
+  neuerer Stand wird gleich gezeigt, mit dem Punkt für Änderungen, und Strg+Z führt zurück zur Datei.
+- Ablage: ein Ordner pro Skript. Für eine Datei ist sein Name aus ihrem Pfad abgeleitet, so findet die
+  Versionsliste auch die Stände früherer Sitzungen. Ein Skript ohne Namen hat einen zufälligen Ordner; beim ersten
+  Speichern wandern seine Backups in den Ordner der Datei. Backups werden erst in eine neue Datei geschrieben und
+  dann umbenannt, ein Absturz hinterlässt also nie ein halbes Backup.
+- Menü **Datei > Versionen…**: Liste nach Zeit, rechts der Text, „Wiederherstellen“ setzt ihn in den Editor
+  (mit Strg+Z rückgängig zu machen).
+- Schlägt das Schreiben fehl, erscheint einmal eine Warnung; der Editor versucht es weiter.
+- Einstellungen unter **Datei > Einstellungen…** (Strg+Komma), gespeichert in
+  `~/.fountainizer/settings.properties` (`backup.directory`, `backup.autosave`, `backup.editsPerVersion`,
+  `backup.keepDays` – Tage oder `never`, `session.restore`). Sie gelten sofort; eine Aufbewahrungszeit beim
+  nächsten Start.
+- **Neuer Backup-Ordner:** Die vorhandenen Backups ziehen sofort dorthin um (Datei für Datei, auch auf ein anderes
+  Laufwerk); Backups desselben Skripts, die dort schon liegen, werden zusammengeführt. Erst danach wird die
+  Einstellung gespeichert – klappt der Umzug nicht, bleibt der alte Ordner.
+- Aufgeräumt und umgezogen werden nur Ordner, deren Name ein Backup-Schlüssel ist. Der Backup-Ordner kann also
+  auch einer sein, in dem andere Dinge liegen; die bleiben unberührt.
 
 #### Dateien ohne Namen
 
@@ -119,6 +218,202 @@ nicht erlaubt sind, werden entfernt. Der Platzhalter gilt auch als Tab-Titel und
   Dialog nicht mehr und die gewählte Antwort (wiederherstellen oder nicht) gilt bei jedem Start. In den
   Einstellungen lässt sich das zurücksetzen bzw. ändern.
 
+Umsetzung (Schritt 6b):
+
+- **Was zur Sitzung gehört:** Bei **Datei > Beenden** (Strg+Q) alle offenen Fenster. Wird stattdessen das letzte
+  Fenster geschlossen, ist es das, was darin offen war; ein Fenster, das geschlossen wird, während andere offen
+  bleiben, gehört nicht mehr dazu. Das leere Skript vom Start zählt nicht; ist sonst nichts offen, wird beim
+  nächsten Start nicht gefragt.
+- Gespeichert in `~/.fountainizer/session.properties`: pro Fenster Position, Größe, maximiert, der Tab im
+  Vordergrund und die Tabs in Reihenfolge (Ordner der Backups, Datei).
+- **Stand eines Tabs:** Für eine Datei das neueste Backup, wenn es neuer ist als die Datei, sonst die Datei. Ist
+  es das Backup, zeigt der Tab den Punkt für Änderungen, und Strg+Z führt zurück zum Stand der Datei. Gefragt wird
+  dabei nicht (anders als beim Öffnen, 4.7). Ein Skript ohne Datei, oder dessen Datei fehlt, bekommt sein neuestes
+  Backup. Gibt es weder Datei noch Backup, fällt der Tab weg.
+- Liegt die gespeicherte Position auf keinem Bildschirm mehr (Monitor abgesteckt), bekommt das Fenster nur seine
+  Größe. Unter Wayland bestimmt das System die Position der Fenster.
+- Dialog: „Letzte Sitzung wiederherstellen? – 3 Skripte in 2 Fenstern, mit allen nicht gespeicherten Änderungen.“
+  mit „Wiederherstellen“ / „Leer beginnen“. Die Antwort für jeden Start lässt sich unter Datei > Einstellungen…
+  ändern: „Letzte Sitzung wiederherstellen: Jedes Mal fragen / Immer / Nie“.
+- Dateien auf der Kommandozeile werden zusätzlich zur wiederhergestellten Sitzung im ersten Fenster geöffnet.
+
+### 4.9 Autocomplete für Figurennamen
+
+Beim Schreiben eines Figurennamens schlägt der Editor bekannte Figuren vor.
+
+- **Wann:** in einer Zeile, die eine Figurenzeile werden kann: nach einer Leerzeile, wenn man in Großbuchstaben
+  zu tippen beginnt, oder nach `@`. Bei Gruppenzeilen auch nach `+` (`ALICE + B…`).
+- **Vorschläge:** alle Figuren des Skripts aus den Metadaten des Parsers (`getCharacters()`), so geschrieben wie
+  im Skript (`getDisplayName()`, z. B. `McCLANE`). Gefiltert wird nach dem Anfang des Namens, Groß-/Kleinschreibung
+  egal. Der Name, der gerade getippt wird, wird nicht selbst vorgeschlagen.
+- **Nicht der vorherige Sprecher:** Die Figur der letzten Figurenzeile vor dem Cursor wird nicht vorgeschlagen.
+  Hat JIM gerade gesprochen, fehlt JIM im nächsten Vorschlag, denn eine Figur antwortet selten sich selbst.
+  Bei einer Gruppenzeile (`ALICE + BOB`) fehlen alle ihre Sprecher. Ebenso fehlen in einer Gruppenzeile, die
+  gerade geschrieben wird, die Sprecher, die schon darin stehen (`ALICE + ` schlägt ALICE nicht vor).
+- **Reihenfolge:** Ganz oben steht die Figur, die **vor dem vorherigen Sprecher** gesprochen hat. Im Dialog
+  zwischen JIM und ANNA steht nach JIM also ANNA oben, und Strg+Leertaste trifft fast immer. Die übrigen Figuren
+  folgen nach Anzahl der Takes (häufige zuerst), bei Gleichstand alphabetisch.
+- **Abkürzungen** (`ROBERT = ROB`) werden nicht vorgeschlagen, nur die vollen Namen. Getippte Abkürzungen erkennt
+  der Parser weiterhin wie gewohnt (Highlighting, Vorschau, Takes).
+- **Bedienung:**
+  - Die Liste erscheint automatisch unter dem Cursor, sobald man einen Namen zu tippen beginnt.
+  - **Strg+Leertaste am leeren Zeilenanfang** öffnet die Liste, ohne dass man etwas getippt hat.
+  - **Strg+Leertaste mitten im Namen** vervollständigt direkt mit dem **ersten Eintrag**.
+  - **Pfeil rauf/runter** wählt einen Eintrag, **Enter** übernimmt ihn.
+  - **Esc** schließt die Liste; Weitertippen filtert sie weiter.
+- Vervollständigt wird nur der Name. Eine Extension wie `(V.O.)` tippt man danach selbst.
+- Umgesetzt in `TypedName` (wo ein Name getippt wird), `CharacterSuggestions` (welche Namen in welcher Reihenfolge,
+  beide ohne JavaFX und getestet) und `NameCompletion` (die Liste im Editor).
+
+### 4.10 Farbpaletten
+
+Das Aussehen des ganzen Editors kommt aus einer **Farbpalette**: Editor, Fenster, Menüs, Tabs und Dialoge. Eine
+dunkle Palette macht also das ganze Programm dunkel, nicht nur die Textfläche.
+
+- **Mitgeliefert**, Farbwerte der bekannten (frei nutzbaren) Paletten, verteilt auf die Rollen unten:
+  - hell: **Papier** (das bisherige Schema, Standard), **Solarized Light**, **GitHub Light**,
+    **Catppuccin Latte**
+  - dunkel: **One Dark**, **Solarized Dark**, **Dracula**, **Catppuccin Mocha**, **Nord**, **Gruvbox Dark**,
+    **Tokyo Night**
+- **Rollen** einer Palette:
+  - Oberfläche: Fensterhintergrund, Text der Oberfläche, Akzent (Auswahl in Listen, Fokus, Markierung beim Ziehen
+    von Tabs)
+  - Editor: Hintergrund, Text, Auswahl, Cursor, aktuelle Zeile, Zeilennummern (Hintergrund und Text)
+  - Zeilentypen: Szenenüberschrift, Figur, Dialog, Klammer, Übergang, Action, Lyrics, Zentriert, Seitenumbruch,
+    Titelseite, Kommentar/Notiz/Boneyard
+- Die **HTML-Vorschau** bleibt weiß wie Papier: Sie zeigt, wie das Skript gedruckt aussieht, und steht als Blatt
+  auf dem Hintergrund der Palette. Die PDF-Vorschau ist ohnehin weiß.
+- **Eigene Paletten:** Unter Einstellungen > Farben hat jede Rolle einen **Farbwähler** und ein **Hex-Feld**
+  (`#1f4e8c`). Die mitgelieferten Paletten bleiben unverändert: Wer eine davon ändert, bekommt eine Kopie
+  („Nord – eigene“), die sich umbenennen lässt. Es kann **beliebig viele eigene Paletten** geben; sie lassen sich
+  umbenennen, kopieren und löschen. „Auf Vorlage zurücksetzen“ holt die Farben der Palette, von der sie stammt.
+- Eine **Vorschau** im Einstellungsdialog zeigt ein paar Beispielzeilen (Szene, Figur, Dialog, Klammer,
+  Übergang, Kommentar) in der Palette, während man Farben ändert.
+- Eigene Paletten liegen als eine Datei pro Palette in `~/.fountainizer/palettes/`; die gewählte Palette steht in
+  den Einstellungen.
+
+Umsetzung (Schritt 8):
+
+- Einstellungen haben zwei Reiter: **Allgemein** (Backups, Start) und **Farben**. Unter Farben: Auswahl der
+  Palette, „Kopieren“, „Umbenennen…“, „Löschen“, „Auf Vorlage zurücksetzen“; die Rollen in zwei Spalten
+  (Oberfläche und Editor, Zeilentypen), daneben die Vorschau. Gespeichert und angewendet wird erst mit OK.
+- Ändert man eine Farbe einer mitgelieferten Palette, entsteht sofort die Kopie „Nord – eigene“ und wird gewählt.
+- Die mitgelieferten Paletten stehen in `palettes.properties` im Modul; Text und Szenenfarben haben auf dem
+  Editorhintergrund mindestens einen Kontrast von 3:1 (geprüft im Test). Solarized ist von Haus aus
+  kontrastarm und bleibt so.
+- Die Steuerelemente von JavaFX (Menüs, Reiter, Knöpfe, Listen) bekommen ihre Farben aus der Palette:
+  Fensterhintergrund, Akzent und Text der Oberfläche. Die Palette gilt für alle Fenster und Dialoge, auch für
+  Popups.
+- Die Vorschauen: Das Blatt bleibt weiß, die Fläche darum ist der Fensterhintergrund, etwas dunkler.
+- Die aktuelle Zeile ist eine Hinterlegung der Zeile mit dem Cursor; sie ändert weder den Text noch das
+  Rückgängigmachen.
+- Kommentare sind Boneyard `/* … */`. Notizen `[[ … ]]` kennt der Parser nicht; sie werden wie normaler Text
+  gezeigt und gedruckt.
+
+### 4.11 Drehbuch-Layout im Editor
+
+Der Editor zeigt das Skript eingerückt wie im Druck, damit es sich schon beim Schreiben wie ein Drehbuch liest.
+
+- **Nur Darstellung:** Die Einrückung entsteht beim Anzeigen. In der Datei bleiben keine Leerzeichen zurück;
+  Kopieren, Speichern und Git sehen reines Fountain.
+- **Abstände:** fest, in Zeichen der Editorschrift, mit denselben Werten wie der PDF-Druck (aus
+  `fountainizer-printer-pdf`, damit beides übereinstimmt):
+  - **Figur** am linken Rand wie im Druck, **Klammer** leicht eingerückt, **Dialog** weiter eingerückt und
+    schmaler (bricht wie im Druck um, mit derselben Einrückung in jeder Folgezeile)
+  - **Übergang** rechtsbündig, **Zentriert** (`> text <`) zentriert
+  - **Szenenüberschrift** fett, mit etwas Abstand davor
+  - Action und Titelseite ohne Einrückung
+- Ein schmales Fenster bricht früher um; die Abstände bleiben.
+- **Abschaltbar** unter Einstellungen > Allgemein („Drehbuch-Layout im Editor“), standardmäßig **an**. Aus: alles
+  linksbündig wie bisher, die Farben bleiben.
+
+Umsetzung (Schritt 9):
+
+- Die Werte stammen aus `LineTypeMarginDecorator` und `PdfPrinter` des PDF-Druckers (US Letter, Ränder 80/40 pt,
+  Courier 12 pt): Szenenüberschrift links 80 pt, Klammer 20 pt, Dialog links 40 pt und rechts 80 pt, Action rechts
+  40 pt, Übergang rechtsbündig 40 pt vor dem Rand, Lyrics und Zentriert in der Mitte. Das Paket des Druckers ist
+  nicht exportiert; der Editor wiederholt die Werte deshalb in `ScriptLayout` und rechnet sie in Zeichen seiner
+  Schrift um. Dadurch bricht er an denselben Stellen um wie der Druck.
+- Ist der Editor breiter als die Textspalte des Drucks (gut 68 Zeichen), bleibt der Text in dieser Spalte; rechts
+  davon ist frei.
+- Die Einrückungen sind Abstände der Absätze in der Anzeige: Cursor, Auswahl und Mausklicks treffen weiter das
+  richtige Zeichen, und Rückgängig sieht keine Änderung.
+- Ein- und ausschalten: Einstellungen > Allgemein > Editor.
+
+### 4.12 Toolbar
+
+Über dem Editor liegt eine Toolbar mit Buttons für Hervorhebungen und Fountain-Elemente. Jeder Button hat ein
+Tastenkürzel (4.13); der Tooltip nennt es.
+
+**Hervorhebungen:** **Fett** (Strg+B, `**`), *Kursiv* (Strg+I, `*`), Unterstrichen (Strg+U, `_`).
+
+Sie wirken wie ein **Schalter**: Der Editor erkennt, welche Hervorhebungen an der Auswahl schon gelten.
+
+- **Ist die ganze Auswahl schon so hervorgehoben, wird die Hervorhebung entfernt**, sonst gesetzt. Dabei ist egal,
+  ob die Markup-Zeichen mit ausgewählt sind:
+  - `*test*` markiert, Strg+I → `test`
+  - nur `test` in `*test*` markiert, Strg+I → `test`
+- **Ein Teil aus einer Hervorhebung heraus** teilt sie: In `*das ist ein test*` wird `ein` markiert, Strg+I →
+  `*das ist* ein *test*`. Bleibt auf einer Seite nichts übrig, entfällt dort das Paar (`ein` in `*ein test*` →
+  `ein *test*`).
+- **Hervorheben:** Die Zeichen kommen direkt an den Text, Leerzeichen am Rand der Auswahl bleiben draußen
+  (`test ` markiert → `*test* `), denn Fountain erkennt `* test*` nicht.
+- **Teilweise schon hervorgehoben:** Die ganze Auswahl wird hervorgehoben, überlappende und angrenzende Bereiche
+  werden zu einem zusammengelegt (`*das* ist` ganz markiert, Strg+I → `*das ist*`).
+- **Kombinieren:** Fett auf kursivem Text gibt `***text***`; Kursiv davon wieder weg gibt `**text**`.
+- **Ohne Auswahl:** Steht der Cursor in einer Hervorhebung, wird diese entfernt; sonst wird ein leeres Paar
+  eingesetzt und der Cursor steht dazwischen (`*|*`).
+- **Mehrere Zeilen:** Fountain hebt nur innerhalb einer Zeile hervor; eine Auswahl über mehrere Zeilen wird Zeile
+  für Zeile behandelt.
+- **Anzeige:** Die Buttons zeigen, was am Cursor gilt (in fettem Text ist „Fett“ gedrückt).
+- Jede Änderung ist **ein** Schritt für Strg+Z.
+
+**Fountain-Elemente**, ebenfalls als Schalter:
+
+- **um die Auswahl:** Notiz `[[ … ]]`, Boneyard `/* … */` (auch über mehrere Zeilen)
+- **für die Zeile(n) der Auswahl oder des Cursors:** Szenenüberschrift erzwingen (`.`), Figur erzwingen (`@`),
+  Übergang erzwingen (`>`), Zentriert (`> … <`), Lyrics (`~`)
+- **einfügen:** Seitenumbruch (`===` als eigene Zeile)
+
+Steht das Element schon da, wird es entfernt. Ohne voreingestelltes Kürzel, in 4.13 frei belegbar.
+
+Umsetzung (Schritt 10a):
+
+- Die Toolbar liegt über dem Editor jedes Tabs, links neben der Leiste HTML/PDF der Vorschau: **B**, *I*, U |
+  Notiz, Boneyard | Szene, Figur, Übergang, Zentriert, Lyrics | Seitenumbruch. Die Knöpfe nehmen dem Editor den
+  Fokus nicht; der Tooltip erklärt die Aktion und nennt das Kürzel.
+- Fountain verschachtelt Sternchen nur begrenzt: Ein Paar darf keine anderen Sternchen berühren, außer in
+  `***Text***`. Ein Schalter ändert deshalb zuerst nur die Zeichen der einen Hervorhebung (der Rest der Zeile bleibt
+  wie geschrieben, z. B. `*kommt **nicht** mehr*`). Liest der Editor das Ergebnis nicht wie gewollt, schreibt er die
+  Zeile in einfachen Abschnitten neu (`***fett*** *kursiv*`).
+- Nach dem Umschalten ist der Text ausgewählt, der sich geändert hat, ohne seine Markup-Zeichen.
+- Erzwungene Elemente schließen sich aus: Szene auf einer `@`-Zeile ersetzt das `@`. Übergang setzt `> `,
+  Zentriert `> … <`.
+- Seitenumbruch: eine eigene Zeile `===` nach der Zeile des Cursors; eine leere Zeile wird selbst zum Umbruch.
+
+### 4.13 Tastenkürzel
+
+- **Alle Aktionen** haben einstellbare Kürzel: Menü (Neu, Öffnen, Speichern, Beenden, Einstellungen …), Toolbar,
+  Autocomplete (Strg+Leertaste).
+- Unter Einstellungen > Tastenkürzel: eine Liste der Aktionen mit ihrem Kürzel. Man klickt in das Feld und drückt
+  die neue Kombination; Entf entfernt das Kürzel.
+- Ist eine Kombination schon vergeben, sagt der Dialog, an welche Aktion, und fragt, ob sie umgehängt werden soll.
+- „Standard wiederherstellen“ für eine Aktion und für alle.
+- Gespeichert in den Einstellungen; Menüs und Tooltips zeigen immer das aktuelle Kürzel.
+- Die Einstellungen bekommen dafür Reiter: **Allgemein** (Backups, Start, Drehbuch-Layout), **Farben**,
+  **Tastenkürzel**.
+
+Umsetzung (Schritt 10b):
+
+- Die Aktionen stehen im Reiter in vier Gruppen: Datei (das Datei-Menü), Hervorhebung (B/I/U, Notiz, Boneyard),
+  Fountain-Elemente (Szene bis Seitenumbruch) und Editor (Figurennamen vervollständigen, Standard Strg+Leertaste).
+- Ein Kürzel braucht Strg, Alt oder Meta; ohne sie gehen nur F1 bis F24, eine einfache Taste würde beim Tippen
+  auslösen. Strg+Z, Y, Umschalt+Z, X, C, V und A gehören dem Editor und können nicht vergeben werden. Bei einer
+  nicht erlaubten Kombination sagt der Reiter warum und wartet weiter auf Tasten.
+- Gespeichert als `shortcut.<aktion>` in `settings.properties` (`none`: kein Kürzel). „Strg“ wird als
+  `Shortcut` gespeichert, also auf dem Mac als Cmd.
+- Änderungen gelten nach OK sofort in allen Fenstern: Menü, Toolbar-Tooltips, Autocomplete.
+
 ## 5. Offene Fragen
 
 Derzeit keine.
@@ -127,32 +422,40 @@ Derzeit keine.
 
 Nach `CLAUDE.md` ändern diese Punkte den Core und brauchen vorher eine Freigabe.
 
-### 6.1 Zeilennummern im HTML (`fountainizer-printer-html`) – nicht freigegeben
+### 6.1 Zeilennummern im HTML (`fountainizer-printer-html`) – umgesetzt
 
 Damit die Vorschau dem Cursor folgen kann, muss sie zu einer Editorzeile das passende HTML-Element finden.
-Heute tragen die Elemente, die `HtmlPrinter` erzeugt, nur CSS-Klassen (`.action`, `.character` …), aber
-keine Zeilennummer.
 
-Vorschlag: Jedes Element einer Skriptzeile bekommt ein Attribut `data-line="<getLineNr()>"`. Die Vorschau
-sucht damit das Element zur Cursorzeile (oder zur nächsten Zeile davor, die eines hat) und scrollt dorthin.
-Die Darstellung des HTML ändert sich dadurch nicht.
+Jedes Element einer Skriptzeile und jede Zeile der Titelseite trägt das Attribut `data-line="<getLineNr()>"`;
+Leerzeilen (`<br>`) nicht. Die Vorschau sucht damit das Element zur Cursorzeile (oder zur nächsten Zeile davor,
+die eines hat) und scrollt dorthin. Die Darstellung des HTML ändert sich dadurch nicht.
+Getestet in `HtmlLineNrTest`.
 
-**Freigegeben und umgesetzt:** Skriptzeilen und Titelseitenzeilen tragen `data-line`; Leerzeilen (`<br>`)
-nicht. Getestet in `HtmlLineNrTest`.
+### 6.2 Figurenseite im HTML (`fountainizer-printer-html`) – umgesetzt
 
-### 6.2 Figurenseite im HTML (`fountainizer-printer-html`) – freigegeben
+Die Vorschau soll immer die Figurenseite zeigen (4.2). Vorher gab `HtmlPrinter` nur Titelseite und Skript aus
+und wertete die `Options` nicht aus.
 
-Die Vorschau soll immer die Figurenseite zeigen (4.2). `HtmlPrinter` gibt bisher nur Titelseite und Skript aus;
-eine Figurenseite wie im PDF (`CharacterPager`: Name, Takes, erster/letzter Take) gibt es im HTML nicht.
-Außerdem wertet `HtmlPrinter` die `Options` nicht aus.
+Jetzt gibt `HtmlPrinter` wie das PDF aus:
+- die **Titelseite** nur, wenn `printTitlePage()` gesetzt ist,
+- danach die **Figurenseite** („Character Index“ mit Name und Takes, wie `CharacterPager` im PDF, Sortierung aus
+  den Metadaten), wenn `printCharacterPage()` gesetzt ist und das Skript Figuren hat.
 
-Vorschlag: `HtmlPrinter` gibt nach der Titelseite eine Figurenseite aus, wenn `printCharacterPage()` gesetzt
-ist, mit denselben Angaben und derselben Sortierung wie das PDF. Titelseite entsprechend nur, wenn
-`printTitlePage()` gesetzt ist. Die Vorschau setzt beide Optionen immer.
-Achtung: Das ändert die HTML-Ausgabe auch für bestehende Nutzer (simplegui-Export), weil `printTitlePage()`
-dort heute keine Wirkung hat.
+Im Browser stehen beide auf eigenen Seiten ohne Seitennummer; eine lange Figurenliste läuft auf Folgeseiten
+weiter, mit wiederholtem Spaltenkopf. Getestet in `HtmlPagesTest`, geprüft mit `samples/bigfish.txt` in Firefox.
 
-**Umgesetzt:** Titelseite nur mit `printTitlePage()`, danach die Figurenseite („Character Index“, Name und Takes,
-Sortierung aus den Metadaten) mit `printCharacterPage()`, wenn das Skript Figuren hat. Im Browser stehen beide
-auf eigenen Seiten ohne Seitennummer; eine lange Figurenliste läuft auf Folgeseiten weiter, mit wiederholtem
-Spaltenkopf. Getestet in `HtmlPagesTest`, geprüft mit `samples/bigfish.txt` in Firefox.
+Auswirkung: Der HTML-Export von simplegui beachtet jetzt die Häkchen für Titelseite und Figurenseite.
+
+### 6.3 Schrift Courier Prime für den Editor (`fountainizer-printer-pdf`) – umgesetzt
+
+Der Editor zeigt das Skript in Courier Prime, der Schrift der gedruckten Skripte, damit er auf jedem System gleich
+aussieht und Fett/Kursiv richtig darstellt. Die Schriftdateien liegen nur einmal im Repository, in
+`fountainizer-printer-pdf`. Dessen `module-info.java` öffnet dafür das Package
+`at.hsol.fountainizer.printer.pdf.fonts` (`opens`); editorUI lädt die Schriften beim Start (`EditorFonts`).
+
+### 6.4 Hervorhebungen im HTML (`fountainizer-printer-html`) – umgesetzt
+
+Der HTML-Printer gab bei jeder Zeile den Rohtext aus, mit den Markup-Zeichen (`**Das Urteil**`, `_**IM WALD**_`).
+Jetzt setzt er jede Zeile wie das PDF aus `Line.getRichString()` zusammen: fett als `<strong>`, kursiv als `<em>`,
+unterstrichen als `<u>`; Kommentarteile werden nicht ausgegeben. Gilt für alle Zeilentypen und die Titelseite,
+also auch für den HTML-Export von simplegui. Getestet in `HtmlEmphasisTest`.

@@ -5,6 +5,7 @@ import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.core.api.printer.StringPrinter;
 import at.hsol.fountainizer.core.api.types.LineType;
@@ -82,15 +83,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /**
-     * Title page (if {@link Options#printTitlePage()}), character page (if {@link Options#printCharacterPage()} and
-     * the script has characters) and the script. Same order as in the PDF.
+     * Title page (if {@link Options#printTitlePage()} and the script has one), character page (if
+     * {@link Options#printCharacterPage()} and the script has characters) and the script. Same order as in the PDF;
+     * like the PDF, no empty pages.
      */
     private DomContent createScriptContent(ParserResult result) {
         Content content = result.content();
         List<? extends CharacterInfo> characters = result.metaData() == null ? List.of()
                 : result.metaData().getCharacters();
         return div(
-                iff(options.printTitlePage(), div(
+                iff(options.printTitlePage() && !content.getTitlepageLines().isEmpty(), div(
                         createTitlePage(content.getTitlepageLines())
                 ).withClass("titlepage")),
                 iff(options.printCharacterPage() && !characters.isEmpty(), div(
@@ -117,14 +119,14 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         while (current != null) {
             DomContent domLine = switch (current.getLineType()) {
                 case EMPTY -> br();
-                case ACTION -> withLineNr(p(attrs(".action"), current.getText()), current);
-                case CHARACTER -> withLineNr(p(attrs(".character"), current.getText()), current);
-                case DIALOGUE -> withLineNr(p(attrs(".dialogue"), current.getText()), current);
-                case TRANSITION -> withLineNr(p(attrs(".transition"), current.getText()), current);
-                case HEADING -> withLineNr(p(attrs(".heading"), current.getText()), current);
-                case PARENTHETICAL -> withLineNr(p(attrs(".parenthetical"), current.getText()), current);
-                case LYRICS -> withLineNr(p(current.getText()).withClass(lyricsClasses(current)), current);
-                case CENTERED -> withLineNr(p(attrs(".centered"), current.getText()), current);
+                case ACTION -> withLineNr(p(attrs(".action")).with(formattedText(current)), current);
+                case CHARACTER -> withLineNr(p(attrs(".character")).with(formattedText(current)), current);
+                case DIALOGUE -> withLineNr(p(attrs(".dialogue")).with(formattedText(current)), current);
+                case TRANSITION -> withLineNr(p(attrs(".transition")).with(formattedText(current)), current);
+                case HEADING -> withLineNr(p(attrs(".heading")).with(formattedText(current)), current);
+                case PARENTHETICAL -> withLineNr(p(attrs(".parenthetical")).with(formattedText(current)), current);
+                case LYRICS -> withLineNr(p().with(formattedText(current)).withClass(lyricsClasses(current)), current);
+                case CENTERED -> withLineNr(p(attrs(".centered")).with(formattedText(current)), current);
                 // empty; script.js starts a new page after it
                 case PAGEBREAK -> div().withClass("pagebreak").attr(LINE_NR_ATTRIBUTE, current.getLineNr());
                 default -> null;
@@ -138,6 +140,35 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         }
 
         return scripts;
+    }
+
+    /**
+     * The text of a line with its emphasis, like the PDF prints it: {@code "Jim is **very** angry"} gives
+     * {@code Jim is <strong>very</strong> angry}. Bold becomes {@code <strong>}, italic {@code <em>}, underline
+     * {@code <u>}; the markup characters are not printed.
+     */
+    static List<DomContent> formattedText(Line line) {
+        List<DomContent> parts = new ArrayList<>();
+        for (StylizedTextPart part : line.getRichString().getStylizedTextParts()) {
+            if (!part.isComment()) {
+                parts.add(emphasized(part));
+            }
+        }
+        return parts;
+    }
+
+    private static DomContent emphasized(StylizedTextPart part) {
+        DomContent content = text(part.getText());
+        if (part.isUnderline()) {
+            content = u(content);
+        }
+        if (part.isItalic()) {
+            content = em(content);
+        }
+        if (part.isBold()) {
+            content = strong(content);
+        }
+        return content;
     }
 
     /**
@@ -197,26 +228,19 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     private DomContent createTitlePage(Map<LineType, List<Line>> titlepageLines) {
-        List<Line> titleLines = titlepageLines.get(LineType.TITLEPAGE_TITLE);
-        List<Line> titleLinesCenter = titlepageLines.get(LineType.TITLEPAGE_CENTERED);
-        List<Line> titleLinesLeft = titlepageLines.get(LineType.TITLEPAGE_LEFT);
-        List<Line> titleLinesRight = titlepageLines.get(LineType.TITLEPAGE_RIGHT);
+        DivTag titlePage = div(attrs(".titlepage"));
+        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_TITLE), "titlepage_title");
+        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_CENTERED), "titlepage_center");
+        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_LEFT), "titlepage_left");
+        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_RIGHT), "titlepage_right");
+        return titlePage;
+    }
 
-        DivTag titlePageCreator = div(attrs(".titlepage"));
-
-        if (titleLines != null)
-            titlePageCreator.with(each(titleLines, l -> withLineNr(p(attrs("p.titlepage_title"), l.getText()), l)));
-
-        if (titleLinesCenter != null)
-            titlePageCreator.with(each(titleLinesCenter, l -> withLineNr(p(attrs("p.titlepage_center"), l.getText()), l)));
-
-        if (titleLinesLeft != null)
-            titlePageCreator.with(each(titleLinesLeft, l -> withLineNr(p(attrs("p.titlepage_left"), l.getText()), l)));
-
-        if (titleLinesRight != null)
-            titlePageCreator.with(each(titleLinesRight, l -> withLineNr(p(attrs("p.titlepage_right"), l.getText()), l)));
-
-        return titlePageCreator;
+    /** Adds the lines of one part of the title page (none if {@code lines} is null) with the given CSS class. */
+    private static void addTitlePageLines(DivTag titlePage, List<Line> lines, String cssClass) {
+        if (lines != null) {
+            titlePage.with(each(lines, line -> withLineNr(p().withClass(cssClass).with(formattedText(line)), line)));
+        }
     }
 
     private String readJsFromResources() {

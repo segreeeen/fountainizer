@@ -110,9 +110,10 @@ public class ParserLine implements Line {
         return prev == null || prev.emptyText();
     }
 
+    /** True if the next line is empty, or if there is none (the end of the script counts as empty). */
     boolean hasEmptyLineAfter() {
         ParserLine next = nextSkippingComments();
-        return next != null && next.emptyText();
+        return next == null || next.emptyText();
     }
 
     /** Previous line, ignoring lines that only contained comments ({@link LineType#COMMENT}). */

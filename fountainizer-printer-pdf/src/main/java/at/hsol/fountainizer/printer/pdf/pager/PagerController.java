@@ -87,6 +87,7 @@ public class PagerController {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         this.doc.save(out);
         this.doc.close();
+        closePagers(); // every pager has its own document; like createPDF(String)
         return out.toByteArray();
     }
 
