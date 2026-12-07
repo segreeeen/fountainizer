@@ -67,6 +67,11 @@ final class ParserConstants {
 	static final Pattern L_TRANSITION_1 = Pattern.compile("(.*?)TO:");
 
 	/**
+	 * Matches German transitions in capitals, "SCHNITT AUF:", "ÜBERBLENDE ZU:"
+	 */
+	static final Pattern L_TRANSITION_DE = Pattern.compile("[^\\p{Ll}]*\\s(ZU|AUF):");
+
+	/**
 	 * Matches >text
 	 */
 	static final Pattern L_TRANSITION_2 = Pattern.compile(">(.*?)");
