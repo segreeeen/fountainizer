@@ -318,14 +318,27 @@ Der Editor zeigt das Skript eingerückt wie im Druck, damit es sich schon beim S
   Kopieren, Speichern und Git sehen reines Fountain.
 - **Abstände:** fest, in Zeichen der Editorschrift, mit denselben Werten wie der PDF-Druck (aus
   `fountainizer-printer-pdf`, damit beides übereinstimmt):
-  - **Figur** weit eingerückt, **Klammer** dazwischen, **Dialog** mittel eingerückt und schmaler (bricht wie im
-    Druck um, mit derselben Einrückung in jeder Folgezeile)
+  - **Figur** am linken Rand wie im Druck, **Klammer** leicht eingerückt, **Dialog** weiter eingerückt und
+    schmaler (bricht wie im Druck um, mit derselben Einrückung in jeder Folgezeile)
   - **Übergang** rechtsbündig, **Zentriert** (`> text <`) zentriert
   - **Szenenüberschrift** fett, mit etwas Abstand davor
   - Action und Titelseite ohne Einrückung
 - Ein schmales Fenster bricht früher um; die Abstände bleiben.
 - **Abschaltbar** unter Einstellungen > Allgemein („Drehbuch-Layout im Editor“), standardmäßig **an**. Aus: alles
   linksbündig wie bisher, die Farben bleiben.
+
+Umsetzung (Schritt 9):
+
+- Die Werte stammen aus `LineTypeMarginDecorator` und `PdfPrinter` des PDF-Druckers (US Letter, Ränder 80/40 pt,
+  Courier 12 pt): Szenenüberschrift links 80 pt, Klammer 20 pt, Dialog links 40 pt und rechts 80 pt, Action rechts
+  40 pt, Übergang rechtsbündig 40 pt vor dem Rand, Lyrics und Zentriert in der Mitte. Das Paket des Druckers ist
+  nicht exportiert; der Editor wiederholt die Werte deshalb in `ScriptLayout` und rechnet sie in Zeichen seiner
+  Schrift um. Dadurch bricht er an denselben Stellen um wie der Druck.
+- Ist der Editor breiter als die Textspalte des Drucks (gut 68 Zeichen), bleibt der Text in dieser Spalte; rechts
+  davon ist frei.
+- Die Einrückungen sind Abstände der Absätze in der Anzeige: Cursor, Auswahl und Mausklicks treffen weiter das
+  richtige Zeichen, und Rückgängig sieht keine Änderung.
+- Ein- und ausschalten: Einstellungen > Allgemein > Editor.
 
 ### 4.12 Toolbar
 

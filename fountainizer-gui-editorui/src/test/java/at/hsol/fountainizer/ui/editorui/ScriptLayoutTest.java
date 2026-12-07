@@ -1,0 +1,78 @@
+package at.hsol.fountainizer.ui.editorui;
+
+import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.types.LineType;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The screenplay layout of spec 4.11: indents of the print, in characters of the editor. */
+class ScriptLayoutTest {
+
+    /** Courier Prime 15 px is 9 px wide per character: 1.25 px per point of the print. */
+    private static final double CHARACTER = 9;
+    private static final double SCALE = CHARACTER / ScriptLayout.PRINT_CHARACTER_WIDTH;
+    private static final double COLUMN = ScriptLayout.PRINT_COLUMN_WIDTH * SCALE;
+
+    private static Content parse(String text) {
+        return new ScriptProcessor().process(text).parsed().content();
+    }
+
+    @Test
+    void everyLineGetsTheClassOfItsType() {
+        String text = "INT. HAUS - TAG\n\nAnna kommt.\n\nANNA\n(leise)\nHallo.\n\nCUT TO:\n\n> ENDE <";
+        List<String> classes = ScriptLayout.lineClasses(parse(text), 11);
+        assertEquals(Arrays.asList("layout-heading", null, "layout-action", null, "layout-character",
+                "layout-parenthetical", "layout-dialogue", null, "layout-transition", null, "layout-centered"),
+                classes);
+    }
+
+    @Test
+    void titlePageAndEmptyLinesHaveNoLayout() {
+        assertNull(ScriptLayout.styleClassOf(LineType.TITLEPAGE_TITLE));
+        assertNull(ScriptLayout.styleClassOf(LineType.EMPTY));
+        assertNull(ScriptLayout.styleClassOf(null));
+    }
+
+    @Test
+    void indentsAreThoseOfThePrintInCharacters() {
+        String css = ScriptLayout.css(CHARACTER, COLUMN);
+        // dialogue: 40 pt left, 80 pt right in print
+        assertEquals(List.of(0.0, 80 * SCALE, 40 * SCALE), padding(css, "layout-dialogue"));
+        assertEquals(List.of(6.0, 0.0, 80 * SCALE), padding(css, "layout-heading")); // and space above
+        assertTrue(rule(css, "layout-transition").contains("-fx-text-alignment: right;"));
+        assertTrue(rule(css, "layout-centered").contains("-fx-text-alignment: center;"));
+    }
+
+    @Test
+    void aWideEditorKeepsTheColumnOfThePrint() {
+        double wide = COLUMN + 300;
+        assertEquals(300 + 80 * SCALE, padding(ScriptLayout.css(CHARACTER, wide), "layout-dialogue").get(1),
+                0.1);
+        // a narrow one wraps earlier; the indents stay
+        assertEquals(List.of(0.0, 80 * SCALE, 40 * SCALE),
+                padding(ScriptLayout.css(CHARACTER, COLUMN / 2), "layout-dialogue"));
+    }
+
+    /** Top, right and left padding of a class, in px. */
+    private static List<Double> padding(String css, String styleClass) {
+        Matcher m = Pattern.compile("-fx-padding: ([\\d.]+)px ([\\d.]+)px 0px ([\\d.]+)px;")
+                .matcher(rule(css, styleClass));
+        assertTrue(m.find(), styleClass);
+        return List.of(Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)),
+                Double.parseDouble(m.group(3)));
+    }
+
+    private static String rule(String css, String styleClass) {
+        int start = css.indexOf("." + styleClass + " {");
+        assertTrue(start >= 0, styleClass);
+        return css.substring(start, css.indexOf('}', start));
+    }
+}

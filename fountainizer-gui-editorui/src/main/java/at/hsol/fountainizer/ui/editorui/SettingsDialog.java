@@ -56,6 +56,7 @@ final class SettingsDialog {
     private final Dialog<Result> dialog = new Dialog<>();
     private final PaletteEditor paletteEditor;
     private final CheckBox autosave = new CheckBox(Messages.get("settings.autosave"));
+    private final CheckBox screenplayLayout = new CheckBox(Messages.get("settings.screenplayLayout"));
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
     private final ToggleGroup keep = new ToggleGroup();
     private final RadioButton keepForEver = new RadioButton(Messages.get("settings.keep.forEver"));
@@ -68,6 +69,7 @@ final class SettingsDialog {
     private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette) {
         paletteEditor = new PaletteEditor(customPalettes, palette);
         autosave.setSelected(current.autosave());
+        screenplayLayout.setSelected(current.screenplayLayout());
         editsPerVersion.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(
                 MIN_EDITS_PER_VERSION, MAX_EDITS_PER_VERSION, current.editsPerVersion(), EDITS_STEP));
         keepDays.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, MAX_KEEP_DAYS,
@@ -128,7 +130,12 @@ final class SettingsDialog {
         form.setVgap(GAP);
         form.setPadding(new Insets(GAP));
         int row = 0;
-        form.add(section("settings.backups"), 0, row++, 3, 1);
+        form.add(section("settings.editor"), 0, row++, 3, 1);
+        form.add(screenplayLayout, 0, row++, 3, 1);
+        form.add(note("settings.screenplayLayout.note"), 0, row++, 3, 1);
+        Label backups = section("settings.backups");
+        GridPane.setMargin(backups, new Insets(SECTION_GAP, 0, 0, 0));
+        form.add(backups, 0, row++, 3, 1);
         form.add(autosave, 0, row++, 3, 1);
         form.add(new Label(Messages.get("settings.editsPerVersion")), 0, row);
         form.add(withUnit(editsPerVersion, "settings.editsPerVersion.unit"), 1, row++, 2, 1);
@@ -164,7 +171,7 @@ final class SettingsDialog {
     private EditorSettings settings() {
         return new EditorSettings(folder(backupDirectory.getText()).orElseThrow(), autosave.isSelected(),
                 typedValue(editsPerVersion), keepForEver.isSelected() ? null : Duration.ofDays(typedValue(keepDays)),
-                restoreSession.getValue());
+                restoreSession.getValue(), screenplayLayout.isSelected());
     }
 
     /** The folder typed in; none if it is not a full path. */

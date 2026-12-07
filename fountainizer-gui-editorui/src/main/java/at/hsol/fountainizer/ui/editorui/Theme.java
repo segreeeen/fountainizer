@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ListChangeListener;
@@ -23,6 +25,7 @@ final class Theme {
             "editor.css is missing").toExternalForm();
 
     private static final ReadOnlyObjectWrapper<Palette> PALETTE = new ReadOnlyObjectWrapper<>();
+    private static final ReadOnlyBooleanWrapper SCREENPLAY_LAYOUT = new ReadOnlyBooleanWrapper(true);
     private static String paletteCss;
     private static boolean installed;
 
@@ -53,6 +56,15 @@ final class Theme {
     /** The palette in use; for what is not styled by the stylesheets, like the page of the HTML preview. */
     static ReadOnlyObjectProperty<Palette> paletteProperty() {
         return PALETTE.getReadOnlyProperty();
+    }
+
+    /** Whether the editors show the screenplay layout (spec, 4.11). Call on the JavaFX thread. */
+    static void useScreenplayLayout(boolean on) {
+        SCREENPLAY_LAYOUT.set(on);
+    }
+
+    static ReadOnlyBooleanProperty screenplayLayoutProperty() {
+        return SCREENPLAY_LAYOUT.getReadOnlyProperty();
     }
 
     private static void style(Window window, String oldPaletteCss) {

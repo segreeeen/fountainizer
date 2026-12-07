@@ -25,6 +25,7 @@ class EditorSettingsTest {
         assertEquals(false, settings.autosave());
         assertEquals(1000, settings.editsPerVersion());
         assertNull(settings.keepVersions()); // kept for ever
+        assertTrue(settings.screenplayLayout()); // spec 4.11: on by default
     }
 
     @Test
@@ -35,9 +36,10 @@ class EditorSettingsTest {
                 backup.editsPerVersion=200
                 backup.keepDays=7
                 session.restore=always
+                editor.screenplayLayout=false
                 """);
         assertEquals(new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7),
-                EditorSettings.RestoreSession.ALWAYS), EditorSettings.load(file));
+                EditorSettings.RestoreSession.ALWAYS, false), EditorSettings.load(file));
     }
 
     @Test
@@ -57,7 +59,7 @@ class EditorSettingsTest {
     void savedSettingsAreReadBack() {
         Path file = directory.resolve("settings.properties");
         EditorSettings settings = new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7),
-                EditorSettings.RestoreSession.NEVER);
+                EditorSettings.RestoreSession.NEVER, false);
         settings.save(file);
         assertEquals(settings, EditorSettings.load(file));
     }

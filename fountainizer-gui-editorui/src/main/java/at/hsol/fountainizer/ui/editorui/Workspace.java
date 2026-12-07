@@ -65,6 +65,7 @@ final class Workspace {
         List<Palette> all = new ArrayList<>(Palettes.builtIn());
         all.addAll(palettes.custom());
         Theme.use(Palettes.selected(EditorHome.settings(), all));
+        Theme.useScreenplayLayout(settings.screenplayLayout());
     }
 
     /** Starts the backups; call once, when the first window is there. */
@@ -188,6 +189,7 @@ final class Workspace {
     void showSettings(EditorWindow window) {
         SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette()).ifPresent(result -> {
             settings = result.settings();
+            Theme.useScreenplayLayout(settings.screenplayLayout());
             saveSettings(backups.changeSettings(settings)); // only once the backups have moved, if they move
             PaletteEditor.Changes colors = result.palettes();
             Theme.use(colors.selected());

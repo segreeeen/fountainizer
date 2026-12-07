@@ -130,8 +130,13 @@ final class ScriptView {
     private void show(String text) {
         latest = processor.process(text);
         editor.showHighlighting(latest.highlighting());
+        editor.showLayout(ScriptLayout.lineClasses(latest.parsed().content(), lineCount(text)));
         // every change restarts the pause of the preview that is shown
         (previewMode == PreviewMode.HTML ? htmlPreviewDelay : pdfPreviewDelay).playFromStart();
+    }
+
+    private static int lineCount(String text) {
+        return (int) text.chars().filter(character -> character == '\n').count() + 1;
     }
 
     private void updateHtmlPreview() {

@@ -17,9 +17,10 @@ import java.util.Properties;
  * @param editsPerVersion after how many edits a backup is kept as a version
  * @param keepVersions    how long versions and backups are kept; null: for ever, nothing is deleted
  * @param restoreSession  whether the last session is restored at the start
+ * @param screenplayLayout whether the editor indents the script like the print (spec, 4.11)
  */
 record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersion, Duration keepVersions,
-                      RestoreSession restoreSession) {
+                      RestoreSession restoreSession, boolean screenplayLayout) {
 
     /** Whether the last session is restored at the start. */
     enum RestoreSession {
@@ -39,10 +40,11 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
     private static final String EDITS_PER_VERSION = "backup.editsPerVersion";
     private static final String KEEP_DAYS = "backup.keepDays";
     private static final String RESTORE_SESSION = "session.restore";
+    private static final String SCREENPLAY_LAYOUT = "editor.screenplayLayout";
 
     static EditorSettings defaults() {
         return new EditorSettings(EditorHome.directory().resolve("backups"), false, DEFAULT_EDITS_PER_VERSION,
-                null, RestoreSession.ASK);
+                null, RestoreSession.ASK, true);
     }
 
     /** The settings in {@code file}; the defaults if there is none. */
@@ -60,11 +62,14 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
                 Boolean.parseBoolean(properties.getProperty(AUTOSAVE, Boolean.toString(defaults.autosave()))),
                 positive(properties.getProperty(EDITS_PER_VERSION), defaults.editsPerVersion()),
                 keepVersions(properties.getProperty(KEEP_DAYS), defaults.keepVersions()),
-                restoreSession(properties.getProperty(RESTORE_SESSION), defaults.restoreSession()));
+                restoreSession(properties.getProperty(RESTORE_SESSION), defaults.restoreSession()),
+                Boolean.parseBoolean(properties.getProperty(SCREENPLAY_LAYOUT,
+                        Boolean.toString(defaults.screenplayLayout()))));
     }
 
     EditorSettings withRestoreSession(RestoreSession answer) {
-        return new EditorSettings(backupDirectory, autosave, editsPerVersion, keepVersions, answer);
+        return new EditorSettings(backupDirectory, autosave, editsPerVersion, keepVersions, answer,
+                screenplayLayout);
     }
 
     /** Writes the settings to {@code file}; other entries there stay as they are. */
@@ -74,7 +79,8 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
                 AUTOSAVE, Boolean.toString(autosave),
                 EDITS_PER_VERSION, Integer.toString(editsPerVersion),
                 KEEP_DAYS, keepVersions == null ? FOR_EVER : Long.toString(keepVersions.toDays()),
-                RESTORE_SESSION, restoreSession.name().toLowerCase(Locale.ROOT)));
+                RESTORE_SESSION, restoreSession.name().toLowerCase(Locale.ROOT),
+                SCREENPLAY_LAYOUT, Boolean.toString(screenplayLayout)));
     }
 
     private static RestoreSession restoreSession(String value, RestoreSession fallback) {
