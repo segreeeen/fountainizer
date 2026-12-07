@@ -72,7 +72,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         return html(
                 head(
                         title(),
-                        style(css)
+                        style(css),
+                        style(HtmlPageLayout.css(options.pageLayout()))
                 ),
                 body(
                         div().withId("document").withClass("document"),

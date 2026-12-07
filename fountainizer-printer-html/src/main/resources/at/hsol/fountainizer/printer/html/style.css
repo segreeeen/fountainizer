@@ -12,12 +12,11 @@ body {
           gap: 40px;
         }
 
+        /* size and padding of .page, and the spacing of the elements, come from the page layout of the options
+           (HtmlPrinter.layoutCss) */
         .page {
-          width: 816px;   /* 8.5in @ 96dpi */
-          height: 1056px; /* 11in @ 96dpi */
           background: #fff;
           box-shadow: 0 0 18px rgba(0, 0, 0, 0.25);
-          padding: 96px 96px 96px 135px;
           box-sizing: border-box;
           color: #000;
           overflow: hidden;
@@ -38,23 +37,11 @@ body {
           line-height: 1.3;
         }
 
-        /* Fountain enum mapping (unchanged) */
-        p.heading { text-transform: uppercase; font-weight: bold; margin-left: 80px; margin-bottom: 15px; }
-        p.action {
-            margin-top: 18px;       /* more space before the line */
-            margin-left: 0;
-            margin-right: 40px;
-            margin-bottom: 10px;
-        }
-
-        p.character { margin-left: 0; margin-bottom: 0;  margin-top: 18px;}
-        p.dialogue { margin-left: 40px; margin-right: 80px; margin-bottom: 0;}
-        p.parenthetical { margin-left: 20px; margin-right: 0; margin-bottom: 0; font-style: italic; }
-        p.transition { margin-right: 40px; text-transform: uppercase; font-weight: bold; text-align: right; }
-        p.lyrics,
-        p.centered { text-align: center; margin-left: 10px; margin-top: 10px; margin-bottom: 10px; }
-        /* lyrics sung by a character sit in the dialogue column; the lines of one song stay together */
-        p.lyrics.in-dialogue { text-align: left; margin-left: 40px; margin-right: 80px; margin-top: 0; margin-bottom: 0; }
+        /* Fountain enum mapping; margins and alignment come from the page layout */
+        p.heading { text-transform: uppercase; font-weight: bold; }
+        p.parenthetical { font-style: italic; }
+        p.transition { text-transform: uppercase; font-weight: bold; }
+        /* lyrics sung by a character sit in the dialogue column (page layout); the lines of one song stay together */
         p.lyrics.song-continues { margin-bottom: 0; }
         p.lyrics.song-continues + p.lyrics { margin-top: 0; }
         p.empty { margin: 0; }

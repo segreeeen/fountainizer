@@ -4,6 +4,7 @@ import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.StylizedText;
 import at.hsol.fountainizer.core.api.types.HeadingType;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Lyrics sung inside dialogue go into the dialogue column; the lines of one song have no gap between them. */
 class PdfLineWrapperLyricsTest {
+
+    private static final PageLayout STANDARD = PageLayout.standard();
 
     /** Minimal line, linked to its neighbors by {@link #chain(LineType...)}. */
     private static final class StubLine implements Line {
@@ -58,8 +61,8 @@ class PdfLineWrapperLyricsTest {
         for (int i : new int[]{1, 2}) {
             Paragraph p = paragraph(l.get(i));
             assertFalse(p.isCentered());
-            assertEquals(LineTypeMarginDecorator.DIALOGUE.getMarginLeft(), p.getMarginLeft());
-            assertEquals(LineTypeMarginDecorator.DIALOGUE.getMarginRight(), p.getMarginRight());
+            assertEquals(STANDARD.spacing(LineType.DIALOGUE).left(), p.getMarginLeft());
+            assertEquals(STANDARD.spacing(LineType.DIALOGUE).right(), p.getMarginRight());
             assertEquals(0F, p.getMarginBottom());
         }
     }
@@ -77,9 +80,9 @@ class PdfLineWrapperLyricsTest {
         Paragraph first = paragraph(l.get(2));
         Paragraph last = paragraph(l.get(4));
         assertTrue(first.isCentered());
-        assertEquals(LineTypeMarginDecorator.LYRICS.getMarginLeft(), first.getMarginLeft());
+        assertEquals(STANDARD.spacing(LineType.LYRICS).left(), first.getMarginLeft());
         assertEquals(0F, first.getMarginBottom());
-        assertEquals(LineTypeMarginDecorator.LYRICS.getMarginBottom(), last.getMarginBottom());
+        assertEquals(STANDARD.spacing(LineType.LYRICS).after(), last.getMarginBottom());
     }
 
     @Test

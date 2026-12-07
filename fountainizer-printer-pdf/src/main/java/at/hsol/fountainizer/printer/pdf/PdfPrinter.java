@@ -7,6 +7,7 @@ import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.printer.ByteArrayPrinter;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import at.hsol.fountainizer.printer.pdf.pager.PagerController;
 
 import java.io.IOException;
@@ -14,12 +15,6 @@ import java.util.List;
 import java.util.Map;
 
 public class PdfPrinter implements FilePrinter, ByteArrayPrinter {
-    /** Page margins in points (1/72 inch). Left and right also in {@link PdfLayout}. */
-    static final float MARGIN_LEFT = 80;
-    static final float MARGIN_RIGHT = 40;
-    private static final float MARGIN_TOP = 60;
-    private static final float MARGIN_BOTTOM = 80;
-
     Options options;
 
     PdfPrinter(PdfOptions options) {
@@ -50,7 +45,9 @@ public class PdfPrinter implements FilePrinter, ByteArrayPrinter {
      * with a page, so an unused one would add an empty page.
      */
     private PagerController layOut(ParserResult parserResult) throws IOException {
-        PagerController controller = new PagerController(MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, MARGIN_BOTTOM, options);
+        PageLayout.Margins margins = options.pageLayout().margins();
+        PagerController controller = new PagerController(margins.left(), margins.right(), margins.top(),
+                margins.bottom(), options);
 
         Map<LineType, List<Line>> titlePage = parserResult.content().getTitlepageLines();
         if (options.printTitlePage() && !titlePage.isEmpty()) {
