@@ -126,6 +126,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 case HEADING -> withLineNr(p(attrs(".heading")).with(formattedText(current)), current);
                 case PARENTHETICAL -> withLineNr(p(attrs(".parenthetical")).with(formattedText(current)), current);
                 case LYRICS -> withLineNr(p().with(formattedText(current)).withClass(lyricsClasses(current)), current);
+                // empty; script.js starts a new page after it
+                case PAGEBREAK -> div().withClass("pagebreak").attr(LINE_NR_ATTRIBUTE, current.getLineNr());
                 default -> null;
             };
 

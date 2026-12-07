@@ -23,6 +23,13 @@
           continue;
         }
 
+        // Page break (===): what follows starts a new page
+        if (el.classList.contains('pagebreak')) {
+          blocks.push({ type: 'pagebreak', nodes: [el] });
+          i++;
+          continue;
+        }
+
         // Dialogue block: character + (parenthetical/dialogue/lyrics in dialogue)+
         if (el.classList.contains('character')) {
           const group = [el];
@@ -142,6 +149,15 @@
 
           docEl.appendChild(page);
           currentPage = null; // reset for next normal page
+          continue;
+        }
+
+        if (block.type === 'pagebreak') {
+          // the marker stays at the end of its page (it has no height), so an editor still finds the element
+          // of its line; what follows starts a new page
+          ensurePage();
+          currentPage.appendChild(block.nodes[0].cloneNode(true));
+          currentPage = null;
           continue;
         }
 
