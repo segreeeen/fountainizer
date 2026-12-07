@@ -26,6 +26,9 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
     private static final double BUTTON_LIGHTER = 0.08;
     private static final double BUTTON_DARKER = 0.03;
     private static final double FAINT_FOCUS_OPACITY = 0.2;
+    private static final Color DARK_MID_TEXT = Color.web("#333333");
+    /** WCAG contrast of normal text that reads without effort. */
+    private static final double READABLE_CONTRAST = 4.5;
     /** Around the pages of the previews: a little darker than the window. */
     private static final double PREVIEW_BRIGHTNESS = 0.85;
 
@@ -97,11 +100,64 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
                 .append("    -fx-accent: ").append(hex(accent)).append(";\n")
                 .append("    -fx-focus-color: ").append(hex(accent)).append(";\n")
                 .append("    -fx-faint-focus-color: ").append(rgba(accent, FAINT_FOCUS_OPACITY)).append(";\n")
-                .append("    -fx-dark-text-color: ").append(dark ? "black" : hex(text)).append(";\n")
-                .append("    -fx-mid-text-color: ").append(hex(text)).append(";\n")
-                .append("    -fx-light-text-color: ").append(dark ? hex(text) : "white").append(";\n")
-                .append("}\n");
+                .append("    -fx-default-button: ").append(hex(accent)).append(";\n")
+                .append("    -fx-dark-text-color: ").append(hex(darkText())).append(";\n")
+                .append("    -fx-mid-text-color: ").append(hex(midText())).append(";\n")
+                .append("    -fx-light-text-color: ").append(hex(lightText())).append(";\n")
+                .append("    -fx-selection-bar-text: ").append(hex(textOnAccent())).append(";\n")
+                .append("}\n")
+                // the default button (OK) has the accent color: its text is chosen for it, not by brightness
+                .append(".button:default {\n    -fx-text-fill: ").append(hex(textOnAccent())).append(";\n}\n");
         return css.toString();
+    }
+
+    /*
+     * Modena picks the text of a control by the brightness of its color: the light text on dark controls, the dark
+     * text on bright ones and the "mid" text on the brightest. The palette's own text color goes where it belongs:
+     * on light palettes it is dark, on dark ones light. On the accent the text is chosen by contrast instead
+     * ({@link #textOnAccent()}): an accent can be bright and the palette's text gray.
+     */
+
+    Color lightText() {
+        return isDark() ? color(PaletteRole.UI_TEXT) : Color.WHITE;
+    }
+
+    Color darkText() {
+        return isDark() ? Color.BLACK : color(PaletteRole.UI_TEXT);
+    }
+
+    Color midText() {
+        return isDark() ? DARK_MID_TEXT : color(PaletteRole.UI_TEXT);
+    }
+
+    /**
+     * Text on the accent color (default button, selection in lists): the one of the palette's text and background
+     * colors that stands out most, or black or white if neither is readable.
+     */
+    Color textOnAccent() {
+        Color accent = color(PaletteRole.ACCENT);
+        Color best = moreContrast(accent, color(PaletteRole.UI_TEXT), color(PaletteRole.EDITOR_BACKGROUND));
+        return contrast(best, accent) >= READABLE_CONTRAST ? best : moreContrast(accent, Color.BLACK, Color.WHITE);
+    }
+
+    private static Color moreContrast(Color background, Color one, Color other) {
+        return contrast(one, background) >= contrast(other, background) ? one : other;
+    }
+
+    /** WCAG contrast ratio of two colors, 1 to 21. */
+    static double contrast(Color one, Color other) {
+        double lighter = Math.max(luminance(one), luminance(other));
+        double darker = Math.min(luminance(one), luminance(other));
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double luminance(Color color) {
+        return 0.2126 * linear(color.getRed()) + 0.7152 * linear(color.getGreen())
+                + 0.0722 * linear(color.getBlue());
+    }
+
+    private static double linear(double channel) {
+        return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
     /** {@code #1f4e8c}. */

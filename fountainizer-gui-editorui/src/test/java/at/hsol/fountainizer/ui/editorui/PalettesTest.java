@@ -50,6 +50,9 @@ class PalettesTest {
                     >= READABLE, palette.id() + " selection");
             assertTrue(contrast(palette.color(PaletteRole.UI_TEXT), palette.color(PaletteRole.WINDOW_BACKGROUND))
                     >= READABLE, palette.id() + " interface");
+            // the default button (OK) and the selection in lists have the accent color
+            Color accent = palette.color(PaletteRole.ACCENT);
+            assertTrue(Palette.contrast(palette.textOnAccent(), accent) >= 4.5, palette.id() + " accent");
         }
     }
 
@@ -63,6 +66,9 @@ class PalettesTest {
         assertTrue(css.contains("-fx-background: #3b4252;"));
         assertTrue(css.contains("-fe-preview-background: #"));
         assertTrue(css.contains("-fx-light-text-color: #e5e9f0;")); // dark: light text on the controls
+        assertTrue(css.contains("-fx-mid-text-color: #333333;")); // … but dark on the brightest ones
+        assertTrue(css.contains("-fx-default-button: #88c0d0;"));
+        assertTrue(css.contains(".button:default {\n    -fx-text-fill: #2e3440;")); // Nord's dark on its blue
         assertTrue(Palettes.builtIn("paper").css().contains("-fx-dark-text-color: #1f1f1f;"));
     }
 
@@ -144,16 +150,6 @@ class PalettesTest {
     }
 
     private static double contrast(Color a, Color b) {
-        double lighter = Math.max(luminance(a), luminance(b));
-        double darker = Math.min(luminance(a), luminance(b));
-        return (lighter + 0.05) / (darker + 0.05);
-    }
-
-    private static double luminance(Color color) {
-        return 0.2126 * linear(color.getRed()) + 0.7152 * linear(color.getGreen()) + 0.0722 * linear(color.getBlue());
-    }
-
-    private static double linear(double channel) {
-        return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+        return Palette.contrast(a, b);
     }
 }
