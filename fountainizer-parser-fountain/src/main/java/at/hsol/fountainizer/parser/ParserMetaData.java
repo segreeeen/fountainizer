@@ -5,6 +5,7 @@ import at.hsol.fountainizer.core.api.parser.MetaData;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.*;
+import java.util.regex.Pattern;
 
 class ParserMetaData implements MetaData {
     private int dialogue = 0;
@@ -22,6 +23,8 @@ class ParserMetaData implements MetaData {
     private Options options;
 
     private static final String CHARACTER_ASSIGNMENT = "=";
+    /** Bold/italic stars anywhere, underline marks around the name (https://fountain.io/syntax#emphasis). */
+    private static final Pattern EMPHASIS_MARKS = Pattern.compile("\\*+|^_+|_+$");
 
     private final HashMap<String, CharacterDescription> charRegister = new HashMap<>();
 
@@ -119,6 +122,14 @@ class ParserMetaData implements MetaData {
     }
 
     /**
+     * A character name without emphasis: "**BOB**" and "_BOB_" are BOB. The line is still printed as written,
+     * emphasis included; only the name in the character register is plain.
+     */
+    static String withoutEmphasis(String name) {
+        return EMPHASIS_MARKS.matcher(name.strip()).replaceAll("").strip();
+    }
+
+    /**
      * Removes abbreviation definitions from a character line: "ROBERT = ROB = R" becomes "ROBERT",
      * "ALICE = A + BOB" becomes "ALICE + BOB". Text without {@code =} is returned unchanged.
      */
@@ -197,7 +208,7 @@ class ParserMetaData implements MetaData {
     private static String writtenName(String speaker) {
         String name = speaker.split(CHARACTER_ASSIGNMENT)[0].replace("^", "");
         int parPos = name.indexOf('(');
-        return (parPos > -1 ? name.substring(0, parPos) : name).trim();
+        return withoutEmphasis(parPos > -1 ? name.substring(0, parPos) : name);
     }
 
     /**
@@ -265,7 +276,7 @@ class ParserMetaData implements MetaData {
         if (parPos > -1)
             charName = charName.substring(0, parPos);
 
-        charName = charName.trim();
+        charName = withoutEmphasis(charName);
         charName = charName.toLowerCase();
 
         return charName;
