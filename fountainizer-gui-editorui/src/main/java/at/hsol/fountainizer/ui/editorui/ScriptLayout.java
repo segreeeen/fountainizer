@@ -23,6 +23,8 @@ import java.util.Set;
 final class ScriptLayout {
 
     private static final String PREFIX = "layout-";
+    /** Style class of the last line: the empty space below the text is its bottom padding (spec, 4.15). */
+    static final String END = "script-end";
     /** The line types that are indented; the others (title page, empty lines …) are not. */
     private static final Set<LineType> LAID_OUT = EnumSet.of(LineType.HEADING, LineType.CHARACTER,
             LineType.DIALOGUE, LineType.PARENTHETICAL, LineType.TRANSITION, LineType.ACTION, LineType.LYRICS,
@@ -62,6 +64,15 @@ final class ScriptLayout {
      * @param available      width the text of a line can have in the editor, in px
      */
     static String css(double characterWidth, double available) {
+        return css(characterWidth, available, -1);
+    }
+
+    /**
+     * The stylesheet of the layout, with the space below the last line ({@link #END}).
+     *
+     * @param endSpace height of the space in px; negative: no rules for it
+     */
+    static String css(double characterWidth, double available, double endSpace) {
         double scale = characterWidth / PdfLayout.CHARACTER_WIDTH; // px per point of the print
         // a wide editor keeps the column of the print; a narrow one wraps earlier, the indents stay
         double beyondColumn = Math.max(0, available - PdfLayout.COLUMN_WIDTH * scale);
@@ -69,12 +80,29 @@ final class ScriptLayout {
         for (LineType type : LAID_OUT) {
             PdfLayout.Indent indent = PdfLayout.indent(type);
             double top = type == LineType.HEADING ? HEADING_SPACE : 0;
+            double right = beyondColumn + indent.right() * scale;
+            double left = indent.left() * scale;
             css.append(".script-editor .").append(styleClassOf(type)).append(" {\n")
-                    .append(String.format(Locale.ROOT, "    -fx-padding: %.1fpx %.1fpx 0px %.1fpx;%n",
-                            top, beyondColumn + indent.right() * scale, indent.left() * scale))
+                    .append(padding(top, right, 0, left))
                     .append("    -fx-text-alignment: ").append(indent.alignment().name().toLowerCase(Locale.ROOT))
                     .append(";\n}\n");
+            if (endSpace >= 0) { // one -fx-padding for all four sides: the last line needs its indents too
+                css.append(".script-editor .").append(styleClassOf(type)).append('.').append(END).append(" {\n")
+                        .append(padding(top, right, endSpace, left)).append("}\n");
+            }
+        }
+        if (endSpace >= 0) {
+            css.append(endSpaceCss(endSpace));
         }
         return css.toString();
+    }
+
+    /** The space below the last line, for a line without layout (and when the layout is off). */
+    static String endSpaceCss(double endSpace) {
+        return ".script-editor ." + END + " {\n" + padding(0, 0, endSpace, 0) + "}\n";
+    }
+
+    private static String padding(double top, double right, double bottom, double left) {
+        return String.format(Locale.ROOT, "    -fx-padding: %.1fpx %.1fpx %.1fpx %.1fpx;%n", top, right, bottom, left);
     }
 }

@@ -37,9 +37,10 @@ class EditorSettingsTest {
                 backup.keepDays=7
                 session.restore=always
                 editor.screenplayLayout=false
+                editor.linesBelowCursor=4
                 """);
         assertEquals(new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7),
-                EditorSettings.RestoreSession.ALWAYS, false), EditorSettings.load(file));
+                EditorSettings.RestoreSession.ALWAYS, false, 4), EditorSettings.load(file));
     }
 
     @Test
@@ -48,18 +49,20 @@ class EditorSettingsTest {
                 backup.editsPerVersion=many
                 backup.keepDays=-3
                 session.restore=sometimes
+                editor.linesBelowCursor=99
                 """);
         EditorSettings settings = EditorSettings.load(file);
         assertEquals(1000, settings.editsPerVersion());
         assertNull(settings.keepVersions());
         assertEquals(EditorSettings.RestoreSession.ASK, settings.restoreSession());
+        assertEquals(10, settings.linesBelowCursor());
     }
 
     @Test
     void savedSettingsAreReadBack() {
         Path file = directory.resolve("settings.properties");
         EditorSettings settings = new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7),
-                EditorSettings.RestoreSession.NEVER, false);
+                EditorSettings.RestoreSession.NEVER, false, 0);
         settings.save(file);
         assertEquals(settings, EditorSettings.load(file));
     }

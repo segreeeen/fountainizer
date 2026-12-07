@@ -3,9 +3,16 @@ package at.hsol.fountainizer.ui.editorui;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
@@ -25,6 +32,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -34,6 +42,9 @@ import java.util.function.Supplier;
  * <p>
  * A component: it contains a RichTextFX {@link CodeArea} and shows it via {@link #node()}. It reports changes of the
  * text and of the cursor line; what is highlighted is decided outside ({@link ScriptView}).
+ * <p>
+ * Nobody writes at the very bottom of the window (spec, 4.15): below the last line there is about a window's height
+ * of space, and while the cursor is moved with the keys, the editor keeps some lines free below it.
  */
 final class ScriptEditor {
 
@@ -61,6 +72,13 @@ final class ScriptEditor {
         updateLayoutStylesheet();
         updateParagraphStyles();
     };
+    /** Height of the empty space below the last line: the window less one line. */
+    private final DoubleProperty endSpace = new SimpleDoubleProperty();
+    /**
+     * Whether the cursor was last moved with the keys: then the editor keeps lines free below it. Not after a click
+     * (the text would move away under the mouse) nor while the user scrolls.
+     */
+    private boolean keepLinesBelowCursor;
     /** Held here like {@link #layoutSwitch}: the line of the cursor in the color of the palette. */
     private final ChangeListener<Palette> paletteSwitch = (observable, oldPalette, palette) -> showCurrentLine(palette);
 
@@ -78,6 +96,94 @@ final class ScriptEditor {
         codeArea.estimatedScrollYProperty().addListener((observable, oldY, newY) -> scrolled());
         codeArea.heightProperty().addListener((observable, oldHeight, newHeight) -> scrolled());
         Theme.screenplayLayoutProperty().addListener(new WeakChangeListener<>(layoutSwitch));
+
+        codeArea.heightProperty().addListener((observable, oldHeight, height) -> {
+            endSpace.set(Math.max(0, height.doubleValue() - lineHeight()));
+            updateLayoutStylesheet();
+        });
+        codeArea.plainTextChanges().subscribe(change -> keepEndSpaceOnLastLine());
+        node.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (!event.getCode().isModifierKey()) {
+                keepLinesBelowCursor = true;
+            }
+        });
+        node.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> keepLinesBelowCursor = false); // also the scroll bar
+        node.addEventFilter(ScrollEvent.SCROLL, event -> keepLinesBelowCursor = false);
+        codeArea.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> keepLinesBelowCursor());
+    }
+
+    /**
+     * The empty space below the text is the bottom padding of the last line ({@link ScriptLayout#END}). A new line
+     * at the end takes the paragraph style of the line it was split from: the space moves to the new last line at
+     * once, not only after the next parse.
+     */
+    private void keepEndSpaceOnLastLine() {
+        int last = codeArea.getParagraphs().size() - 1;
+        for (int line = Math.max(0, last - 1); line <= last; line++) {
+            List<String> styles = stylesOf(line, last);
+            if (!codeArea.getParagraph(line).getParagraphStyle().equals(styles)) {
+                codeArea.setParagraphStyle(line, styles);
+            }
+        }
+    }
+
+    /** The paragraph style of a line: its layout class, and the space below the text for the last line. */
+    private List<String> stylesOf(int line, int last) {
+        String layoutClass = Theme.screenplayLayoutProperty().get() && line < lineClasses.size()
+                ? lineClasses.get(line) : null;
+        List<String> styles = new ArrayList<>(2);
+        if (layoutClass != null) {
+            styles.add(layoutClass);
+        }
+        if (line == last) {
+            styles.add(ScriptLayout.END);
+        }
+        return styles;
+    }
+
+    /**
+     * After the cursor moved with the keys: scrolls so that enough lines stay free below it (spec, 4.15). The
+     * cursor and the lines below it are shown as a region of its line; that region is where it is whatever the
+     * editor has scrolled meanwhile, so fast typing does not scroll too far.
+     */
+    private void keepLinesBelowCursor() {
+        int lines = Theme.linesBelowCursorProperty().get();
+        if (!keepLinesBelowCursor || lines <= 0) {
+            return;
+        }
+        int line = codeArea.getCurrentParagraph();
+        Optional<Bounds> caret = codeArea.getCaretBounds(); // none while the cursor blinks off or is off screen
+        Optional<Bounds> paragraph = codeArea.getParagraphBoundsOnScreen(line);
+        if (caret.isEmpty() || paragraph.isEmpty()) {
+            return;
+        }
+        double free = Math.min(lines * linePitch(line, caret.get()), codeArea.getHeight() / 2);
+        double top = caret.get().getMinY() - paragraph.get().getMinY();
+        double bottom = top + caret.get().getHeight() + free;
+        if (line == codeArea.getParagraphs().size() - 1) {
+            // the last line is as high as the window with the space below it: on it, the cursor stays where the
+            // free lines end, with the text above it on screen (not at the top after a jump to the end)
+            double height = codeArea.getHeight();
+            codeArea.showParagraphRegion(line, new BoundingBox(0, bottom - height, 1, height));
+        } else {
+            codeArea.showParagraphRegion(line, new BoundingBox(0, top, 1, bottom - top));
+        }
+    }
+
+    /** From one line to the next, in px: a little more than the cursor is high. */
+    private double linePitch(int line, Bounds caret) {
+        int pos = codeArea.getAbsolutePosition(line, 0);
+        int end = pos + codeArea.getParagraph(line).length();
+        return codeArea.getCharacterBoundsOnScreen(pos, Math.min(end, pos + 1))
+                .filter(bounds -> bounds.getHeight() > 0)
+                .map(Bounds::getHeight)
+                .orElse(caret.getHeight());
+    }
+
+    private static double lineHeight() {
+        Text text = new Text(MEASURED);
+        text.setFont(FONT);
+        return text.getLayoutBounds().getHeight();
     }
 
     /**
@@ -88,7 +194,6 @@ final class ScriptEditor {
      * others ({@link #scrolled()}). Only lines whose styles differ are changed.
      */
     private void updateParagraphStyles() {
-        boolean layout = Theme.screenplayLayoutProperty().get();
         int lines = codeArea.getParagraphs().size();
         int first;
         int last;
@@ -102,12 +207,12 @@ final class ScriptEditor {
         int from = Math.max(0, first - STYLED_AROUND);
         int to = Math.min(lines, last + 1 + STYLED_AROUND);
         for (int line = from; line < to; line++) {
-            String layoutClass = layout && line < lineClasses.size() ? lineClasses.get(line) : null;
-            List<String> styles = layoutClass == null ? List.of() : List.of(layoutClass);
+            List<String> styles = stylesOf(line, lines - 1);
             if (!codeArea.getParagraph(line).getParagraphStyle().equals(styles)) {
                 codeArea.setParagraphStyle(line, styles);
             }
         }
+        keepEndSpaceOnLastLine(); // also when it is far from the screen
     }
 
     private void showCurrentLine(Palette palette) {
@@ -140,16 +245,19 @@ final class ScriptEditor {
         updateParagraphStyles();
     }
 
-    /** The paddings of the layout depend on the width of the editor: a stylesheet of its own. */
+    /**
+     * The paddings of the layout depend on the width of the editor, the space below the text on its height: a
+     * stylesheet of its own.
+     */
     private void updateLayoutStylesheet() {
-        String stylesheet = null;
+        String css = ScriptLayout.endSpaceCss(endSpace.get());
         if (Theme.screenplayLayoutProperty().get() && codeArea.getWidth() > 0) {
             Node lineNumber = codeArea.lookup(".lineno");
             double numbers = lineNumber == null ? 0 : lineNumber.getLayoutBounds().getWidth();
-            String css = ScriptLayout.css(characterWidth(), codeArea.getWidth() - numbers);
-            stylesheet = "data:text/css;base64,"
-                    + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
+            css = ScriptLayout.css(characterWidth(), codeArea.getWidth() - numbers, endSpace.get());
         }
+        String stylesheet = "data:text/css;base64,"
+                + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
         if (Objects.equals(stylesheet, layoutStylesheet)) {
             return;
         }

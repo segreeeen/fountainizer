@@ -401,7 +401,7 @@ Umsetzung (Schritt 10a):
 - „Standard wiederherstellen“ für eine Aktion und für alle.
 - Gespeichert in den Einstellungen; Menüs und Tooltips zeigen immer das aktuelle Kürzel.
 - Die Einstellungen bekommen dafür Reiter: **Allgemein** (Backups, Start, Drehbuch-Layout), **Farben**,
-  **Tastenkürzel**.
+  **Tastenkürzel**; später **Seite** (4.14).
 
 Umsetzung (Schritt 10b):
 
@@ -413,6 +413,53 @@ Umsetzung (Schritt 10b):
 - Gespeichert als `shortcut.<aktion>` in `settings.properties` (`none`: kein Kürzel). „Strg“ wird als
   `Shortcut` gespeichert, also auf dem Mac als Cmd.
 - Änderungen gelten nach OK sofort in allen Fenstern: Menü, Toolbar-Tooltips, Autocomplete.
+
+### 4.14 Seitenlayout: Papierformat, Vorlagen, Abstände
+
+Wie die Seiten aussehen, ist einstellbar: Papierformat, Vorlage und jeder Abstand. Das gilt für PDF, HTML-Vorschau
+und das Drehbuch-Layout im Editor (4.11) gleich, damit Vorschau und Editor zeigen, was gedruckt wird.
+
+- **Global:** eine Einstellung für alle Skripte, unter Einstellungen > Seite.
+- **Papierformat:** US Letter, A4, US Legal, A5.
+- **Vorlage:**
+  - **Fountainizer** (Standard): das bisherige Layout. Ränder links 80, rechts 40, oben 60, unten 80 pt; Figur am
+    linken Rand, Dialog eingerückt; Abstände vor Szenen und Action.
+  - **Hollywood** (US-Format, der Industriestandard; keine Norm, aber überall üblich): Ränder links 1,5″, sonst 1″;
+    Figur bei 3,7″, Klammer bei 3,1″ bis 5,5″, Dialog bei 2,5″ bis 6″, Übergang rechtsbündig (jeweils von der
+    linken Papierkante); keine zusätzlichen Abstände, nur die Leerzeilen des Skripts. Auf anderem Papier stehen
+    die Elemente an derselben Stelle von links, die Seite ist nur anders breit und hoch.
+  - **Eigene:** Wer einen Wert ändert, hat eine eigene Vorlage. Wählt man wieder eine Vorlage, gelten deren Werte.
+- **Abstände selbst einstellen**, in mm:
+  - Seitenränder oben, unten, links, rechts
+  - je Element (Szene, Action, Figur, Klammer, Dialog, Übergang, Zentriert, Lyrics): Einrückung links und rechts
+    (von der Textspalte aus), Abstand davor und danach, Ausrichtung (links, Mitte, rechts)
+- Schrift (Courier Prime 12 pt) und Zeilenabstand bleiben fest; Titelseite und Figurenseite richten sich nach den
+  Seitenrändern.
+- Ein Wechsel gilt nach OK sofort: Vorschau und Editor-Layout aller offenen Skripte, der nächste Export.
+
+### 4.15 Platz unter dem Text
+
+Man schreibt nie ganz unten am Fensterrand.
+
+- **Platz am Ende:** Unter der letzten Zeile ist etwa eine Fensterhöhe leere Fläche, ohne Zeilennummern. Die letzte
+  Zeile lässt sich so bis an den oberen Rand scrollen. Die Fläche ist nur Anzeige, der Text bekommt keine
+  Leerzeilen.
+- **Abstand zum unteren Rand:** Kommt der Cursor beim Tippen oder mit den Pfeiltasten näher als N Zeilen an den
+  unteren Rand, scrollt der Editor mit, sodass N Zeilen darunter frei bleiben.
+  - N ist einstellbar unter Einstellungen > Allgemein > Editor, Standard 10, 0 schaltet es ab.
+  - In einem niedrigen Fenster höchstens die halbe Fensterhöhe.
+  - Scrollt man selbst (Mausrad, Scrollbalken), greift der Editor nicht ein; erst die nächste Bewegung des
+    Cursors.
+
+Umsetzung (Schritt 11):
+
+- Der Platz am Ende ist ein Abstand unten an der letzten Zeile (Absatz-Stil `script-end`), so hoch wie das
+  Fenster weniger eine Zeile. Er wandert beim Tippen sofort mit der letzten Zeile; Text und Rückgängig sehen ihn
+  nicht.
+- Freie Zeilen: Nach jedem Tastendruck, der kein Modifier ist, zeigt der Editor den Bereich vom Cursor bis N Zeilen
+  darunter (`showParagraphRegion`). Ein Mausklick oder Scrollen schaltet das bis zur nächsten Taste ab. In der
+  letzten Zeile bleibt der Cursor dort, wo die freien Zeilen beginnen, auch nach Strg+Ende.
+- Gespeichert als `editor.linesBelowCursor` (0 bis 50).
 
 ## 5. Offene Fragen
 
@@ -459,3 +506,22 @@ Der HTML-Printer gab bei jeder Zeile den Rohtext aus, mit den Markup-Zeichen (`*
 Jetzt setzt er jede Zeile wie das PDF aus `Line.getRichString()` zusammen: fett als `<strong>`, kursiv als `<em>`,
 unterstrichen als `<u>`; Kommentarteile werden nicht ausgegeben. Gilt für alle Zeilentypen und die Titelseite,
 also auch für den HTML-Export von simplegui. Getestet in `HtmlEmphasisTest`.
+
+### 6.5 Seitenlayout (`fountainizer-api`, `fountainizer-printer-pdf`, `fountainizer-printer-html`) – freigegeben
+
+Für 4.14 müssen Papierformat und Abstände von außen kommen; bisher sind sie Konstanten in printer-pdf
+(`PdfPrinter`, `LineTypeMarginDecorator`) und eigene, andere Werte im CSS von printer-html.
+
+- **API:** neuer Typ `PageLayout` (Package `types`): Papierformat (`Paper`: Letter, A4, Legal, A5, Größe in pt),
+  Seitenränder, und je Element des Skripts Einrückung links und rechts, Abstand davor und danach und Ausrichtung
+  (`Alignment`); Werte in pt. Dazu die Vorlagen (`Template`: Fountainizer, Hollywood) als
+  `PageLayout.of(template, paper)`.
+- **`Options`** bekommt `pageLayout()` und `setPageLayout(...)`. Standard: Fountainizer auf Letter, also genau das
+  bisherige PDF. simplegui ändert sich dadurch nicht.
+- **printer-pdf:** Seitengröße, Seitenränder und Abstände der Elemente kommen aus `options.pageLayout()`; Titel-
+  und Figurenseite richten sich nach Seitengröße und Rändern. `PdfLayout` behält nur die Werte der Schrift
+  (Größe, Zeichenbreite); die Abstände liest der Editor aus `PageLayout`.
+- **printer-html:** Seitengröße, Ränder und Abstände der Elemente aus `options.pageLayout()`, umgerechnet in px
+  (96 dpi); die Seitenaufteilung nimmt die Seitenhöhe daraus. Damit gleicht die Vorschau dem PDF. Auch ohne
+  Einstellung ändert sich das HTML leicht: Es übernimmt die Werte des PDFs statt eigener, die bisher etwas
+  davon abwichen.

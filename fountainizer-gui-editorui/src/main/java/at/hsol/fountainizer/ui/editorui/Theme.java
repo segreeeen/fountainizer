@@ -2,6 +2,8 @@ package at.hsol.fountainizer.ui.editorui;
 
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ListChangeListener;
@@ -26,6 +28,8 @@ final class Theme {
 
     private static final ReadOnlyObjectWrapper<Palette> PALETTE = new ReadOnlyObjectWrapper<>();
     private static final ReadOnlyBooleanWrapper SCREENPLAY_LAYOUT = new ReadOnlyBooleanWrapper(true);
+    private static final ReadOnlyIntegerWrapper LINES_BELOW_CURSOR =
+            new ReadOnlyIntegerWrapper(EditorSettings.DEFAULT_LINES_BELOW_CURSOR);
     private static String paletteCss;
     private static boolean installed;
 
@@ -65,6 +69,15 @@ final class Theme {
 
     static ReadOnlyBooleanProperty screenplayLayoutProperty() {
         return SCREENPLAY_LAYOUT.getReadOnlyProperty();
+    }
+
+    /** How many lines the editors keep free below the cursor (spec, 4.15). Call on the JavaFX thread. */
+    static void useLinesBelowCursor(int lines) {
+        LINES_BELOW_CURSOR.set(lines);
+    }
+
+    static ReadOnlyIntegerProperty linesBelowCursorProperty() {
+        return LINES_BELOW_CURSOR.getReadOnlyProperty();
     }
 
     private static void style(Window window, String oldPaletteCss) {
