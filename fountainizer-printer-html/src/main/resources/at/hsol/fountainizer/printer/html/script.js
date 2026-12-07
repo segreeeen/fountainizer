@@ -94,6 +94,7 @@
     }
 
     function addPageNumbers() {
+      const numbered = document.getElementById('document').dataset.pageNumbers !== 'false';
       const pages = Array.from(document.querySelectorAll('.document .page'));
       let num = 1;
       pages.forEach(page => {
@@ -106,6 +107,8 @@
 
         const existing = page.querySelector('.page-number');
         if (existing) existing.remove();
+
+        if (!numbered) return;
 
         const label = document.createElement('div');
         label.className = 'page-number';

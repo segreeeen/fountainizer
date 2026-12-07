@@ -41,6 +41,9 @@ body {
         p.heading { text-transform: uppercase; font-weight: bold; }
         p.parenthetical { font-style: italic; }
         p.transition { text-transform: uppercase; font-weight: bold; }
+        /* as in the PDF: the take number left of the character, in the margin; the chosen character in red */
+        p.character .take-number { position: absolute; transform: translateX(calc(-100% - 10px)); }
+        p.character.highlighted { color: #ff0000; }
         /* lyrics sung by a character sit in the dialogue column (page layout); the lines of one song stay together */
         p.lyrics.song-continues { margin-bottom: 0; }
         p.lyrics.song-continues + p.lyrics { margin-top: 0; }

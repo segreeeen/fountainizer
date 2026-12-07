@@ -41,7 +41,9 @@ public class TitleParser extends Pass<ParserObject> {
             Map.entry("contact", Optional.of(LineType.TITLEPAGE_LEFT)),
             Map.entry("notes", Optional.of(LineType.TITLEPAGE_LEFT)),
             Map.entry("copyright", Optional.of(LineType.TITLEPAGE_LEFT)),
-            Map.entry("revision", Optional.empty())
+            Map.entry("revision", Optional.empty()),
+            // the options of the script for editors (Fountainizer's editor writes them): not printed
+            Map.entry("fountainizer", Optional.empty())
     );
 
     @Override
