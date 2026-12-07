@@ -77,6 +77,20 @@ class HtmlLineNrTest {
     }
 
     @Test
+    void pageBreakIsPrintedAsMarker() {
+        List<StubLine> lines = new ArrayList<>();
+        lines.add(new StubLine(LineType.ACTION, 0, "First page.", lines));
+        lines.add(new StubLine(LineType.PAGEBREAK, 1, "===", lines));
+        lines.add(new StubLine(LineType.ACTION, 2, "Second page.", lines));
+
+        String html = print(new StubContent(lines, Map.of()));
+
+        assertTrue(html.contains("<p class=\"action\" data-line=\"0\">First page.</p>"
+                + "<div class=\"pagebreak\" data-line=\"1\"></div>"
+                + "<p class=\"action\" data-line=\"2\">Second page.</p>"), html);
+    }
+
+    @Test
     void titlePageLinesCarryTheirLineNr() {
         List<StubLine> titleLines = new ArrayList<>();
         titleLines.add(new StubLine(LineType.TITLEPAGE_TITLE, 0, "Big Fish", titleLines));
