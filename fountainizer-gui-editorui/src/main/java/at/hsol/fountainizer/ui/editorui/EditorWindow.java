@@ -185,6 +185,8 @@ final class EditorWindow {
                 item("menu.file.saveAs", "Shortcut+Shift+S",
                         withSelected(document -> workspace.saveAs(this, document))),
                 new SeparatorMenuItem(),
+                item("menu.file.export", "Shortcut+E", withSelected(document -> workspace.export(this, document))),
+                new SeparatorMenuItem(),
                 item("menu.file.versions", null, withSelected(document -> workspace.showVersions(this, document))),
                 item("menu.file.unsaved", null, () -> workspace.showUnsavedScripts(this)),
                 new SeparatorMenuItem(),

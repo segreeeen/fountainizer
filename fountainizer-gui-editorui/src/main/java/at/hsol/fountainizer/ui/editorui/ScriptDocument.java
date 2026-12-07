@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
@@ -39,6 +40,8 @@ final class ScriptDocument {
     /** Changes of the text (a key press, a paste) since the last backup, and since the last kept version. */
     private int editsSinceBackup;
     private int editsSinceVersion;
+    /** Where it was exported last, in this session; null before. */
+    private Path exportBase;
     /** A tab of the last session: while its text is read, it is empty but not unused. */
     private boolean fromLastSession;
 
@@ -108,6 +111,20 @@ final class ScriptDocument {
     /** Replaces the text, e.g. by a version from the backups; can be undone. */
     void replaceText(String text) {
         view.replaceText(text);
+    }
+
+    /** Where it was exported last ({@link Exporter}), so the next export goes there too. */
+    Optional<Path> exportBase() {
+        return Optional.ofNullable(exportBase);
+    }
+
+    void exported(Path base) {
+        this.exportBase = base;
+    }
+
+    /** The characters of the script as written in it ("McCLANE"), from the latest parse. */
+    List<String> characterNames() {
+        return view.parsed().metaData().getCharacters().stream().map(CharacterInfo::getDisplayName).toList();
     }
 
     /** A new script nobody has typed into: opening a file may replace it. */

@@ -12,6 +12,7 @@ import javafx.stage.Stage;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * Everything that is open: the windows with their tabs, and the recent files. Opens, saves, closes and moves
@@ -42,6 +44,9 @@ final class Workspace {
     });
     private final RecentFiles recentFiles = RecentFiles.load(EditorHome.recentFiles());
     private EditorSettings settings = EditorSettings.load(EditorHome.settings());
+    private ExportSettings exportSettings = ExportSettings.load(EditorHome.settings());
+    /** Opens a written file in the program the system has for it. */
+    private final Consumer<Path> showFile;
     private final Backups backups = new Backups(settings, this::documents);
     /**
      * What was open when the user quit or closed the last window; saved when the application stops. A window
@@ -50,6 +55,13 @@ final class Workspace {
     private Session closedSession;
     /** Where the file choosers start: the folder of the file opened or saved last. */
     private File lastDirectory;
+
+    /**
+     * @param showFile opens a file in the program the system has for it (an exported PDF, for example)
+     */
+    Workspace(Consumer<Path> showFile) {
+        this.showFile = showFile;
+    }
 
     /** Starts the backups; call once, when the first window is there. */
     void start() {
@@ -103,6 +115,67 @@ final class Workspace {
                 return answer.restore();
             }).orElse(false);
         };
+    }
+
+    // ---- Export (spec, 4.4) ----
+
+    /** Asks how to export the script, then writes it in the background: the text in the editor, saved or not. */
+    void export(EditorWindow window, ScriptDocument document) {
+        Path base = document.exportBase()
+                .or(() -> document.file().map(Exporter::outputBase))
+                .orElseGet(() -> startDirectory().resolve(document.nameProperty().get()));
+        ExportDialog.show(window.stage(), document.nameProperty().get(), base, exportSettings,
+                document.characterNames()).ifPresent(request -> export(window, document, request));
+    }
+
+    private void export(EditorWindow window, ScriptDocument document, ExportDialog.Request request) {
+        if (!confirmOverwrite(window, Exporter.outputs(request.base(), request.settings()))) {
+            return;
+        }
+        exportSettings = request.settings();
+        ExportSettings toSave = exportSettings;
+        settingsSaver.execute(() -> toSave.save(EditorHome.settings()));
+        document.exported(request.base());
+        String text = document.text();
+        CompletableFuture.supplyAsync(() -> Exporter.export(text, request.base(), request.settings()))
+                .thenAcceptAsync(written -> exported(window, written, request.settings()), Platform::runLater)
+                .exceptionallyAsync(error -> {
+                    showError(window, "error.export", request.base(), error);
+                    return null;
+                }, Platform::runLater);
+    }
+
+    private void exported(EditorWindow window, List<Path> written, ExportSettings settings) {
+        if (settings.openAfterwards()) {
+            written.forEach(showFile);
+            return;
+        }
+        Alert done = new Alert(Alert.AlertType.INFORMATION, Messages.get("export.done",
+                written.stream().map(Path::toString).collect(Collectors.joining("\n"))));
+        done.setHeaderText(null);
+        done.initOwner(window.stage());
+        done.show();
+    }
+
+    /** Whether files that exist may be overwritten; asks only if there are any. */
+    private static boolean confirmOverwrite(EditorWindow window, List<Path> files) {
+        List<Path> existing = files.stream().filter(Files::exists).toList();
+        if (existing.isEmpty()) {
+            return true;
+        }
+        Alert question = new Alert(Alert.AlertType.CONFIRMATION, Messages.get("export.overwrite",
+                existing.stream().map(path -> path.getFileName().toString())
+                        .collect(Collectors.joining(Messages.get("export.files.and")))),
+                ButtonType.YES, ButtonType.CANCEL);
+        question.setHeaderText(Messages.get("export.overwrite.header"));
+        question.initOwner(window.stage());
+        return question.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.YES;
+    }
+
+    /** Where file choosers and new exports start: the folder used last, else the home folder. */
+    private Path startDirectory() {
+        return lastDirectory != null && lastDirectory.isDirectory()
+                ? lastDirectory.toPath() : Path.of(System.getProperty("user.home"));
     }
 
     // ---- Settings ----

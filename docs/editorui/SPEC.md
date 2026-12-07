@@ -94,6 +94,23 @@ Diese Zuordnung wird von Highlighting (4.1) und Cursor-Synchronisation (4.2) gem
 Ein **Export-Dialog** erzeugt PDF und/oder HTML. Dort sind alle Optionen wählbar, die simplegui heute anbietet
 (Take-Nummern, Seitennummern, Titelseite, Figurenseite, Sortierung der Figuren, hervorgehobene Figur).
 
+Umsetzung (Schritt 7):
+
+- **Datei > Exportieren…** (Strg+E) exportiert den Tab im Vordergrund. Exportiert wird der **Text im Editor**,
+  auch mit Änderungen, die noch nicht gespeichert sind.
+- Dialog: Formate (PDF, HTML), Ordner mit „Ändern…“ und die Namen der Dateien, die entstehen, dann Inhalt:
+  Titelseite, Figurenseite (sortiert nach Name oder nach Anzahl der Takes), Take-Nummern, Seitenzahlen, Figur
+  hervorheben (Auswahl aus den Figuren des Skripts) und „Dateien danach öffnen“. Die Optionen gelten für PDF und
+  HTML.
+- **Ziel:** beim ersten Export neben der Datei mit ihrem Namen (`bigfish.fountain` → `bigfish.pdf`), für ein Skript
+  ohne Datei im zuletzt benutzten Ordner mit seinem Platzhalternamen. Danach merkt sich jeder Tab sein Ziel für die
+  Sitzung.
+- Gibt es eine Datei schon, wird gefragt, ob sie überschrieben wird.
+- Die Optionen merkt sich der Editor für den nächsten Export (`export.*` in `settings.properties`); die
+  hervorgehobene Figur nur, wenn das nächste Skript sie auch hat.
+- Exportiert wird im Hintergrund; danach werden die Dateien im Programm des Systems geöffnet oder, ohne „danach
+  öffnen“, ihre Pfade angezeigt.
+
 ### 4.5 Datei-Handling
 
 - Neu, Öffnen, Speichern, Speichern unter.
