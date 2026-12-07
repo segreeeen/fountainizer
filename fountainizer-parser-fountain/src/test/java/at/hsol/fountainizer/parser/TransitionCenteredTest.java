@@ -43,4 +43,11 @@ class TransitionCenteredTest {
         assertEquals(LineType.CENTERED, c.get(2).getLineType());
         assertEquals("THE END", c.get(2).getText());
     }
+
+    @Test
+    void centeredTextKeepsItsCase() {
+        Content c = parse("Some action.\n\n>Das Ende<");
+        assertEquals(LineType.CENTERED, c.get(2).getLineType());
+        assertEquals("Das Ende", c.get(2).getText());
+    }
 }

@@ -77,6 +77,16 @@ class HtmlLineNrTest {
     }
 
     @Test
+    void centeredLinesArePrinted() {
+        List<StubLine> lines = new ArrayList<>();
+        lines.add(new StubLine(LineType.CENTERED, 4, "THE END", lines));
+
+        String html = print(new StubContent(lines, Map.of()));
+
+        assertTrue(html.contains("<p class=\"centered\" data-line=\"4\">THE END</p>"), html);
+    }
+
+    @Test
     void pageBreakIsPrintedAsMarker() {
         List<StubLine> lines = new ArrayList<>();
         lines.add(new StubLine(LineType.ACTION, 0, "First page.", lines));

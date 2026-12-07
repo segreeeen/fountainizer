@@ -33,7 +33,8 @@ public class Formatter {
             case LYRICS -> TILDE.matcher(textTrimmed).replaceFirst("").trim();
             // trim after removing the markup, "> FADE OUT." must not keep the space after ">"
             case TRANSITION -> GT.matcher(textTrimmed.toUpperCase()).replaceFirst("").trim();
-            case CENTERED -> GT.matcher(textTrimmed.toUpperCase()).replaceFirst("")
+            // centered text stays as written ("> The End <"), only transitions are uppercase
+            case CENTERED -> GT.matcher(textTrimmed).replaceFirst("")
                     .replace("<", "").trim();
             default -> textTrimmed;
         };
