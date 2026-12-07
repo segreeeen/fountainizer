@@ -110,6 +110,16 @@ class ScriptHighlighterTest {
     }
 
     @Test
+    void notesAreCommentsToo() {
+        String text = "Jim enters. [[shorter?]] He sits.\n\nAn open [[ is text.";
+        List<StyledSpan> spans = highlight(text);
+
+        assertEquals(List.of("line-action", "comment"), stylesAt(spans, text.indexOf("shorter")));
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("sits")));
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("is text")));
+    }
+
+    @Test
     void spansCoverTheWholeText() {
         for (String text : List.of("", "\n", "a", "INT. HOUSE - DAY\n\n", "\n\n\nJIM\nHi.\n\n\n", "/* open")) {
             assertEquals(text.length(), totalLength(highlight(text)), () -> "text: " + text);

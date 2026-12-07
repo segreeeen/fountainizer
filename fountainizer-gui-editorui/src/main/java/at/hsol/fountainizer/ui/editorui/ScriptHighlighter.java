@@ -28,8 +28,12 @@ final class ScriptHighlighter {
     static final String UNDERLINE = "underline";
     static final String COMMENT = "comment";
 
-    /** Same rule as the parser's CommentParser: a comment may span lines and must be closed. */
-    private static final Pattern BLOCK_COMMENT = Pattern.compile("/\\*[\\s\\S]*?\\*/");
+    /**
+     * Same rule as the parser's CommentParser: boneyard and notes are not printed. Both must be closed; boneyard may
+     * span lines, a note may too, but not an empty line.
+     */
+    private static final Pattern BLOCK_COMMENT = Pattern.compile(
+            "/\\*[\\s\\S]*?\\*/|\\[\\[(?:(?!\\n[ \\t]*\\n)[\\s\\S])*?]]");
 
     /**
      * Style spans covering the whole text, in order. Their lengths add up to {@code text.length()}.
