@@ -38,9 +38,10 @@ class EditorSettingsTest {
                 session.restore=always
                 editor.screenplayLayout=false
                 editor.linesBelowCursor=4
+                editor.askPropertiesOnNew=false
                 """);
         assertEquals(new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7),
-                EditorSettings.RestoreSession.ALWAYS, false, 4), EditorSettings.load(file));
+                EditorSettings.RestoreSession.ALWAYS, false, 4, false), EditorSettings.load(file));
     }
 
     @Test
@@ -62,7 +63,7 @@ class EditorSettingsTest {
     void savedSettingsAreReadBack() {
         Path file = directory.resolve("settings.properties");
         EditorSettings settings = new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7),
-                EditorSettings.RestoreSession.NEVER, false, 0);
+                EditorSettings.RestoreSession.NEVER, false, 0, false);
         settings.save(file);
         assertEquals(settings, EditorSettings.load(file));
     }

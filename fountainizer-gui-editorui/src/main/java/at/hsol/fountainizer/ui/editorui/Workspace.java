@@ -132,8 +132,11 @@ final class Workspace {
         Path base = document.exportBase()
                 .or(() -> document.file().map(Exporter::outputBase))
                 .orElseGet(() -> startDirectory().resolve(document.nameProperty().get()));
-        ExportDialog.show(window.stage(), document.nameProperty().get(), base, exportSettings,
-                document.characterNames()).ifPresent(request -> export(window, document, request));
+        // what the print contains is the script's (spec, 4.17)
+        List<String> characters = document.characterNames();
+        ExportSettings shown = exportSettings.withScriptOptions(document.properties().options(), characters);
+        ExportDialog.show(window.stage(), document.nameProperty().get(), base, shown, characters)
+                .ifPresent(request -> export(window, document, request));
     }
 
     private void export(EditorWindow window, ScriptDocument document, ExportDialog.Request request) {
@@ -141,6 +144,8 @@ final class Workspace {
             return;
         }
         exportSettings = request.settings();
+        // options changed in the export dialog become the script's: the preview shows them from now on
+        document.apply(document.properties().withOptions(request.settings().scriptOptions()), false);
         ExportSettings toSave = exportSettings;
         settingsSaver.execute(() -> toSave.save(EditorHome.settings()));
         document.exported(request.base());
@@ -334,8 +339,29 @@ final class Workspace {
 
     // ---- New, open, save, close ----
 
+    /** A new script: asks for its title page and options first, unless switched off (spec, 4.16). */
     void newScript(EditorWindow window) {
+        if (!settings.askPropertiesOnNew()) {
+            window.add(newDocument());
+            return;
+        }
+        ScriptPropertiesDialog.show(window.stage(), "", ScriptProperties.of(""), List.of(), true)
+                .ifPresent(properties -> {
+                    ScriptDocument document = newDocument();
+                    window.add(document);
+                    document.apply(properties, true);
+                });
+    }
+
+    /** The empty script of a window without files: no questions (spec, 4.16). */
+    void emptyScript(EditorWindow window) {
         window.add(newDocument());
+    }
+
+    /** Shows title page and options of the script, and puts what the user changes into its text (spec, 4.17). */
+    void showProperties(EditorWindow window, ScriptDocument document) {
+        ScriptPropertiesDialog.show(window.stage(), document.nameProperty().get(), document.properties(),
+                document.characterNames(), false).ifPresent(properties -> document.apply(properties, false));
     }
 
     void open(EditorWindow window) {

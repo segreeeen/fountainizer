@@ -13,19 +13,21 @@ import java.util.List;
 final class ScriptProcessor {
 
     /** What is shown for one version of the text. */
-    record ProcessedScript(List<StyledSpan> highlighting, ParserResult parsed) {
+    record ProcessedScript(List<StyledSpan> highlighting, ParserResult parsed, ScriptOptions options) {
 
         /** The preview page; made only when asked for, because the preview is not updated on every key. */
         String previewHtml() {
-            return PreviewDocument.html(parsed);
+            return PreviewDocument.html(parsed, options);
         }
     }
 
-    private final Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions());
     private final ScriptHighlighter highlighter = new ScriptHighlighter();
 
+    /** Parsed with the options of the script (spec, 4.17): they decide how the characters are sorted. */
     ProcessedScript process(String text) {
+        ScriptOptions options = ScriptOptions.of(text);
+        Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions(options));
         ParserResult parsed = parser.parse(text);
-        return new ProcessedScript(highlighter.highlight(text, parsed.content()), parsed);
+        return new ProcessedScript(highlighter.highlight(text, parsed.content()), parsed, options);
     }
 }

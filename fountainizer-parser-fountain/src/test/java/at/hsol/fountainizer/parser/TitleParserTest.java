@@ -121,6 +121,18 @@ class TitleParserTest {
     }
 
     @Test
+    void optionsOfTheEditorAreATitlePageOfTheirOwnAndNotPrinted() {
+        Content c = parse("Fountainizer: no character page\n\nINT. HOUSE - DAY");
+        assertTrue(c.getTitlepageLines().isEmpty());
+        assertEquals(List.of("HEADING:INT. HOUSE - DAY"), body(c));
+
+        c = parse("Title: Big Fish\nFountainizer: no take numbers\n\nINT. HOUSE - DAY");
+        assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
+        assertTrue(title(c, LineType.TITLEPAGE_LEFT).isEmpty());
+        assertTrue(title(c, LineType.TITLEPAGE_CENTERED).isEmpty());
+    }
+
+    @Test
     void noTitlePage() {
         Content c = parse("INT. HOUSE - DAY\n\nBOB\nHi.");
         assertTrue(c.getTitlepageLines().isEmpty());

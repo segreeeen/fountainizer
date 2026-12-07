@@ -19,9 +19,11 @@ import java.util.Properties;
  * @param restoreSession  whether the last session is restored at the start
  * @param screenplayLayout whether the editor indents the script like the print (spec, 4.11)
  * @param linesBelowCursor how many lines the editor keeps free below the cursor (spec, 4.15); 0: none
+ * @param askPropertiesOnNew whether a new script starts with the dialog of the script properties (spec, 4.16)
  */
 record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersion, Duration keepVersions,
-                      RestoreSession restoreSession, boolean screenplayLayout, int linesBelowCursor) {
+                      RestoreSession restoreSession, boolean screenplayLayout, int linesBelowCursor,
+                      boolean askPropertiesOnNew) {
 
     /** Whether the last session is restored at the start. */
     enum RestoreSession {
@@ -45,10 +47,11 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
     private static final String RESTORE_SESSION = "session.restore";
     private static final String SCREENPLAY_LAYOUT = "editor.screenplayLayout";
     private static final String LINES_BELOW_CURSOR = "editor.linesBelowCursor";
+    private static final String ASK_PROPERTIES_ON_NEW = "editor.askPropertiesOnNew";
 
     static EditorSettings defaults() {
         return new EditorSettings(EditorHome.directory().resolve("backups"), false, DEFAULT_EDITS_PER_VERSION,
-                null, RestoreSession.ASK, true, DEFAULT_LINES_BELOW_CURSOR);
+                null, RestoreSession.ASK, true, DEFAULT_LINES_BELOW_CURSOR, true);
     }
 
     /** The settings in {@code file}; the defaults if there is none. */
@@ -69,18 +72,21 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
                 restoreSession(properties.getProperty(RESTORE_SESSION), defaults.restoreSession()),
                 Boolean.parseBoolean(properties.getProperty(SCREENPLAY_LAYOUT,
                         Boolean.toString(defaults.screenplayLayout()))),
-                linesBelowCursor(properties.getProperty(LINES_BELOW_CURSOR), defaults.linesBelowCursor()));
+                linesBelowCursor(properties.getProperty(LINES_BELOW_CURSOR), defaults.linesBelowCursor()),
+                Boolean.parseBoolean(properties.getProperty(ASK_PROPERTIES_ON_NEW,
+                        Boolean.toString(defaults.askPropertiesOnNew()))));
     }
 
     EditorSettings withRestoreSession(RestoreSession answer) {
         return new EditorSettings(backupDirectory, autosave, editsPerVersion, keepVersions, answer,
-                screenplayLayout, linesBelowCursor);
+                screenplayLayout, linesBelowCursor, askPropertiesOnNew);
     }
 
     /** Writes the settings to {@code file}; other entries there stay as they are. */
     void save(Path file) {
         SettingsFile.update(file, Map.of(
                 LINES_BELOW_CURSOR, Integer.toString(linesBelowCursor),
+                ASK_PROPERTIES_ON_NEW, Boolean.toString(askPropertiesOnNew),
                 BACKUP_DIRECTORY, backupDirectory.toString(),
                 AUTOSAVE, Boolean.toString(autosave),
                 EDITS_PER_VERSION, Integer.toString(editsPerVersion),

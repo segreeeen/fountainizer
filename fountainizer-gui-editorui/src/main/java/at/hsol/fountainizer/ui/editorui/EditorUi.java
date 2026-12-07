@@ -25,7 +25,7 @@ public class EditorUi extends Application {
         workspace = new Workspace(file -> getHostServices().showDocument(file.toUri().toString()));
         EditorWindow window = workspace.firstWindow(stage);
         if (!workspace.restoreLastSession(window)) {
-            workspace.newScript(window); // replaced by the first file that is opened
+            workspace.emptyScript(window); // replaced by the first file that is opened
         }
         window.show();
         workspace.start();

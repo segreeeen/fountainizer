@@ -76,7 +76,9 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                         style(HtmlPageLayout.css(options.pageLayout()))
                 ),
                 body(
-                        div().withId("document").withClass("document"),
+                        // script.js numbers the pages unless this says false
+                        div().withId("document").withClass("document")
+                                .attr("data-page-numbers", options.printPageNumber()),
                         createScriptContent(result),
                         script(js)
                 )
@@ -121,7 +123,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
             DomContent domLine = switch (current.getLineType()) {
                 case EMPTY -> br();
                 case ACTION -> withLineNr(p(attrs(".action")).with(formattedText(current)), current);
-                case CHARACTER -> withLineNr(p(attrs(".character")).with(formattedText(current)), current);
+                case CHARACTER -> withLineNr(character(current), current);
                 case DIALOGUE -> withLineNr(p(attrs(".dialogue")).with(formattedText(current)), current);
                 case TRANSITION -> withLineNr(p(attrs(".transition")).with(formattedText(current)), current);
                 case HEADING -> withLineNr(p(attrs(".heading")).with(formattedText(current)), current);
@@ -177,6 +179,39 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      * An editor can use it to find the element of a source line, e.g. to scroll a preview to the cursor.
      */
     static final String LINE_NR_ATTRIBUTE = "data-line";
+
+    /**
+     * A character line, as the PDF prints it: with its take number in front if {@link Options#printTakeNumber()},
+     * and marked {@code highlighted} if it is the character chosen in {@link Options#getCustomCharacter()}.
+     */
+    private PTag character(Line line) {
+        boolean highlighted = options.customCharacterScript()
+                && speaksCustomCharacter(line.getRichString().getRawText(), options.getCustomCharacter());
+        PTag tag = p(attrs(highlighted ? ".character.highlighted" : ".character"));
+        if (options.printTakeNumber()) {
+            tag.with(span(String.valueOf(line.getLineTypeNumber())).withClass("take-number"));
+        }
+        return tag.with(formattedText(line));
+    }
+
+    /**
+     * True if the character line ("ROBERT (V.O.)", "ALICE + BOB") contains the chosen character, compared without
+     * extension and case; as in the PDF.
+     */
+    static boolean speaksCustomCharacter(String characterLine, String customCharacter) {
+        if (characterLine == null || customCharacter == null || customCharacter.isBlank()) {
+            return false;
+        }
+        String wanted = customCharacter.trim();
+        for (String speaker : characterLine.split("\\+")) {
+            int parPos = speaker.indexOf('(');
+            String name = (parPos > -1 ? speaker.substring(0, parPos) : speaker).trim();
+            if (name.equalsIgnoreCase(wanted)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private static PTag withLineNr(PTag tag, Line l) {
         return tag.attr(LINE_NR_ATTRIBUTE, l.getLineNr());

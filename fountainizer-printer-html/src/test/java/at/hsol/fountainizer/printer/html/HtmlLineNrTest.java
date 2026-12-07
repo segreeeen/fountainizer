@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Every printed line carries its line in the original text, so an editor can find the element of a source line. */
 class HtmlLineNrTest {
 
-    private record StubLine(LineType type, int lineNr, String text, List<StubLine> all) implements Line {
+    record StubLine(LineType type, int lineNr, String text, List<StubLine> all) implements Line {
         @Override public LineType getLineType() { return type; }
         @Override public HeadingType getHeadingType() { return null; }
         @Override public int getLineNr() { return lineNr; }
@@ -37,7 +37,7 @@ class HtmlLineNrTest {
         @Override public StylizedText getRichString() { return StubText.plain(text); }
     }
 
-    private record StubContent(List<StubLine> lines, Map<LineType, List<Line>> titlePage) implements Content {
+    record StubContent(List<StubLine> lines, Map<LineType, List<Line>> titlePage) implements Content {
         @Override public Line get(int i) { return i < lines.size() ? lines.get(i) : null; }
         @Override public Line getFirst() { return lines.isEmpty() ? null : lines.get(0); }
         @Override public Optional<Line> getNext(Line l) { return Optional.ofNullable(l.getNext()); }
@@ -47,13 +47,14 @@ class HtmlLineNrTest {
         @Override public Iterator<Line> iterator() { return new ArrayList<Line>(lines).iterator(); }
     }
 
-    private record StubResult(Content content) implements ParserResult {
+    record StubResult(Content content) implements ParserResult {
         @Override public MetaData metaData() { return null; }
     }
 
     private static String print(Content content) {
         HtmlOptions options = new HtmlOptions(false);
         options.setPrintTitlePage(true);
+        options.setPrintTakeNumbers(false); // only the line numbers here; take numbers in HtmlOptionsTest
         HtmlPrinter printer = new HtmlPrinter(options);
         return printer.printToString(new StubResult(content));
     }

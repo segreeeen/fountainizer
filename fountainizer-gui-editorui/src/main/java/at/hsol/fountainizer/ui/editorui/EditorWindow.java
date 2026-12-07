@@ -1,17 +1,23 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
+import javafx.geometry.Bounds;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
@@ -41,6 +47,8 @@ final class EditorWindow {
     private final TabPane tabs = new TabPane();
     /** Above the tabs, for the marker that shows where a dragged tab lands; lets the mouse through. */
     private final Pane dropMarkerLayer = new Pane();
+    /** "+" after the last tab: a new script (spec, 4.16). Above the tabs, moved along when they change. */
+    private final Button newScript = new Button("+");
     /** The entries of the File menu, to give them the current shortcuts. */
     private final Map<EditorAction, MenuItem> menuItems = new EnumMap<>(EditorAction.class);
     /** The shortcuts of the toolbar actions, as put into the scene; replaced when the shortcuts change. */
@@ -54,6 +62,7 @@ final class EditorWindow {
         this.workspace = workspace;
 
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.ALL_TABS);
+        tabs.getStyleClass().add("script-tabs");
         tabs.getTabs().addListener((ListChangeListener<Tab>) change -> {
             if (tabs.getTabs().isEmpty()) {
                 workspace.windowEmptied(this);
@@ -62,7 +71,15 @@ final class EditorWindow {
         dropMarkerLayer.setMouseTransparent(true);
         TabDragging.acceptDrops(this, workspace);
 
-        StackPane content = new StackPane(tabs, dropMarkerLayer);
+        newScript.getStyleClass().add("new-script-button");
+        newScript.setFocusTraversable(false);
+        newScript.setTooltip(new Tooltip(Messages.get("tab.new.tip")));
+        newScript.setOnAction(event -> workspace.newScript(this));
+        StackPane.setAlignment(newScript, Pos.TOP_LEFT);
+        newScript.setVisible(false); // until it has its place
+        tabs.skinProperty().addListener((observable, oldSkin, skin) -> Platform.runLater(this::followLastTab));
+
+        StackPane content = new StackPane(tabs, dropMarkerLayer, newScript);
         Scene scene = new Scene(new BorderPane(content, menuBar(), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
         useShortcuts(Shortcuts.current());
@@ -79,6 +96,31 @@ final class EditorWindow {
 
     Stage stage() {
         return stage;
+    }
+
+    /**
+     * Keeps the "+" right of the last tab header, in the middle of the header area. When the headers fill the
+     * area, it stays at its right end, in the room editor.css keeps free there.
+     */
+    private void followLastTab() {
+        Node headers = tabs.lookup(".headers-region");
+        Node area = tabs.lookup(".tab-header-area");
+        if (headers == null || area == null) {
+            return;
+        }
+        Runnable place = () -> {
+            Bounds headerBounds = newScript.getParent().sceneToLocal(headers.localToScene(headers.getLayoutBounds()));
+            Bounds areaBounds = newScript.getParent().sceneToLocal(area.localToScene(area.getLayoutBounds()));
+            double width = newScript.prefWidth(-1);
+            double height = newScript.prefHeight(-1);
+            double x = Math.min(headerBounds.getMaxX() + 2, areaBounds.getMaxX() - width - 2);
+            newScript.setTranslateX(Math.max(areaBounds.getMinX(), x));
+            newScript.setTranslateY(headerBounds.getMinY() + Math.max(0, (headerBounds.getHeight() - height) / 2));
+            newScript.setVisible(true);
+        };
+        headers.boundsInParentProperty().addListener((observable, oldBounds, bounds) -> place.run());
+        area.layoutBoundsProperty().addListener((observable, oldBounds, bounds) -> place.run());
+        place.run();
     }
 
     TabPane tabPane() {
@@ -196,6 +238,7 @@ final class EditorWindow {
                 item(EditorAction.SAVE_AS, withSelected(document -> workspace.saveAs(this, document))),
                 new SeparatorMenuItem(),
                 item(EditorAction.EXPORT, withSelected(document -> workspace.export(this, document))),
+                item(EditorAction.PROPERTIES, withSelected(document -> workspace.showProperties(this, document))),
                 new SeparatorMenuItem(),
                 item(EditorAction.VERSIONS, withSelected(document -> workspace.showVersions(this, document))),
                 item(EditorAction.UNSAVED, () -> workspace.showUnsavedScripts(this)),

@@ -203,3 +203,13 @@
 .script-toolbar .toolbar-underline {
     -fx-underline: true;
 }
+
+/* "+" after the tabs (spec, 4.16); the header area keeps room for it at its right end */
+.script-tabs > .tab-header-area {
+    -fx-padding: 0.416667em 2.5em 0 0.416667em;
+}
+
+.new-script-button {
+    -fx-padding: 0.1em 0.55em;
+    -fx-font-weight: bold;
+}

@@ -60,6 +60,7 @@ final class SettingsDialog {
     private final PageEditor pageEditor;
     private final CheckBox autosave = new CheckBox(Messages.get("settings.autosave"));
     private final CheckBox screenplayLayout = new CheckBox(Messages.get("settings.screenplayLayout"));
+    private final CheckBox askPropertiesOnNew = new CheckBox(Messages.get("settings.askPropertiesOnNew"));
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
     private final Spinner<Integer> linesBelowCursor = new Spinner<>();
     private final ToggleGroup keep = new ToggleGroup();
@@ -77,6 +78,7 @@ final class SettingsDialog {
         pageEditor = new PageEditor(page);
         autosave.setSelected(current.autosave());
         screenplayLayout.setSelected(current.screenplayLayout());
+        askPropertiesOnNew.setSelected(current.askPropertiesOnNew());
         linesBelowCursor.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(
                 0, EditorSettings.MAX_LINES_BELOW_CURSOR, current.linesBelowCursor()));
         linesBelowCursor.setEditable(true);
@@ -152,6 +154,7 @@ final class SettingsDialog {
         form.add(new Label(Messages.get("settings.linesBelowCursor")), 0, row);
         form.add(withUnit(linesBelowCursor, "settings.linesBelowCursor.unit"), 1, row++, 2, 1);
         form.add(note("settings.linesBelowCursor.note"), 0, row++, 3, 1);
+        form.add(askPropertiesOnNew, 0, row++, 3, 1);
         Label backups = section("settings.backups");
         GridPane.setMargin(backups, new Insets(SECTION_GAP, 0, 0, 0));
         form.add(backups, 0, row++, 3, 1);
@@ -190,7 +193,8 @@ final class SettingsDialog {
     private EditorSettings settings() {
         return new EditorSettings(folder(backupDirectory.getText()).orElseThrow(), autosave.isSelected(),
                 typedValue(editsPerVersion), keepForEver.isSelected() ? null : Duration.ofDays(typedValue(keepDays)),
-                restoreSession.getValue(), screenplayLayout.isSelected(), typedValue(linesBelowCursor));
+                restoreSession.getValue(), screenplayLayout.isSelected(), typedValue(linesBelowCursor),
+                askPropertiesOnNew.isSelected());
     }
 
     /** The folder typed in; none if it is not a full path. */
