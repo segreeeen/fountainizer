@@ -57,6 +57,11 @@ class LineClassifier {
         String name = parPos > -1 ? text.substring(0, parPos) : text;
         boolean isUpper = !name.isBlank() && name.chars().noneMatch(Character::isLowerCase);
 
+        // a name never ends with a colon: "FADE IN:" or "LATER:" followed by text is action, not a character
+        if (ParserMetaData.withoutEmphasis(name).endsWith(":")) {
+            return false;
+        }
+
         // a known name or abbreviation, but only in uppercase: "Will (6) sits on the floor." is action
         if (isUpper && stats.resolveCharacterAbbreviation(text) != null) {
             return true;
