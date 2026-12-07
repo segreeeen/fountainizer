@@ -226,6 +226,47 @@ final class BackupStore {
         }
     }
 
+    /**
+     * The backups go to another folder: every script's folder in {@code from} is moved to {@code to}, where
+     * folders of the same script are merged (the newer newest backup wins). Other things in {@code from} stay, and
+     * {@code from} itself is deleted if nothing is left in it.
+     */
+    static void moveAll(Path from, Path to) {
+        try {
+            Files.createDirectories(to);
+            for (Path folder : list(from)) {
+                if (isKey(folder.getFileName().toString()) && Files.isDirectory(folder)) {
+                    moveFolder(folder, to.resolve(folder.getFileName().toString()));
+                }
+            }
+            if (Files.isDirectory(from) && list(from).isEmpty()) {
+                Files.delete(from);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Copies file by file (the target may be on another drive), then deletes the source. */
+    private static void moveFolder(Path source, Path target) throws IOException {
+        try (Stream<Path> paths = Files.walk(source)) {
+            for (Path path : paths.toList()) {
+                Path copy = target.resolve(source.relativize(path).toString());
+                if (Files.isDirectory(path)) {
+                    Files.createDirectories(copy);
+                } else if (!Files.exists(copy) || isNewer(path, copy)) {
+                    Files.copy(path, copy, StandardCopyOption.REPLACE_EXISTING,
+                            StandardCopyOption.COPY_ATTRIBUTES); // the time of a backup tells when it was written
+                }
+            }
+        }
+        deleteFolder(source);
+    }
+
+    private static boolean isNewer(Path file, Path other) throws IOException {
+        return Files.getLastModifiedTime(file).compareTo(Files.getLastModifiedTime(other)) > 0;
+    }
+
     // ---- Reading ----
 
     /** The scripts with changes in no file, newest first; {@code open} are the keys of the open scripts. */

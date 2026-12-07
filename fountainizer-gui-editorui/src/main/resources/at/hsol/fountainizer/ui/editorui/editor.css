@@ -131,3 +131,14 @@
     -fx-font-family: "Courier Prime";
     -fx-font-size: 14px;
 }
+
+/* ---- Settings ---- */
+
+.settings-section {
+    -fx-font-weight: bold;
+}
+
+.settings-note {
+    -fx-text-fill: derive(-fx-text-base-color, 40%);
+    -fx-font-size: 0.9em;
+}

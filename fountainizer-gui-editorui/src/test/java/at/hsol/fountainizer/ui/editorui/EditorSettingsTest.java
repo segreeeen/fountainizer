@@ -9,6 +9,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Settings from the file; the defaults of the spec for anything missing or wrong. */
 class EditorSettingsTest {
@@ -22,7 +24,7 @@ class EditorSettingsTest {
         assertEquals(EditorSettings.defaults(), settings);
         assertEquals(false, settings.autosave());
         assertEquals(1000, settings.editsPerVersion());
-        assertEquals(Duration.ofDays(30), settings.keepVersions());
+        assertNull(settings.keepVersions()); // kept for ever
     }
 
     @Test
@@ -47,16 +49,31 @@ class EditorSettingsTest {
                 """);
         EditorSettings settings = EditorSettings.load(file);
         assertEquals(1000, settings.editsPerVersion());
-        assertEquals(Duration.ofDays(30), settings.keepVersions());
+        assertNull(settings.keepVersions());
         assertEquals(EditorSettings.RestoreSession.ASK, settings.restoreSession());
     }
 
     @Test
-    void theAnswerIsRememberedAndTheRestStays() throws IOException {
-        Path file = Files.writeString(directory.resolve("settings.properties"), "backup.keepDays=7\n");
-        EditorSettings.saveRestoreSession(file, EditorSettings.RestoreSession.NEVER);
-        EditorSettings settings = EditorSettings.load(file);
-        assertEquals(EditorSettings.RestoreSession.NEVER, settings.restoreSession());
-        assertEquals(Duration.ofDays(7), settings.keepVersions());
+    void savedSettingsAreReadBack() {
+        Path file = directory.resolve("settings.properties");
+        EditorSettings settings = new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7),
+                EditorSettings.RestoreSession.NEVER);
+        settings.save(file);
+        assertEquals(settings, EditorSettings.load(file));
+    }
+
+    @Test
+    void versionsKeptForEverAreReadBack() {
+        Path file = directory.resolve("settings.properties");
+        EditorSettings.defaults().save(file);
+        assertNull(EditorSettings.load(file).keepVersions());
+    }
+
+    @Test
+    void savingKeepsEntriesOfOthers() throws IOException {
+        Path file = Files.writeString(directory.resolve("settings.properties"), "export.paper=A4\n");
+        EditorSettings.defaults().withRestoreSession(EditorSettings.RestoreSession.ALWAYS).save(file);
+        assertTrue(Files.readString(file).contains("export.paper=A4"));
+        assertEquals(EditorSettings.RestoreSession.ALWAYS, EditorSettings.load(file).restoreSession());
     }
 }

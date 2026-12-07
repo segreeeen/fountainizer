@@ -19,7 +19,7 @@ import java.util.Properties;
  * @param backupDirectory where backups go
  * @param autosave        whether the file itself is saved along with every backup
  * @param editsPerVersion after how many edits a backup is kept as a version
- * @param keepVersions    how long versions and backups are kept
+ * @param keepVersions    how long versions and backups are kept; null: for ever, nothing is deleted
  * @param restoreSession  whether the last session is restored at the start
  */
 record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersion, Duration keepVersions,
@@ -34,7 +34,8 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
     }
 
     static final int DEFAULT_EDITS_PER_VERSION = 1000;
-    static final Duration DEFAULT_KEEP_VERSIONS = Duration.ofDays(30);
+    /** Written for {@link #keepVersions()} when versions are kept for ever. */
+    private static final String FOR_EVER = "never";
 
     private static final System.Logger LOG = System.getLogger(EditorSettings.class.getName());
     private static final String BACKUP_DIRECTORY = "backup.directory";
@@ -45,7 +46,7 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
 
     static EditorSettings defaults() {
         return new EditorSettings(EditorHome.directory().resolve("backups"), false, DEFAULT_EDITS_PER_VERSION,
-                DEFAULT_KEEP_VERSIONS, RestoreSession.ASK);
+                null, RestoreSession.ASK);
     }
 
     /** The settings in {@code file}; the defaults if there is none. */
@@ -62,17 +63,22 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
                 path(properties.getProperty(BACKUP_DIRECTORY), defaults.backupDirectory()),
                 Boolean.parseBoolean(properties.getProperty(AUTOSAVE, Boolean.toString(defaults.autosave()))),
                 positive(properties.getProperty(EDITS_PER_VERSION), defaults.editsPerVersion()),
-                Duration.ofDays(positive(properties.getProperty(KEEP_DAYS), (int) defaults.keepVersions().toDays())),
+                keepVersions(properties.getProperty(KEEP_DAYS), defaults.keepVersions()),
                 restoreSession(properties.getProperty(RESTORE_SESSION), defaults.restoreSession()));
     }
 
-    /**
-     * Remembers the answer to "restore the last session?" for every start; the other settings in {@code file} stay
-     * as they are.
-     */
-    static void saveRestoreSession(Path file, RestoreSession restoreSession) {
+    EditorSettings withRestoreSession(RestoreSession answer) {
+        return new EditorSettings(backupDirectory, autosave, editsPerVersion, keepVersions, answer);
+    }
+
+    /** Writes the settings to {@code file}; other entries there stay as they are. */
+    void save(Path file) {
         try {
             Properties properties = read(file);
+            properties.setProperty(BACKUP_DIRECTORY, backupDirectory.toString());
+            properties.setProperty(AUTOSAVE, Boolean.toString(autosave));
+            properties.setProperty(EDITS_PER_VERSION, Integer.toString(editsPerVersion));
+            properties.setProperty(KEEP_DAYS, keepVersions == null ? FOR_EVER : Long.toString(keepVersions.toDays()));
             properties.setProperty(RESTORE_SESSION, restoreSession.name().toLowerCase(Locale.ROOT));
             Files.createDirectories(file.getParent());
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
@@ -115,6 +121,15 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
             LOG.log(System.Logger.Level.WARNING, "Not a folder: " + value, e);
             return fallback;
         }
+    }
+
+    /** {@code "never"} (deleted never) or a number of days. */
+    private static Duration keepVersions(String value, Duration fallback) {
+        if (value != null && value.strip().equals(FOR_EVER)) {
+            return null;
+        }
+        int days = positive(value, 0);
+        return days > 0 ? Duration.ofDays(days) : fallback;
     }
 
     private static int positive(String value, int fallback) {

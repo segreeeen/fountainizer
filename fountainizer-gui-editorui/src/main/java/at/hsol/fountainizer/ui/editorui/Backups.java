@@ -30,7 +30,8 @@ import java.util.function.Supplier;
  *   <li>after {@link EditorSettings#editsPerVersion()} edits the backup is also kept as a version; for a file, the
  *   text it had when it was opened is kept as a version too, with its first backup;</li>
  *   <li>with autosave the file itself is saved at the same time;</li>
- *   <li>at the start versions and backups older than {@link EditorSettings#keepVersions()} are deleted.</li>
+ *   <li>at the start versions and backups older than {@link EditorSettings#keepVersions()} are deleted, unless
+ *   they are kept for ever.</li>
  * </ul>
  * The text is taken on the FX thread; files are written in the background, one after the other.
  */
@@ -41,8 +42,9 @@ final class Backups {
     /** How long closing the application waits for the last backups. */
     private static final long CLOSE_TIMEOUT_SECONDS = 10;
 
-    private final EditorSettings settings;
-    private final BackupStore store;
+    private EditorSettings settings;
+    /** Used on the writer thread only, so it can be replaced there when the backups move. */
+    private BackupStore store;
     private final Supplier<List<ScriptDocument>> documents;
     private final Timeline timer = new Timeline(new KeyFrame(INTERVAL, event -> backUpChanged()));
     private final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
@@ -67,9 +69,11 @@ final class Backups {
 
     /** Deletes what is too old and backs up from now on. */
     void start() {
-        Instant limit = Instant.now().minus(settings.keepVersions());
-        List<String> open = documents.get().stream().map(ScriptDocument::backupKey).toList();
-        run("Cleaning up old backups", () -> store.deleteOlderThan(limit, open));
+        if (settings.keepVersions() != null) {
+            Instant limit = Instant.now().minus(settings.keepVersions());
+            List<String> open = documents.get().stream().map(ScriptDocument::backupKey).toList();
+            run("Cleaning up old backups", () -> store.deleteOlderThan(limit, open));
+        }
         timer.play();
     }
 
@@ -145,6 +149,23 @@ final class Backups {
             store.discard(script);
             return script;
         }, discarded -> done.run());
+    }
+
+    /**
+     * Uses changed settings from now on. A new backup folder gets the backups of the old one first; the returned
+     * future fails if that does not work, and the old folder stays in use.
+     */
+    CompletableFuture<Void> changeSettings(EditorSettings changed) {
+        Path from = settings.backupDirectory();
+        Path to = changed.backupDirectory();
+        settings = changed;
+        if (from.equals(to)) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return run("Moving the backups to " + to, () -> {
+            BackupStore.moveAll(from, to);
+            store = new BackupStore(to);
+        });
     }
 
     /** Backs up a script right away if it changed, e.g. before it is closed. */

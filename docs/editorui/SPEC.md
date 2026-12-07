@@ -131,7 +131,8 @@ In editorUI kann nichts verloren gehen.
   einschalten, dann wird im selben Takt auch die Datei gespeichert.
 - Zusätzlich werden **Backup-Stände** aufbewahrt. In den Einstellungen wählbar:
   - **wie oft** ein neuer Stand aufbewahrt wird, standardmäßig **alle 1000 Edits**,
-  - **wie lange** Stände aufbewahrt werden, standardmäßig **30 Tage**. Ältere werden gelöscht.
+  - **wie lange** Stände aufbewahrt werden, standardmäßig **für immer**. Wer eine Zahl von Tagen einstellt, bei dem
+    werden ältere beim Start gelöscht.
 - **Ort:** standardmäßig `~/.fountainizer/backups/`, in den Einstellungen
   änderbar.
 - **Versionsliste:** Im Editor gibt es pro Datei eine Liste der aufbewahrten Stände. Daraus lässt sich ein Stand
@@ -169,8 +170,15 @@ Umsetzung (Schritt 6a):
 - Menü **Datei > Versionen…**: Liste nach Zeit, rechts der Text, „Wiederherstellen“ setzt ihn in den Editor
   (mit Strg+Z rückgängig zu machen).
 - Schlägt das Schreiben fehl, erscheint einmal eine Warnung; der Editor versucht es weiter.
-- Bis es den Einstellungsdialog gibt (Schritt 6c), stehen die Einstellungen in `~/.fountainizer/settings.properties`:
-  `backup.directory`, `backup.autosave` (true/false), `backup.editsPerVersion`, `backup.keepDays`.
+- Einstellungen unter **Datei > Einstellungen…** (Strg+Komma), gespeichert in
+  `~/.fountainizer/settings.properties` (`backup.directory`, `backup.autosave`, `backup.editsPerVersion`,
+  `backup.keepDays` – Tage oder `never`, `session.restore`). Sie gelten sofort; eine Aufbewahrungszeit beim
+  nächsten Start.
+- **Neuer Backup-Ordner:** Die vorhandenen Backups ziehen sofort dorthin um (Datei für Datei, auch auf ein anderes
+  Laufwerk); Backups desselben Skripts, die dort schon liegen, werden zusammengeführt. Erst danach wird die
+  Einstellung gespeichert – klappt der Umzug nicht, bleibt der alte Ordner.
+- Aufgeräumt und umgezogen werden nur Ordner, deren Name ein Backup-Schlüssel ist. Der Backup-Ordner kann also
+  auch einer sein, in dem andere Dinge liegen; die bleiben unberührt.
 
 #### Dateien ohne Namen
 
@@ -208,8 +216,8 @@ Umsetzung (Schritt 6b):
 - Liegt die gespeicherte Position auf keinem Bildschirm mehr (Monitor abgesteckt), bekommt das Fenster nur seine
   Größe. Unter Wayland bestimmt das System die Position der Fenster.
 - Dialog: „Letzte Sitzung wiederherstellen? – 3 Skripte in 2 Fenstern, mit allen nicht gespeicherten Änderungen.“
-  mit „Wiederherstellen“ / „Leer beginnen“. Bis es den Einstellungsdialog gibt (6c), steht die Antwort für jeden
-  Start als `session.restore=ask|always|never` in `~/.fountainizer/settings.properties`.
+  mit „Wiederherstellen“ / „Leer beginnen“. Die Antwort für jeden Start lässt sich unter Datei > Einstellungen…
+  ändern: „Letzte Sitzung wiederherstellen: Jedes Mal fragen / Immer / Nie“.
 - Dateien auf der Kommandozeile werden zusätzlich zur wiederhergestellten Sitzung im ersten Fenster geöffnet.
 
 ### 4.9 Autocomplete für Figurennamen

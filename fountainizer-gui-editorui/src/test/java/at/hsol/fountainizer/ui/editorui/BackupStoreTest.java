@@ -225,6 +225,42 @@ class BackupStoreTest {
     }
 
     @Test
+    void allBackupsMoveToAnotherFolder() throws IOException {
+        BackupStore store = store();
+        String unnamed = BackupStore.newUnnamedKey();
+        store.writeCurrent(unnamed, "never saved", null);
+        store.keepVersion(unnamed, "a version", NOW, BackupStore.Kind.EDITS);
+        Files.createDirectories(backups.resolve("Photos"));
+        Path elsewhere = backups.resolveSibling("elsewhere");
+
+        BackupStore.moveAll(backups, elsewhere);
+
+        BackupStore moved = new BackupStore(elsewhere);
+        assertEquals(Optional.of("never saved"), moved.current(unnamed));
+        assertEquals(1, moved.versions(unnamed).size());
+        assertFalse(Files.exists(backups.resolve(unnamed)));
+        assertTrue(Files.exists(backups.resolve("Photos"))); // not ours: stays
+    }
+
+    @Test
+    void movingMergesWithBackupsAlreadyThere() throws IOException {
+        String key = BackupStore.newUnnamedKey();
+        Path elsewhere = backups.resolveSibling("elsewhere");
+        BackupStore there = new BackupStore(elsewhere);
+        there.writeCurrent(key, "older", null);
+        there.keepVersion(key, "version there", NOW.minusSeconds(60), BackupStore.Kind.EDITS);
+        Files.setLastModifiedTime(elsewhere.resolve(key + "/current.fountain"), FileTime.from(NOW.minusSeconds(60)));
+        store().writeCurrent(key, "newer", null);
+        store().keepVersion(key, "version here", NOW, BackupStore.Kind.EDITS);
+
+        BackupStore.moveAll(backups, elsewhere);
+
+        assertEquals(Optional.of("newer"), there.current(key));
+        assertEquals(2, there.versions(key).size());
+        assertFalse(Files.exists(backups)); // nothing left in it
+    }
+
+    @Test
     void foldersThatAreNotBackupsAreNeverDeleted() throws IOException {
         Path photos = Files.createDirectories(backups.resolve("Photos"));
         Path oldVersions = Files.createDirectories(backups.resolve("u-1/versions"));

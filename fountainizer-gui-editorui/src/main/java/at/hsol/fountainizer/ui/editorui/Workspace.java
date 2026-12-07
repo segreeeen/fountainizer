@@ -34,14 +34,14 @@ final class Workspace {
     private static final double NEW_WINDOW_OFFSET = 40;
 
     private final List<EditorWindow> windows = new ArrayList<>();
-    /** One after the other, so two saves never write the file at the same time. */
-    private final ExecutorService recentFilesSaver = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "recent-files");
+    /** One after the other, so two saves never write a file at the same time: recent files and settings. */
+    private final ExecutorService settingsSaver = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "settings-and-recent-files");
         thread.setDaemon(true);
         return thread;
     });
     private final RecentFiles recentFiles = RecentFiles.load(EditorHome.recentFiles());
-    private final EditorSettings settings = EditorSettings.load(EditorHome.settings());
+    private EditorSettings settings = EditorSettings.load(EditorHome.settings());
     private final Backups backups = new Backups(settings, this::documents);
     /**
      * What was open when the user quit or closed the last window; saved when the application stops. A window
@@ -96,18 +96,31 @@ final class Workspace {
             case NEVER -> false;
             case ASK -> SessionDialog.ask(session).map(answer -> {
                 if (answer.always()) {
-                    rememberAnswer(answer.restore()
+                    settings = settings.withRestoreSession(answer.restore()
                             ? EditorSettings.RestoreSession.ALWAYS : EditorSettings.RestoreSession.NEVER);
+                    saveSettings(CompletableFuture.completedFuture(null));
                 }
                 return answer.restore();
             }).orElse(false);
         };
     }
 
-    private static void rememberAnswer(EditorSettings.RestoreSession answer) {
-        CompletableFuture.runAsync(() -> EditorSettings.saveRestoreSession(EditorHome.settings(), answer))
+    // ---- Settings ----
+
+    /** Shows the settings; what is changed there applies at once. */
+    void showSettings(EditorWindow window) {
+        SettingsDialog.show(window.stage(), settings).ifPresent(changed -> {
+            settings = changed;
+            saveSettings(backups.changeSettings(changed)); // only once the backups have moved, if they move
+        });
+    }
+
+    /** Saves the settings in the background, when {@code ready} is done. */
+    private void saveSettings(CompletableFuture<Void> ready) {
+        EditorSettings toSave = settings;
+        ready.thenRunAsync(() -> toSave.save(EditorHome.settings()), settingsSaver)
                 .exceptionally(error -> {
-                    LOG.log(System.Logger.Level.WARNING, "The answer could not be saved in the settings", error);
+                    LOG.log(System.Logger.Level.WARNING, "The settings could not be saved", error);
                     return null;
                 });
     }
@@ -422,7 +435,7 @@ final class Workspace {
 
     private void saveRecentFiles() {
         RecentFiles copy = recentFiles.copy();
-        recentFilesSaver.execute(() -> {
+        settingsSaver.execute(() -> {
             try {
                 copy.save();
             } catch (IOException e) {

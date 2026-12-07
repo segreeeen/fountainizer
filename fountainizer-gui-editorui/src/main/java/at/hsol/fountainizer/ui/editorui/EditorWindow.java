@@ -190,6 +190,8 @@ final class EditorWindow {
                 new SeparatorMenuItem(),
                 item("menu.file.closeTab", "Shortcut+W", withSelected(workspace::close)),
                 new SeparatorMenuItem(),
+                item("menu.file.settings", "Shortcut+Comma", () -> workspace.showSettings(this)),
+                new SeparatorMenuItem(),
                 item("menu.file.quit", "Shortcut+Q", workspace::quit));
         return new MenuBar(file);
     }
