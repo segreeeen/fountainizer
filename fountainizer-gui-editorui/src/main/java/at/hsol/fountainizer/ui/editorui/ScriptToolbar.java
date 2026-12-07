@@ -7,7 +7,8 @@ import javafx.scene.control.Separator;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToolBar;
 import javafx.scene.control.Tooltip;
-import javafx.scene.input.KeyCombination;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -22,6 +23,10 @@ final class ScriptToolbar {
 
     private final ToolBar toolBar = new ToolBar();
     private final Map<Kind, ToggleButton> emphasis = new EnumMap<>(Kind.class);
+    private final Map<EditorAction, Tooltip> tooltips = new EnumMap<>(EditorAction.class);
+    /** Held here: the shortcuts know it only weakly, so a closed tab can go. */
+    private final ChangeListener<Shortcuts> shortcutsChanged = (observable, oldShortcuts, shortcuts) ->
+            showShortcuts(shortcuts);
 
     /** @param run does an action on the editor */
     ScriptToolbar(Consumer<EditorAction> run) {
@@ -38,6 +43,17 @@ final class ScriptToolbar {
         toolBar.getItems().add(new Separator());
         toolBar.getItems().add(button(EditorAction.PAGE_BREAK, run));
         toolBar.getStyleClass().add("script-toolbar");
+        showShortcuts(Shortcuts.current());
+        Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
+    }
+
+    /** The tooltips name the current shortcuts (spec, 4.13). */
+    private void showShortcuts(Shortcuts shortcuts) {
+        tooltips.forEach((action, tooltip) -> {
+            String tip = Messages.get(action.messageKey() + ".tip");
+            String shortcut = shortcuts.displayText(action);
+            tooltip.setText(shortcut.isEmpty() ? tip : tip + " (" + shortcut + ")");
+        });
     }
 
     ToolBar node() {
@@ -66,11 +82,11 @@ final class ScriptToolbar {
         return prepare(button, action);
     }
 
-    private static <B extends ButtonBase> B prepare(B button, EditorAction action) {
+    private <B extends ButtonBase> B prepare(B button, EditorAction action) {
         button.setFocusTraversable(false); // a click must not take the focus from the editor
-        String tip = Messages.get(action.messageKey() + ".tip");
-        KeyCombination shortcut = action.shortcut();
-        button.setTooltip(new Tooltip(shortcut == null ? tip : tip + " (" + shortcut.getDisplayText() + ")"));
+        Tooltip tooltip = new Tooltip();
+        tooltips.put(action, tooltip);
+        button.setTooltip(tooltip);
         return button;
     }
 }

@@ -34,13 +34,13 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * The settings of the editor, on two tabs: "General" with backups and what happens at the start (spec, 4.7 and
- * 4.8), "Colors" with the palette (spec, 4.10).
+ * The settings of the editor, on three tabs: "General" with backups and what happens at the start (spec, 4.7 and
+ * 4.8), "Colors" with the palette (spec, 4.10), "Shortcuts" (spec, 4.13).
  */
 final class SettingsDialog {
 
-    /** The settings confirmed: the general ones and what changed in the palettes. */
-    record Result(EditorSettings settings, PaletteEditor.Changes palettes) {
+    /** The settings confirmed: the general ones, what changed in the palettes, and the shortcuts. */
+    record Result(EditorSettings settings, PaletteEditor.Changes palettes, Shortcuts shortcuts) {
     }
 
     private static final int MIN_EDITS_PER_VERSION = 10;
@@ -55,6 +55,7 @@ final class SettingsDialog {
 
     private final Dialog<Result> dialog = new Dialog<>();
     private final PaletteEditor paletteEditor;
+    private final ShortcutEditor shortcutEditor;
     private final CheckBox autosave = new CheckBox(Messages.get("settings.autosave"));
     private final CheckBox screenplayLayout = new CheckBox(Messages.get("settings.screenplayLayout"));
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
@@ -66,8 +67,10 @@ final class SettingsDialog {
     private final ChoiceBox<EditorSettings.RestoreSession> restoreSession =
             new ChoiceBox<>(FXCollections.observableArrayList(EditorSettings.RestoreSession.values()));
 
-    private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette) {
+    private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette,
+                           Shortcuts shortcuts) {
         paletteEditor = new PaletteEditor(customPalettes, palette);
+        shortcutEditor = new ShortcutEditor(shortcuts);
         autosave.setSelected(current.autosave());
         screenplayLayout.setSelected(current.screenplayLayout());
         editsPerVersion.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(
@@ -99,7 +102,8 @@ final class SettingsDialog {
         dialog.setTitle(Messages.get("settings.title"));
         dialog.initOwner(owner);
         TabPane tabs = new TabPane(new Tab(Messages.get("settings.tab.general"), form()),
-                new Tab(Messages.get("settings.tab.colors"), paletteEditor.node()));
+                new Tab(Messages.get("settings.tab.colors"), paletteEditor.node()),
+                new Tab(Messages.get("settings.tab.shortcuts"), shortcutEditor.node()));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         dialog.getDialogPane().setContent(tabs);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -107,7 +111,7 @@ final class SettingsDialog {
         ok.disableProperty().bind(Bindings.createBooleanBinding(
                 () -> folder(backupDirectory.getText()).isEmpty(), backupDirectory.textProperty()));
         dialog.setResultConverter(button -> button == ButtonType.OK
-                ? new Result(settings(), paletteEditor.changes()) : null);
+                ? new Result(settings(), paletteEditor.changes(), shortcutEditor.shortcuts()) : null);
     }
 
     /**
@@ -115,10 +119,11 @@ final class SettingsDialog {
      *
      * @param customPalettes the user's own palettes
      * @param palette        the palette in use
+     * @param shortcuts      the shortcuts in use
      */
     static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
-                                 Palette palette) {
-        return new SettingsDialog(owner, current, customPalettes, palette).dialog.showAndWait();
+                                 Palette palette, Shortcuts shortcuts) {
+        return new SettingsDialog(owner, current, customPalettes, palette, shortcuts).dialog.showAndWait();
     }
 
     private GridPane form() {

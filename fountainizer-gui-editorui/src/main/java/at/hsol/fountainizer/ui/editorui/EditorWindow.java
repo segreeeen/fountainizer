@@ -2,6 +2,8 @@ package at.hsol.fountainizer.ui.editorui;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.scene.Scene;
 import javafx.scene.control.Menu;
@@ -18,7 +20,10 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -36,6 +41,13 @@ final class EditorWindow {
     private final TabPane tabs = new TabPane();
     /** Above the tabs, for the marker that shows where a dragged tab lands; lets the mouse through. */
     private final Pane dropMarkerLayer = new Pane();
+    /** The entries of the File menu, to give them the current shortcuts. */
+    private final Map<EditorAction, MenuItem> menuItems = new EnumMap<>(EditorAction.class);
+    /** The shortcuts of the toolbar actions, as put into the scene; replaced when the shortcuts change. */
+    private final Map<KeyCombination, Runnable> scriptAccelerators = new HashMap<>();
+    /** Held here: the shortcuts know it only weakly, so a closed window can go. */
+    private final ChangeListener<Shortcuts> shortcutsChanged = (observable, oldShortcuts, shortcuts) ->
+            useShortcuts(shortcuts);
 
     EditorWindow(Stage stage, Workspace workspace) {
         this.stage = stage;
@@ -53,11 +65,8 @@ final class EditorWindow {
         StackPane content = new StackPane(tabs, dropMarkerLayer);
         Scene scene = new Scene(new BorderPane(content, menuBar(), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
-        for (EditorAction action : EditorAction.values()) {
-            if (action.shortcut() != null) {
-                scene.getAccelerators().put(action.shortcut(), withSelected(document -> document.run(action)));
-            }
-        }
+        useShortcuts(Shortcuts.current());
+        Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
         showTitle(null);
         tabs.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             showTitle(newTab);
@@ -179,24 +188,23 @@ final class EditorWindow {
         recent.getItems().add(new MenuItem()); // a menu without entries does not open
 
         Menu file = new Menu(Messages.get("menu.file"), null,
-                item("menu.file.new", "Shortcut+N", () -> workspace.newScript(this)),
-                item("menu.file.open", "Shortcut+O", () -> workspace.open(this)),
+                item(EditorAction.NEW, () -> workspace.newScript(this)),
+                item(EditorAction.OPEN, () -> workspace.open(this)),
                 recent,
                 new SeparatorMenuItem(),
-                item("menu.file.save", "Shortcut+S", withSelected(document -> workspace.save(this, document))),
-                item("menu.file.saveAs", "Shortcut+Shift+S",
-                        withSelected(document -> workspace.saveAs(this, document))),
+                item(EditorAction.SAVE, withSelected(document -> workspace.save(this, document))),
+                item(EditorAction.SAVE_AS, withSelected(document -> workspace.saveAs(this, document))),
                 new SeparatorMenuItem(),
-                item("menu.file.export", "Shortcut+E", withSelected(document -> workspace.export(this, document))),
+                item(EditorAction.EXPORT, withSelected(document -> workspace.export(this, document))),
                 new SeparatorMenuItem(),
-                item("menu.file.versions", null, withSelected(document -> workspace.showVersions(this, document))),
-                item("menu.file.unsaved", null, () -> workspace.showUnsavedScripts(this)),
+                item(EditorAction.VERSIONS, withSelected(document -> workspace.showVersions(this, document))),
+                item(EditorAction.UNSAVED, () -> workspace.showUnsavedScripts(this)),
                 new SeparatorMenuItem(),
-                item("menu.file.closeTab", "Shortcut+W", withSelected(workspace::close)),
+                item(EditorAction.CLOSE_TAB, withSelected(workspace::close)),
                 new SeparatorMenuItem(),
-                item("menu.file.settings", "Shortcut+Comma", () -> workspace.showSettings(this)),
+                item(EditorAction.SETTINGS, () -> workspace.showSettings(this)),
                 new SeparatorMenuItem(),
-                item("menu.file.quit", "Shortcut+Q", workspace::quit));
+                item(EditorAction.QUIT, workspace::quit));
         return new MenuBar(file);
     }
 
@@ -220,12 +228,28 @@ final class EditorWindow {
         return () -> selected().ifPresent(action);
     }
 
-    private static MenuItem item(String textKey, String accelerator, Runnable action) {
-        MenuItem item = new MenuItem(Messages.get(textKey));
-        if (accelerator != null) {
-            item.setAccelerator(KeyCombination.keyCombination(accelerator));
-        }
-        item.setOnAction(event -> action.run());
+    private MenuItem item(EditorAction action, Runnable run) {
+        MenuItem item = new MenuItem(Messages.get(action.messageKey()));
+        item.setOnAction(event -> run.run());
+        menuItems.put(action, item);
         return item;
+    }
+
+    /**
+     * Gives the menu entries and the toolbar actions their shortcuts (spec, 4.13). Completing a name asks
+     * {@link Shortcuts#current()} itself ({@link NameCompletion}).
+     */
+    private void useShortcuts(Shortcuts shortcuts) {
+        menuItems.forEach((action, item) -> item.setAccelerator(shortcuts.of(action)));
+        Map<KeyCombination, Runnable> accelerators = stage.getScene().getAccelerators();
+        scriptAccelerators.forEach(accelerators::remove);
+        scriptAccelerators.clear();
+        for (EditorAction action : EditorAction.values()) {
+            KeyCombination shortcut = shortcuts.of(action);
+            if (action.onScript() && shortcut != null) {
+                scriptAccelerators.put(shortcut, withSelected(document -> document.run(action)));
+            }
+        }
+        accelerators.putAll(scriptAccelerators);
     }
 }

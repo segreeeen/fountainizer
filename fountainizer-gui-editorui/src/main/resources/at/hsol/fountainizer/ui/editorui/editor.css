@@ -157,6 +157,20 @@
     -fx-font-size: 0.9em;
 }
 
+/* ---- Shortcuts in the settings (ShortcutEditor) ---- */
+
+.shortcut-field {
+    -fx-alignment: center-left;
+}
+
+/* waiting for the keys */
+.shortcut-field.recording {
+    -fx-border-color: -fx-accent;
+    -fx-border-width: 2;
+    -fx-border-radius: 3;
+    -fx-font-style: italic;
+}
+
 /* ---- Colors in the settings (PaletteEditor) ---- */
 
 .palette-color-picker {

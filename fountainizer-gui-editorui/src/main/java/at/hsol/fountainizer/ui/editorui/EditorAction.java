@@ -4,36 +4,82 @@ import javafx.scene.input.KeyCombination;
 
 import java.util.Locale;
 
-/** What the toolbar over the editor does (spec, 4.12), with the shortcut each action has by default. */
+/**
+ * Everything the user can do with a shortcut (spec, 4.13): the File menu, the toolbar over the editor (spec, 4.12)
+ * and completing a name. Each action has a default shortcut, or none; the current ones are in {@link Shortcuts}.
+ */
 enum EditorAction {
 
-    BOLD("Shortcut+B"),
-    ITALIC("Shortcut+I"),
-    UNDERLINE("Shortcut+U"),
-    NOTE(null),
-    BONEYARD(null),
-    HEADING(null),
-    CHARACTER(null),
-    TRANSITION(null),
-    CENTERED(null),
-    LYRICS(null),
-    PAGE_BREAK(null);
+    NEW(Group.FILE, "Shortcut+N"),
+    OPEN(Group.FILE, "Shortcut+O"),
+    SAVE(Group.FILE, "Shortcut+S"),
+    SAVE_AS(Group.FILE, "Shortcut+Shift+S"),
+    EXPORT(Group.FILE, "Shortcut+E"),
+    VERSIONS(Group.FILE, null),
+    UNSAVED(Group.FILE, null),
+    CLOSE_TAB(Group.FILE, "Shortcut+W"),
+    SETTINGS(Group.FILE, "Shortcut+Comma"),
+    QUIT(Group.FILE, "Shortcut+Q"),
 
+    BOLD(Group.EMPHASIS, "Shortcut+B"),
+    ITALIC(Group.EMPHASIS, "Shortcut+I"),
+    UNDERLINE(Group.EMPHASIS, "Shortcut+U"),
+    NOTE(Group.EMPHASIS, null),
+    BONEYARD(Group.EMPHASIS, null),
+
+    HEADING(Group.ELEMENTS, null),
+    CHARACTER(Group.ELEMENTS, null),
+    TRANSITION(Group.ELEMENTS, null),
+    CENTERED(Group.ELEMENTS, null),
+    LYRICS(Group.ELEMENTS, null),
+    PAGE_BREAK(Group.ELEMENTS, null),
+
+    /** Ctrl, not the platform's shortcut key: Cmd+Space opens the search on a Mac. */
+    COMPLETE_NAME(Group.EDITOR, "Ctrl+Space");
+
+    /** Where the action is listed in the settings. */
+    enum Group {
+        FILE, EMPHASIS, ELEMENTS, EDITOR;
+
+        String messageKey() {
+            return "shortcuts.group." + name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    private final Group group;
     private final String defaultShortcut;
 
-    EditorAction(String defaultShortcut) {
+    EditorAction(Group group, String defaultShortcut) {
+        this.group = group;
         this.defaultShortcut = defaultShortcut;
     }
 
-    /** The shortcut; null if the action has none. */
-    KeyCombination shortcut() {
+    Group group() {
+        return group;
+    }
+
+    /** The shortcut it has unless the user changes it; null if it has none. */
+    KeyCombination defaultShortcut() {
         return defaultShortcut == null ? null : KeyCombination.valueOf(defaultShortcut);
     }
 
-    /** {@code PAGE_BREAK} is {@code action.pageBreak}; with ".tip" the tooltip. */
+    /** Whether the action is a button of the toolbar over the editor, run on the script of the selected tab. */
+    boolean onScript() {
+        return group == Group.EMPHASIS || group == Group.ELEMENTS;
+    }
+
+    /**
+     * The name of the action: its menu entry for the File menu ({@code SAVE_AS} is {@code menu.file.saveAs}),
+     * else {@code action.<name>} ({@code PAGE_BREAK} is {@code action.pageBreak}, with ".tip" the tooltip).
+     */
     String messageKey() {
+        return (group == Group.FILE ? "menu.file." : "action.") + camelCase();
+    }
+
+    /** {@code SAVE_AS} is {@code saveAs}; also the key in the settings file. */
+    String camelCase() {
         String[] words = name().toLowerCase(Locale.ROOT).split("_");
-        StringBuilder key = new StringBuilder("action.").append(words[0]);
+        StringBuilder key = new StringBuilder(words[0]);
         for (int i = 1; i < words.length; i++) {
             key.append(Character.toUpperCase(words[i].charAt(0))).append(words[i].substring(1));
         }

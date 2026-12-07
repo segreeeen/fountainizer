@@ -210,7 +210,7 @@ final class ScriptEditor {
         new NameCompletion(codeArea, script);
     }
 
-    /** Does an action of the toolbar on the text: one step for undo. */
+    /** Does an action of the toolbar ({@link EditorAction#onScript()}) on the text: one step for undo. */
     void run(EditorAction action) {
         String text = codeArea.getText();
         int start = codeArea.getSelection().getStart();
@@ -227,6 +227,7 @@ final class ScriptEditor {
             case CENTERED -> ScriptEdits.toggleLineMark(text, start, end, ScriptEdits.LineMark.CENTERED);
             case LYRICS -> ScriptEdits.toggleLineMark(text, start, end, ScriptEdits.LineMark.LYRICS);
             case PAGE_BREAK -> ScriptEdits.togglePageBreak(text, codeArea.getCaretPosition());
+            default -> throw new IllegalArgumentException("Not an action on the script: " + action);
         };
         if (edit != null) {
             // its own step: not merged with what was typed before or after

@@ -66,6 +66,7 @@ final class Workspace {
         all.addAll(palettes.custom());
         Theme.use(Palettes.selected(EditorHome.settings(), all));
         Theme.useScreenplayLayout(settings.screenplayLayout());
+        Shortcuts.use(Shortcuts.load(EditorHome.settings()));
     }
 
     /** Starts the backups; call once, when the first window is there. */
@@ -187,14 +188,20 @@ final class Workspace {
 
     /** Shows the settings; what is changed there applies at once. */
     void showSettings(EditorWindow window) {
-        SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette()).ifPresent(result -> {
-            settings = result.settings();
-            Theme.useScreenplayLayout(settings.screenplayLayout());
-            saveSettings(backups.changeSettings(settings)); // only once the backups have moved, if they move
-            PaletteEditor.Changes colors = result.palettes();
-            Theme.use(colors.selected());
-            settingsSaver.execute(() -> savePalettes(colors));
-        });
+        SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current())
+                .ifPresent(this::useSettings);
+    }
+
+    private void useSettings(SettingsDialog.Result result) {
+        settings = result.settings();
+        Theme.useScreenplayLayout(settings.screenplayLayout());
+        saveSettings(backups.changeSettings(settings)); // only once the backups have moved, if they move
+        PaletteEditor.Changes colors = result.palettes();
+        Theme.use(colors.selected());
+        settingsSaver.execute(() -> savePalettes(colors));
+        Shortcuts shortcuts = result.shortcuts();
+        Shortcuts.use(shortcuts);
+        settingsSaver.execute(() -> saveShortcuts(shortcuts));
     }
 
     /** Writes the own palettes that changed and the choice; on the settings thread. */
@@ -205,6 +212,15 @@ final class Workspace {
             Palettes.select(EditorHome.settings(), changes.selected().id());
         } catch (RuntimeException e) {
             LOG.log(System.Logger.Level.WARNING, "The palettes could not be saved", e);
+        }
+    }
+
+    /** Writes the shortcuts; on the settings thread. */
+    private static void saveShortcuts(Shortcuts shortcuts) {
+        try {
+            shortcuts.save(EditorHome.settings());
+        } catch (RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING, "The shortcuts could not be saved", e);
         }
     }
 

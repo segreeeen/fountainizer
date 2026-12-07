@@ -6,8 +6,6 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -25,7 +23,8 @@ import java.util.function.Supplier;
  * ({@link CharacterSuggestions}).
  * <ul>
  *   <li>The list opens by itself when a name is being typed ({@link TypedName}); typing on filters it.</li>
- *   <li>Ctrl+Space at the start of an empty line opens it without typing anything.</li>
+ *   <li>Ctrl+Space ({@link EditorAction#COMPLETE_NAME}, can be changed) at the start of an empty line opens it
+ *   without typing anything.</li>
  *   <li>Ctrl+Space in the middle of a name completes it with the first suggestion right away.</li>
  *   <li>Up/Down choose, Enter (or a click) takes the chosen name, Esc closes the list.</li>
  *   <li>A name just taken is not completed again, though it may begin a longer one (WILL of WILL'S DATE): the
@@ -34,7 +33,6 @@ import java.util.function.Supplier;
  */
 final class NameCompletion {
 
-    private static final KeyCombination COMPLETE = new KeyCodeCombination(KeyCode.SPACE, KeyCombination.CONTROL_DOWN);
     private static final int VISIBLE_ROWS = 8;
     private static final double ROW_HEIGHT = 24;
     private static final String STYLE_CLASS = "name-completion";
@@ -82,7 +80,8 @@ final class NameCompletion {
     }
 
     private void keyPressed(KeyEvent event) {
-        if (COMPLETE.match(event)) {
+        KeyCombination complete = Shortcuts.current().of(EditorAction.COMPLETE_NAME);
+        if (complete != null && complete.match(event)) {
             completeOrOpen();
             event.consume();
             return;

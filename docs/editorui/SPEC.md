@@ -403,6 +403,17 @@ Umsetzung (Schritt 10a):
 - Die Einstellungen bekommen dafür Reiter: **Allgemein** (Backups, Start, Drehbuch-Layout), **Farben**,
   **Tastenkürzel**.
 
+Umsetzung (Schritt 10b):
+
+- Die Aktionen stehen im Reiter in vier Gruppen: Datei (das Datei-Menü), Hervorhebung (B/I/U, Notiz, Boneyard),
+  Fountain-Elemente (Szene bis Seitenumbruch) und Editor (Figurennamen vervollständigen, Standard Strg+Leertaste).
+- Ein Kürzel braucht Strg, Alt oder Meta; ohne sie gehen nur F1 bis F24, eine einfache Taste würde beim Tippen
+  auslösen. Strg+Z, Y, Umschalt+Z, X, C, V und A gehören dem Editor und können nicht vergeben werden. Bei einer
+  nicht erlaubten Kombination sagt der Reiter warum und wartet weiter auf Tasten.
+- Gespeichert als `shortcut.<aktion>` in `settings.properties` (`none`: kein Kürzel). „Strg“ wird als
+  `Shortcut` gespeichert, also auf dem Mac als Cmd.
+- Änderungen gelten nach OK sofort in allen Fenstern: Menü, Toolbar-Tooltips, Autocomplete.
+
 ## 5. Offene Fragen
 
 Derzeit keine.
