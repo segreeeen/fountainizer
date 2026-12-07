@@ -114,6 +114,10 @@
       });
     }
 
+    // Normal blocks are placed by measuring, not by trying. Appending a block and asking the page whether it
+    // overflows lays the document out again every time (about 1500 times for 150 pages). Instead all blocks are
+    // laid out once in a measuring page without a fixed height, all positions are read in one go, and the pages are
+    // filled from them. A block starts a new page if the page would overflow with it, as before.
     function paginate() {
       const docEl = document.getElementById('document');
       const source = document.getElementById('script-content');
@@ -121,7 +125,36 @@
 
       docEl.innerHTML = '';
 
+      // 1. measure: every normal block in one page that grows with its content
+      const probe = createPage();
+      probe.style.height = 'auto';
+      probe.style.visibility = 'hidden';
+      probe.style.position = 'absolute';
+      docEl.appendChild(probe);
+      const placed = new Map(); // block -> its clones in the probe
+      for (const block of blocks) {
+        if (block.type === 'block') {
+          const clones = block.nodes.map(node => node.cloneNode(true));
+          clones.forEach(clone => probe.appendChild(clone));
+          placed.set(block, clones);
+        }
+      }
+      const probeStyle = getComputedStyle(probe);
+      const available = probe.clientHeight === 0 ? 0 : pageContentHeight(probeStyle);
+      const extent = new Map(); // block -> { top: margin box top, bottom: border box bottom (+ last margin) }
+      for (const [block, clones] of placed) {
+        const first = clones[0];
+        const last = clones[clones.length - 1];
+        extent.set(block, {
+          top: first.getBoundingClientRect().top - parseFloat(getComputedStyle(first).marginTop || '0'),
+          bottom: last.getBoundingClientRect().bottom + parseFloat(getComputedStyle(last).marginBottom || '0')
+        });
+      }
+      docEl.removeChild(probe);
+
+      // 2. fill the pages; only writes from here on
       let currentPage = null;
+      let pageTop = 0; // where the content of the current page begins in the probe
 
       function ensurePage(extraClass) {
         if (!currentPage) {
@@ -161,35 +194,30 @@
           continue;
         }
 
-        ensurePage();
-
-        // Prepare fragment for this block
-        const frag = document.createDocumentFragment();
-        block.nodes.forEach(node => frag.appendChild(node.cloneNode(true)));
-
-        // Tentatively append
-        currentPage.appendChild(frag);
-
-        // If it overflows, move whole block to a new page
-        if (currentPage.scrollHeight > currentPage.clientHeight) {
-          // Remove just-added nodes
-          for (let k = 0; k < block.nodes.length; k++) {
-            currentPage.removeChild(currentPage.lastChild);
-          }
-
-          // New page
-          currentPage = createPage();
-          docEl.appendChild(currentPage);
-
-          // Re-append full block here
-          block.nodes.forEach(node => {
-            currentPage.appendChild(node.cloneNode(true));
-          });
+        const { top, bottom } = extent.get(block);
+        if (currentPage && bottom - pageTop > available) {
+          currentPage = null; // does not fit: the whole block goes to a new page
         }
+        if (!currentPage) {
+          ensurePage();
+          pageTop = top;
+        }
+        block.nodes.forEach(node => currentPage.appendChild(node.cloneNode(true)));
       }
 
       source.style.display = 'none';
       addPageNumbers();
+    }
+
+    /** Height a page has for its content: its height without the paddings. */
+    function pageContentHeight(style) {
+      const page = createPage();
+      page.style.visibility = 'hidden';
+      page.style.position = 'absolute';
+      document.getElementById('document').appendChild(page);
+      const height = page.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      page.remove();
+      return height;
     }
 
     window.addEventListener('load', paginate);

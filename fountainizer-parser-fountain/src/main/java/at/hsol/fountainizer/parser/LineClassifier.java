@@ -100,7 +100,8 @@ class LineClassifier {
 
     private static boolean isTransition(ParserLine l) {
         if (l.hasEmptyLineBefore() && l.hasEmptyLineAfter()) {
-            return ParserConstants.L_TRANSITION_2.matcher(l.getText()).matches() || ParserConstants.L_TRANSITION_1.matcher(l.getText()).matches();
+            return ParserConstants.L_TRANSITION_2.matcher(l.getText()).matches() || ParserConstants.L_TRANSITION_1.matcher(l.getText()).matches()
+                    || ParserConstants.L_TRANSITION_DE.matcher(l.getText()).matches();
         }
         return false;
     }
