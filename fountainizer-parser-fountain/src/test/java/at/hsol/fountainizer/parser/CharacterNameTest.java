@@ -26,6 +26,16 @@ class CharacterNameTest {
     }
 
     @Test
+    void emphasisIsNotPartOfTheName() {
+        ParserResult result = parse("Action.\n\n**BOB**\nHi.\n\nBOB\nHo.\n\n_ALICE_\nHey.");
+        assertEquals(List.of("ALICE", "BOB"),
+                result.metaData().getCharacters().stream().map(CharacterInfo::getDisplayName).sorted().toList());
+        assertEquals(2, result.metaData().getCharacters().stream()
+                .filter(character -> character.getDisplayName().equals("BOB")).findFirst().orElseThrow().getTakes());
+        assertEquals("**BOB**", result.content().get(2).getText()); // printed as written, in bold
+    }
+
+    @Test
     void nameIsKeptAsWritten() {
         Content c = content("Action.\n\nALICE\nHi.");
         assertEquals("ALICE", c.get(2).getText());
