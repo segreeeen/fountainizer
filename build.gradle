@@ -1,5 +1,5 @@
 plugins {
-    id "org.javamodularity.moduleplugin" version "1.8.15"
+    id "org.javamodularity.moduleplugin" version "2.1.0"
 }
 
 apply plugin: 'java'
@@ -7,12 +7,14 @@ apply plugin: 'java'
 group = 'at.hsol'
 version = '1.0-SNAPSHOT'
 
-sourceCompatibility = '21'
-targetCompatibility = '21'
-
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+// Every module is built with and for Java 25.
+allprojects {
+    plugins.withType(JavaPlugin).configureEach {
+        java {
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(25)
+            }
+        }
     }
 }
 
