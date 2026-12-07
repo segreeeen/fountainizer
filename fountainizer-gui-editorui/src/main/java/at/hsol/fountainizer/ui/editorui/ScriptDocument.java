@@ -52,8 +52,9 @@ final class ScriptDocument {
         view.onTextChanged(() -> {
             editsSinceBackup++;
             editsSinceVersion++;
-            updateName();
+            updateName(); // a file's name at once; a placeholder name again once the title page is parsed
         });
+        view.onParsed(this::updateName);
         updateName();
     }
 
@@ -125,6 +126,11 @@ final class ScriptDocument {
     /** The characters of the script as written in it ("McCLANE"), from the latest parse. */
     List<String> characterNames() {
         return view.parsed().metaData().getCharacters().stream().map(CharacterInfo::getDisplayName).toList();
+    }
+
+    /** Does an action of the toolbar on this script (spec, 4.12). */
+    void run(EditorAction action) {
+        view.run(action);
     }
 
     /** A new script nobody has typed into: opening a file may replace it. */

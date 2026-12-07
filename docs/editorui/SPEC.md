@@ -377,6 +377,20 @@ Sie wirken wie ein **Schalter**: Der Editor erkennt, welche Hervorhebungen an de
 
 Steht das Element schon da, wird es entfernt. Ohne voreingestelltes Kürzel, in 4.13 frei belegbar.
 
+Umsetzung (Schritt 10a):
+
+- Die Toolbar liegt über dem Editor jedes Tabs, links neben der Leiste HTML/PDF der Vorschau: **B**, *I*, U |
+  Notiz, Boneyard | Szene, Figur, Übergang, Zentriert, Lyrics | Seitenumbruch. Die Knöpfe nehmen dem Editor den
+  Fokus nicht; der Tooltip erklärt die Aktion und nennt das Kürzel.
+- Fountain verschachtelt Sternchen nur begrenzt: Ein Paar darf keine anderen Sternchen berühren, außer in
+  `***Text***`. Ein Schalter ändert deshalb zuerst nur die Zeichen der einen Hervorhebung (der Rest der Zeile bleibt
+  wie geschrieben, z. B. `*kommt **nicht** mehr*`). Liest der Editor das Ergebnis nicht wie gewollt, schreibt er die
+  Zeile in einfachen Abschnitten neu (`***fett*** *kursiv*`).
+- Nach dem Umschalten ist der Text ausgewählt, der sich geändert hat, ohne seine Markup-Zeichen.
+- Erzwungene Elemente schließen sich aus: Szene auf einer `@`-Zeile ersetzt das `@`. Übergang setzt `> `,
+  Zentriert `> … <`.
+- Seitenumbruch: eine eigene Zeile `===` nach der Zeile des Cursors; eine leere Zeile wird selbst zum Umbruch.
+
 ### 4.13 Tastenkürzel
 
 - **Alle Aktionen** haben einstellbare Kürzel: Menü (Neu, Öffnen, Speichern, Beenden, Einstellungen …), Toolbar,

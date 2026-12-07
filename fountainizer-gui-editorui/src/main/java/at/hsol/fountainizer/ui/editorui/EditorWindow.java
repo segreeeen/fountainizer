@@ -53,6 +53,11 @@ final class EditorWindow {
         StackPane content = new StackPane(tabs, dropMarkerLayer);
         Scene scene = new Scene(new BorderPane(content, menuBar(), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
+        for (EditorAction action : EditorAction.values()) {
+            if (action.shortcut() != null) {
+                scene.getAccelerators().put(action.shortcut(), withSelected(document -> document.run(action)));
+            }
+        }
         showTitle(null);
         tabs.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             showTitle(newTab);

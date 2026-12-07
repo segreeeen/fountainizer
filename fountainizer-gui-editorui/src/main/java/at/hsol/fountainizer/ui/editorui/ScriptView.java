@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
@@ -10,10 +11,18 @@ import javafx.scene.control.ToolBar;
 import javafx.scene.layout.BorderPane;
 import javafx.util.Duration;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
+
 /**
  * Editor and preview of one script, side by side. Becomes the content of a tab.
  * <p>
- * After every change the text is parsed once and the editor shows the new highlighting. The preview follows after
+ * After every change the text is parsed once, in the background, so typing never waits for the parser (bigfish,
+ * 4600 lines, takes about 20 ms); the editor then shows the new highlighting and layout. While the parser works,
+ * new changes wait, and only the newest text is parsed next. The preview follows after
  * a short typing pause, because loading it takes a moment for long scripts and would make typing stutter. Only the
  * preview that is shown is updated; switching shows the other one at once with the newest text.
  * <ul>
@@ -37,14 +46,28 @@ final class ScriptView {
     private final ToggleButton htmlButton = new ToggleButton(Messages.get("preview.html"));
     private final ToggleButton pdfButton = new ToggleButton(Messages.get("preview.pdf"));
     private final BorderPane previewArea = new BorderPane();
-    private final SplitPane node = new SplitPane(editor.node(), previewArea);
+    private final ScriptToolbar toolbar = new ScriptToolbar(editor::run);
+    private final SplitPane node = new SplitPane(new BorderPane(editor.node(), toolbar.node(), null, null, null),
+            previewArea);
 
     private final PauseTransition htmlPreviewDelay = new PauseTransition(HTML_PREVIEW_DELAY);
     private final PauseTransition pdfPreviewDelay = new PauseTransition(PDF_PREVIEW_DELAY);
 
     private PreviewMode previewMode = PreviewMode.HTML;
-    /** The newest version of the text, for the preview after the typing pause. */
+    /** One thread parses for all scripts, the newest text of each. */
+    private static final ExecutorService PARSING = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "parser");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final System.Logger LOG = System.getLogger(ScriptView.class.getName());
+
+    /** The newest parsed version of the text, for the preview after the typing pause. */
     private ScriptProcessor.ProcessedScript latest;
+    /** The text to parse next; null while there is none. Only the newest counts. */
+    private final AtomicReference<String> waiting = new AtomicReference<>();
+    private final List<Runnable> parsedListeners = new ArrayList<>();
+    private boolean closed;
 
     ScriptView() {
         node.setDividerPositions(EDITOR_SHARE);
@@ -54,8 +77,10 @@ final class ScriptView {
         editor.onTextChanged(this::show);
         editor.completeCharacterNames(() -> latest.parsed());
         editor.onCursorLineChanged(htmlPreview::followLine);
+        editor.onSelectionChanged(() -> toolbar.showEmphasis(editor.emphasisAtSelection()));
         htmlPreviewDelay.setOnFinished(event -> updateHtmlPreview());
         pdfPreviewDelay.setOnFinished(event -> updatePdfPreview());
+        latest = processor.process(editor.getText()); // the empty text: there is always a parse
         show(editor.getText());
     }
 
@@ -82,16 +107,27 @@ final class ScriptView {
         return latest.parsed();
     }
 
-    /** {@code listener} runs after every change, when the new text has been parsed. */
+    /** {@code listener} runs after every change of the text; {@link #parsed()} may still be the one before. */
     void onTextChanged(Runnable listener) {
-        editor.onTextChanged(text -> listener.run()); // after show(), which was added first
+        editor.onTextChanged(text -> listener.run());
+    }
+
+    /** {@code listener} runs when {@link #parsed()} has become the parse of the current text. */
+    void onParsed(Runnable listener) {
+        parsedListeners.add(listener);
     }
 
     /** Stops the background work; the view is not used any more. */
     void close() {
+        closed = true;
         htmlPreviewDelay.stop();
         pdfPreviewDelay.stop();
         pdfPreview.close();
+    }
+
+    /** Does an action of the toolbar, e.g. from its shortcut. */
+    void run(EditorAction action) {
+        editor.run(action);
     }
 
     void requestFocus() {
@@ -128,11 +164,37 @@ final class ScriptView {
     }
 
     private void show(String text) {
-        latest = processor.process(text);
-        editor.showHighlighting(latest.highlighting());
-        editor.showLayout(ScriptLayout.lineClasses(latest.parsed().content(), lineCount(text)));
+        if (waiting.getAndSet(text) == null) {
+            PARSING.execute(this::parseWaiting); // else a parse is planned already and will take this text
+        }
         // every change restarts the pause of the preview that is shown
         (previewMode == PreviewMode.HTML ? htmlPreviewDelay : pdfPreviewDelay).playFromStart();
+    }
+
+    /** On the parser thread. */
+    private void parseWaiting() {
+        String text = waiting.getAndSet(null);
+        if (text == null) {
+            return;
+        }
+        try {
+            ScriptProcessor.ProcessedScript processed = processor.process(text);
+            List<String> layout = ScriptLayout.lineClasses(processed.parsed().content(), lineCount(text));
+            Platform.runLater(() -> parsed(text, processed, layout));
+        } catch (RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING, "The script could not be parsed", e);
+        }
+    }
+
+    /** Shows a parse, unless the text has changed meanwhile: then a newer one is on its way. */
+    private void parsed(String text, ScriptProcessor.ProcessedScript processed, List<String> layout) {
+        if (closed || !text.equals(editor.getText())) {
+            return;
+        }
+        latest = processed;
+        editor.showHighlighting(processed.highlighting());
+        editor.showLayout(layout);
+        parsedListeners.forEach(Runnable::run);
     }
 
     private static int lineCount(String text) {

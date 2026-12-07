@@ -171,3 +171,26 @@
 .palette-hex {
     -fx-font-family: "Courier Prime";
 }
+
+/* ---- Toolbar over the editor (ScriptToolbar) ---- */
+
+.script-toolbar .button,
+.script-toolbar .toggle-button {
+    -fx-padding: 0.25em 0.5em 0.25em 0.5em;
+}
+
+.script-toolbar .toggle-button {
+    -fx-min-width: 2.2em;
+}
+
+.script-toolbar .toolbar-bold {
+    -fx-font-weight: bold;
+}
+
+.script-toolbar .toolbar-italic {
+    -fx-font-style: italic;
+}
+
+.script-toolbar .toolbar-underline {
+    -fx-underline: true;
+}
