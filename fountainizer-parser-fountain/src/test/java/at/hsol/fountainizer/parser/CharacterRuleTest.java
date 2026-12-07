@@ -37,6 +37,19 @@ class CharacterRuleTest {
     }
 
     @Test
+    void lineEndingWithAColonIsAction() {
+        Content c = parse("Some action.\n\nFADE IN:\nA RIVER.");
+        assertEquals(LineType.ACTION, c.get(2).getLineType());
+        assertEquals(LineType.ACTION, c.get(3).getLineType());
+    }
+
+    @Test
+    void lineEndingWithAColonInEmphasisIsAction() {
+        Content c = parse("Some action.\n\n**FADE IN:**\naha");
+        assertEquals(LineType.ACTION, c.get(2).getLineType());
+    }
+
+    @Test
     void forcedCharacterNeedsNoTextAfter() {
         Content c = parse("Some action.\n\n@McCLANE\n\nSome action.");
         assertEquals(LineType.CHARACTER, c.get(2).getLineType());
