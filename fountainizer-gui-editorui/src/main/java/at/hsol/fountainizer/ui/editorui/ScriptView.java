@@ -72,6 +72,11 @@ final class ScriptView {
         return editor.getText();
     }
 
+    /** Replaces the whole text as one change that can be undone. */
+    void replaceText(String text) {
+        editor.replaceText(text);
+    }
+
     /** The current text, parsed. */
     ParserResult parsed() {
         return latest.parsed();

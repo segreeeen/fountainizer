@@ -2,6 +2,8 @@ package at.hsol.fountainizer.ui.editorui;
 
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.stage.FileChooser;
@@ -37,8 +39,19 @@ final class Workspace {
         return thread;
     });
     private final RecentFiles recentFiles = RecentFiles.load(EditorHome.recentFiles());
+    private final Backups backups = new Backups(EditorSettings.load(EditorHome.settings()), this::documents);
     /** Where the file choosers start: the folder of the file opened or saved last. */
     private File lastDirectory;
+
+    /** Starts the backups; call once, when the first window is there. */
+    void start() {
+        backups.start();
+    }
+
+    /** The application is closing: writes the last backups and waits for them. */
+    void stop() {
+        backups.close();
+    }
 
     /** A window on the stage the application starts with. */
     EditorWindow firstWindow(Stage stage) {
@@ -53,7 +66,10 @@ final class Workspace {
     /** Called by a window when it is closed: its scripts are closed too, without asking. */
     void windowClosed(EditorWindow window) {
         windows.remove(window);
-        window.documents().forEach(ScriptDocument::close);
+        for (ScriptDocument document : window.documents()) {
+            backups.backUpNow(document);
+            document.close();
+        }
     }
 
     /** Called by a window that has no tabs any more: it goes away unless it is the only one. */
@@ -92,6 +108,7 @@ final class Workspace {
                     ScriptDocument document = newDocument();
                     document.load(normalized, text);
                     window.addReplacingUnused(document);
+                    backups.opened(document, newer -> offerNewerChanges(window, document, newer));
                     remember(normalized);
                 }, Platform::runLater)
                 .exceptionallyAsync(error -> {
@@ -100,6 +117,23 @@ final class Workspace {
                     showError(window, "error.open", normalized, error);
                     return null;
                 }, Platform::runLater);
+    }
+
+    /**
+     * The backups hold changes to the file that are newer and were never saved: asks whether to load them. They are
+     * kept as a version either way.
+     */
+    private void offerNewerChanges(EditorWindow window, ScriptDocument document, BackupStore.Version newer) {
+        ButtonType load = new ButtonType(Messages.get("newerChanges.load"), ButtonBar.ButtonData.YES);
+        ButtonType keep = new ButtonType(Messages.get("newerChanges.keep"), ButtonBar.ButtonData.NO);
+        Alert question = new Alert(Alert.AlertType.CONFIRMATION, Messages.get("newerChanges.text",
+                VersionsDialog.TIME.format(newer.time())), load, keep);
+        question.setHeaderText(Messages.get("newerChanges.header", document.nameProperty().get()));
+        question.initOwner(window.stage());
+        window.select(document);
+        if (question.showAndWait().orElse(keep) == load) {
+            backups.read(newer, document::replaceText);
+        }
     }
 
     void save(EditorWindow window, ScriptDocument document) {
@@ -125,7 +159,11 @@ final class Workspace {
         String text = document.text();
         CompletableFuture.runAsync(() -> ScriptFiles.write(file, text))
                 .thenRunAsync(() -> {
+                    String oldKey = document.backupKey();
                     document.saved(file, text);
+                    if (!oldKey.equals(document.backupKey())) {
+                        backups.moved(oldKey, document.backupKey(), file);
+                    }
                     remember(file);
                 }, Platform::runLater)
                 .exceptionallyAsync(error -> {
@@ -134,10 +172,16 @@ final class Workspace {
                 }, Platform::runLater);
     }
 
-    /** Closes the script without asking. */
+    /** Closes the script without asking; what changed since the last backup is backed up first. */
     void close(ScriptDocument document) {
+        backups.backUpNow(document);
         windowOf(document).ifPresent(window -> window.remove(document));
         document.close();
+    }
+
+    /** Shows the kept versions of the script, to look at and restore one. */
+    void showVersions(EditorWindow window, ScriptDocument document) {
+        VersionsDialog.show(window.stage(), document, backups);
     }
 
     List<Path> recentFiles() {

@@ -1,0 +1,194 @@
+package at.hsol.fountainizer.ui.editorui;
+
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.util.Duration;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * Backs up every open script, so nothing gets lost (spec, 4.7):
+ * <ul>
+ *   <li>every 5 seconds the text of each script that changed goes to its newest backup;</li>
+ *   <li>after {@link EditorSettings#editsPerVersion()} edits the backup is also kept as a version; for a file, the
+ *   text it had when it was opened is kept as a version too, with its first backup;</li>
+ *   <li>with autosave the file itself is saved at the same time;</li>
+ *   <li>at the start versions and backups older than {@link EditorSettings#keepVersions()} are deleted.</li>
+ * </ul>
+ * The text is taken on the FX thread; files are written in the background, one after the other.
+ */
+final class Backups {
+
+    private static final System.Logger LOG = System.getLogger(Backups.class.getName());
+    private static final Duration INTERVAL = Duration.seconds(5);
+    /** How long closing the application waits for the last backups. */
+    private static final long CLOSE_TIMEOUT_SECONDS = 10;
+
+    private final EditorSettings settings;
+    private final BackupStore store;
+    private final Supplier<List<ScriptDocument>> documents;
+    private final Timeline timer = new Timeline(new KeyFrame(INTERVAL, event -> backUpChanged()));
+    private final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "backups");
+        thread.setDaemon(true); // close() waits for it
+        return thread;
+    });
+    /** Scripts whose text as opened is kept as a version already (in this session). */
+    private final Set<String> openedTextKept = new HashSet<>();
+    /** Only the first failure is shown; the others are logged. */
+    private boolean failureShown;
+
+    /**
+     * @param documents the open scripts
+     */
+    Backups(EditorSettings settings, Supplier<List<ScriptDocument>> documents) {
+        this.settings = settings;
+        this.store = new BackupStore(settings.backupDirectory());
+        this.documents = documents;
+        timer.setCycleCount(Animation.INDEFINITE);
+    }
+
+    /** Deletes what is too old and backs up from now on. */
+    void start() {
+        Instant limit = Instant.now().minus(settings.keepVersions());
+        List<String> open = documents.get().stream().map(ScriptDocument::backupKey).toList();
+        run("Cleaning up old backups", () -> store.deleteOlderThan(limit, open));
+        timer.play();
+    }
+
+    /**
+     * A file was opened: changes from an earlier session that were never saved are kept as a version before the
+     * first backup overwrites them. If they are newer than the file, {@code newerChanges} gets them, to offer
+     * loading them.
+     */
+    void opened(ScriptDocument document, Consumer<BackupStore.Version> newerChanges) {
+        String key = document.backupKey();
+        String fileText = document.savedText();
+        Path file = document.file().orElseThrow();
+        supply("Keeping unsaved changes of " + file, () -> store.keepUnsavedChanges(key, fileText)
+                        .filter(version -> version.time().isAfter(lastModified(file))),
+                newer -> newer.ifPresent(newerChanges));
+    }
+
+    private static Instant lastModified(Path file) {
+        try {
+            return Files.getLastModifiedTime(file).toInstant();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Backs up a script right away if it changed, e.g. before it is closed. */
+    void backUpNow(ScriptDocument document) {
+        if (document.editsSinceBackup() > 0) {
+            backUp(document);
+        }
+    }
+
+    /** A script was saved under a file for the first time or under another name: its backups move along. */
+    void moved(String fromKey, String toKey, Path file) {
+        run("Moving backups to " + file, () -> store.move(fromKey, toKey, file));
+    }
+
+    /** The kept versions of a script, newest first; in the background, {@code result} gets them on the FX thread. */
+    void versions(ScriptDocument document, Consumer<List<BackupStore.Version>> result) {
+        String key = document.backupKey();
+        supply("Reading the versions", () -> store.versions(key), result);
+    }
+
+    /** The text of a version; in the background, {@code result} gets it on the FX thread. */
+    void read(BackupStore.Version version, Consumer<String> result) {
+        supply("Reading a version", () -> store.read(version), result);
+    }
+
+    /** Runs {@code task} in the background, after the backups before it; {@code result} gets its result. */
+    private <T> void supply(String what, Supplier<T> task, Consumer<T> result) {
+        CompletableFuture.supplyAsync(task, writer)
+                .whenCompleteAsync((value, error) -> {
+                    if (error != null) {
+                        failed(what, error);
+                    } else {
+                        result.accept(value);
+                    }
+                }, Platform::runLater);
+    }
+
+    /** Backs up what changed and waits until everything is written; the application is closing. */
+    void close() {
+        timer.stop();
+        documents.get().forEach(this::backUpNow);
+        writer.shutdown();
+        try {
+            if (!writer.awaitTermination(CLOSE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                LOG.log(System.Logger.Level.WARNING, "The last backups were not written in time");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void backUpChanged() {
+        documents.get().stream().filter(document -> document.editsSinceBackup() > 0).forEach(this::backUp);
+    }
+
+    private void backUp(ScriptDocument document) {
+        String key = document.backupKey();
+        String text = document.text();
+        Optional<Path> file = document.file();
+        boolean keepVersion = document.editsSinceVersion() >= settings.editsPerVersion();
+        Optional<String> openedText = file.isPresent() && openedTextKept.add(key)
+                ? Optional.of(document.savedText()) : Optional.empty();
+        document.backedUp(keepVersion);
+        Instant now = Instant.now();
+
+        run("Backing up " + key, () -> {
+            openedText.ifPresent(opened -> store.keepVersion(key, opened, now.minusMillis(1), BackupStore.Kind.OPENED));
+            store.writeCurrent(key, text, file.orElse(null));
+            if (keepVersion) {
+                store.keepVersion(key, text, now, BackupStore.Kind.EDITS);
+            }
+        });
+        if (settings.autosave() && file.isPresent() && !text.equals(document.savedText())) {
+            run("Saving " + file.get(), () -> ScriptFiles.write(file.get(), text))
+                    .thenRunAsync(() -> document.saved(file.get(), text), Platform::runLater);
+        }
+    }
+
+    private CompletableFuture<Void> run(String what, Runnable task) {
+        CompletableFuture<Void> done = CompletableFuture.runAsync(task, writer);
+        done.exceptionally(error -> {
+            Platform.runLater(() -> failed(what, error));
+            return null;
+        });
+        return done;
+    }
+
+    private void failed(String what, Throwable error) {
+        LOG.log(System.Logger.Level.WARNING, what + " failed", error);
+        if (failureShown) {
+            return;
+        }
+        failureShown = true;
+        Throwable cause = error.getCause() != null ? error.getCause() : error;
+        Alert alert = new Alert(Alert.AlertType.WARNING,
+                Messages.get("error.backup", settings.backupDirectory(), cause.toString()));
+        alert.show();
+    }
+}

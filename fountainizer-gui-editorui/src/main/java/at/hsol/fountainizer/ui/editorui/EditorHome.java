@@ -15,4 +15,8 @@ final class EditorHome {
     static Path recentFiles() {
         return directory().resolve("recent-files.txt");
     }
+
+    static Path settings() {
+        return directory().resolve("settings.properties");
+    }
 }

@@ -137,6 +137,32 @@ In editorUI kann nichts verloren gehen.
 - **Versionsliste:** Im Editor gibt es pro Datei eine Liste der aufbewahrten Stände. Daraus lässt sich ein Stand
   ansehen und wiederherstellen.
 
+Umsetzung (Schritt 6a):
+
+- Ein **Edit** ist eine Änderung des Texts: ein Tastendruck, ein Einfügen, ein Wiederherstellen.
+- Beim ersten Backup einer Datei wird zusätzlich ihr **Stand beim Öffnen** als Version aufbewahrt (in der Liste
+  „(beim Öffnen)“). So kommt man immer zurück zu dem, was vor dem Bearbeiten in der Datei stand – auch mit Autosave.
+- Wer einen Tab oder die Anwendung schließt, bekommt sofort ein Backup des letzten Stands; beim Beenden wartet der
+  Editor, bis alle Backups geschrieben sind.
+- Wird eine Datei geöffnet, deren letztes Backup von der Datei abweicht (Änderungen einer früheren Sitzung, nie
+  gespeichert), wird dieses Backup zuerst als Version aufbewahrt („(nicht gespeichert)“, mit der Zeit des
+  letzten Tippens). Sonst würde das nächste Backup es überschreiben.
+- Jeder Text wird nur einmal als Version aufbewahrt: Gibt es schon eine Version mit genau diesem Text (etwa beim
+  wiederholten Öffnen derselben unveränderten Datei), kommt keine neue dazu.
+- Ist dieser Stand **neuer als die Datei**, fragt der Editor: „„bigfish.txt“ hat Änderungen, die nie gespeichert
+  wurden. Zuletzt bearbeitet: … Sollen sie geladen werden?“ mit „Änderungen laden“ / „Datei so lassen“. Laden setzt
+  den Stand in den Editor (Strg+Z geht zurück zur Datei). Ist die Datei neuer (außerhalb des Editors geändert),
+  wird nicht gefragt; der Stand bleibt trotzdem als Version erhalten.
+- Ablage: ein Ordner pro Skript. Für eine Datei ist sein Name aus ihrem Pfad abgeleitet, so findet die
+  Versionsliste auch die Stände früherer Sitzungen. Ein Skript ohne Namen hat einen zufälligen Ordner; beim ersten
+  Speichern wandern seine Backups in den Ordner der Datei. Backups werden erst in eine neue Datei geschrieben und
+  dann umbenannt, ein Absturz hinterlässt also nie ein halbes Backup.
+- Menü **Datei > Versionen…**: Liste nach Zeit, rechts der Text, „Wiederherstellen“ setzt ihn in den Editor
+  (mit Strg+Z rückgängig zu machen).
+- Schlägt das Schreiben fehl, erscheint einmal eine Warnung; der Editor versucht es weiter.
+- Bis es den Einstellungsdialog gibt (Schritt 6c), stehen die Einstellungen in `~/.fountainizer/settings.properties`:
+  `backup.directory`, `backup.autosave` (true/false), `backup.editsPerVersion`, `backup.keepDays`.
+
 #### Dateien ohne Namen
 
 Neue Dateien, die noch nie gespeichert wurden, werden genauso gesichert. Sie bekommen einen **Platzhalternamen**:

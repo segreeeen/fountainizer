@@ -17,15 +17,23 @@ public class EditorUi extends Application {
         launch(args);
     }
 
+    private Workspace workspace;
+
     @Override
     public void start(Stage stage) {
         EditorFonts.load();
-        Workspace workspace = new Workspace();
+        workspace = new Workspace();
         EditorWindow window = workspace.firstWindow(stage);
         workspace.newScript(window); // replaced by the first file that is opened
         window.show();
+        workspace.start();
 
         List<String> files = getParameters().getUnnamed();
         files.forEach(file -> workspace.open(window, Path.of(file)));
+    }
+
+    @Override
+    public void stop() {
+        workspace.stop(); // the last backups
     }
 }

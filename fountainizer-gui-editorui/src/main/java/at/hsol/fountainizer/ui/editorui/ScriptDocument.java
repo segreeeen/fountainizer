@@ -34,12 +34,21 @@ final class ScriptDocument {
     private Path file;
     /** The text as it is in the file. */
     private String savedText = "";
+    /** Where its backups go ({@link BackupStore}); changes when the script gets a file. */
+    private String backupKey = BackupStore.newUnnamedKey();
+    /** Changes of the text (a key press, a paste) since the last backup, and since the last kept version. */
+    private int editsSinceBackup;
+    private int editsSinceVersion;
 
     ScriptDocument() {
         tab.setContent(view.node());
         tab.setGraphic(tabTitle);
         tab.setUserData(this);
-        view.onTextChanged(this::updateName);
+        view.onTextChanged(() -> {
+            editsSinceBackup++;
+            editsSinceVersion++;
+            updateName();
+        });
         updateName();
     }
 
@@ -69,6 +78,36 @@ final class ScriptDocument {
         return name.getReadOnlyProperty();
     }
 
+    /** The text as it is in the file; empty for a script without one. */
+    String savedText() {
+        return savedText;
+    }
+
+    String backupKey() {
+        return backupKey;
+    }
+
+    int editsSinceBackup() {
+        return editsSinceBackup;
+    }
+
+    int editsSinceVersion() {
+        return editsSinceVersion;
+    }
+
+    /** The current text was backed up, and kept as a version if {@code versionKept}. */
+    void backedUp(boolean versionKept) {
+        editsSinceBackup = 0;
+        if (versionKept) {
+            editsSinceVersion = 0;
+        }
+    }
+
+    /** Replaces the text, e.g. by a version from the backups; can be undone. */
+    void replaceText(String text) {
+        view.replaceText(text);
+    }
+
     /** A new script nobody has typed into: opening a file may replace it. */
     boolean isUnused() {
         return file == null && text().isEmpty();
@@ -78,14 +117,21 @@ final class ScriptDocument {
     void load(Path file, String text) {
         this.file = file;
         this.savedText = text;
+        this.backupKey = BackupStore.keyFor(file);
         view.setText(text);
+        editsSinceBackup = 0; // loading is no edit: the file has this text
+        editsSinceVersion = 0;
         updateName();
     }
 
-    /** Remembers that {@code text} is now what is in {@code file}. */
+    /**
+     * Remembers that {@code text} is now what is in {@code file}. A new file gives the script a new
+     * {@link #backupKey()}; moving the backups is up to the caller.
+     */
     void saved(Path file, String text) {
         this.file = file;
         this.savedText = text;
+        this.backupKey = BackupStore.keyFor(file);
         updateName();
     }
 

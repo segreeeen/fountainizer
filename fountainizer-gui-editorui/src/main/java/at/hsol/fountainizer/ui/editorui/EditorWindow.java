@@ -152,6 +152,8 @@ final class EditorWindow {
                 item("menu.file.saveAs", "Shortcut+Shift+S",
                         withSelected(document -> workspace.saveAs(this, document))),
                 new SeparatorMenuItem(),
+                item("menu.file.versions", null, withSelected(document -> workspace.showVersions(this, document))),
+                new SeparatorMenuItem(),
                 item("menu.file.closeTab", "Shortcut+W", withSelected(workspace::close)));
         return new MenuBar(file);
     }
@@ -178,7 +180,9 @@ final class EditorWindow {
 
     private static MenuItem item(String textKey, String accelerator, Runnable action) {
         MenuItem item = new MenuItem(Messages.get(textKey));
-        item.setAccelerator(KeyCombination.keyCombination(accelerator));
+        if (accelerator != null) {
+            item.setAccelerator(KeyCombination.keyCombination(accelerator));
+        }
         item.setOnAction(event -> action.run());
         return item;
     }

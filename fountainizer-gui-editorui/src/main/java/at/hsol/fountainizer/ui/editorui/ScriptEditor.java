@@ -46,6 +46,13 @@ final class ScriptEditor {
         codeArea.getUndoManager().forgetHistory();
     }
 
+    /** Replaces the whole text as one change that can be undone. */
+    void replaceText(String text) {
+        codeArea.replaceText(text);
+        codeArea.moveTo(0);
+        codeArea.requestFollowCaret();
+    }
+
     String getText() {
         return codeArea.getText();
     }

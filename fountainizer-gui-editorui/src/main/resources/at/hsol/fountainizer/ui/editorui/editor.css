@@ -124,3 +124,10 @@
     -fx-background-color: #1e6fd9;
     -fx-background-radius: 2px;
 }
+
+/* ---- Versions ---- */
+
+.version-text {
+    -fx-font-family: "Courier Prime";
+    -fx-font-size: 14px;
+}
