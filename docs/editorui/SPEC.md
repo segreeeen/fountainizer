@@ -44,7 +44,7 @@ Kommentare/Boneyard und Titelseite.
   `*text*` kursiv, `**text**` fett, `***text***` fett und kursiv, `_text_` unterstrichen.
   Die Markup-Zeichen bleiben stehen und werden mit formatiert.
 - **Neu parsen:** nach **jedem Tastendruck**.
-- **Farbschema:** vorerst nur **hell**.
+- **Farben:** aus der gewählten Farbpalette, siehe 4.10.
 
 ### 4.2 Live-Vorschau
 
@@ -247,6 +247,99 @@ Beim Schreiben eines Figurennamens schlägt der Editor bekannte Figuren vor.
 - Vervollständigt wird nur der Name. Eine Extension wie `(V.O.)` tippt man danach selbst.
 - Umgesetzt in `TypedName` (wo ein Name getippt wird), `CharacterSuggestions` (welche Namen in welcher Reihenfolge,
   beide ohne JavaFX und getestet) und `NameCompletion` (die Liste im Editor).
+
+### 4.10 Farbpaletten
+
+Das Aussehen des ganzen Editors kommt aus einer **Farbpalette**: Editor, Fenster, Menüs, Tabs und Dialoge. Eine
+dunkle Palette macht also das ganze Programm dunkel, nicht nur die Textfläche.
+
+- **Mitgeliefert**, Farbwerte der bekannten (frei nutzbaren) Paletten, verteilt auf die Rollen unten:
+  - hell: **Papier** (das bisherige Schema, Standard), **Solarized Light**, **GitHub Light**,
+    **Catppuccin Latte**
+  - dunkel: **One Dark**, **Solarized Dark**, **Dracula**, **Catppuccin Mocha**, **Nord**, **Gruvbox Dark**,
+    **Tokyo Night**
+- **Rollen** einer Palette:
+  - Oberfläche: Fensterhintergrund, Text der Oberfläche, Akzent (Auswahl in Listen, Fokus, Markierung beim Ziehen
+    von Tabs)
+  - Editor: Hintergrund, Text, Auswahl, Cursor, aktuelle Zeile, Zeilennummern (Hintergrund und Text)
+  - Zeilentypen: Szenenüberschrift, Figur, Dialog, Klammer, Übergang, Action, Lyrics, Zentriert, Seitenumbruch,
+    Titelseite, Kommentar/Notiz/Boneyard
+- Die **HTML-Vorschau** bleibt weiß wie Papier: Sie zeigt, wie das Skript gedruckt aussieht, und steht als Blatt
+  auf dem Hintergrund der Palette. Die PDF-Vorschau ist ohnehin weiß.
+- **Eigene Paletten:** Unter Einstellungen > Farben hat jede Rolle einen **Farbwähler** und ein **Hex-Feld**
+  (`#1f4e8c`). Die mitgelieferten Paletten bleiben unverändert: Wer eine davon ändert, bekommt eine Kopie
+  („Nord – eigene“), die sich umbenennen lässt. Es kann **beliebig viele eigene Paletten** geben; sie lassen sich
+  umbenennen, kopieren und löschen. „Auf Vorlage zurücksetzen“ holt die Farben der Palette, von der sie stammt.
+- Eine **Vorschau** im Einstellungsdialog zeigt ein paar Beispielzeilen (Szene, Figur, Dialog, Klammer,
+  Übergang, Kommentar) in der Palette, während man Farben ändert.
+- Eigene Paletten liegen als eine Datei pro Palette in `~/.fountainizer/palettes/`; die gewählte Palette steht in
+  den Einstellungen.
+
+### 4.11 Drehbuch-Layout im Editor
+
+Der Editor zeigt das Skript eingerückt wie im Druck, damit es sich schon beim Schreiben wie ein Drehbuch liest.
+
+- **Nur Darstellung:** Die Einrückung entsteht beim Anzeigen. In der Datei bleiben keine Leerzeichen zurück;
+  Kopieren, Speichern und Git sehen reines Fountain.
+- **Abstände:** fest, in Zeichen der Editorschrift, mit denselben Werten wie der PDF-Druck (aus
+  `fountainizer-printer-pdf`, damit beides übereinstimmt):
+  - **Figur** weit eingerückt, **Klammer** dazwischen, **Dialog** mittel eingerückt und schmaler (bricht wie im
+    Druck um, mit derselben Einrückung in jeder Folgezeile)
+  - **Übergang** rechtsbündig, **Zentriert** (`> text <`) zentriert
+  - **Szenenüberschrift** fett, mit etwas Abstand davor
+  - Action und Titelseite ohne Einrückung
+- Ein schmales Fenster bricht früher um; die Abstände bleiben.
+- **Abschaltbar** unter Einstellungen > Allgemein („Drehbuch-Layout im Editor“), standardmäßig **an**. Aus: alles
+  linksbündig wie bisher, die Farben bleiben.
+
+### 4.12 Toolbar
+
+Über dem Editor liegt eine Toolbar mit Buttons für Hervorhebungen und Fountain-Elemente. Jeder Button hat ein
+Tastenkürzel (4.13); der Tooltip nennt es.
+
+**Hervorhebungen:** **Fett** (Strg+B, `**`), *Kursiv* (Strg+I, `*`), Unterstrichen (Strg+U, `_`).
+
+Sie wirken wie ein **Schalter**: Der Editor erkennt, welche Hervorhebungen an der Auswahl schon gelten.
+
+- **Ist die ganze Auswahl schon so hervorgehoben, wird die Hervorhebung entfernt**, sonst gesetzt. Dabei ist egal,
+  ob die Markup-Zeichen mit ausgewählt sind:
+  - `*test*` markiert, Strg+I → `test`
+  - nur `test` in `*test*` markiert, Strg+I → `test`
+- **Ein Teil aus einer Hervorhebung heraus** teilt sie: In `*das ist ein test*` wird `ein` markiert, Strg+I →
+  `*das ist* ein *test*`. Bleibt auf einer Seite nichts übrig, entfällt dort das Paar (`ein` in `*ein test*` →
+  `ein *test*`).
+- **Hervorheben:** Die Zeichen kommen direkt an den Text, Leerzeichen am Rand der Auswahl bleiben draußen
+  (`test ` markiert → `*test* `), denn Fountain erkennt `* test*` nicht.
+- **Teilweise schon hervorgehoben:** Die ganze Auswahl wird hervorgehoben, überlappende und angrenzende Bereiche
+  werden zu einem zusammengelegt (`*das* ist` ganz markiert, Strg+I → `*das ist*`).
+- **Kombinieren:** Fett auf kursivem Text gibt `***text***`; Kursiv davon wieder weg gibt `**text**`.
+- **Ohne Auswahl:** Steht der Cursor in einer Hervorhebung, wird diese entfernt; sonst wird ein leeres Paar
+  eingesetzt und der Cursor steht dazwischen (`*|*`).
+- **Mehrere Zeilen:** Fountain hebt nur innerhalb einer Zeile hervor; eine Auswahl über mehrere Zeilen wird Zeile
+  für Zeile behandelt.
+- **Anzeige:** Die Buttons zeigen, was am Cursor gilt (in fettem Text ist „Fett“ gedrückt).
+- Jede Änderung ist **ein** Schritt für Strg+Z.
+
+**Fountain-Elemente**, ebenfalls als Schalter:
+
+- **um die Auswahl:** Notiz `[[ … ]]`, Boneyard `/* … */` (auch über mehrere Zeilen)
+- **für die Zeile(n) der Auswahl oder des Cursors:** Szenenüberschrift erzwingen (`.`), Figur erzwingen (`@`),
+  Übergang erzwingen (`>`), Zentriert (`> … <`), Lyrics (`~`)
+- **einfügen:** Seitenumbruch (`===` als eigene Zeile)
+
+Steht das Element schon da, wird es entfernt. Ohne voreingestelltes Kürzel, in 4.13 frei belegbar.
+
+### 4.13 Tastenkürzel
+
+- **Alle Aktionen** haben einstellbare Kürzel: Menü (Neu, Öffnen, Speichern, Beenden, Einstellungen …), Toolbar,
+  Autocomplete (Strg+Leertaste).
+- Unter Einstellungen > Tastenkürzel: eine Liste der Aktionen mit ihrem Kürzel. Man klickt in das Feld und drückt
+  die neue Kombination; Entf entfernt das Kürzel.
+- Ist eine Kombination schon vergeben, sagt der Dialog, an welche Aktion, und fragt, ob sie umgehängt werden soll.
+- „Standard wiederherstellen“ für eine Aktion und für alle.
+- Gespeichert in den Einstellungen; Menüs und Tooltips zeigen immer das aktuelle Kürzel.
+- Die Einstellungen bekommen dafür Reiter: **Allgemein** (Backups, Start, Drehbuch-Layout), **Farben**,
+  **Tastenkürzel**.
 
 ## 5. Offene Fragen
 
