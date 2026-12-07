@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import java.io.IOException;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HexFormat;
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -66,6 +69,15 @@ final class BackupStore {
     record UnsavedChanges(Instant lastEdited, String text) {
     }
 
+    /**
+     * A script that is not open and whose newest backup holds changes that are in no file: one that was never
+     * saved, or a file closed without saving.
+     *
+     * @param file its file, null for a script that was never saved
+     */
+    record UnsavedScript(String key, Path file, Instant lastEdited, String text) {
+    }
+
     /** One kept version of a script. */
     record Version(Instant time, Kind kind, Path file) {
     }
@@ -77,6 +89,7 @@ final class BackupStore {
     private static final String CURRENT = "current.fountain";
     private static final String VERSIONS = "versions";
     private static final String EXTENSION = ".fountain";
+    private static final Pattern KEY = Pattern.compile("f-\\p{XDigit}{24}|u-[\\p{XDigit}-]{36}");
     private static final DateTimeFormatter VERSION_NAME =
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").withZone(ZoneOffset.UTC);
 
@@ -102,6 +115,11 @@ final class BackupStore {
     /** A new folder for a script that was never saved. */
     static String newUnnamedKey() {
         return UNNAMED_PREFIX + UUID.randomUUID();
+    }
+
+    /** Whether {@code key} is one this class makes; anything else must not become a folder name. */
+    static boolean isKey(String key) {
+        return KEY.matcher(key).matches();
     }
 
     // ---- Writing ----
@@ -190,7 +208,74 @@ final class BackupStore {
         }
     }
 
+    /**
+     * Puts unsaved changes aside: a script that was never saved is deleted with all its backups; for a file they
+     * stay as a version, but are no longer offered when it is opened.
+     */
+    void discard(UnsavedScript script) {
+        Path folder = directory.resolve(script.key());
+        try {
+            if (script.file() == null) {
+                deleteFolder(folder);
+            } else {
+                keepVersion(script.key(), script.text(), script.lastEdited(), Kind.UNSAVED);
+                Files.deleteIfExists(folder.resolve(CURRENT));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     // ---- Reading ----
+
+    /** The scripts with changes in no file, newest first; {@code open} are the keys of the open scripts. */
+    List<UnsavedScript> unsavedScripts(Collection<String> open) {
+        List<UnsavedScript> scripts = new ArrayList<>();
+        for (Path folder : list(directory)) {
+            String key = folder.getFileName().toString();
+            Path current = folder.resolve(CURRENT);
+            if (isKey(key) && !open.contains(key) && Files.exists(current)) {
+                unsavedScript(key, folder, current).ifPresent(scripts::add);
+            }
+        }
+        scripts.sort(Comparator.comparing(UnsavedScript::lastEdited).reversed());
+        return scripts;
+    }
+
+    private Optional<UnsavedScript> unsavedScript(String key, Path folder, Path current) {
+        try {
+            String text = read(current);
+            Path file = fileOf(folder).orElse(null);
+            boolean nothingLost = file == null ? text.isBlank() : isInFile(file, text);
+            if (nothingLost) {
+                return Optional.empty();
+            }
+            return Optional.of(new UnsavedScript(key, file, Files.getLastModifiedTime(current).toInstant(), text));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Whether the file has exactly this text; a file that is gone or cannot be read does not. */
+    private static boolean isInFile(Path file, String text) {
+        try {
+            return Files.exists(file) && ScriptFiles.read(file).equals(text);
+        } catch (UncheckedIOException e) {
+            return false;
+        }
+    }
+
+    private static Optional<Path> fileOf(Path folder) throws IOException {
+        Path info = folder.resolve(INFO);
+        if (!Files.exists(info)) {
+            return Optional.empty();
+        }
+        Properties properties = new Properties();
+        try (Reader reader = Files.newBufferedReader(info, StandardCharsets.UTF_8)) {
+            properties.load(reader);
+        }
+        return Optional.ofNullable(properties.getProperty(PATH)).map(Path::of);
+    }
 
     /** The kept versions of a script, the newest first. */
     List<Version> versions(String key) {
@@ -206,6 +291,17 @@ final class BackupStore {
     Optional<String> current(String key) {
         Path current = directory.resolve(key).resolve(CURRENT);
         return Files.exists(current) ? Optional.of(read(current)) : Optional.empty();
+    }
+
+    /**
+     * The text to show for a file in a restored session (spec, 4.8): the newest backup if it is newer than the
+     * file, else the file. A backup that differs from the file is kept as a version either way.
+     */
+    String textToRestore(String key, String fileText, Instant fileModified) {
+        return keepUnsavedChanges(key, fileText)
+                .filter(unsaved -> unsaved.lastEdited().isAfter(fileModified))
+                .map(UnsavedChanges::text)
+                .orElse(fileText);
     }
 
     String read(Version version) {

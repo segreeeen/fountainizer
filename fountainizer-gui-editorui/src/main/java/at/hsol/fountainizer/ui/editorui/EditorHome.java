@@ -19,4 +19,8 @@ final class EditorHome {
     static Path settings() {
         return directory().resolve("settings.properties");
     }
+
+    static Path session() {
+        return directory().resolve("session.properties");
+    }
 }

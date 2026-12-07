@@ -11,6 +11,7 @@ import javafx.stage.Stage;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * Everything that is open: the windows with their tabs, and the recent files. Opens, saves, closes and moves
@@ -39,7 +41,13 @@ final class Workspace {
         return thread;
     });
     private final RecentFiles recentFiles = RecentFiles.load(EditorHome.recentFiles());
-    private final Backups backups = new Backups(EditorSettings.load(EditorHome.settings()), this::documents);
+    private final EditorSettings settings = EditorSettings.load(EditorHome.settings());
+    private final Backups backups = new Backups(settings, this::documents);
+    /**
+     * What was open when the user quit or closed the last window; saved when the application stops. A window
+     * closed while others stay open is not part of it.
+     */
+    private Session closedSession;
     /** Where the file choosers start: the folder of the file opened or saved last. */
     private File lastDirectory;
 
@@ -48,9 +56,113 @@ final class Workspace {
         backups.start();
     }
 
-    /** The application is closing: writes the last backups and waits for them. */
+    /** The application is closing: remembers what was open, writes the last backups and waits for them. */
     void stop() {
+        Session session = closedSession != null ? closedSession : session();
+        try {
+            session.save(EditorHome.session());
+        } catch (UncheckedIOException e) {
+            LOG.log(System.Logger.Level.WARNING, "The session could not be saved", e);
+        }
         backups.close();
+    }
+
+    /** Quits the application; what is open in all windows is the session for the next start. */
+    void quit() {
+        closedSession = session();
+        Platform.exit();
+    }
+
+    // ---- Last session (spec, 4.8) ----
+
+    /**
+     * Restores the last session if there is one and the user wants it: asks, unless the answer holds for every
+     * start. Its first window becomes {@code first}.
+     *
+     * @return whether anything was restored
+     */
+    boolean restoreLastSession(EditorWindow first) {
+        Optional<Session> last = Session.load(EditorHome.session()).filter(session -> session.tabCount() > 0);
+        if (last.isEmpty() || !wantsRestore(last.get())) {
+            return false;
+        }
+        restore(last.get(), first);
+        return true;
+    }
+
+    private boolean wantsRestore(Session session) {
+        return switch (settings.restoreSession()) {
+            case ALWAYS -> true;
+            case NEVER -> false;
+            case ASK -> SessionDialog.ask(session).map(answer -> {
+                if (answer.always()) {
+                    rememberAnswer(answer.restore()
+                            ? EditorSettings.RestoreSession.ALWAYS : EditorSettings.RestoreSession.NEVER);
+                }
+                return answer.restore();
+            }).orElse(false);
+        };
+    }
+
+    private static void rememberAnswer(EditorSettings.RestoreSession answer) {
+        CompletableFuture.runAsync(() -> EditorSettings.saveRestoreSession(EditorHome.settings(), answer))
+                .exceptionally(error -> {
+                    LOG.log(System.Logger.Level.WARNING, "The answer could not be saved in the settings", error);
+                    return null;
+                });
+    }
+
+    private void restore(Session session, EditorWindow first) {
+        for (int index = 0; index < session.windows().size(); index++) {
+            Session.Window state = session.windows().get(index);
+            EditorWindow window = index == 0 ? first : addWindow(new EditorWindow(new Stage(), this));
+            window.place(state);
+            List<ScriptDocument> restored = state.tabs().stream().map(tab -> restoreTab(window, tab)).toList();
+            window.select(restored.get(state.selected()));
+            if (window != first) {
+                window.show();
+            }
+        }
+    }
+
+    private ScriptDocument restoreTab(EditorWindow window, Session.Tab tab) {
+        return addRestoredTab(window, tab, result -> backups.restore(tab, result));
+    }
+
+    /** Shows the scripts with changes in no file, to open one again or discard it. */
+    void showUnsavedScripts(EditorWindow window) {
+        UnsavedScriptsDialog.show(window.stage(), backups, script -> addRestoredTab(window,
+                new Session.Tab(script.key(), script.file()), result -> backups.reopen(script, result)));
+    }
+
+    /**
+     * A tab from the backups, at once in its place; its text when {@code read} has it: a tab of the last session
+     * or an unsaved script.
+     */
+    private ScriptDocument addRestoredTab(EditorWindow window, Session.Tab tab,
+                                          Consumer<Consumer<Backups.RestoredTab>> read) {
+        ScriptDocument document = newDocument();
+        document.restoring(tab.backupKey());
+        window.addReplacingUnused(document);
+        read.accept(restored -> {
+            if (restored.text() == null) {
+                LOG.log(System.Logger.Level.WARNING, "Neither file nor backup, the tab is left out: " + tab);
+                close(document);
+            } else if (restored.fileText() == null) {
+                document.restored(restored.text()); // never saved, or the file is gone
+            } else {
+                document.load(tab.file(), restored.fileText());
+                if (!restored.text().equals(restored.fileText())) {
+                    document.replaceText(restored.text()); // Ctrl+Z goes back to the file
+                }
+            }
+        });
+        return document;
+    }
+
+    /** What is open now. */
+    private Session session() {
+        return new Session(windows.stream().map(EditorWindow::state).flatMap(Optional::stream).toList());
     }
 
     /** A window on the stage the application starts with. */
@@ -65,11 +177,12 @@ final class Workspace {
 
     /** Called by a window when it is closed: its scripts are closed too, without asking. */
     void windowClosed(EditorWindow window) {
-        windows.remove(window);
-        for (ScriptDocument document : window.documents()) {
-            backups.backUpNow(document);
-            document.close();
+        window.documents().forEach(backups::backUpNow); // first: nothing may keep the last changes from the backups
+        if (windows.size() == 1 && closedSession == null) {
+            closedSession = session(); // the last window: this is what was open
         }
+        windows.remove(window);
+        window.documents().forEach(ScriptDocument::close);
     }
 
     /** Called by a window that has no tabs any more: it goes away unless it is the only one. */
@@ -93,11 +206,32 @@ final class Workspace {
         }
     }
 
-    /** Shows the script in a tab; one that is open already is only brought to the front. */
+    /**
+     * Shows the script in a tab; one that is open already is only brought to the front. If its backups hold newer
+     * changes that were never saved, the user is asked whether to load them.
+     */
     void open(EditorWindow window, Path file) {
+        open(window, file, newer -> offerNewerChanges(window, newer));
+    }
+
+    /**
+     * Opens a file given when the editor starts. Like a tab of the last session it shows newer unsaved changes
+     * right away, without asking: the user just started the editor and has not seen the file yet.
+     */
+    void openAtStart(EditorWindow window, Path file) {
+        open(window, file, newer -> newer.document().replaceText(newer.changes().text()));
+    }
+
+    /** Newer unsaved changes found when a file is opened, and the script they belong to. */
+    private record NewerChanges(ScriptDocument document, BackupStore.UnsavedChanges changes) {
+    }
+
+    private void open(EditorWindow window, Path file, Consumer<NewerChanges> onNewerChanges) {
         Path normalized = file.toAbsolutePath().normalize();
+        // by the key of its backups, not by its file: a tab of the last session gets its file only once it is read
+        String key = BackupStore.keyFor(normalized);
         Optional<ScriptDocument> open = documents().stream()
-                .filter(document -> document.file().map(normalized::equals).orElse(false))
+                .filter(document -> document.backupKey().equals(key))
                 .findFirst();
         if (open.isPresent()) {
             show(open.get());
@@ -108,7 +242,7 @@ final class Workspace {
                     ScriptDocument document = newDocument();
                     document.load(normalized, text);
                     window.addReplacingUnused(document);
-                    backups.opened(document, newer -> offerNewerChanges(window, document, newer));
+                    backups.opened(document, newer -> onNewerChanges.accept(new NewerChanges(document, newer)));
                     remember(normalized);
                 }, Platform::runLater)
                 .exceptionallyAsync(error -> {
@@ -123,7 +257,9 @@ final class Workspace {
      * The backups hold changes to the file that are newer and were never saved: asks whether to load them. They are
      * kept as a version either way.
      */
-    private void offerNewerChanges(EditorWindow window, ScriptDocument document, BackupStore.UnsavedChanges newer) {
+    private void offerNewerChanges(EditorWindow window, NewerChanges newerChanges) {
+        ScriptDocument document = newerChanges.document();
+        BackupStore.UnsavedChanges newer = newerChanges.changes();
         ButtonType load = new ButtonType(Messages.get("newerChanges.load"), ButtonBar.ButtonData.YES);
         ButtonType keep = new ButtonType(Messages.get("newerChanges.keep"), ButtonBar.ButtonData.NO);
         Alert question = new Alert(Alert.AlertType.CONFIRMATION, Messages.get("newerChanges.text",

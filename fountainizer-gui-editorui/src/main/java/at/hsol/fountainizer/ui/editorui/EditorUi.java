@@ -24,12 +24,14 @@ public class EditorUi extends Application {
         EditorFonts.load();
         workspace = new Workspace();
         EditorWindow window = workspace.firstWindow(stage);
-        workspace.newScript(window); // replaced by the first file that is opened
+        if (!workspace.restoreLastSession(window)) {
+            workspace.newScript(window); // replaced by the first file that is opened
+        }
         window.show();
         workspace.start();
 
         List<String> files = getParameters().getUnnamed();
-        files.forEach(file -> workspace.open(window, Path.of(file)));
+        files.forEach(file -> workspace.openAtStart(window, Path.of(file)));
     }
 
     @Override

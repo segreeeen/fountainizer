@@ -39,6 +39,8 @@ final class ScriptDocument {
     /** Changes of the text (a key press, a paste) since the last backup, and since the last kept version. */
     private int editsSinceBackup;
     private int editsSinceVersion;
+    /** A tab of the last session: while its text is read, it is empty but not unused. */
+    private boolean fromLastSession;
 
     ScriptDocument() {
         tab.setContent(view.node());
@@ -110,7 +112,21 @@ final class ScriptDocument {
 
     /** A new script nobody has typed into: opening a file may replace it. */
     boolean isUnused() {
-        return file == null && text().isEmpty();
+        return file == null && !fromLastSession && text().isEmpty();
+    }
+
+    /** The script is a tab of the last session; its backups are under {@code key}, its text comes later. */
+    void restoring(String key) {
+        this.backupKey = key;
+        this.fromLastSession = true;
+    }
+
+    /** Shows the newest backup of a script without file, from the last session. */
+    void restored(String text) {
+        view.setText(text);
+        editsSinceBackup = 0; // the backup has this text
+        editsSinceVersion = 0;
+        updateName();
     }
 
     /** Shows the text of a file that was just read. */
@@ -146,12 +162,13 @@ final class ScriptDocument {
 
     private void updateName() {
         String text = view.text();
-        name.set(file != null ? file.getFileName().toString() : placeholderName(text));
+        name.set(file != null ? file.getFileName().toString() : placeholderName(view.parsed(), text));
         tabTitle.setText((text.equals(savedText) ? "" : MODIFIED_MARK) + name.get());
     }
 
-    private String placeholderName(String text) {
-        String placeholder = PlaceholderName.of(title(view.parsed()), text);
+    /** The name of a script that was never saved, see {@link PlaceholderName}. */
+    static String placeholderName(ParserResult script, String text) {
+        String placeholder = PlaceholderName.of(title(script), text);
         return placeholder.isEmpty() ? Messages.get("document.untitled") : placeholder;
     }
 

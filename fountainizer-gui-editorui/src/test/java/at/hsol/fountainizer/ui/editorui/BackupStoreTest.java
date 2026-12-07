@@ -37,6 +37,25 @@ class BackupStoreTest {
     }
 
     @Test
+    void onlyOurKeysAreKeys() {
+        assertTrue(BackupStore.isKey(BackupStore.keyFor(Path.of("/a/b.fountain"))));
+        assertTrue(BackupStore.isKey(BackupStore.newUnnamedKey()));
+        assertFalse(BackupStore.isKey("../../etc"));
+        assertFalse(BackupStore.isKey("f-123"));
+    }
+
+    @Test
+    void aRestoredFileShowsTheNewerBackup() throws IOException {
+        BackupStore store = store();
+        store.writeCurrent("f-1", "file text\nunsaved", null);
+        Files.setLastModifiedTime(backups.resolve("f-1/current.fountain"), FileTime.from(NOW));
+        assertEquals("file text\nunsaved", store.textToRestore("f-1", "file text", NOW.minusSeconds(60)));
+        assertEquals("file text", store.textToRestore("f-1", "file text", NOW.plusSeconds(60)));
+        assertEquals("file text", store.textToRestore("f-2", "file text", NOW)); // no backup
+        assertEquals(1, store.versions("f-1").size()); // kept as a version, only once
+    }
+
+    @Test
     void newestBackupIsOverwritten() {
         BackupStore store = store();
         store.writeCurrent("u-1", "first", null);
@@ -91,6 +110,51 @@ class BackupStoreTest {
         Files.setLastModifiedTime(backups.resolve("f-1/current.fountain"), FileTime.from(NOW));
 
         assertEquals(NOW, store.keepUnsavedChanges("f-1", "file text").orElseThrow().lastEdited());
+        assertEquals("file text\naha", store.textToRestore("f-1", "file text", NOW.minusSeconds(60)));
+    }
+
+    @Test
+    void unsavedScriptsAreThoseWithChangesInNoFile() throws IOException {
+        BackupStore store = store();
+        Path saved = Files.writeString(backups.resolveSibling("saved.fountain"), "in the file");
+        Path changed = Files.writeString(backups.resolveSibling("changed.fountain"), "in the file");
+        Path gone = backups.resolveSibling("gone.fountain");
+        store.writeCurrent(BackupStore.keyFor(saved), "in the file", saved);
+        store.writeCurrent(BackupStore.keyFor(changed), "in the file, and more", changed);
+        store.writeCurrent(BackupStore.keyFor(gone), "its file was deleted", gone);
+        store.writeCurrent("u-00000000-0000-0000-0000-000000000001", "never saved", null);
+        store.writeCurrent("u-00000000-0000-0000-0000-000000000002", "  \n", null); // nothing typed
+        store.writeCurrent("u-00000000-0000-0000-0000-000000000003", "open now", null);
+
+        List<BackupStore.UnsavedScript> unsaved =
+                store.unsavedScripts(List.of("u-00000000-0000-0000-0000-000000000003"));
+
+        assertEquals(List.of("in the file, and more", "its file was deleted", "never saved"),
+                unsaved.stream().map(BackupStore.UnsavedScript::text).sorted().toList());
+        assertTrue(unsaved.stream().anyMatch(script -> changed.equals(script.file())));
+    }
+
+    @Test
+    void discardingAScriptWithoutFileDeletesItsBackups() {
+        BackupStore store = store();
+        String key = "u-00000000-0000-0000-0000-000000000001";
+        store.writeCurrent(key, "never saved", null);
+        store.discard(store.unsavedScripts(List.of()).getFirst());
+        assertFalse(Files.exists(backups.resolve(key)));
+    }
+
+    @Test
+    void discardingChangesToAFileKeepsThemAsAVersion() throws IOException {
+        BackupStore store = store();
+        Path file = Files.writeString(backups.resolveSibling("script.fountain"), "in the file");
+        String key = BackupStore.keyFor(file);
+        store.writeCurrent(key, "in the file, and more", file);
+
+        store.discard(store.unsavedScripts(List.of()).getFirst());
+
+        assertEquals(List.of(), store.unsavedScripts(List.of()));
+        assertEquals(List.of(BackupStore.Kind.UNSAVED),
+                store.versions(key).stream().map(BackupStore.Version::kind).toList());
     }
 
     @Test

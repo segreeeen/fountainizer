@@ -125,9 +125,9 @@
     -fx-background-radius: 2px;
 }
 
-/* ---- Versions ---- */
+/* ---- Dialogs with a list and a text (versions, unsaved scripts) ---- */
 
-.version-text {
+.list-dialog-text {
     -fx-font-family: "Courier Prime";
     -fx-font-size: 14px;
 }

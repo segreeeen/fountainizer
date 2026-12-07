@@ -14,6 +14,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 import java.nio.file.Path;
@@ -80,6 +81,38 @@ final class EditorWindow {
     void show() {
         stage.show();
         selected().ifPresent(ScriptDocument::requestFocus);
+    }
+
+    /**
+     * Position, size and tabs, to restore them at the next start (spec, 4.8). None if the window holds nothing
+     * worth restoring: only the empty script of the start.
+     */
+    Optional<Session.Window> state() {
+        List<ScriptDocument> used = documents().stream().filter(document -> !document.isUnused()).toList();
+        if (used.isEmpty()) {
+            return Optional.empty();
+        }
+        int selectedIndex = selected().map(used::indexOf).filter(index -> index >= 0).orElse(0);
+        List<Session.Tab> sessionTabs = used.stream()
+                .map(document -> new Session.Tab(document.backupKey(), document.file().orElse(null)))
+                .toList();
+        return Optional.of(new Session.Window(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight(),
+                stage.isMaximized(), selectedIndex, sessionTabs));
+    }
+
+    /** Puts the window where it was; the position only if it is still on a screen (one may be unplugged). */
+    void place(Session.Window state) {
+        if (state.width() > 0 && state.height() > 0) {
+            stage.setWidth(state.width());
+            stage.setHeight(state.height());
+            boolean onAScreen = !Screen.getScreensForRectangle(
+                    state.x(), state.y(), state.width(), state.height()).isEmpty();
+            if (onAScreen) {
+                stage.setX(state.x());
+                stage.setY(state.y());
+            }
+        }
+        stage.setMaximized(state.maximized());
     }
 
     /** Closes the window and its tabs, without asking. */
@@ -153,8 +186,11 @@ final class EditorWindow {
                         withSelected(document -> workspace.saveAs(this, document))),
                 new SeparatorMenuItem(),
                 item("menu.file.versions", null, withSelected(document -> workspace.showVersions(this, document))),
+                item("menu.file.unsaved", null, () -> workspace.showUnsavedScripts(this)),
                 new SeparatorMenuItem(),
-                item("menu.file.closeTab", "Shortcut+W", withSelected(workspace::close)));
+                item("menu.file.closeTab", "Shortcut+W", withSelected(workspace::close)),
+                new SeparatorMenuItem(),
+                item("menu.file.quit", "Shortcut+Q", workspace::quit));
         return new MenuBar(file);
     }
 

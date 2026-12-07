@@ -32,9 +32,10 @@ class EditorSettingsTest {
                 backup.autosave=true
                 backup.editsPerVersion=200
                 backup.keepDays=7
+                session.restore=always
                 """);
-        assertEquals(new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7)),
-                EditorSettings.load(file));
+        assertEquals(new EditorSettings(Path.of("/somewhere/else"), true, 200, Duration.ofDays(7),
+                EditorSettings.RestoreSession.ALWAYS), EditorSettings.load(file));
     }
 
     @Test
@@ -42,9 +43,20 @@ class EditorSettingsTest {
         Path file = Files.writeString(directory.resolve("settings.properties"), """
                 backup.editsPerVersion=many
                 backup.keepDays=-3
+                session.restore=sometimes
                 """);
         EditorSettings settings = EditorSettings.load(file);
         assertEquals(1000, settings.editsPerVersion());
         assertEquals(Duration.ofDays(30), settings.keepVersions());
+        assertEquals(EditorSettings.RestoreSession.ASK, settings.restoreSession());
+    }
+
+    @Test
+    void theAnswerIsRememberedAndTheRestStays() throws IOException {
+        Path file = Files.writeString(directory.resolve("settings.properties"), "backup.keepDays=7\n");
+        EditorSettings.saveRestoreSession(file, EditorSettings.RestoreSession.NEVER);
+        EditorSettings settings = EditorSettings.load(file);
+        assertEquals(EditorSettings.RestoreSession.NEVER, settings.restoreSession());
+        assertEquals(Duration.ofDays(7), settings.keepVersions());
     }
 }

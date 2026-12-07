@@ -147,12 +147,21 @@ Umsetzung (Schritt 6a):
 - Wird eine Datei geöffnet, deren letztes Backup von der Datei abweicht (Änderungen einer früheren Sitzung, nie
   gespeichert), wird dieses Backup zuerst als Version aufbewahrt („(nicht gespeichert)“, mit der Zeit des
   letzten Tippens). Sonst würde das nächste Backup es überschreiben.
+- Menü **Datei > Ungespeicherte Skripte…**: alle Skripte, deren neuestes Backup Änderungen hat, die in keiner
+  Datei stehen und die gerade nicht offen sind – nie gespeicherte Skripte (z. B. aus einer Sitzung, die nicht
+  wiederhergestellt wurde) und Dateien, die ohne Speichern geschlossen wurden. „Öffnen“ zeigt das Skript mit
+  diesem Stand in einem Tab (bei einer Datei führt Strg+Z zurück zur Datei). „Verwerfen…“ fragt nach: ein nie
+  gespeichertes Skript wird mit allen Backups gelöscht; bei einer Datei verschwinden die Änderungen nur aus der
+  Liste und bleiben als Version erhalten.
 - Jeder Text wird nur einmal als Version aufbewahrt: Gibt es schon eine Version mit genau diesem Text (etwa beim
   wiederholten Öffnen derselben unveränderten Datei), kommt keine neue dazu.
 - Ist dieser Stand **neuer als die Datei**, fragt der Editor: „„bigfish.txt“ hat Änderungen, die nie gespeichert
   wurden. Zuletzt bearbeitet: … Sollen sie geladen werden?“ mit „Änderungen laden“ / „Datei so lassen“. Laden setzt
   den Stand in den Editor (Strg+Z geht zurück zur Datei). Ist die Datei neuer (außerhalb des Editors geändert),
   wird nicht gefragt; der Stand bleibt trotzdem als Version erhalten.
+- Gefragt wird nur, wenn eine Datei **während der Arbeit** geöffnet wird (Öffnen, Zuletzt geöffnet). Beim **Start
+  des Editors** – wiederhergestellte Sitzung (4.8) und Dateien auf der Kommandozeile – wird nicht gefragt: Ein
+  neuerer Stand wird gleich gezeigt, mit dem Punkt für Änderungen, und Strg+Z führt zurück zur Datei.
 - Ablage: ein Ordner pro Skript. Für eine Datei ist sein Name aus ihrem Pfad abgeleitet, so findet die
   Versionsliste auch die Stände früherer Sitzungen. Ein Skript ohne Namen hat einen zufälligen Ordner; beim ersten
   Speichern wandern seine Backups in den Ordner der Datei. Backups werden erst in eine neue Datei geschrieben und
@@ -183,6 +192,25 @@ nicht erlaubt sind, werden entfernt. Der Platzhalter gilt auch als Tab-Titel und
 - Der Dialog hat ein Häkchen **„Nicht mehr anzeigen und Auswahl immer anwenden“**. Ist es gesetzt, erscheint der
   Dialog nicht mehr und die gewählte Antwort (wiederherstellen oder nicht) gilt bei jedem Start. In den
   Einstellungen lässt sich das zurücksetzen bzw. ändern.
+
+Umsetzung (Schritt 6b):
+
+- **Was zur Sitzung gehört:** Bei **Datei > Beenden** (Strg+Q) alle offenen Fenster. Wird stattdessen das letzte
+  Fenster geschlossen, ist es das, was darin offen war; ein Fenster, das geschlossen wird, während andere offen
+  bleiben, gehört nicht mehr dazu. Das leere Skript vom Start zählt nicht; ist sonst nichts offen, wird beim
+  nächsten Start nicht gefragt.
+- Gespeichert in `~/.fountainizer/session.properties`: pro Fenster Position, Größe, maximiert, der Tab im
+  Vordergrund und die Tabs in Reihenfolge (Ordner der Backups, Datei).
+- **Stand eines Tabs:** Für eine Datei das neueste Backup, wenn es neuer ist als die Datei, sonst die Datei. Ist
+  es das Backup, zeigt der Tab den Punkt für Änderungen, und Strg+Z führt zurück zum Stand der Datei. Gefragt wird
+  dabei nicht (anders als beim Öffnen, 4.7). Ein Skript ohne Datei, oder dessen Datei fehlt, bekommt sein neuestes
+  Backup. Gibt es weder Datei noch Backup, fällt der Tab weg.
+- Liegt die gespeicherte Position auf keinem Bildschirm mehr (Monitor abgesteckt), bekommt das Fenster nur seine
+  Größe. Unter Wayland bestimmt das System die Position der Fenster.
+- Dialog: „Letzte Sitzung wiederherstellen? – 3 Skripte in 2 Fenstern, mit allen nicht gespeicherten Änderungen.“
+  mit „Wiederherstellen“ / „Leer beginnen“. Bis es den Einstellungsdialog gibt (6c), steht die Antwort für jeden
+  Start als `session.restore=ask|always|never` in `~/.fountainizer/settings.properties`.
+- Dateien auf der Kommandozeile werden zusätzlich zur wiederhergestellten Sitzung im ersten Fenster geöffnet.
 
 ### 4.9 Autocomplete für Figurennamen
 

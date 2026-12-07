@@ -95,6 +95,58 @@ final class Backups {
         }
     }
 
+    /**
+     * A tab of the last session, read again.
+     *
+     * @param fileText the text of its file; null if it has none or the file cannot be read
+     * @param text     what to show: the newest backup or the file, whichever is newer; null if there is neither
+     */
+    record RestoredTab(String fileText, String text) {
+    }
+
+    /** Reads a tab of the last session in the background; {@code result} gets it on the FX thread. */
+    void restore(Session.Tab tab, Consumer<RestoredTab> result) {
+        supply("Restoring " + tab, () -> restoredTab(tab), result);
+    }
+
+    private RestoredTab restoredTab(Session.Tab tab) {
+        String fileText = tab.file() == null ? null : readOrNull(tab.file());
+        if (fileText == null) {
+            return new RestoredTab(null, store.current(tab.backupKey()).orElse(null));
+        }
+        return new RestoredTab(fileText, store.textToRestore(tab.backupKey(), fileText, lastModified(tab.file())));
+    }
+
+    /** The text of the file; null if it cannot be read (it may be gone): its backup is shown then. */
+    private static String readOrNull(Path file) {
+        try {
+            return ScriptFiles.read(file);
+        } catch (UncheckedIOException e) {
+            LOG.log(System.Logger.Level.WARNING, "Cannot read " + file + ", its backup is shown", e);
+            return null;
+        }
+    }
+
+    /** Opens an unsaved script again: its text is the newest backup, its file is read too if it has one. */
+    void reopen(BackupStore.UnsavedScript script, Consumer<RestoredTab> result) {
+        supply("Reopening " + script.key(), () -> new RestoredTab(
+                script.file() == null ? null : readOrNull(script.file()), script.text()), result);
+    }
+
+    /** The scripts with changes in no file, except the open ones; {@code result} gets them on the FX thread. */
+    void unsavedScripts(Consumer<List<BackupStore.UnsavedScript>> result) {
+        List<String> open = documents.get().stream().map(ScriptDocument::backupKey).toList();
+        supply("Finding unsaved scripts", () -> store.unsavedScripts(open), result);
+    }
+
+    /** Puts unsaved changes aside ({@link BackupStore#discard}); then {@code done} runs on the FX thread. */
+    void discard(BackupStore.UnsavedScript script, Runnable done) {
+        supply("Discarding " + script.key(), () -> {
+            store.discard(script);
+            return script;
+        }, discarded -> done.run());
+    }
+
     /** Backs up a script right away if it changed, e.g. before it is closed. */
     void backUpNow(ScriptDocument document) {
         if (document.editsSinceBackup() > 0) {
