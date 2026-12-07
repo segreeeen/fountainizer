@@ -1,11 +1,11 @@
 plugins {
     id 'java'
     id 'application'
-    id 'org.openjfx.javafxplugin' version '0.0.14'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
 }
 
-group 'at.hsol'
-version '0.1'
+group = 'at.hsol'
+version = '0.1'
 
 repositories {
     mavenCentral()
@@ -24,8 +24,8 @@ dependencies {
     implementation 'org.fxmisc.richtext:richtextfx:0.11.7'
     implementation 'org.apache.pdfbox:pdfbox:2.0.27' // same version as fountainizer-printer-pdf
 
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.8.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.8.1' // Gradle 9 no longer brings it
 }
 
 javafx {

@@ -81,7 +81,8 @@ Lieber eine **Komponente** als eine Subklasse (Komposition vor Vererbung).
 
 ## 4. Java
 
-- **Java 21** nutzen: `record` für reine Datenträger, `switch`-Ausdrücke, `List.of`/`Map.of`, Text Blocks.
+- **Java 25** nutzen: `record` für reine Datenträger, `switch`-Ausdrücke und Pattern Matching, `List.of`/`Map.of`,
+  Text Blocks.
 - Felder `final`, wo möglich. Veränderlicher Zustand bleibt in einer Klasse gekapselt.
 - `Optional` als Rückgabewert, wenn „nichts gefunden“ ein normaler Fall ist; nie als Feld oder Parameter.
   Bestehende Methoden, die `null` liefern, werden dokumentiert (`@return … or null`).
@@ -120,8 +121,8 @@ Lieber eine **Komponente** als eine Subklasse (Komposition vor Vererbung).
 - **Golden-Tests des Parsers** (`src/test/resources/golden/`): Die erwarteten Dateien werden nur bewusst neu
   erzeugt, wenn sich das Parser-Verhalten absichtlich ändert. Der Diff gehört in denselben Commit und wird
   in der Commit-Message erklärt.
-- Vor jedem Commit laufen die Tests der betroffenen Module. Gebaut wird mit **JDK 21**
-  (`JAVA_HOME=/pfad/zu/jdk-21 ./gradlew test`); der Gradle-Wrapper läuft nicht mit neueren JDKs.
+- Vor jedem Commit laufen die Tests der betroffenen Module. Gebaut wird mit **JDK 25**
+  (`JAVA_HOME=/pfad/zu/jdk-25 ./gradlew test`, Gradle 9).
 
 ## 8. Oberfläche (JavaFX)
 
