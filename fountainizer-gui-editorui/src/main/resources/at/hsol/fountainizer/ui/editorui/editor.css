@@ -28,11 +28,6 @@
     -fx-stroke: -fe-caret;
 }
 
-/* the line of the cursor: a paragraph style set by ScriptEditor */
-.script-editor .current-line {
-    -fx-background-color: -fe-current-line;
-}
-
 /* ---- line types ---- */
 
 .script-editor .line-heading {

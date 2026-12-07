@@ -38,8 +38,6 @@ import java.util.function.Supplier;
 final class ScriptEditor {
 
     private static final String STYLE_CLASS = "script-editor";
-    /** Paragraph style of the line with the cursor (spec, 4.10: "aktuelle Zeile"). */
-    private static final String CURRENT_LINE = "current-line";
     /** Must match the font of {@code .script-editor .text} in editor.css. */
     private static final Font FONT = Font.font("Courier Prime", 15);
     private static final String MEASURED = "0123456789";
@@ -51,8 +49,6 @@ final class ScriptEditor {
     private final Node node = new VirtualizedScrollPane<>(codeArea);
     /** The layout class of every line ({@link ScriptLayout}), from the latest parse. */
     private List<String> lineClasses = List.of();
-    /** The line that has the current-line style. */
-    private int markedLine = -1;
     /** Whether styling the lines brought on screen by scrolling is already planned. */
     private boolean stylingScrolled;
     /** Width of the line numbers when the layout stylesheet was made; they grow with the number of lines. */
@@ -65,15 +61,18 @@ final class ScriptEditor {
         updateLayoutStylesheet();
         updateParagraphStyles();
     };
+    /** Held here like {@link #layoutSwitch}: the line of the cursor in the color of the palette. */
+    private final ChangeListener<Palette> paletteSwitch = (observable, oldPalette, palette) -> showCurrentLine(palette);
 
     ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
         codeArea.setWrapText(true);
-        // paragraph styles, not text: they change neither the text nor what undo goes back to
-        codeArea.currentParagraphProperty().addListener((observable, oldLine, newLine) -> markCurrentLine());
-        // the layout classes move with their lines; they are set anew only after the next parse (showLayout)
-        codeArea.textProperty().addListener((observable, oldText, newText) -> markCurrentLine());
+        // The line of the cursor (spec, 4.10: "aktuelle Zeile") is drawn by RichTextFX like a selection. A paragraph
+        // style would rebuild the line on every click into another line, and a drag started there would get lost.
+        codeArea.setLineHighlighterOn(true);
+        showCurrentLine(Theme.palette());
+        Theme.paletteProperty().addListener(new WeakChangeListener<>(paletteSwitch));
         codeArea.widthProperty().addListener((observable, oldWidth, newWidth) -> updateLayoutStylesheet());
         measureLater.setOnFinished(event -> updateLayoutStylesheet());
         codeArea.estimatedScrollYProperty().addListener((observable, oldY, newY) -> scrolled());
@@ -82,13 +81,13 @@ final class ScriptEditor {
     }
 
     /**
-     * Gives the lines on screen, and some around them, their paragraph styles from the latest parse: the layout
-     * class, and the current-line style for the line of the cursor. Every change of a paragraph style costs (about
+     * Gives the lines on screen, and some around them, their layout class from the latest parse, as paragraph style:
+     * it changes neither the text nor what undo goes back to. The classes move with their lines while typing; they
+     * are set anew after the next parse ({@link #showLayout}). Every change of a paragraph style costs (about
      * a quarter of a millisecond), so a long script gets them only where they are seen; scrolling brings the
      * others ({@link #scrolled()}). Only lines whose styles differ are changed.
      */
     private void updateParagraphStyles() {
-        int current = codeArea.getCurrentParagraph();
         boolean layout = Theme.screenplayLayoutProperty().get();
         int lines = codeArea.getParagraphs().size();
         int first;
@@ -104,12 +103,15 @@ final class ScriptEditor {
         int to = Math.min(lines, last + 1 + STYLED_AROUND);
         for (int line = from; line < to; line++) {
             String layoutClass = layout && line < lineClasses.size() ? lineClasses.get(line) : null;
-            setStyles(line, layoutClass, line == current);
+            List<String> styles = layoutClass == null ? List.of() : List.of(layoutClass);
+            if (!codeArea.getParagraph(line).getParagraphStyle().equals(styles)) {
+                codeArea.setParagraphStyle(line, styles);
+            }
         }
-        if (current < from || current >= to) {
-            markCurrentLine();
-        }
-        markedLine = current;
+    }
+
+    private void showCurrentLine(Palette palette) {
+        codeArea.setLineHighlighterFill(palette.color(PaletteRole.CURRENT_LINE));
     }
 
     /** After scrolling: the lines now on screen get their styles, once the editor has been laid out. */
@@ -120,39 +122,6 @@ final class ScriptEditor {
                 stylingScrolled = false;
                 updateParagraphStyles();
             });
-        }
-    }
-
-    /**
-     * Moves the current-line style to the line of the cursor; the layout classes stay. A line split by Enter keeps
-     * the styles of the line it comes from, so the line marked before may not be the only one.
-     */
-    private void markCurrentLine() {
-        int current = codeArea.getCurrentParagraph();
-        int lines = codeArea.getParagraphs().size();
-        for (int line : new int[]{markedLine, markedLine + 1, current}) {
-            if (line >= 0 && line < lines) {
-                setStyles(line, layoutClassOf(line), line == current);
-            }
-        }
-        markedLine = current;
-    }
-
-    private String layoutClassOf(int line) {
-        for (String style : codeArea.getParagraph(line).getParagraphStyle()) {
-            if (!style.equals(CURRENT_LINE)) {
-                return style;
-            }
-        }
-        return null;
-    }
-
-    private void setStyles(int line, String layoutClass, boolean current) {
-        List<String> styles = layoutClass == null
-                ? (current ? List.of(CURRENT_LINE) : List.of())
-                : (current ? List.of(layoutClass, CURRENT_LINE) : List.of(layoutClass));
-        if (!codeArea.getParagraph(line).getParagraphStyle().equals(styles)) {
-            codeArea.setParagraphStyle(line, styles);
         }
     }
 
