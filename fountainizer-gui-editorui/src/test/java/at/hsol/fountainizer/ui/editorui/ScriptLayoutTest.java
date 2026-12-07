@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import at.hsol.fountainizer.printer.pdf.PdfLayout;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,8 @@ class ScriptLayoutTest {
     /** Courier Prime 15 px is 9 px wide per character: 1.25 px per point of the print. */
     private static final double CHARACTER = 9;
     private static final double SCALE = CHARACTER / PdfLayout.CHARACTER_WIDTH;
-    private static final double COLUMN = PdfLayout.COLUMN_WIDTH * SCALE;
+    private static final PageLayout STANDARD = PageLayout.standard();
+    private static final double COLUMN = STANDARD.columnWidth() * SCALE;
 
     private static Content parse(String text) {
         return new ScriptProcessor().process(text).parsed().content();
@@ -44,7 +46,7 @@ class ScriptLayoutTest {
 
     @Test
     void indentsAreThoseOfThePrintInCharacters() {
-        String css = ScriptLayout.css(CHARACTER, COLUMN);
+        String css = ScriptLayout.css(STANDARD, CHARACTER, COLUMN);
         // dialogue: 40 pt left, 80 pt right in print
         assertEquals(px(0.0, 80 * SCALE, 40 * SCALE), padding(css, "layout-dialogue"));
         assertEquals(px(6.0, 0.0, 80 * SCALE), padding(css, "layout-heading")); // and space above
@@ -53,13 +55,21 @@ class ScriptLayoutTest {
     }
 
     @Test
+    void anotherPageLayoutIndentsOtherwise() {
+        PageLayout hollywood = PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4);
+        String css = ScriptLayout.css(hollywood, CHARACTER, hollywood.columnWidth() * SCALE);
+        // character at 3.7", the column starts at 1.5"
+        assertEquals(px(0.0, 0.0, 2.2 * 72 * SCALE), padding(css, "layout-character"));
+    }
+
+    @Test
     void aWideEditorKeepsTheColumnOfThePrint() {
         double wide = COLUMN + 300;
-        assertEquals(300 + 80 * SCALE, padding(ScriptLayout.css(CHARACTER, wide), "layout-dialogue").get(1),
+        assertEquals(300 + 80 * SCALE, padding(ScriptLayout.css(STANDARD, CHARACTER, wide), "layout-dialogue").get(1),
                 0.1);
         // a narrow one wraps earlier; the indents stay
         assertEquals(px(0.0, 80 * SCALE, 40 * SCALE),
-                padding(ScriptLayout.css(CHARACTER, COLUMN / 2), "layout-dialogue"));
+                padding(ScriptLayout.css(STANDARD, CHARACTER, COLUMN / 2), "layout-dialogue"));
     }
 
     /** Paddings as the stylesheet writes them: px with one decimal. */

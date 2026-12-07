@@ -316,8 +316,8 @@ Der Editor zeigt das Skript eingerückt wie im Druck, damit es sich schon beim S
 
 - **Nur Darstellung:** Die Einrückung entsteht beim Anzeigen. In der Datei bleiben keine Leerzeichen zurück;
   Kopieren, Speichern und Git sehen reines Fountain.
-- **Abstände:** fest, in Zeichen der Editorschrift, mit denselben Werten wie der PDF-Druck (aus
-  `fountainizer-printer-pdf`, damit beides übereinstimmt):
+- **Abstände:** in Zeichen der Editorschrift, mit denselben Werten wie der PDF-Druck (seit Schritt 12 aus dem
+  Seitenlayout, 4.14, damit beides übereinstimmt):
   - **Figur** am linken Rand wie im Druck, **Klammer** leicht eingerückt, **Dialog** weiter eingerückt und
     schmaler (bricht wie im Druck um, mit derselben Einrückung in jeder Folgezeile)
   - **Übergang** rechtsbündig, **Zentriert** (`> text <`) zentriert
@@ -437,6 +437,20 @@ und das Drehbuch-Layout im Editor (4.11) gleich, damit Vorschau und Editor zeige
   Seitenrändern.
 - Ein Wechsel gilt nach OK sofort: Vorschau und Editor-Layout aller offenen Skripte, der nächste Export.
 
+Umsetzung (Schritt 12):
+
+- Die Fountainizer-Vorlage hat die Werte, die der PDF-Drucker tatsächlich druckt, nicht die seiner alten Konstanten:
+  Übergänge enden 160 pt vor dem rechten Rand der Textspalte, Zentriertes und Lyrics stehen in der Mitte des
+  Papiers, nur der Abstand nach einem Element wurde gedruckt. Das PDF bleibt so bei allen Beispielskripten gleich
+  (jede Textposition geprüft). Im Editor stehen Übergänge dadurch weiter links als vorher, wie im Druck.
+- Hollywood auf A5: Dialog und Klammer enden am Rand der Textspalte, die dort vor 6″ bzw. 5,4″ endet.
+- Reiter „Seite“ (`PageEditor`): Papier, Vorlage, Ränder und je Element Links, Rechts, Davor, Danach in mm und die
+  Ausrichtung. Eine Änderung eines Werts macht „Eigene Werte“; andere Vorlage füllt deren Werte ein; anderes
+  Papier legt eine Vorlage neu an, eigene Werte bleiben.
+- Gespeichert als `page.paper`, `page.template` (`custom` für eigene Werte) und alle Werte in mm
+  (`page.margin.top`, `page.dialogue.left`, `page.dialogue.align` …) in `settings.properties` (`PageSetup`).
+- Editor: Einrückungen und Ausrichtung aus dem Layout; der Abstand davor kommt zum kleinen Abstand über Szenen.
+
 ### 4.15 Platz unter dem Text
 
 Man schreibt nie ganz unten am Fensterrand.
@@ -507,7 +521,7 @@ Jetzt setzt er jede Zeile wie das PDF aus `Line.getRichString()` zusammen: fett 
 unterstrichen als `<u>`; Kommentarteile werden nicht ausgegeben. Gilt für alle Zeilentypen und die Titelseite,
 also auch für den HTML-Export von simplegui. Getestet in `HtmlEmphasisTest`.
 
-### 6.5 Seitenlayout (`fountainizer-api`, `fountainizer-printer-pdf`, `fountainizer-printer-html`) – freigegeben
+### 6.5 Seitenlayout (`fountainizer-api`, `fountainizer-printer-pdf`, `fountainizer-printer-html`) – umgesetzt
 
 Für 4.14 müssen Papierformat und Abstände von außen kommen; bisher sind sie Konstanten in printer-pdf
 (`PdfPrinter`, `LineTypeMarginDecorator`) und eigene, andere Werte im CSS von printer-html.

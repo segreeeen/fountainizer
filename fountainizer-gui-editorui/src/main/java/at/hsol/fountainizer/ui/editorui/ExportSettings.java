@@ -67,6 +67,7 @@ record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean char
         boolean highlight = !highlightCharacter.isEmpty();
         options.setCustomCharacterScript(highlight);
         options.setCustomCharacter(highlight ? highlightCharacter : null);
+        options.setPageLayout(Theme.pageLayout()); // not an export setting: the same for every export (spec, 4.14)
         return options;
     }
 

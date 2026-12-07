@@ -26,9 +26,11 @@ final class PreviewDocument {
     private PreviewDocument() {
     }
 
-    /** Options for parsing the preview: the export defaults. */
+    /** Options for parsing the preview: the export defaults, with the page layout of the settings. */
     static HtmlOptions previewOptions() {
-        return new HtmlOptions(false);
+        HtmlOptions options = new HtmlOptions(false);
+        options.setPageLayout(Theme.pageLayout());
+        return options;
     }
 
     /**

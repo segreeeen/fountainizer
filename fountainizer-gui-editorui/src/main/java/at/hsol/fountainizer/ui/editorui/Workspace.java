@@ -68,6 +68,7 @@ final class Workspace {
         Theme.useScreenplayLayout(settings.screenplayLayout());
         Theme.useLinesBelowCursor(settings.linesBelowCursor());
         Shortcuts.use(Shortcuts.load(EditorHome.settings()));
+        Theme.usePageSetup(PageSetup.load(EditorHome.settings()));
     }
 
     /** Starts the backups; call once, when the first window is there. */
@@ -189,7 +190,8 @@ final class Workspace {
 
     /** Shows the settings; what is changed there applies at once. */
     void showSettings(EditorWindow window) {
-        SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current())
+        SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current(),
+                        Theme.pageSetupProperty().get())
                 .ifPresent(this::useSettings);
     }
 
@@ -204,6 +206,20 @@ final class Workspace {
         Shortcuts shortcuts = result.shortcuts();
         Shortcuts.use(shortcuts);
         settingsSaver.execute(() -> saveShortcuts(shortcuts));
+        PageSetup page = result.page();
+        if (!page.equals(Theme.pageSetupProperty().get())) {
+            Theme.usePageSetup(page);
+            settingsSaver.execute(() -> savePageSetup(page));
+        }
+    }
+
+    /** Writes the page setup; on the settings thread. */
+    private static void savePageSetup(PageSetup page) {
+        try {
+            page.save(EditorHome.settings());
+        } catch (RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING, "The page setup could not be saved", e);
+        }
     }
 
     /** Writes the own palettes that changed and the choice; on the settings thread. */
