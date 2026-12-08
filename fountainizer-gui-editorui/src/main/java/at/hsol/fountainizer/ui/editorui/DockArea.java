@@ -78,6 +78,7 @@ final class DockArea {
     private final List<BorderPane> edges = new ArrayList<>();
     private final List<Pane> bars = new ArrayList<>();
     private DockLayout layout = DockLayout.defaults();
+    private final List<Runnable> usedListeners = new ArrayList<>();
 
     /**
      * @param owner  the window; floating panes belong to it
@@ -136,6 +137,12 @@ final class DockArea {
     void use(DockLayout newLayout) {
         layout = newLayout;
         rebuild();
+        usedListeners.forEach(Runnable::run);
+    }
+
+    /** {@code listener} runs after another layout was put to use, e.g. for the bars around ({@link DockBars}). */
+    void onUse(Runnable listener) {
+        usedListeners.add(listener);
     }
 
     /** Changes the layout, e.g. what a pane with views shows ({@link ScriptDetailsPane}). */

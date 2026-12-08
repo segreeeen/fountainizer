@@ -42,8 +42,9 @@ final class ScriptView {
     private final ScriptProcessor processor = new ScriptProcessor();
 
     private final BorderPane previewArea = new BorderPane();
-    private final ScriptToolbar toolbar = new ScriptToolbar(editor::run);
-    private final BorderPane editorArea = new BorderPane(editor.node(), toolbar.node(), null, null, null);
+    /** The editor with the small bar under it (spec, 4.33); the toolbar belongs to the window (4.31). */
+    private final EditorStatusBar statusBar = new EditorStatusBar();
+    private final BorderPane editorArea = new BorderPane(editor.node(), null, null, statusBar.node(), null);
 
     private final PauseTransition htmlPreviewDelay = new PauseTransition(HTML_PREVIEW_DELAY);
     private final PauseTransition pdfPreviewDelay = new PauseTransition(PDF_PREVIEW_DELAY);
@@ -76,7 +77,8 @@ final class ScriptView {
         editor.onTextChanged(this::show);
         editor.completeCharacterNames(() -> latest.parsed());
         editor.onCursorLineChanged(htmlPreview::followLine);
-        editor.onSelectionChanged(() -> toolbar.showEmphasis(editor.emphasisAtSelection()));
+        editor.onCaretMoved(() -> statusBar.showPosition(editor.cursorLine(), editor.cursorColumn()));
+        statusBar.showPosition(0, 0);
         htmlPreviewDelay.setOnFinished(event -> updateHtmlPreview());
         pdfPreviewDelay.setOnFinished(event -> updatePdfPreview());
         Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
@@ -84,7 +86,7 @@ final class ScriptView {
         show(editor.getText());
     }
 
-    /** The editor with its toolbar. */
+    /** The editor with the small bar under it. */
     Node editorNode() {
         return editorArea;
     }

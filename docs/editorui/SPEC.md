@@ -378,9 +378,9 @@ Steht das Element schon da, wird es entfernt. Ohne voreingestelltes Kürzel, in 
 
 Umsetzung (Schritt 10a):
 
-- Die Toolbar liegt über dem Editor jedes Tabs, links neben der Leiste HTML/PDF der Vorschau: **B**, *I*, U |
-  Notiz, Boneyard | Szene, Figur, Übergang, Zentriert, Lyrics | Seitenumbruch. Die Knöpfe nehmen dem Editor den
-  Fokus nicht; der Tooltip erklärt die Aktion und nennt das Kürzel.
+- Die Toolbar lag zuerst über dem Editor jedes Tabs; seit 4.31 gehört sie zum Fenster und ist andockbar.
+  **B**, *I*, U | Notiz, Boneyard | Szene, Figur, Übergang, Zentriert, Lyrics | Seitenumbruch. Die Knöpfe nehmen
+  dem Editor den Fokus nicht; der Tooltip erklärt die Aktion und nennt das Kürzel.
 - Fountain verschachtelt Sternchen nur begrenzt: Ein Paar darf keine anderen Sternchen berühren, außer in
   `***Text***`. Ein Schalter ändert deshalb zuerst nur die Zeichen der einen Hervorhebung (der Rest der Zeile bleibt
   wie geschrieben, z. B. `*kommt **nicht** mehr*`). Liest der Editor das Ergebnis nicht wie gewollt, schreibt er die
@@ -668,8 +668,8 @@ Oberfläche bleiben, wie sie sind.
 Umsetzung (Schritt 17): `EditorZoom` kennt die Stufen und liest und schreibt `editor.zoom`; `Theme.editorZoomProperty()`
 gilt für alle Editoren, `Workspace` speichert jede Änderung. `ScriptEditor` setzt Schrift- und Zeilennummerngröße in
 seinem eigenen Stylesheet (`ScriptLayout.fontCss`) und misst Zeichenbreite und Zeilenhöhe mit der gezoomten Schrift;
-der Abstand über Szenenüberschriften ist in Zeichen angegeben und wächst mit. Die Zoom-Knöpfe stehen in einer eigenen
-kleinen Leiste rechts neben der Werkzeugleiste, damit sie nie im »-Menü verschwindet. Aktionen `ZOOM_IN`,
+der Abstand über Szenenüberschriften ist in Zeichen angegeben und wächst mit. Die Zoom-Knöpfe stehen rechts in der
+kleinen Leiste unter jedem Editor (4.33). Aktionen `ZOOM_IN`,
 `ZOOM_OUT`, `ZOOM_RESET` in der Gruppe „Editor“.
 
 ### 4.22 Takenummern im Editor
@@ -828,6 +828,95 @@ Editor). Ist im Editor ein Stück einer Zeile ausgewählt, wird es der Suchtext.
 
 Umsetzung (Schritt 27): `TextSearch` (Suchen, Ersetzen, Markieren), `FindDialog` (eines je Fenster), die
 Markierungen legt `ScriptEditor` als Stilklassen `find-match`/`find-current` über das Highlighting.
+
+### 4.31 Andockbare Toolbar
+
+Die Toolbar (4.12) gehört nicht mehr zu jedem Editor-Tab, sondern zum **Fenster**: eine Toolbar je Fenster, die
+immer auf das Skript im Tab vorne wirkt. Sie lässt sich wie die Bereiche (4.18) an eine Seite andocken oder
+abdocken, ist aber eine **schlanke Leiste ohne Kopfzeile**.
+
+**Inhalt:** **B**, *I*, U | Notiz, Boneyard | Szene, Figur, Übergang, Zentriert, Lyrics | Seitenumbruch. Die
+Hervorhebungs-Knöpfe zeigen, was am Cursor des Tabs vorne gilt. Ohne offenen Tab sind die Knöpfe gesperrt. Der Zoom
+ist nicht mehr in der Toolbar, sondern in der Leiste unter jedem Editor (4.33).
+
+**Griff:** Vorne an der Leiste ein Griff (⋮⋮) mit einem kleinen ▾.
+
+- **Ziehen am Griff** an eine Seite des Fensters dockt sie dort an; die Markierung zeigt die nächste Seite, wie bei
+  den Bereichen. Außerhalb des Fensters losgelassen, wird sie abgedockt, an diese Stelle.
+- **Klick auf ▾ oder Rechtsklick auf den Griff** öffnet ein Menü: Oben, Unten, Links, Rechts (die aktuelle Seite
+  ist angehakt), Abdocken bzw. Andocken, Ausblenden.
+
+**Plätze:**
+
+- **Oben** (Standard) und **unten:** waagrecht über die ganze Breite des Fensters, ganz außen: oben direkt unter der
+  Titelleiste mit dem Menü, über allen Bereichen; unten unter allen Bereichen.
+- **Links** und **rechts:** senkrecht, ganz außen am Fensterrand, außerhalb der Bereiche und ihrer Tab-Leisten. Die
+  Knöpfe stehen untereinander, alle gleich breit; die Trenner sind waagrecht.
+- **Abgedockt:** ein kleines eigenes Fenster ohne Titelleiste, so groß wie die waagrechte Leiste, das über seinem
+  Hauptfenster bleibt. Verschoben wird es am Griff; das Menü am Griff dockt es wieder an (an die Seite, an der es
+  zuletzt war) oder blendet es aus.
+- Was nicht hineinpasst, kommt wie bisher in das Menü » am Ende der Leiste (senkrecht: unten).
+
+**Ein- und ausblenden:** **Ansicht > Toolbar** (Häkchen). **Ansicht > Anordnung zurücksetzen** legt sie wieder
+oben hin und blendet sie ein.
+
+**Gemerkt** wird sie mit der Anordnung des Fensters (4.18): Seite, abgedockt, sichtbar und wo ihr Fenster zuletzt
+war; in der Sitzung als `window.<n>.toolbar.*`. Eine Sitzung ohne diese Angaben bekommt den Standard (oben).
+
+Die Tastenkürzel (4.13) bleiben, wie sie sind, und wirken auch bei ausgeblendeter Toolbar.
+
+### 4.32 Andockbare Suchleiste
+
+Neben dem Dialog Suchen/Ersetzen (4.30) gibt es eine **schlanke Suchleiste** für das schnelle Suchen, wie in einem
+Browser. Sie gehört zum Fenster, sucht im Skript im Tab vorne und folgt dem Tab-Wechsel.
+
+**Inhalt:** Griff (⋮⋮ ▾) | Suchfeld | „3 von 293“ bzw. „Nicht gefunden“ | ↑ ↓ | Häkchen „Aa“
+(Groß-/Kleinschreibung beachten). Kein ×: ausblenden über Ansicht > Suchleiste oder Escape im Suchfeld.
+
+- Schon beim Tippen werden alle Treffer im Text markiert, der aktuelle ausgewählt; der erste ist der erste ab dem
+  Cursor. Markiert wird wie im Dialog (4.30).
+- **Enter** springt zum nächsten Treffer, **Umschalt+Enter** zum vorigen, ↑ und ↓ ebenso; am Ende geht es am
+  Anfang weiter.
+- **Escape** oder × blendet die Leiste aus, nimmt die Markierungen weg und gibt dem Editor den Fokus zurück; der
+  Cursor steht dann beim aktuellen Treffer.
+- Zum Ersetzen gibt es den Dialog Suchen/Ersetzen (4.30, Strg+H). Öffnet man ihn, bleibt die Leiste stehen, aber
+  solange der Dialog offen ist, markiert nur er; schließt er, markiert wieder die Leiste.
+- Mehr Häkchen (ganze Wörter, nur in Elementen) hat nur der Dialog; die Leiste bleibt einfach.
+
+**Sichtbar** ist die Leiste von Anfang an, wie die Toolbar; ein- und ausblenden über **Ansicht > Suchleiste**
+(Ansicht ist für das, was zu sehen ist; Bearbeiten öffnet Dialoge). Gemerkt wird, ob sie zu sehen ist.
+
+**Strg+F** (Aktion „Suchen“, einstellbar, 4.13) blendet die Leiste ein und setzt den Fokus ins Suchfeld; der Text
+darin ist ausgewählt, so dass man gleich Neues tippen kann. Ist im Editor ein Stück einer Zeile ausgewählt, wird es
+der Suchtext. **Bearbeiten > Suchen/Ersetzen…** öffnet den Dialog (4.30), mit dem Kürzel **Strg+H**.
+
+Solange die Leiste zu sehen ist und etwas darin steht, sind die Treffer markiert; beim Tab-Wechsel werden sie im
+neuen Skript markiert, ohne dass der Cursor springt.
+
+**Andocken** wie die Toolbar (4.31), am Griff ziehen oder über das Menü am Griff:
+
+- **Oben** (Standard) und **unten:** waagrecht über die ganze Breite des Fensters. Liegt die Toolbar auf derselben
+  Seite, ist die Toolbar weiter außen und die Suchleiste zwischen ihr und den Bereichen.
+- **Abgedockt:** ein kleines eigenes Fenster ohne Titelleiste über dem Hauptfenster, verschoben am Griff.
+- Links und rechts gibt es nicht: ein Suchfeld braucht Breite.
+
+**Gemerkt** wird mit der Anordnung des Fensters, wo sie liegt und ob sie zu sehen ist (`window.<n>.search.*`).
+
+### 4.33 Leiste unter dem Editor
+
+Unter jedem Editor liegt eine kleine Leiste, die zum Editor gehört (sie wandert mit dem Tab):
+
+- **links:** wo der Cursor steht, „Zeile 12, Spalte 5“, gezählt ab 1 wie die Zeilennummern; ändert sich bei jeder
+  Bewegung des Cursors.
+- **rechts:** der Zoom (4.21): −, die Größe mit der Liste der Stufen, +. Er gilt weiter für alle Editoren.
+
+Die Knöpfe nehmen dem Editor den Fokus nicht; die Tooltips nennen die Kürzel (4.13).
+
+### 4.34 Ausschneiden, Kopieren, Einfügen
+
+**Bearbeiten** hat Ausschneiden (Strg+X), Kopieren (Strg+C) und Einfügen (Strg+V), über die Zwischenablage des
+Systems. Sie wirken auf das, was den Fokus hat: ein Textfeld (Suchleiste, Filter, Dialoge), sonst den Editor vorne.
+Die Kürzel sind fest (sie sind in 4.13 reserviert).
 
 ## 5. Offene Fragen
 

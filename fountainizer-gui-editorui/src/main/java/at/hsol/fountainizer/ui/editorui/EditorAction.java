@@ -44,8 +44,10 @@ enum EditorAction {
     ZOOM_IN(Group.EDITOR, "Shortcut+Plus"),
     ZOOM_OUT(Group.EDITOR, "Shortcut+Minus"),
     ZOOM_RESET(Group.EDITOR, "Shortcut+0"),
+    /** The search bar (spec, 4.32). */
+    FIND(Group.EDITOR, "Shortcut+F"),
     /** Search and replace (spec, 4.30). */
-    FIND(Group.EDITOR, "Shortcut+F");
+    FIND_REPLACE(Group.EDITOR, "Shortcut+H");
 
     /** Plus, minus and 0 of the keypad zoom with the shortcut key, whatever the shortcuts are. */
     static final Map<KeyCombination, EditorAction> KEYPAD_ZOOM = Map.of(

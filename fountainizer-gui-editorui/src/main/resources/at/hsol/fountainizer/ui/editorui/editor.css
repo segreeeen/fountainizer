@@ -455,3 +455,67 @@
 .find-dialog .find-elements-label {
     -fx-text-fill: derive(-fx-text-base-color, 30%);
 }
+
+/* the slim bars at the edges of the window: toolbar and search bar (spec, 4.31, 4.32) */
+.dock-bar {
+    -fx-background-color: -fx-background;
+    -fx-border-color: derive(-fx-background, -12%);
+}
+
+.dock-bar.across {
+    -fx-border-width: 0 0 1 0;
+}
+
+.dock-bar.upright {
+    -fx-border-width: 0 1 0 1;
+}
+
+.dock-bar-handle {
+    -fx-padding: 0 2 0 4;
+    -fx-spacing: 1;
+}
+
+.dock-bar-grip {
+    -fx-text-fill: derive(-fx-text-base-color, 45%);
+    -fx-cursor: move;
+    -fx-padding: 2 2;
+}
+
+.dock-bar-arrow {
+    -fx-text-fill: derive(-fx-text-base-color, 45%);
+    -fx-font-size: 0.8em;
+    -fx-cursor: hand;
+    -fx-padding: 2 2;
+}
+
+.search-bar {
+    -fx-padding: 4 6;
+}
+
+.search-bar .find-status {
+    -fx-text-fill: derive(-fx-text-base-color, 30%);
+}
+
+.search-bar .find-status:none {
+    -fx-text-fill: #c0392b;
+}
+
+/* the small bar under each editor: where the cursor is, the zoom (spec, 4.33) */
+.editor-status-bar {
+    -fx-padding: 1 6;
+    -fx-spacing: 4;
+    -fx-background-color: -fx-background;
+    -fx-border-color: derive(-fx-background, -12%);
+    -fx-border-width: 1 0 0 0;
+}
+
+.editor-status-bar .status-position {
+    -fx-text-fill: derive(-fx-text-base-color, 30%);
+    -fx-font-size: 0.9em;
+}
+
+.editor-status-bar .button,
+.editor-status-bar .menu-button {
+    -fx-padding: 1 6;
+    -fx-font-size: 0.9em;
+}
