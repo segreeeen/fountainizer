@@ -1,0 +1,96 @@
+package at.hsol.fountainizer.ui.editorui;
+
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * The pane "Skript-Details" (spec, 4.20): views of what there is to know about the script (notes, later scenes,
+ * characters, statistics …) to switch between, with a bar of their tabs at the outer edge of the pane.
+ * A click on a tab shows its view; a click on the tab of the view that is shown collapses the docked pane to the
+ * bar, a click on a tab opens it again. Which view is shown and whether it is collapsed is part of the
+ * {@link DockLayout} of the window.
+ */
+final class ScriptDetailsPane {
+
+    private static final String BAR_STYLE_CLASS = "view-tabs";
+    private static final double QUARTER_TURN = 90;
+
+    /**
+     * One view.
+     *
+     * @param id      as in the layout ({@link DockLayout.Placement#view()})
+     * @param nameKey its name, on its tab and in the header
+     * @param icon    makes its symbol, for its tab
+     * @param content what it shows
+     */
+    private record View(String id, String nameKey, Supplier<Node> icon, Node content) {
+    }
+
+    private final List<View> views = List.of(
+            new View(DockLayout.NOTES_VIEW, "view.notes", DockIcons::notes, new StackPane())); // filled later
+    private final StackPane content = new StackPane();
+    private final DockablePane pane = new DockablePane(DockLayout.DETAILS, "", content, List.of())
+            .withTabs(this::bar);
+    private DockArea dock;
+
+    DockablePane pane() {
+        return pane;
+    }
+
+    /** The area the pane is in: a click on a tab changes its layout. */
+    void attach(DockArea area) {
+        this.dock = area;
+    }
+
+    /** The bar of the tabs for where the pane is; shows the view of the layout. */
+    private Node bar(DockLayout.Placement placement) {
+        View shown = view(placement.view());
+        pane.setTitle(Messages.get(shown.nameKey()));
+        content.getChildren().setAll(shown.content());
+
+        boolean vertical = !placement.floating() && !placement.side().horizontal();
+        Pane bar = vertical ? new VBox() : new HBox();
+        bar.getStyleClass().addAll(BAR_STYLE_CLASS, vertical ? "vertical" : "horizontal");
+        for (View view : views) {
+            ToggleButton tab = new ToggleButton(Messages.get(view.nameKey()), view.icon().get());
+            tab.setSelected(!placement.collapsedDocked() && view == shown);
+            tab.setFocusTraversable(false);
+            tab.setTooltip(new Tooltip(Messages.get(view.nameKey())));
+            tab.setOnAction(event -> clicked(view));
+            if (vertical) {
+                // read from the bottom up at the left, from the top down at the right; the symbol stays upright
+                double turn = placement.side() == DockLayout.Side.LEFT ? -QUARTER_TURN : QUARTER_TURN;
+                tab.setRotate(turn);
+                tab.getGraphic().setRotate(-turn);
+                bar.getChildren().add(new Group(tab)); // the group takes the room of the turned tab
+            } else {
+                bar.getChildren().add(tab);
+            }
+        }
+        return bar;
+    }
+
+    private void clicked(View view) {
+        DockLayout.Placement placement = dock.placement(DockLayout.DETAILS);
+        boolean showing = !placement.collapsedDocked() && view.id().equals(placement.view());
+        if (showing && !placement.floating()) {
+            dock.change(layout -> layout.collapsed(DockLayout.DETAILS, true));
+        } else {
+            dock.change(layout -> layout.showing(DockLayout.DETAILS, view.id()));
+        }
+    }
+
+    /** The view with that id; the first one for an id that is not (or no longer) known. */
+    private View view(String id) {
+        return views.stream().filter(view -> view.id().equals(id)).findFirst().orElse(views.getFirst());
+    }
+}

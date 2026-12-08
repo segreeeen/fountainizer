@@ -95,6 +95,9 @@ final class EditorWindow {
         dock = new DockArea(stage, content);
         dock.add(new DockablePane(DockLayout.PREVIEW, Messages.get("pane.preview"), previewHolder,
                 List.of(htmlButton, pdfButton)));
+        ScriptDetailsPane details = new ScriptDetailsPane();
+        details.attach(dock);
+        dock.add(details.pane());
         previewSwitch();
         Scene scene = new Scene(new BorderPane(dock.node(), menuBar(), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
@@ -303,9 +306,12 @@ final class EditorWindow {
                 item(EditorAction.QUIT, workspace::quit));
         CheckMenuItem preview = new CheckMenuItem(Messages.get("menu.view.preview"));
         preview.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.PREVIEW));
+        CheckMenuItem details = new CheckMenuItem(Messages.get("menu.view.details"));
+        details.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.DETAILS));
         MenuItem resetLayout = new MenuItem(Messages.get("menu.view.resetLayout"));
         resetLayout.setOnAction(event -> dock.use(DockLayout.defaults()));
-        Menu view = new Menu(Messages.get("menu.view"), null, preview, new SeparatorMenuItem(), resetLayout);
+        Menu view = new Menu(Messages.get("menu.view"), null, preview, details, new SeparatorMenuItem(),
+                resetLayout);
         return new MenuBar(file, view);
     }
 

@@ -16,23 +16,31 @@ import java.util.Properties;
  * them. Several panes at one side are stacked: one below the other at the left and right, side by side at the top
  * and bottom.
  * <p>
- * Each window has its own; a new window has the {@link #defaults()}: the preview right of the editor.
+ * A pane may hold several views (spec, 4.20), one shown at a time; docked, it can be collapsed to the bar of their
+ * tabs.
+ * <p>
+ * Each window has its own; a new window has the {@link #defaults()}: the preview right of the editor, the script
+ * details collapsed left of it.
  *
  * @param panes where each pane is, by its id
  * @param sizes how much of the window each side takes, 0 to 1: of the width for left and right, of the height for
- *              top and bottom
+ *              top and bottom; only for the sides whose size was set (by moving a border), the others are as
+ *              {@link DockArea} gives them
  */
 record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
 
     /** The preview (spec, 4.2). */
     static final String PREVIEW = "preview";
+    /** The script details: notes and more, as views to switch between (spec, 4.20). */
+    static final String DETAILS = "details";
     /** The panes there are, in the order they are listed. */
-    static final List<String> PANES = List.of(PREVIEW);
+    static final List<String> PANES = List.of(PREVIEW, DETAILS);
+    /** The view of {@link #DETAILS} shown by default. */
+    static final String NOTES_VIEW = "notes";
 
     private static final double MIN_SIZE = 0.1;
     private static final double MAX_SIZE = 0.9;
-    private static final double DEFAULT_SIDE_SIZE = 0.5;
-    private static final double DEFAULT_TOP_BOTTOM_SIZE = 0.3;
+
 
     enum Side {
         LEFT, RIGHT, TOP, BOTTOM;
@@ -83,13 +91,45 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
     /**
      * Where one pane is.
      *
-     * @param side     the side it is docked at; while it floats, the side it goes back to
-     * @param order    its place among the panes of its side, from the left or the top
-     * @param floating in a window of its own
-     * @param shown    false while it is hidden
-     * @param bounds   where its window was when it last floated; null before
+     * @param side      the side it is docked at; while it floats, the side it goes back to
+     * @param order     its place among the panes of its side, from the left or the top
+     * @param floating  in a window of its own
+     * @param shown     false while it is hidden
+     * @param collapsed only the bar of its tabs is shown, while it is docked (a pane with views)
+     * @param view      the view it shows (a pane with views); null for others
+     * @param bounds    where its window was when it last floated; null before
      */
-    record Placement(Side side, int order, boolean floating, boolean shown, Bounds bounds) {
+    record Placement(Side side, int order, boolean floating, boolean shown, boolean collapsed, String view,
+                     Bounds bounds) {
+
+        Placement at(Side newSide, int newOrder) {
+            return new Placement(newSide, newOrder, floating, shown, collapsed, view, bounds);
+        }
+
+        Placement floating(boolean newFloating) {
+            return new Placement(side, order, newFloating, shown, collapsed, view, bounds);
+        }
+
+        Placement shown(boolean newShown) {
+            return new Placement(side, order, floating, newShown, collapsed, view, bounds);
+        }
+
+        Placement collapsed(boolean newCollapsed) {
+            return new Placement(side, order, floating, shown, newCollapsed, view, bounds);
+        }
+
+        Placement view(String newView) {
+            return new Placement(side, order, floating, shown, collapsed, newView, bounds);
+        }
+
+        Placement bounds(Bounds newBounds) {
+            return new Placement(side, order, floating, shown, collapsed, view, newBounds);
+        }
+
+        /** Whether only the bar of its tabs is to be seen: collapsed and docked. */
+        boolean collapsedDocked() {
+            return collapsed && !floating;
+        }
     }
 
     DockLayout {
@@ -98,15 +138,16 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
             allPanes.putIfAbsent(pane, defaultPlacement(pane));
         }
         panes = Map.copyOf(allPanes);
-        Map<Side, Double> allSizes = new EnumMap<>(Side.class);
-        for (Side side : Side.values()) {
-            Double size = sizes.get(side);
-            allSizes.put(side, size == null || size.isNaN() ? defaultSize(side) : Math.clamp(size, MIN_SIZE, MAX_SIZE));
-        }
-        sizes = Map.copyOf(allSizes);
+        Map<Side, Double> setSizes = new EnumMap<>(Side.class);
+        sizes.forEach((side, size) -> {
+            if (side != null && size != null && !size.isNaN()) {
+                setSizes.put(side, Math.clamp(size, MIN_SIZE, MAX_SIZE));
+            }
+        });
+        sizes = Map.copyOf(setSizes);
     }
 
-    /** The preview right of the editor, half the window wide. */
+    /** The preview right of the editor; the script details left of it, collapsed. */
     static DockLayout defaults() {
         return new DockLayout(Map.of(), Map.of());
     }
@@ -117,11 +158,13 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
     }
 
     private static Placement defaultPlacement(String pane) {
-        return new Placement(Side.RIGHT, PANES.indexOf(pane), false, true, null);
+        return pane.equals(DETAILS) ? new Placement(Side.LEFT, 0, false, true, true, NOTES_VIEW, null)
+                : new Placement(Side.RIGHT, 0, false, true, false, null, null);
     }
 
-    double size(Side side) {
-        return sizes.get(side);
+    /** How much of the window the side takes; none if it was never set. */
+    Optional<Double> size(Side side) {
+        return Optional.ofNullable(sizes.get(side));
     }
 
     /** The panes docked and shown at {@code side}, from the left or the top. */
@@ -148,10 +191,8 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
         Map<String, Placement> changed = new LinkedHashMap<>(panes);
         for (int order = 0; order < others.size(); order++) {
             String name = others.get(order);
-            Placement old = placement(name);
-            boolean moved = name.equals(pane);
-            changed.put(name, new Placement(side, order, moved ? false : old.floating(), moved || old.shown(),
-                    old.bounds()));
+            Placement placed = placement(name).at(side, order);
+            changed.put(name, name.equals(pane) ? placed.floating(false).shown(true) : placed);
         }
         return new DockLayout(changed, sizes);
     }
@@ -165,23 +206,32 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
     /** With {@code pane} shown in a window of its own; at {@code bounds}, or where it was last if null. */
     DockLayout floating(String pane, Bounds bounds) {
         Placement old = placement(pane);
-        return with(pane, new Placement(old.side(), old.order(), true, true, bounds != null ? bounds : old.bounds()));
+        return with(pane, old.floating(true).shown(true).bounds(bounds != null ? bounds : old.bounds()));
     }
 
     /** With {@code pane} shown or hidden; shown again, it is where it was. */
     DockLayout shown(String pane, boolean shown) {
-        Placement old = placement(pane);
-        return with(pane, new Placement(old.side(), old.order(), old.floating(), shown, old.bounds()));
+        return with(pane, placement(pane).shown(shown));
     }
 
     /** With the window of a floating pane at {@code bounds}. */
     DockLayout floatingAt(String pane, Bounds bounds) {
-        Placement old = placement(pane);
-        return with(pane, new Placement(old.side(), old.order(), old.floating(), old.shown(), bounds));
+        return with(pane, placement(pane).bounds(bounds));
+    }
+
+    /** With {@code pane} collapsed to the bar of its tabs, or open again. */
+    DockLayout collapsed(String pane, boolean collapsed) {
+        return with(pane, placement(pane).collapsed(collapsed));
+    }
+
+    /** With {@code pane} showing {@code view}, open. */
+    DockLayout showing(String pane, String view) {
+        return with(pane, placement(pane).view(view).collapsed(false));
     }
 
     DockLayout withSize(Side side, double size) {
-        Map<Side, Double> changed = new EnumMap<>(sizes);
+        Map<Side, Double> changed = new EnumMap<>(Side.class); // not from an empty map: EnumMap refuses that
+        changed.putAll(sizes);
         changed.put(side, size);
         return new DockLayout(panes, changed);
     }
@@ -190,10 +240,6 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
         Map<String, Placement> changed = new LinkedHashMap<>(panes);
         changed.put(pane, placement);
         return new DockLayout(changed, sizes);
-    }
-
-    private static double defaultSize(Side side) {
-        return side.horizontal() ? DEFAULT_TOP_BOTTOM_SIZE : DEFAULT_SIDE_SIZE;
     }
 
     // ---- In the session (spec, 4.8) ----
@@ -206,7 +252,9 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
      * pane.preview.floating=false
      * pane.preview.shown=true
      * pane.preview.bounds=100.0,80.0,600.0,800.0   the window of a floating pane: x, y, width, height
-     * side.right=0.5            how much of the window the side takes
+     * pane.details.collapsed=true  only the bar of the tabs
+     * pane.details.view=notes      the view it shows
+     * side.right=0.5            how much of the window the side takes, if it was set
      * </pre>
      */
     void write(Properties properties, String prefix) {
@@ -217,14 +265,16 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
             properties.setProperty(key + "order", Integer.toString(placement.order()));
             properties.setProperty(key + "floating", Boolean.toString(placement.floating()));
             properties.setProperty(key + "shown", Boolean.toString(placement.shown()));
+            properties.setProperty(key + "collapsed", Boolean.toString(placement.collapsed()));
+            if (placement.view() != null) {
+                properties.setProperty(key + "view", placement.view());
+            }
             if (placement.bounds() != null) {
                 properties.setProperty(key + "bounds", placement.bounds().format());
             }
         }
-        for (Side side : Side.values()) {
-            properties.setProperty(prefix + "side." + side.name().toLowerCase(Locale.ROOT),
-                    Double.toString(size(side)));
-        }
+        sizes.forEach((side, size) ->
+                properties.setProperty(prefix + "side." + side.name().toLowerCase(Locale.ROOT), Double.toString(size)));
     }
 
     /** The layout written by {@link #write}; what is missing or cannot be read is as by default. */
@@ -238,6 +288,9 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
                     number(properties.getProperty(key + "order")).map(Double::intValue).orElse(fallback.order()),
                     flag(properties.getProperty(key + "floating"), fallback.floating()),
                     flag(properties.getProperty(key + "shown"), fallback.shown()),
+                    flag(properties.getProperty(key + "collapsed"), fallback.collapsed()),
+                    Optional.ofNullable(properties.getProperty(key + "view")).map(String::strip)
+                            .filter(view -> !view.isEmpty()).orElse(fallback.view()),
                     Bounds.parse(properties.getProperty(key + "bounds")).orElse(null)));
         }
         Map<Side, Double> sizes = new EnumMap<>(Side.class);

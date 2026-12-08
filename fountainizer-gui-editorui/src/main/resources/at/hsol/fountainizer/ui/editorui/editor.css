@@ -261,3 +261,33 @@
     -fx-background-color: -fe-accent;
     -fx-opacity: 0.25;
 }
+
+/* the bar with the tabs of the script details (ScriptDetailsPane; spec, 4.20) */
+.view-tabs {
+    -fx-background-color: -fx-outer-border, -fx-body-color;
+    -fx-padding: 0.3em;
+    -fx-spacing: 0.3em;
+}
+
+.view-tabs.vertical {
+    -fx-background-insets: 0, 0 1 0 1;
+}
+
+.view-tabs.horizontal {
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.view-tabs .toggle-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 3;
+    -fx-padding: 0.25em 0.6em;
+    -fx-graphic-text-gap: 0.4em;
+}
+
+.view-tabs .toggle-button:hover {
+    -fx-background-color: derive(-fx-base, -8%);
+}
+
+.view-tabs .toggle-button:selected {
+    -fx-background-color: derive(-fx-base, -18%);
+}

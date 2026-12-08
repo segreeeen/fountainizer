@@ -6,6 +6,7 @@ import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Separator;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToolBar;
+import javafx.scene.layout.Region;
 import javafx.scene.control.Tooltip;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
@@ -84,6 +85,7 @@ final class ScriptToolbar {
 
     private <B extends ButtonBase> B prepare(B button, EditorAction action) {
         button.setFocusTraversable(false); // a click must not take the focus from the editor
+        button.setMinWidth(Region.USE_PREF_SIZE); // no room: into the menu (»), not cut short
         Tooltip tooltip = new Tooltip();
         tooltips.put(action, tooltip);
         button.setTooltip(tooltip);

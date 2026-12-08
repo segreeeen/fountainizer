@@ -531,7 +531,7 @@ Umsetzung (Schritt 13):
 ### 4.18 Andockbare Bereiche
 
 Die Teile eines Fensters lassen sich frei anordnen, wie die Werkzeugfenster in IntelliJ. Den Anfang macht die
-Vorschau; weitere Bereiche wie die Notizen (4.19) kommen genauso dazu.
+Vorschau; die Skript-Details (4.20) kommen genauso dazu.
 
 - **Standard:** links der Editor, rechts die Vorschau, wie bisher.
 - Der **Editor ist der Fixpunkt**: Er bleibt in der Mitte, alle anderen Bereiche liegen um ihn herum.
@@ -587,7 +587,7 @@ Umsetzung (Schritt 14):
 
 ### 4.19 Notizen – geplant
 
-Eine Liste aller **Notizen** (`[[ … ]]`) des Skripts, als Bereich nach 4.18.
+Eine Liste aller **Notizen** (`[[ … ]]`) des Skripts, als Ansicht im Bereich „Skript-Details“ (4.20).
 
 - Die Notizen stehen in der Reihenfolge im Skript, nummeriert von 1 bis n, mit ihrem Text.
 - Ein **Klick** auf eine Notiz setzt den Cursor im Skript genau dorthin, wo sie beginnt (vor das `[[`), und
@@ -597,6 +597,40 @@ Eine Liste aller **Notizen** (`[[ … ]]`) des Skripts, als Bereich nach 4.18.
   ohnehin sichtbar (grau) und mit der Suche zu finden.
 - **Nicht auf der Titelseite:** Notizen dort werden nicht gesammelt; auf der Titelseite wird nicht kommentiert.
 - Notizen und Positionen kommen vom Parser (6.7), nicht aus einer eigenen Suche im Editor.
+
+### 4.20 Skript-Details
+
+Ein andockbarer Bereich (4.18) für alles, was man über das Skript wissen will: Er enthält mehrere **Ansichten**,
+z. B. die Notizen (4.19), später vielleicht Szenen, Figuren, Statistiken und andere Angaben über das Skript. Zu sehen
+ist immer eine; man schaltet zwischen ihnen um. So braucht eine neue Ansicht keinen
+neuen Bereich, und man muss nicht immer mehr einblenden.
+
+- **Leiste mit Tabs:** Am äußeren Rand des Bereichs steht je Ansicht ein Tab mit Symbol und gedrehtem Text
+  („Notizen“). Ein Klick zeigt die Ansicht.
+  - Links angedockt steht die Leiste links außen, rechts angedockt rechts außen, senkrecht.
+  - Oben oder unten angedockt (und abgedockt) stehen die Tabs waagerecht am oberen Rand des Bereichs.
+- **Einklappen:** Ein Klick auf den Tab der Ansicht, die gerade zu sehen ist, klappt den Bereich zu; nur die Leiste
+  bleibt. Ein Klick auf einen Tab klappt ihn wieder auf, mit dieser Ansicht.
+- **Die Vorschau gehört nicht dazu:** Sie bleibt ein eigener Bereich, man will sie neben einer Liste sehen.
+- **Einer je Fenster:** Ansichten einzeln herausziehen oder an eine andere Seite legen kommt später, wenn nötig.
+- **Merken:** Welche Ansicht zu sehen ist und ob der Bereich eingeklappt ist, gilt je Fenster und bleibt mit der
+  Sitzung (4.8) erhalten, wie die Anordnung.
+- **Standard:** links vom Editor, schmal (etwa 280 px, so breit wie eine Liste braucht); solange er nur die Notizen
+  enthält, eingeklappt.
+
+Umsetzung (Schritt 15):
+
+- `ScriptDetailsPane` ist der Bereich mit der Leiste; vorerst mit der Ansicht „Notizen“, noch leer (Inhalt: 4.19). Die
+  Kopfzeile zeigt den Namen der Ansicht, die zu sehen ist, das eigene Fenster ebenso („Notizen – …“).
+- Tabs: Symbol und Name; senkrecht links von unten nach oben, rechts von oben nach unten gelesen, das Symbol bleibt
+  aufrecht. Der Tab der Ansicht, die zu sehen ist, ist hervorgehoben; eingeklappt keiner.
+- Eingeklappt liegt nur die Leiste am Rand ihrer Seite, außerhalb der verschiebbaren Trenner; die Seite behält ihre
+  Breite für das nächste Aufklappen. Abgedockt wird nicht eingeklappt.
+- Breiten: Eine Seite, deren Trenner nie verschoben wurde, hat ihre Standardbreite (links und rechts die Hälfte,
+  oben und unten 30 %; die Skript-Details allein an einer Seite 280 px). Gespeichert werden nur Breiten, die eingestellt
+  wurden.
+- **Ansicht > Skript-Details** blendet den Bereich ein und aus. In der Sitzung als `pane.details.collapsed` und
+  `pane.details.view`.
 
 ## 5. Offene Fragen
 

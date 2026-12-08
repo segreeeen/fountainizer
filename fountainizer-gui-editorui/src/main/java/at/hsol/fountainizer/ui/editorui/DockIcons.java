@@ -38,6 +38,13 @@ final class DockIcons {
         return icon(shape(new Rectangle(1.5, 5.5, 9, 8), FRAME), shape(new Rectangle(5.5, 2.5, 9, 7), ACCENT));
     }
 
+    /** A page with lines: the notes (spec, 4.19). */
+    static Node notes() {
+        return icon(shape(new Rectangle(3.5, 1.5, 9, 13), FRAME),
+                shape(new Line(5.5, 5, 10.5, 5), LINE), shape(new Line(5.5, 8, 10.5, 8), LINE),
+                shape(new Line(5.5, 11, 8.5, 11), LINE));
+    }
+
     /** A cross: hidden. */
     static Node hide() {
         return icon(shape(new Line(4, 4, 12, 12), LINE), shape(new Line(12, 4, 4, 12), LINE));

@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.editorui;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,7 +20,32 @@ class DockLayoutTest {
         DockLayout layout = DockLayout.defaults();
         assertEquals(List.of(PREVIEW), layout.docked(DockLayout.Side.RIGHT));
         assertEquals(List.of(), layout.floating());
-        assertEquals(0.5, layout.size(DockLayout.Side.RIGHT));
+        assertEquals(Optional.empty(), layout.size(DockLayout.Side.RIGHT)); // as the window gives it
+    }
+
+    @Test
+    void byDefaultTheScriptDetailsAreCollapsedLeftOfTheEditorWithTheNotes() {
+        DockLayout layout = DockLayout.defaults();
+        assertEquals(List.of(DockLayout.DETAILS), layout.docked(DockLayout.Side.LEFT));
+        DockLayout.Placement details = layout.placement(DockLayout.DETAILS);
+        assertTrue(details.collapsedDocked());
+        assertEquals(DockLayout.NOTES_VIEW, details.view());
+        assertEquals(Optional.empty(), layout.size(DockLayout.Side.LEFT));
+    }
+
+    @Test
+    void showingAViewOpensThePane() {
+        DockLayout layout = DockLayout.defaults().showing(DockLayout.DETAILS, "scenes");
+        assertFalse(layout.placement(DockLayout.DETAILS).collapsed());
+        assertEquals("scenes", layout.placement(DockLayout.DETAILS).view());
+        assertTrue(layout.collapsed(DockLayout.DETAILS, true).placement(DockLayout.DETAILS).collapsed());
+    }
+
+    @Test
+    void aFloatingPaneIsNeverCollapsedToItsBar() {
+        DockLayout layout = DockLayout.defaults().floating(DockLayout.DETAILS, null);
+        assertTrue(layout.placement(DockLayout.DETAILS).collapsed()); // kept for when it is docked again
+        assertFalse(layout.placement(DockLayout.DETAILS).collapsedDocked());
     }
 
     @Test
@@ -32,12 +58,12 @@ class DockLayoutTest {
     @Test
     void floatingAndDockedBackWhereItWas() {
         DockLayout.Bounds bounds = new DockLayout.Bounds(10, 20, 600, 800);
-        DockLayout floating = DockLayout.defaults().dockedAt(PREVIEW, DockLayout.Side.LEFT, 0)
+        DockLayout floating = DockLayout.defaults().dockedAt(PREVIEW, DockLayout.Side.TOP, 0)
                 .floating(PREVIEW, bounds);
         assertEquals(List.of(PREVIEW), floating.floating());
-        assertEquals(List.of(), floating.docked(DockLayout.Side.LEFT));
+        assertEquals(List.of(), floating.docked(DockLayout.Side.TOP));
         DockLayout back = floating.dockedBack(PREVIEW);
-        assertEquals(List.of(PREVIEW), back.docked(DockLayout.Side.LEFT));
+        assertEquals(List.of(PREVIEW), back.docked(DockLayout.Side.TOP));
         assertEquals(bounds, back.placement(PREVIEW).bounds()); // floats there again next time
         assertEquals(bounds, back.floating(PREVIEW, null).placement(PREVIEW).bounds());
     }
@@ -54,16 +80,16 @@ class DockLayoutTest {
 
     @Test
     void dockingAHiddenPaneShowsIt() {
-        DockLayout layout = DockLayout.defaults().shown(PREVIEW, false).dockedAt(PREVIEW, DockLayout.Side.LEFT, 0);
-        assertEquals(List.of(PREVIEW), layout.docked(DockLayout.Side.LEFT));
+        DockLayout layout = DockLayout.defaults().shown(PREVIEW, false).dockedAt(PREVIEW, DockLayout.Side.TOP, 0);
+        assertEquals(List.of(PREVIEW), layout.docked(DockLayout.Side.TOP));
     }
 
     @Test
     void sizesStayBetweenATenthAndNineTenths() {
         DockLayout layout = DockLayout.defaults().withSize(DockLayout.Side.LEFT, 0.01)
                 .withSize(DockLayout.Side.RIGHT, 1.5);
-        assertEquals(0.1, layout.size(DockLayout.Side.LEFT));
-        assertEquals(0.9, layout.size(DockLayout.Side.RIGHT));
+        assertEquals(0.1, layout.size(DockLayout.Side.LEFT).orElseThrow());
+        assertEquals(0.9, layout.size(DockLayout.Side.RIGHT).orElseThrow());
     }
 
     @Test
@@ -78,10 +104,12 @@ class DockLayoutTest {
     void readBackAsWritten() {
         DockLayout layout = DockLayout.defaults().dockedAt(PREVIEW, DockLayout.Side.TOP, 0)
                 .floating(PREVIEW, new DockLayout.Bounds(-1920, 0, 640.5, 900))
-                .withSize(DockLayout.Side.TOP, 0.35);
+                .withSize(DockLayout.Side.TOP, 0.35)
+                .showing(DockLayout.DETAILS, "scenes").dockedAt(DockLayout.DETAILS, DockLayout.Side.BOTTOM, 0);
         Properties properties = new Properties();
         layout.write(properties, "window.0.");
         assertEquals("top", properties.getProperty("window.0.pane.preview.side"));
+        assertEquals(null, properties.getProperty("window.0.side.left")); // never set: not written
         assertEquals(layout, DockLayout.read(properties, "window.0."));
     }
 

@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import javafx.beans.property.StringProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -17,12 +18,16 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * A pane that can be docked at a side of the editor or float in a window of its own (spec, 4.18), with its header:
  * its title, what the pane adds itself (the preview: HTML or PDF), a list to choose the side it is docked at, a
- * button to let it float or dock it again, and one to hide it; symbols ({@link DockIcons}) with tooltips. The header is also where it is grabbed to drag it
- * ({@link DockArea}).
+ * button to let it float or dock it again, and one to hide it; symbols ({@link DockIcons}) with tooltips. The
+ * header is also where it is grabbed to drag it ({@link DockArea}).
+ * <p>
+ * A pane with views (spec, 4.20) has a bar with their tabs at its outer edge ({@link #withTabs}); collapsed, only
+ * the bar is shown.
  */
 final class DockablePane {
 
@@ -30,8 +35,12 @@ final class DockablePane {
 
     private final String id;
     private final Label title;
-    private final BorderPane node;
+    /** The bar of the tabs, if any, around the header and the content. */
+    private final BorderPane node = new BorderPane();
+    private final BorderPane body;
     private final HBox header;
+    /** Makes the bar of the tabs for where the pane is; null for a pane without tabs. */
+    private Function<DockLayout.Placement, Node> tabs;
     private final MenuButton sideChoice = new MenuButton();
     private final Map<DockLayout.Side, RadioMenuItem> sideItems = new EnumMap<>(DockLayout.Side.class);
     private final Button floatButton = new Button();
@@ -68,16 +77,27 @@ final class DockablePane {
         header.setAlignment(Pos.CENTER_LEFT);
         header.getStyleClass().add("dock-header");
 
-        node = new BorderPane(content, header, null, null, null);
+        body = new BorderPane(content, header, null, null, null);
+        node.setCenter(body);
         node.getStyleClass().add(STYLE_CLASS);
+    }
+
+    /** Gives the pane a bar of tabs, made by {@code tabs} for where the pane is. */
+    DockablePane withTabs(Function<DockLayout.Placement, Node> tabs) {
+        this.tabs = tabs;
+        return this;
+    }
+
+    void setTitle(String text) {
+        title.setText(text);
     }
 
     String id() {
         return id;
     }
 
-    String title() {
-        return title.getText();
+    StringProperty titleProperty() {
+        return title.textProperty();
     }
 
     Node node() {
@@ -101,9 +121,18 @@ final class DockablePane {
 
     /**
      * Shows where the pane is: the list shows the side (or that it floats), the button what it does: let it float,
-     * or dock it at the side it goes back to.
+     * or dock it at the side it goes back to. The bar of the tabs is at the outer edge: left or right at those
+     * sides, else at the top; collapsed, the pane is only the bar.
      */
     void show(DockLayout.Placement placement) {
+        if (tabs != null) {
+            Node bar = tabs.apply(placement);
+            boolean vertical = !placement.floating() && !placement.side().horizontal();
+            node.setTop(vertical ? null : bar);
+            node.setLeft(vertical && placement.side() == DockLayout.Side.LEFT ? bar : null);
+            node.setRight(vertical && placement.side() == DockLayout.Side.RIGHT ? bar : null);
+            node.setCenter(placement.collapsedDocked() ? null : body);
+        }
         sideItems.forEach((side, item) -> item.setSelected(!placement.floating() && side == placement.side()));
         sideChoice.setGraphic(placement.floating() ? DockIcons.floating() : DockIcons.side(placement.side()));
         sideChoice.setTooltip(new Tooltip(Messages.get("dock.side.tip") + ": " + Messages.get(placement.floating()

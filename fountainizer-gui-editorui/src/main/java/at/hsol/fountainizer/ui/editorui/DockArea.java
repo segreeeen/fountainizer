@@ -16,8 +16,12 @@ import javafx.scene.input.DataFormat;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -27,6 +31,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * The editor of a window with the panes around it (spec, 4.18), laid out as its {@link DockLayout} says. Top and
@@ -34,6 +39,9 @@ import java.util.Map;
  * A pane is moved with the list and the buttons in its header ({@link DockablePane}), or dragged by its header:
  * dropped near a side of the window, it is docked there (a marker shows where); dropped outside the window, it gets
  * a window of its own there. Closing that window docks it again.
+ * <p>
+ * A collapsed pane (spec, 4.20) is only the bar of its tabs, at the edge of its side, outside the borders that can be
+ * moved; its side keeps its size for when it is opened again.
  */
 final class DockArea {
 
@@ -44,6 +52,13 @@ final class DockArea {
     private static final double FLOATING_WIDTH = 600;
     private static final double FLOATING_HEIGHT = 800;
     private static final double FLOATING_OFFSET = 40;
+    /** How much of the window a side takes until its border is moved: half the width, a third of the height. */
+    private static final double SIDE_SHARE = 0.5;
+    private static final double TOP_BOTTOM_SHARE = 0.3;
+    /** The script details (spec, 4.20) are lists: alone at a side, this wide until the border is moved. */
+    private static final double DETAILS_WIDTH = 280;
+    /** For the share of the script details while the window has no width yet. */
+    private static final double ASSUMED_WIDTH = 1400;
 
     /** The pane being dragged and the area it belongs to; there is only one drag at a time. */
     private static DockablePane dragged;
@@ -58,6 +73,9 @@ final class DockArea {
     private final Region dropMarker = new Region();
     /** The split panes of the current layout; emptied before the next, so no node is in two of them. */
     private final List<SplitPane> splits = new ArrayList<>();
+    /** The same for what holds the bars of collapsed panes. */
+    private final List<BorderPane> edges = new ArrayList<>();
+    private final List<Pane> bars = new ArrayList<>();
     private DockLayout layout = DockLayout.defaults();
 
     /**
@@ -119,6 +137,16 @@ final class DockArea {
         rebuild();
     }
 
+    /** Changes the layout, e.g. what a pane with views shows ({@link ScriptDetailsPane}). */
+    void change(UnaryOperator<DockLayout> change) {
+        use(change.apply(layout()));
+    }
+
+    /** The current placement of a pane. */
+    DockLayout.Placement placement(String id) {
+        return layout.placement(id);
+    }
+
     /** Docks the pane at {@code side}, at {@code index} among the panes there (at the end if too big). */
     void dockAt(String id, DockLayout.Side side, int index) {
         use(layout().dockedAt(id, side, index));
@@ -171,6 +199,10 @@ final class DockArea {
     private void rebuild() {
         splits.forEach(split -> split.getItems().clear());
         splits.clear();
+        edges.forEach(edge -> edge.getChildren().clear());
+        edges.clear();
+        bars.forEach(bar -> bar.getChildren().clear());
+        bars.clear();
         for (String id : List.copyOf(floatingWindows.keySet())) {
             DockLayout.Placement placement = layout.placement(id);
             if (!placement.shown() || !placement.floating()) {
@@ -178,9 +210,11 @@ final class DockArea {
             }
         }
 
-        Node middle = split(Orientation.HORIZONTAL, side(DockLayout.Side.LEFT), center,
-                side(DockLayout.Side.RIGHT), DockLayout.Side.LEFT, DockLayout.Side.RIGHT);
-        Node all = split(Orientation.VERTICAL, side(DockLayout.Side.TOP), middle, side(DockLayout.Side.BOTTOM),
+        Node middle = withEdges(split(Orientation.HORIZONTAL, side(DockLayout.Side.LEFT), center,
+                        side(DockLayout.Side.RIGHT), DockLayout.Side.LEFT, DockLayout.Side.RIGHT),
+                DockLayout.Side.LEFT, DockLayout.Side.RIGHT);
+        Node all = withEdges(split(Orientation.VERTICAL, side(DockLayout.Side.TOP), middle,
+                        side(DockLayout.Side.BOTTOM), DockLayout.Side.TOP, DockLayout.Side.BOTTOM),
                 DockLayout.Side.TOP, DockLayout.Side.BOTTOM);
         root.getChildren().setAll(all, dropMarker);
 
@@ -195,10 +229,9 @@ final class DockArea {
         });
     }
 
-    /** The panes docked at a side, stacked; null if there are none. */
+    /** The open panes docked at a side, stacked; null if there are none. */
     private Node side(DockLayout.Side side) {
-        List<Node> nodes = layout.docked(side).stream().filter(panes::containsKey)
-                .map(id -> panes.get(id).node()).toList();
+        List<Node> nodes = docked(side, false);
         if (nodes.isEmpty()) {
             return null;
         }
@@ -209,6 +242,45 @@ final class DockArea {
         stack.setOrientation(side.horizontal() ? Orientation.HORIZONTAL : Orientation.VERTICAL);
         splits.add(stack);
         return stack;
+    }
+
+    /** The panes docked at a side that are collapsed, or those that are open. */
+    private List<Node> docked(DockLayout.Side side, boolean collapsed) {
+        return layout.docked(side).stream()
+                .filter(id -> panes.containsKey(id) && layout.placement(id).collapsedDocked() == collapsed)
+                .map(id -> panes.get(id).node())
+                .toList();
+    }
+
+    /** {@code inner} with the bars of the collapsed panes of the two sides at its edges. */
+    private Node withEdges(Node inner, DockLayout.Side first, DockLayout.Side last) {
+        Node firstBars = bars(first);
+        Node lastBars = bars(last);
+        if (firstBars == null && lastBars == null) {
+            return inner;
+        }
+        BorderPane edge = new BorderPane(inner);
+        if (first.horizontal()) {
+            edge.setTop(firstBars);
+            edge.setBottom(lastBars);
+        } else {
+            edge.setLeft(firstBars);
+            edge.setRight(lastBars);
+        }
+        edges.add(edge);
+        return edge;
+    }
+
+    /** The bars of the collapsed panes of a side, side by side; null if there are none. */
+    private Node bars(DockLayout.Side side) {
+        List<Node> nodes = docked(side, true);
+        if (nodes.isEmpty()) {
+            return null;
+        }
+        Pane row = side.horizontal() ? new VBox() : new HBox();
+        row.getChildren().setAll(nodes);
+        bars.add(row);
+        return row;
     }
 
     /**
@@ -232,10 +304,10 @@ final class DockArea {
         splits.add(split);
         int lastDivider = split.getItems().size() - 2;
         if (first != null) {
-            split.setDividerPosition(0, layout.size(firstSide));
+            split.setDividerPosition(0, size(firstSide));
         }
         if (last != null) {
-            split.setDividerPosition(lastDivider, 1 - layout.size(lastSide));
+            split.setDividerPosition(lastDivider, 1 - size(lastSide));
         }
         if (first != null) {
             split.getDividers().getFirst().positionProperty().addListener((observable, oldPosition, position) ->
@@ -248,12 +320,33 @@ final class DockArea {
         return split;
     }
 
+    /**
+     * How much of the window a side takes: as set by moving its border, else by default; the script details alone at the left
+     * or right as wide as a list needs.
+     */
+    private double size(DockLayout.Side side) {
+        return layout.size(side).orElseGet(() -> {
+            if (side.horizontal()) {
+                return TOP_BOTTOM_SHARE;
+            }
+            List<String> open = layout.docked(side).stream()
+                    .filter(id -> !layout.placement(id).collapsedDocked()).toList();
+            if (!open.equals(List.of(DockLayout.DETAILS))) {
+                return SIDE_SHARE;
+            }
+            double width = root.getWidth() > 0 ? root.getWidth() : owner.getWidth() > 0 ? owner.getWidth()
+                    : ASSUMED_WIDTH;
+            return Math.clamp(DETAILS_WIDTH / width, 0.1, SIDE_SHARE);
+        });
+    }
+
     private void openFloatingWindow(String id) {
         DockablePane pane = panes.get(id);
         Stage stage = new Stage();
         stage.initOwner(owner);
         stage.titleProperty().bind(Bindings.createStringBinding(
-                () -> Messages.get("dock.window.title", pane.title(), owner.getTitle()), owner.titleProperty()));
+                () -> Messages.get("dock.window.title", pane.titleProperty().get(), owner.getTitle()),
+                pane.titleProperty(), owner.titleProperty()));
         DockLayout.Bounds bounds = layout.placement(id).bounds();
         boolean onAScreen = bounds != null && !Screen.getScreensForRectangle(
                 bounds.x(), bounds.y(), bounds.width(), bounds.height()).isEmpty();
@@ -354,7 +447,7 @@ final class DockArea {
     private void showDropMarker(DockLayout.Side side) {
         double width = root.getWidth();
         double height = root.getHeight();
-        double size = layout.size(side);
+        double size = size(side);
         Point2D topLeft = switch (side) {
             case LEFT, TOP -> new Point2D(0, 0);
             case RIGHT -> new Point2D(width * (1 - size), 0);
