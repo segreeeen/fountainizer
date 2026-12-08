@@ -29,6 +29,8 @@ import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.HeaderDragType;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -96,7 +98,7 @@ final class EditorWindow {
         newScript.setVisible(false); // until it has its place
         tabs.skinProperty().addListener((observable, oldSkin, skin) -> Platform.runLater(this::followLastTab));
 
-        StackPane content = new StackPane(tabs, dropMarkerLayer, newScript);
+        StackPane content = new StackPane(tabs, emptyHint(), dropMarkerLayer, newScript);
         dock = new DockArea(stage, content);
         dock.add(new DockablePane(DockLayout.PREVIEW, Messages.get("pane.preview"), previewHolder,
                 List.of(htmlButton, pdfButton)));
@@ -206,6 +208,29 @@ final class EditorWindow {
         }
         area.layoutBoundsProperty().addListener((observable, oldBounds, bounds) -> place.run());
         place.run();
+    }
+
+    /**
+     * Shown in the middle while no script is open (spec, 4.29): what to do, and a button for a new script, as the
+     * "+" does.
+     */
+    private Node emptyHint() {
+        Label title = new Label(Messages.get("editor.empty.title"));
+        title.getStyleClass().add("empty-hint-title");
+        Label text = new Label(Messages.get("editor.empty.text"));
+        text.getStyleClass().add("empty-hint-text");
+        text.setWrapText(true);
+        Button create = new Button(Messages.get("editor.empty.new"));
+        create.getStyleClass().add("empty-hint-button");
+        create.setDefaultButton(false);
+        create.setOnAction(event -> workspace.newScript(this));
+        VBox hint = new VBox(title, text, create);
+        hint.getStyleClass().add("empty-hint");
+        hint.setAlignment(Pos.CENTER);
+        hint.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        hint.visibleProperty().bind(Bindings.isEmpty(tabs.getTabs()));
+        hint.managedProperty().bind(hint.visibleProperty());
+        return hint;
     }
 
     TabPane tabPane() {
