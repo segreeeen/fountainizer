@@ -2,9 +2,12 @@ package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.Note;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.types.LineType;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.scene.Node;
@@ -27,6 +30,8 @@ final class ScriptDocument {
     private static final String MODIFIED_MARK = "• ";
 
     private final ScriptView view = new ScriptView();
+    /** The notes of the parsed text (spec, 4.19), for the list of notes. */
+    private final ReadOnlyObjectWrapper<List<Note>> notes = new ReadOnlyObjectWrapper<>(List.of());
     private final Tab tab = new Tab();
     /** The title of the tab; also where a tab is grabbed to drag it ({@link TabDragging}). */
     private final Label tabTitle = new Label();
@@ -55,7 +60,10 @@ final class ScriptDocument {
             editsSinceVersion++;
             updateName(); // a file's name at once; a placeholder name again once the title page is parsed
         });
-        view.onParsed(this::updateName);
+        view.onParsed(() -> {
+            updateName();
+            notes.set(List.copyOf(view.parsed().metaData().getNotes()));
+        });
         updateName();
     }
 
@@ -205,6 +213,16 @@ final class ScriptDocument {
 
     void requestFocus() {
         view.requestFocus();
+    }
+
+    /** The notes of the script, in their order; new after every parse that changed them. */
+    ReadOnlyObjectProperty<List<Note>> notesProperty() {
+        return notes.getReadOnlyProperty();
+    }
+
+    /** Puts the cursor there and shows it (lines and columns from 0, as in the parsed text). */
+    void goTo(int line, int column) {
+        view.goTo(line, column);
     }
 
     /** Stops the background work of the preview; the document is not used any more. */

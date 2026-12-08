@@ -13,9 +13,6 @@ import java.util.regex.Pattern;
 class ParserContent implements Content {
     private final ArrayList<Line> parserContent = new ArrayList<>(1000);
     private final Map<LineType, List<Line>> titlePageLines;
-    private final Map<Integer, CommentInfo> commentInfos = new HashMap<>();
-    /** Next comment id. Ids are unique per parse and never negative, so the marker pattern always matches. */
-    private int nextCommentId = 0;
 
     Function<ParserLine, ParserLine> getPreviousLineFunction;
     Function<ParserLine, ParserLine> getNextLineFunction;
@@ -48,6 +45,16 @@ class ParserContent implements Content {
     /** Position in the list. Line numbers are those of the original text, which starts {@link #firstLineNr} earlier. */
     private int indexOf(Line l) {
         return l.getLineNr() - firstLineNr;
+    }
+
+    /** The number of the first line of the text (see PreProcessing). */
+    int firstLineNr() {
+        return firstLineNr;
+    }
+
+    /** The number of the first line of the body, after the title page and the empty line that ends it. */
+    int bodyStartLineNr() {
+        return firstLineNr + titleOffset;
     }
 
     void setFirstLineNr(int firstLineNr) {
@@ -112,12 +119,6 @@ class ParserContent implements Content {
         return COMMENT_MARKERS_WITH_SPACE.matcher(text)
                 .replaceAll(m -> COMMENT_MARKER.matcher(m.group()).replaceAll("").isEmpty() ? "" : " ")
                 .trim();
-    }
-
-    public int addComment(CommentInfo comment) {
-        int id = nextCommentId++;
-        commentInfos.put(id, comment);
-        return id;
     }
 
     public void addTitlePageLine(LineType t, Line l) {

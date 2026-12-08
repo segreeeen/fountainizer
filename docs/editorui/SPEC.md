@@ -531,7 +531,7 @@ Umsetzung (Schritt 13):
 ### 4.18 Andockbare Bereiche
 
 Die Teile eines Fensters lassen sich frei anordnen, wie die Werkzeugfenster in IntelliJ. Den Anfang macht die
-Vorschau; weitere Bereiche wie die Notizen (4.19) kommen genauso dazu.
+Vorschau; die Skript-Details (4.20) kommen genauso dazu.
 
 - **Standard:** links der Editor, rechts die Vorschau, wie bisher.
 - Der **Editor ist der Fixpunkt**: Er bleibt in der Mitte, alle anderen Bereiche liegen um ihn herum.
@@ -585,23 +585,66 @@ Umsetzung (Schritt 14):
 - In der Sitzung (`session.properties`) je Fenster als `window.<n>.pane.preview.*` und `window.<n>.side.*`; eine
   Sitzung ohne diese Angaben bekommt den Standard.
 
-### 4.19 Notizen – geplant
+### 4.19 Notizen
 
-Eine Liste aller **Notizen** (`[[ … ]]`) des Skripts, als Bereich nach 4.18.
+Eine Liste aller **Notizen** (`[[ … ]]`) des Skripts, als Ansicht im Bereich „Skript-Details“ (4.20).
 
-- Die Notizen stehen in der Reihenfolge im Skript, nummeriert von 1 bis n, mit ihrem Text.
-- Ein **Klick** auf eine Notiz setzt den Cursor im Skript genau dorthin, wo sie beginnt (vor das `[[`), und
-  scrollt sie in den Blick. Wie der Sprung im Einzelnen aussieht, wird noch festgelegt (5).
+- Die Notizen stehen in der Reihenfolge im Skript, nummeriert von 1 bis n. Ein Eintrag zeigt die Nummer, die Zeile im
+  Skript („Zeile 129“, wie die Zeilennummern des Editors) und den Text der Notiz, in einem Absatz; lange Notizen
+  werden nach etwa drei Zeilen gekürzt („…“), eine leere zeigt „(leer)“.
+- **Springen:** Ein einfacher **Klick** auf eine Notiz setzt den Cursor im Skript genau vor ihr `[[`, ohne etwas zu
+  markieren, und gibt dem Editor den Fokus, damit man gleich weiterschreibt. Ist die Zeile nicht zu sehen, rückt sie
+  in die Mitte des Editors. Das Drücken der Maus ändert noch nichts (die Liste nimmt dem Editor den Fokus nicht); erst
+  der Klick wählt die Notiz aus, schlicht grau markiert. Erreicht man die Liste mit Tab, wählt man mit den
+  Pfeiltasten, **Enter** springt ebenso.
+- Die Liste zeigt die Notizen des Skripts im vorderen Tab ihres Fensters; ohne Notizen einen Hinweis, wie man eine
+  schreibt.
 - Die Liste folgt dem Text: Sie wird nach jedem Parsen aktualisiert.
 - **Nur Notizen:** Der Boneyard (`/* … */`) kommt nicht in die Liste. Er ist zum Wegräumen da, und im Editor ist er
   ohnehin sichtbar (grau) und mit der Suche zu finden.
 - **Nicht auf der Titelseite:** Notizen dort werden nicht gesammelt; auf der Titelseite wird nicht kommentiert.
 - Notizen und Positionen kommen vom Parser (6.7), nicht aus einer eigenen Suche im Editor.
 
+Umsetzung (Schritt 16): `NotesView` ist die Ansicht „Notizen“ in den Skript-Details; `ScriptDocument.notesProperty()`
+gibt nach jedem Parsen die Notizen aus `MetaData.getNotes()`, `ScriptEditor.goTo(Zeile, Spalte)` springt.
+
+### 4.20 Skript-Details
+
+Ein andockbarer Bereich (4.18) für alles, was man über das Skript wissen will: Er enthält mehrere **Ansichten**,
+z. B. die Notizen (4.19), später vielleicht Szenen, Figuren, Statistiken und andere Angaben über das Skript. Zu sehen
+ist immer eine; man schaltet zwischen ihnen um. So braucht eine neue Ansicht keinen
+neuen Bereich, und man muss nicht immer mehr einblenden.
+
+- **Leiste mit Tabs:** Am äußeren Rand des Bereichs steht je Ansicht ein Tab mit Symbol und gedrehtem Text
+  („Notizen“). Ein Klick zeigt die Ansicht.
+  - Links angedockt steht die Leiste links außen, rechts angedockt rechts außen, senkrecht.
+  - Oben oder unten angedockt (und abgedockt) stehen die Tabs waagerecht am oberen Rand des Bereichs.
+- **Einklappen:** Ein Klick auf den Tab der Ansicht, die gerade zu sehen ist, klappt den Bereich zu; nur die Leiste
+  bleibt. Ein Klick auf einen Tab klappt ihn wieder auf, mit dieser Ansicht.
+- **Die Vorschau gehört nicht dazu:** Sie bleibt ein eigener Bereich, man will sie neben einer Liste sehen.
+- **Einer je Fenster:** Ansichten einzeln herausziehen oder an eine andere Seite legen kommt später, wenn nötig.
+- **Merken:** Welche Ansicht zu sehen ist und ob der Bereich eingeklappt ist, gilt je Fenster und bleibt mit der
+  Sitzung (4.8) erhalten, wie die Anordnung.
+- **Standard:** links vom Editor, schmal (etwa 280 px, so breit wie eine Liste braucht); solange er nur die Notizen
+  enthält, eingeklappt.
+
+Umsetzung (Schritt 15):
+
+- `ScriptDetailsPane` ist der Bereich mit der Leiste; vorerst mit der Ansicht „Notizen“ (4.19). Die
+  Kopfzeile zeigt den Namen der Ansicht, die zu sehen ist, das eigene Fenster ebenso („Notizen – …“).
+- Tabs: Symbol und Name; senkrecht links von unten nach oben, rechts von oben nach unten gelesen, das Symbol bleibt
+  aufrecht. Der Tab der Ansicht, die zu sehen ist, ist hervorgehoben; eingeklappt keiner.
+- Eingeklappt liegt nur die Leiste am Rand ihrer Seite, außerhalb der verschiebbaren Trenner; die Seite behält ihre
+  Breite für das nächste Aufklappen. Abgedockt wird nicht eingeklappt.
+- Breiten: Eine Seite, deren Trenner nie verschoben wurde, hat ihre Standardbreite (links und rechts die Hälfte,
+  oben und unten 30 %; die Skript-Details allein an einer Seite 280 px). Gespeichert werden nur Breiten, die eingestellt
+  wurden.
+- **Ansicht > Skript-Details** blendet den Bereich ein und aus. In der Sitzung als `pane.details.collapsed` und
+  `pane.details.view`.
+
 ## 5. Offene Fragen
 
-- **Notizen (4.19):** Wie genau springt man (Klick, Doppelklick, Tastatur), und wird die Notiz dabei markiert?
-  Wird festgelegt, wenn die andockbaren Bereiche (4.18) stehen.
+- Zurzeit keine.
 
 ## 6. Nötige Änderungen am Core
 
@@ -678,7 +721,7 @@ Für 4.17:
   Take-Nummern sind in den Standard-Optionen an: Das HTML zeigt sie dann wie das PDF, auch beim HTML-Export von
   simplegui.
 
-### 6.7 Notizen in den MetaData (`fountainizer-api`, `fountainizer-parser-fountain`) – geplant
+### 6.7 Notizen in den MetaData (`fountainizer-api`, `fountainizer-parser-fountain`) – umgesetzt
 
 Für 4.19 muss der Parser die Notizen mit ihrer Position herausgeben. Bisher legt der `CommentParser` für jede Notiz
 und jeden Boneyard ein `CommentInfo` an, das nur den Text kennt: weder die Art noch die Stelle. Die Kommentare
@@ -700,3 +743,11 @@ liegen intern in `ParserContent` und sind von außen nicht zu erreichen.
 - Bekannte Ausnahme, bewusst nicht behandelt: Steht eine Notiz eingerückt in der allerersten Zeile eines Skripts
   ohne Titelseite, ist ihre Spalte um die Einrückung verschoben (`PreProcessing` schneidet sie mit `trim()` ab).
 - Druck und Ausgabe ändern sich nicht.
+
+Umsetzung:
+
+- `CommentInfo` ist ein Record mit Art (`Kind.NOTE`, `Kind.BONEYARD`), Text und Position; die Position endet nach
+  dem schließenden `]]` bzw. `*/`. Die Nummer im Marker ist der Platz in der Liste der `ParserMetaData`.
+- `ParserMetaData.getNotes()` gibt die Notizen ab der ersten Zeile des Körpers zurück (`ParserContent.bodyStartLineNr()`,
+  vom `BodyParser` übergeben).
+- Getestet in `NoteTest` (Position in einer und über zwei Zeilen, Leerzeilen am Anfang, Boneyard, Titelseite).

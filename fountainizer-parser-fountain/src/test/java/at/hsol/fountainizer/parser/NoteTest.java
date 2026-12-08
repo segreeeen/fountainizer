@@ -2,6 +2,7 @@ package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.parser.Note;
 import at.hsol.fountainizer.core.api.types.LineType;
 import org.junit.jupiter.api.Test;
 
@@ -15,6 +16,16 @@ class NoteTest {
 
     private static Content parse(String text) {
         return FountainParserFactory.create(new Options() {}).parse(text).content();
+    }
+
+    private static List<? extends Note> notes(String text) {
+        return FountainParserFactory.create(new Options() {}).parse(text).metaData().getNotes();
+    }
+
+    /** Text, line, column, end line, end column. */
+    private static String where(Note note) {
+        return note.getText() + "@" + note.getLine() + ":" + note.getColumn() + "-" + note.getEndLine() + ":"
+                + note.getEndColumn();
     }
 
     private static List<LineType> types(Content c) {
@@ -54,5 +65,42 @@ class NoteTest {
         Content c = parse("Action [[ without end.\n\nMore action. [[a note]]");
         assertEquals("Action [[ without end.", c.get(0).getText());
         assertEquals("More action.", c.get(2).getText());
+    }
+
+    // ---- The notes with where they are (MetaData#getNotes) ----
+
+    @Test
+    void notesWithLineAndColumnInTheirOrder() {
+        List<? extends Note> notes = notes("Anna geht. [[hier kürzen]] Sie bleibt.\n\nALICE\n[[lauter?]]\nHallo.");
+        assertEquals(List.of("hier kürzen@0:11-0:26", "lauter?@3:0-3:11"), notes.stream().map(NoteTest::where).toList());
+    }
+
+    @Test
+    void aNoteOverTwoLinesEndsInTheSecond() {
+        List<? extends Note> notes = notes("Some action. [[a note\nover two lines]]\n\nMore action.");
+        assertEquals(List.of("a note\nover two lines@0:13-1:16"), notes.stream().map(NoteTest::where).toList());
+    }
+
+    @Test
+    void linesCountLikeTheLinesOfTheTextAlsoAfterEmptyLinesAtTheStart() {
+        List<? extends Note> notes = notes("\n\nAction.\n\nMore. [[x]]");
+        assertEquals(List.of("x@4:6-4:11"), notes.stream().map(NoteTest::where).toList());
+    }
+
+    @Test
+    void boneyardIsNoNote() {
+        List<? extends Note> notes = notes("/* cut\n\nscene */\nAction. [[keep]]");
+        assertEquals(List.of("keep@3:8-3:16"), notes.stream().map(NoteTest::where).toList());
+    }
+
+    @Test
+    void notesOnTheTitlePageAreLeftOut() {
+        List<? extends Note> notes = notes("Title: Das Urteil [[Arbeitstitel]]\nAuthor: Jemand\n\nAction. [[eins]]");
+        assertEquals(List.of("eins@3:8-3:16"), notes.stream().map(NoteTest::where).toList());
+    }
+
+    @Test
+    void aScriptWithoutNotesHasNone() {
+        assertEquals(List.of(), notes("INT. HAUS - TAG\n\nNichts."));
     }
 }
