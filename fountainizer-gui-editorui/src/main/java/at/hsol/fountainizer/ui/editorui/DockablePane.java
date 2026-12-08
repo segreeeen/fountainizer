@@ -43,9 +43,10 @@ final class DockablePane {
     private final BorderPane node = new BorderPane();
     private final BorderPane body;
     private final HBox header;
-    /** Floating, the title bar of its window (spec, 4.24): its title and the system's buttons, above the header. */
+    /** Floating, the title bar of its window (spec, 4.24): its title and the system's buttons, at the very top. */
     private final HeaderBar windowHeader = new HeaderBar();
     private final Label windowTitle = new Label();
+    /** Floating, the top of the pane: the title bar of the window and below it the tabs, if any. */
     private final VBox floatingTop = new VBox(windowHeader);
     /** Makes the bar of the tabs for where the pane is; null for a pane without tabs. */
     private Function<DockLayout.Placement, Node> tabs;
@@ -148,17 +149,20 @@ final class DockablePane {
         // floating, the window's own close button does it: it docks the pane again (spec, 4.24)
         hideButton.setVisible(!floating);
         hideButton.setManaged(!floating);
+        // floating, the title bar of the window is at the very top of the window, above the tabs too: only there does
+        // the window move with it and keep the system's buttons at its corner (spec, 4.24)
+        Node bar = tabs == null ? null : tabs.apply(placement);
+        boolean vertical = !floating && !placement.side().horizontal();
+        Node top = vertical ? null : bar;
         if (floating) {
-            floatingTop.getChildren().setAll(windowHeader, header);
-            body.setTop(floatingTop);
-        } else {
             floatingTop.getChildren().setAll(windowHeader);
-            body.setTop(header);
+            if (top != null) {
+                floatingTop.getChildren().add(top);
+            }
+            top = floatingTop;
         }
+        node.setTop(top);
         if (tabs != null) {
-            Node bar = tabs.apply(placement);
-            boolean vertical = !placement.floating() && !placement.side().horizontal();
-            node.setTop(vertical ? null : bar);
             node.setLeft(vertical && placement.side() == DockLayout.Side.LEFT ? bar : null);
             node.setRight(vertical && placement.side() == DockLayout.Side.RIGHT ? bar : null);
             node.setCenter(placement.collapsedDocked() ? null : body);
