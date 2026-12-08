@@ -56,7 +56,7 @@ final class ScriptEditor {
     /** Lines above and below the screen that get their paragraph styles too, so scrolling a little shows them. */
     private static final int STYLED_AROUND = 100;
 
-    private final CodeArea codeArea = new CodeArea();
+    private final ScriptArea codeArea = new ScriptArea();
     private final Node node = new VirtualizedScrollPane<>(codeArea);
     /** The layout class of every line ({@link ScriptLayout}), from the latest parse. */
     private List<String> lineClasses = List.of();
@@ -79,6 +79,15 @@ final class ScriptEditor {
      * (the text would move away under the mouse) nor while the user scrolls.
      */
     private boolean keepLinesBelowCursor;
+    /** The cursor or its line moved: the lines below it are checked after the next layout. */
+    private boolean keepLinesPending;
+    /** Checks the lines below the cursor once per frame, after the layout ({@link #keepLinesLater()}). */
+    private final Runnable afterLayout = () -> {
+        if (keepLinesPending) {
+            keepLinesPending = false;
+            keepLinesBelowCursor();
+        }
+    };
     /** Held here like {@link #layoutSwitch}: another page layout indents the lines differently (spec, 4.14). */
     private final ChangeListener<PageSetup> pageSwitch = (observable, oldSetup, setup) -> updateLayoutStylesheet();
     /** Held here like {@link #layoutSwitch}: the line of the cursor in the color of the palette. */
@@ -112,7 +121,15 @@ final class ScriptEditor {
         });
         node.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> keepLinesBelowCursor = false); // also the scroll bar
         node.addEventFilter(ScrollEvent.SCROLL, event -> keepLinesBelowCursor = false);
-        codeArea.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> keepLinesBelowCursor());
+        codeArea.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> keepLinesLater());
+        codeArea.sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (oldScene != null) {
+                oldScene.removePostLayoutPulseListener(afterLayout);
+            }
+            if (scene != null) {
+                scene.addPostLayoutPulseListener(afterLayout);
+            }
+        });
     }
 
     /**
@@ -145,42 +162,140 @@ final class ScriptEditor {
     }
 
     /**
-     * After the cursor moved with the keys: scrolls so that enough lines stay free below it (spec, 4.15). The
-     * cursor and the lines below it are shown as a region of its line; that region is where it is whatever the
-     * editor has scrolled meanwhile, so fast typing does not scroll too far.
+     * Keeps the lines below the cursor free after the next layout. Not at once: while the text or the styles of the
+     * lines change, the cursor may still be where it was while its line has already moved (a line becomes dialogue
+     * after the parse); measured then, the editor would scroll too far, more with every line.
      */
-    private void keepLinesBelowCursor() {
-        int lines = Theme.linesBelowCursorProperty().get();
-        if (!keepLinesBelowCursor || lines <= 0) {
-            return;
-        }
-        int line = codeArea.getCurrentParagraph();
-        Optional<Bounds> caret = codeArea.getCaretBounds(); // none while the cursor blinks off or is off screen
-        Optional<Bounds> paragraph = codeArea.getParagraphBoundsOnScreen(line);
-        if (caret.isEmpty() || paragraph.isEmpty()) {
-            return;
-        }
-        double free = Math.min(lines * linePitch(line, caret.get()), codeArea.getHeight() / 2);
-        double top = caret.get().getMinY() - paragraph.get().getMinY();
-        double bottom = top + caret.get().getHeight() + free;
-        if (line == codeArea.getParagraphs().size() - 1) {
-            // the last line is as high as the window with the space below it: on it, the cursor stays where the
-            // free lines end, with the text above it on screen (not at the top after a jump to the end)
-            double height = codeArea.getHeight();
-            codeArea.showParagraphRegion(line, new BoundingBox(0, bottom - height, 1, height));
-        } else {
-            codeArea.showParagraphRegion(line, new BoundingBox(0, top, 1, bottom - top));
+    private void keepLinesLater() {
+        if (keepLinesBelowCursor) {
+            keepLinesPending = true;
+            codeArea.requestLayout(); // a layout, and with it the check, also if nothing else changes
         }
     }
 
+    /**
+     * After the cursor moved with the keys: scrolls so that enough lines stay free below it (spec, 4.15). Runs after
+     * the layout ({@link #keepLinesLater()}), when the cursor and its line are where they are drawn, and scrolls by
+     * exactly what is missing.
+     */
+    private void keepLinesBelowCursor() {
+        if (!keepLinesBelowCursor) {
+            return;
+        }
+        int line = codeArea.getCurrentParagraph();
+        boolean lastLine = line == codeArea.getParagraphs().size() - 1;
+        Optional<Bounds> paragraph = codeArea.getParagraphBoundsOnScreen(line);
+        if (paragraph.isEmpty()) {
+            if (lastLine) {
+                // a jump to the end: RichTextFX brings the line on screen, at the top, and it goes down from there
+                codeArea.showCaretLine();
+                keepLinesLater();
+            }
+            return; // another line: RichTextFX follows the cursor
+        }
+        Bounds lineBounds = paragraph.get();
+        Optional<Bounds> cursor = cursorBounds(line, lineBounds);
+        double cursorHeight = cursor.map(Bounds::getHeight).orElse(lineHeight());
+        double lineTop = codeArea.screenToLocal(lineBounds).getMinY(); // in the editor
+        double cursorTop = lineTop + cursor.map(bounds -> bounds.getMinY() - lineBounds.getMinY()).orElse(0.0);
+        double free = Math.min(Theme.linesBelowCursorProperty().get() * linePitch(line, cursorHeight),
+                codeArea.getHeight() / 2);
+        double tooLow = cursorTop + cursorHeight + free - codeArea.getHeight(); // > 0: the free lines end below
+        double delta;
+        if (cursorTop < 0) {
+            delta = cursorTop; // above the editor: to its top
+        } else if (lastLine) {
+            // followed by the editor alone (ScriptArea): the cursor goes down to where the free lines end, as far
+            // as the start of the text lets it
+            delta = Math.max(tooLow, Math.min(0, textStart()));
+        } else {
+            delta = Math.max(0, tooLow);
+        }
+        if (Math.abs(delta) >= 1) {
+            scrollBy(line, lineTop, delta);
+        }
+    }
+
+    /**
+     * The text area, which leaves following the cursor on the last line to the editor. RichTextFX shows all of the
+     * cursor's line, and the last line is as high as the window with the space below the text: it would be put at the
+     * top of the editor on every key, and back down by {@link #keepLinesBelowCursor()}.
+     */
+    private final class ScriptArea extends CodeArea {
+
+        @Override
+        public void requestFollowCaret() {
+            if (getCurrentParagraph() < getParagraphs().size() - 1) {
+                super.requestFollowCaret();
+            } else {
+                keepLinesLater(); // only after keys: a line clicked on is on screen already
+            }
+        }
+
+        /** Shows all of the cursor's line, as RichTextFX follows the cursor. */
+        void showCaretLine() {
+            super.requestFollowCaret();
+        }
+    }
+
+    /** Where the first line of the text is, in the editor; far above it if it is scrolled out of sight. */
+    private double textStart() {
+        try {
+            if (codeArea.firstVisibleParToAllParIndex() == 0) {
+                return codeArea.screenToLocal(codeArea.getVisibleParagraphBoundsOnScreen(0)).getMinY();
+            }
+        } catch (RuntimeException e) {
+            // nothing laid out
+        }
+        return Double.NEGATIVE_INFINITY;
+    }
+
+    /**
+     * Scrolls by exactly {@code delta} px (> 0: the text moves up) and lays out at once, so the line is never drawn
+     * where it was. Not {@code scrollYBy}: it goes by an estimate of the height of all lines, far off with the last
+     * line as high as the window. Instead a region of {@code line} is shown that lies {@code delta} outside the
+     * editor: it is moved in by exactly that much.
+     */
+    private void scrollBy(int line, double lineTop, double delta) {
+        double regionTop = delta < 0
+                ? delta - lineTop // its top delta above the editor
+                : codeArea.getHeight() + delta - lineTop - 1; // its bottom delta below the editor
+        codeArea.showParagraphRegion(line, new BoundingBox(0, regionTop, 1, 1));
+        codeArea.layout();
+    }
+
+    /**
+     * Where the cursor is on screen; none on an empty line, where it is at the top of the line. RichTextFX has no
+     * bounds for the cursor while it blinks off, and wrong ones on an empty line (at the top of the editor, wherever
+     * the line is): then those of the character before the cursor, or after it at the start of the line.
+     */
+    private Optional<Bounds> cursorBounds(int line, Bounds lineBounds) {
+        Optional<Bounds> caret = codeArea.getCaretBounds()
+                .filter(bounds -> bounds.getMinY() >= lineBounds.getMinY() - 1
+                        && bounds.getMinY() <= lineBounds.getMaxY());
+        if (caret.isPresent()) {
+            return caret.filter(bounds -> bounds.getHeight() > 0);
+        }
+        int position = codeArea.getCaretPosition();
+        Optional<Bounds> character;
+        if (position > codeArea.getAbsolutePosition(line, 0)) {
+            character = codeArea.getCharacterBoundsOnScreen(position - 1, position);
+        } else if (codeArea.getParagraph(line).length() > 0) {
+            character = codeArea.getCharacterBoundsOnScreen(position, position + 1);
+        } else {
+            character = Optional.empty();
+        }
+        return character.filter(bounds -> bounds.getHeight() > 0);
+    }
+
     /** From one line to the next, in px: a little more than the cursor is high. */
-    private double linePitch(int line, Bounds caret) {
+    private double linePitch(int line, double cursorHeight) {
         int pos = codeArea.getAbsolutePosition(line, 0);
         int end = pos + codeArea.getParagraph(line).length();
         return codeArea.getCharacterBoundsOnScreen(pos, Math.min(end, pos + 1))
                 .filter(bounds -> bounds.getHeight() > 0)
                 .map(Bounds::getHeight)
-                .orElse(caret.getHeight());
+                .orElse(cursorHeight);
     }
 
     private static double lineHeight() {
@@ -246,6 +361,7 @@ final class ScriptEditor {
             measureLater.playFromStart(); // once the line numbers are laid out with the new width
         }
         updateParagraphStyles();
+        keepLinesLater(); // the new styles move the lines
     }
 
     /**
@@ -301,6 +417,7 @@ final class ScriptEditor {
         codeArea.replaceText(start, end, replacement);
         if (caretToEnd) {
             codeArea.moveTo(codeArea.getLength());
+            keepLinesBelowCursor = true; // as after a key: lines stay free below the cursor
             codeArea.requestFollowCaret();
         }
     }
