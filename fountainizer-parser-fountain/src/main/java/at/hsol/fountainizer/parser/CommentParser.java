@@ -13,14 +13,23 @@ public class CommentParser extends Pass<ParserObject> {
 
     @Override
     public ParserObject apply(ParserObject parserObject) {
-        Matcher m = BLOCK_COMMENT.matcher(parserObject.text());
+        String text = parserObject.text();
+        Matcher m = BLOCK_COMMENT.matcher(text);
+        Positions positions = new Positions(text, parserObject.content().firstLineNr());
 
         StringBuffer out = new StringBuffer();
 
         while (m.find()) {
-            String contentText = m.group(1) != null ? m.group(1) : m.group(2);
+            boolean boneyard = m.group(1) != null;
+            String contentText = boneyard ? m.group(1) : m.group(2);
+            int line = positions.lineOf(m.start());
+            int column = m.start() - positions.lineStart();
+            int endLine = positions.lineOf(m.end());
+            int endColumn = m.end() - positions.lineStart();
 
-            int id = parserObject.content().addComment(new CommentInfo(contentText));
+            int id = parserObject.metaData().addComment(new CommentInfo(
+                    boneyard ? CommentInfo.Kind.BONEYARD : CommentInfo.Kind.NOTE, contentText,
+                    line, column, endLine, endColumn));
 
             // Keep the line breaks of the comment: one marker per line, so every line after it keeps its number
             // (Line#getLineNr). Lines with only a marker become COMMENT lines, invisible to their neighbors.
@@ -33,6 +42,38 @@ public class CommentParser extends Pass<ParserObject> {
         m.appendTail(out);
 
         return new ParserObject(out.toString(), parserObject.content(), parserObject.metaData());
+    }
+
+    /**
+     * Line and start of the line for positions in the text, asked for in increasing order (as the comments are
+     * found): the text is read once.
+     */
+    private static final class Positions {
+        private final String text;
+        private int line;
+        private int lineStart;
+        private int scanned;
+
+        /** @param firstLineNr the number of the text's first line (empty lines before it were cut off) */
+        Positions(String text, int firstLineNr) {
+            this.text = text;
+            this.line = firstLineNr;
+        }
+
+        int lineOf(int position) {
+            for (; scanned < position; scanned++) {
+                if (text.charAt(scanned) == '\n') {
+                    line++;
+                    lineStart = scanned + 1;
+                }
+            }
+            return line;
+        }
+
+        /** Where the line of the last position asked for starts. */
+        int lineStart() {
+            return lineStart;
+        }
     }
 
 }

@@ -20,6 +20,11 @@ class ParserMetaData implements MetaData {
 
     private final SceneMetaData sceneMetaData;
 
+    /** Notes and boneyard as the CommentParser found them; the index is the id of their marker. */
+    private final List<CommentInfo> comments = new ArrayList<>();
+    /** Line number where the body starts; notes before it are on the title page. */
+    private int bodyStartLineNr = 0;
+
     private Options options;
 
     private static final String CHARACTER_ASSIGNMENT = "=";
@@ -30,7 +35,7 @@ class ParserMetaData implements MetaData {
 
     /**
      * Abbreviation -> characters that define it. Lets {@link #resolveCharacterAbbreviation(String)} avoid scanning
-     * the whole register for every line. Kept in sync in {@link #addCharacter(CharacterTokens)}, the only place
+     * the whole register for every line. Kept in sync in {@link #addCharacter(CharacterTokens, String)}, the only place
      * abbreviations are added.
      */
     private final HashMap<String, List<CharacterDescription>> abbreviationIndex = new HashMap<>();
@@ -78,6 +83,24 @@ class ParserMetaData implements MetaData {
 
     public int getEmpty() {
         return this.empty;
+    }
+
+    /** Keeps a note or boneyard; its id for the marker in the text: unique per parse, never negative. */
+    int addComment(CommentInfo comment) {
+        comments.add(comment);
+        return comments.size() - 1;
+    }
+
+    void bodyStartsAt(int lineNr) {
+        this.bodyStartLineNr = lineNr;
+    }
+
+    @Override
+    public List<ParserNote> getNotes() {
+        return comments.stream()
+                .filter(comment -> comment.kind() == CommentInfo.Kind.NOTE && comment.line() >= bodyStartLineNr)
+                .map(ParserNote::new)
+                .toList();
     }
 
     public void considerLine(ParserLine l) {

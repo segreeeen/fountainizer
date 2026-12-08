@@ -678,7 +678,7 @@ Für 4.17:
   Take-Nummern sind in den Standard-Optionen an: Das HTML zeigt sie dann wie das PDF, auch beim HTML-Export von
   simplegui.
 
-### 6.7 Notizen in den MetaData (`fountainizer-api`, `fountainizer-parser-fountain`) – geplant
+### 6.7 Notizen in den MetaData (`fountainizer-api`, `fountainizer-parser-fountain`) – umgesetzt
 
 Für 4.19 muss der Parser die Notizen mit ihrer Position herausgeben. Bisher legt der `CommentParser` für jede Notiz
 und jeden Boneyard ein `CommentInfo` an, das nur den Text kennt: weder die Art noch die Stelle. Die Kommentare
@@ -700,3 +700,11 @@ liegen intern in `ParserContent` und sind von außen nicht zu erreichen.
 - Bekannte Ausnahme, bewusst nicht behandelt: Steht eine Notiz eingerückt in der allerersten Zeile eines Skripts
   ohne Titelseite, ist ihre Spalte um die Einrückung verschoben (`PreProcessing` schneidet sie mit `trim()` ab).
 - Druck und Ausgabe ändern sich nicht.
+
+Umsetzung:
+
+- `CommentInfo` ist ein Record mit Art (`Kind.NOTE`, `Kind.BONEYARD`), Text und Position; die Position endet nach
+  dem schließenden `]]` bzw. `*/`. Die Nummer im Marker ist der Platz in der Liste der `ParserMetaData`.
+- `ParserMetaData.getNotes()` gibt die Notizen ab der ersten Zeile des Körpers zurück (`ParserContent.bodyStartLineNr()`,
+  vom `BodyParser` übergeben).
+- Getestet in `NoteTest` (Position in einer und über zwei Zeilen, Leerzeilen am Anfang, Boneyard, Titelseite).

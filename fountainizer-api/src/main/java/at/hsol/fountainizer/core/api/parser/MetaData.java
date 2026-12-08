@@ -37,4 +37,12 @@ public interface MetaData {
     List<? extends CharacterInfo> getCharacters();
 
     String resolveCharacterAbbreviation(String text);
+
+    /**
+     * The notes ({@code [[ … ]]}) in the body of the script, in their order; not those on the title page. Boneyard
+     * ({@code /* … *}{@code /}) is not a note.
+     */
+    default List<? extends Note> getNotes() {
+        return List.of();
+    }
 }

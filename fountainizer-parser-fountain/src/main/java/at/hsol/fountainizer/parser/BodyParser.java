@@ -9,6 +9,7 @@ public class BodyParser extends Pass<ParserObject> {
 
     @Override
     public ParserObject apply(ParserObject parserObject) {
+        parserObject.metaData().bodyStartsAt(parserObject.content().bodyStartLineNr());
         for (int i = 0; i < parserObject.content().getLineCount(); i++) {
             ParserLine l = (ParserLine) parserObject.content().get(i);
             if (l.getLineType() == LineType.COMMENT) {
