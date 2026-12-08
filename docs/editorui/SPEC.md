@@ -806,6 +806,29 @@ Ist kein Tab offen, steht mitten im Editor-Bereich ein Hinweis: „Kein Skript o
 an, oder öffne eines über Datei > Öffnen…“ und ein Knopf **Neues Skript**. Er tut dasselbe wie das „+“
 (4.16): zuerst die Skript-Eigenschaften (4.17), dann der neue Tab. Sobald ein Tab offen ist, verschwindet der Hinweis.
 
+### 4.30 Suchen und Ersetzen
+
+**Bearbeiten > Suchen/Ersetzen…** (Strg+F) öffnet ein eigenes kleines Fenster „Suchen und Ersetzen“ neben dem
+Editor; es sucht im Skript, das vorne ist, und folgt dem Tab-Wechsel. Das Kürzel ist einstellbar (4.13, Gruppe
+Editor). Ist im Editor ein Stück einer Zeile ausgewählt, wird es der Suchtext.
+
+- **Felder:** Suchen und Ersetzen; daneben „3 von 293“, „Nicht gefunden“ (rot) oder nach dem Ersetzen „12 ersetzt“.
+- **Häkchen:** „Groß-/Kleinschreibung beachten“ (aus: „will“ findet auch „WILL“) und „Nur ganze Wörter“ („Will“
+  findet nicht „William“; ein Apostroph beendet das Wort, „WILL'S“ zählt also).
+- **Nur in:** Häkchen für die Fountain-Elemente Szenen, Figuren, Dialog, Klammern, Handlung, Übergänge, Zentriert,
+  Lyrics und Titelseite. Gesucht wird nur in Zeilen dieser Elemente; ist nichts angekreuzt, überall.
+- **Treffer:** Schon beim Tippen werden alle Treffer im Text hinterlegt, der aktuelle kräftiger und ausgewählt; der
+  Editor scrollt zu ihm. Der erste aktuelle ist der erste ab dem Cursor.
+- **Knöpfe und Tasten:** Weiter (Enter), Zurück (Umschalt+Enter), beide springen am Ende wieder an den Anfang.
+  Ersetzen (Enter im Ersetzen-Feld) ersetzt den aktuellen Treffer und geht zum nächsten; Alle ersetzen ersetzt alle
+  Treffer als **ein** Schritt, den Rückgängig wieder zurücknimmt. Schließen oder Escape schließt das Fenster und nimmt
+  die Markierungen weg.
+- Gesucht wird der Text, wie er dasteht (keine Muster). Schreibt man weiter, während das Fenster offen ist, werden
+  die Treffer nach dem nächsten Parsen neu gefunden.
+
+Umsetzung (Schritt 27): `TextSearch` (Suchen, Ersetzen, Markieren), `FindDialog` (eines je Fenster), die
+Markierungen legt `ScriptEditor` als Stilklassen `find-match`/`find-current` über das Highlighting.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.

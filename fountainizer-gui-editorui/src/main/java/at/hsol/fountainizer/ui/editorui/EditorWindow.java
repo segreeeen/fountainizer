@@ -70,6 +70,8 @@ final class EditorWindow {
     private ScriptView.PreviewMode previewMode = ScriptView.PreviewMode.HTML;
     /** The entries of the File menu, to give them the current shortcuts. */
     private final Map<EditorAction, MenuItem> menuItems = new EnumMap<>(EditorAction.class);
+    /** Search and replace for the script in front (spec, 4.30); made when first used. */
+    private FindDialog find;
     /** The shortcuts of the toolbar actions and the zoom, as put into the scene; replaced when they change. */
     private final Map<KeyCombination, Runnable> scriptAccelerators = new HashMap<>();
     /** Held here: the shortcuts know it only weakly, so a closed window can go. */
@@ -116,6 +118,9 @@ final class EditorWindow {
             showTitle(newTab);
             showPreviewOf(newTab);
             details.follow(newTab == null ? null : ScriptDocument.of(newTab));
+            if (find != null) {
+                find.follow(newTab == null ? null : ScriptDocument.of(newTab));
+            }
             if (newTab != null) {
                 ScriptDocument.of(newTab).requestFocus();
             }
@@ -382,7 +387,17 @@ final class EditorWindow {
         resetLayout.setOnAction(event -> dock.use(DockLayout.defaults()));
         Menu view = new Menu(Messages.get("menu.view"), null, preview, details, new SeparatorMenuItem(),
                 resetLayout);
-        return new MenuBar(file, view);
+        Menu edit = new Menu(Messages.get("menu.edit"), null,
+                item(EditorAction.FIND, this::openFind));
+        return new MenuBar(file, edit, view);
+    }
+
+    /** Opens search and replace for the script in front (spec, 4.30). */
+    private void openFind() {
+        if (find == null) {
+            find = new FindDialog(stage);
+        }
+        find.open(selected().orElse(null));
     }
 
     private void fillRecentFiles(Menu recent) {

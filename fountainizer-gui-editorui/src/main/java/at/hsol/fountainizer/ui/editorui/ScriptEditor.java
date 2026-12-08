@@ -62,6 +62,11 @@ final class ScriptEditor {
     private static final int STYLED_AROUND = 100;
 
     private final ScriptArea codeArea = new ScriptArea();
+    /** The highlighting last shown, without the places found ({@link #showMatches}). */
+    private List<StyledSpan> highlighting = List.of();
+    /** The places found by the search (spec, 4.30), marked over the highlighting; the current one, or -1. */
+    private List<TextSearch.Match> matches = List.of();
+    private int currentMatch = -1;
     /** Drawn with the line numbers (spec, 4.22). */
     private final TakeNumbers takeNumbers = new TakeNumbers();
     private final Node node = new VirtualizedScrollPane<>(codeArea);
@@ -485,6 +490,57 @@ final class ScriptEditor {
         }
     }
 
+    /**
+     * Marks the places found by the search over the highlighting, {@code current} stronger (-1: none); no places
+     * take the marks away (spec, 4.30).
+     */
+    void showMatches(List<TextSearch.Match> found, int current) {
+        matches = List.copyOf(found);
+        currentMatch = current;
+        if (!highlighting.isEmpty()) {
+            showHighlighting(highlighting);
+        }
+    }
+
+    /** Selects the text from {@code start} to {@code end} and shows it, in the middle if it was out of sight. */
+    void select(int start, int end) {
+        codeArea.selectRange(start, end);
+        int paragraph = codeArea.getCurrentParagraph();
+        if (inSight(paragraph)) {
+            codeArea.requestFollowCaret();
+        } else {
+            codeArea.showParagraphAtCenter(paragraph);
+        }
+    }
+
+    /** Where the selection starts and ends (both the cursor without one). */
+    int selectionStart() {
+        return codeArea.getSelection().getStart();
+    }
+
+    int selectionEnd() {
+        return codeArea.getSelection().getEnd();
+    }
+
+    String selectedText() {
+        return codeArea.getSelectedText();
+    }
+
+    /**
+     * Replaces the places from {@code start} to {@code end} of each match by {@code replacement}, all as one change
+     * that can be undone; the rest keeps its highlighting.
+     */
+    void replaceAll(List<TextSearch.Match> places, String replacement) {
+        if (places.isEmpty()) {
+            return;
+        }
+        var change = codeArea.createMultiChange(places.size());
+        for (int i = places.size() - 1; i >= 0; i--) { // from the end: the places before keep their positions
+            change.replaceText(places.get(i).start(), places.get(i).end(), replacement);
+        }
+        change.commit();
+    }
+
     /** Replaces the whole text as one change that can be undone. */
     void replaceText(String text) {
         codeArea.replaceText(text);
@@ -608,6 +664,11 @@ final class ScriptEditor {
      * styles change are set: a keystroke usually changes one line, and setting all of a long script costs.
      */
     void showHighlighting(List<StyledSpan> spans) {
+        highlighting = spans;
+        int length = spans.stream().mapToInt(StyledSpan::length).sum();
+        if (!matches.isEmpty() && length == codeArea.getLength()) {
+            spans = TextSearch.marked(spans, matches, currentMatch);
+        }
         List<List<StyledSpan>> lines = byLine(spans);
         if (lines == null) {
             codeArea.setStyleSpans(0, toStyleSpans(spans));

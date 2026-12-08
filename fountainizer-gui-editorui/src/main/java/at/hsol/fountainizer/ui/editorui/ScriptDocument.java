@@ -16,6 +16,7 @@ import javafx.scene.control.Tab;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -236,6 +237,21 @@ final class ScriptDocument {
     /** Puts the cursor there and shows it (lines and columns from 0, as in the parsed text). */
     void goTo(int line, int column) {
         view.goTo(line, column);
+    }
+
+    /** The editor of the text, for the search (spec, 4.30). */
+    ScriptEditor editor() {
+        return view.editor();
+    }
+
+    /** Line types by line, from the newest parse (it may be of the text before the last change). */
+    Map<Integer, LineType> lineTypes() {
+        return TextSearch.lineTypes(view.parsed().content());
+    }
+
+    /** {@code listener} runs whenever the text has been parsed anew. */
+    void onParsed(Runnable listener) {
+        view.onParsed(listener);
     }
 
     /** Stops the background work of the preview; the document is not used any more. */
