@@ -182,21 +182,24 @@ final class ScriptView {
         }
         try {
             ScriptProcessor.ProcessedScript processed = processor.process(text);
-            List<String> layout = ScriptLayout.lineClasses(processed.parsed().content(), lineCount(text));
-            Platform.runLater(() -> parsed(text, processed, layout));
+            int lines = lineCount(text);
+            List<String> layout = ScriptLayout.lineClasses(processed.parsed().content(), lines);
+            int[] takes = TakeNumbers.of(processed.parsed().content(), lines, processed.options().takeNumbers());
+            Platform.runLater(() -> parsed(text, processed, layout, takes));
         } catch (RuntimeException e) {
             LOG.log(System.Logger.Level.WARNING, "The script could not be parsed", e);
         }
     }
 
     /** Shows a parse, unless the text has changed meanwhile: then a newer one is on its way. */
-    private void parsed(String text, ScriptProcessor.ProcessedScript processed, List<String> layout) {
+    private void parsed(String text, ScriptProcessor.ProcessedScript processed, List<String> layout, int[] takes) {
         if (closed || !text.equals(editor.getText())) {
             return;
         }
         latest = processed;
         editor.showHighlighting(processed.highlighting());
         editor.showLayout(layout);
+        editor.showTakeNumbers(takes);
         parsedListeners.forEach(Runnable::run);
     }
 

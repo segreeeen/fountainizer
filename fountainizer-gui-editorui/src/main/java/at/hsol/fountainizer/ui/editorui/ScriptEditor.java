@@ -62,6 +62,8 @@ final class ScriptEditor {
     private static final int STYLED_AROUND = 100;
 
     private final ScriptArea codeArea = new ScriptArea();
+    /** Drawn with the line numbers (spec, 4.22). */
+    private final TakeNumbers takeNumbers = new TakeNumbers();
     private final Node node = new VirtualizedScrollPane<>(codeArea);
     /** The layout class of every line ({@link ScriptLayout}), from the latest parse. */
     private List<String> lineClasses = List.of();
@@ -104,7 +106,9 @@ final class ScriptEditor {
 
     ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
-        codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
+        codeArea.setParagraphGraphicFactory(takeNumbers.graphics(LineNumberFactory.get(codeArea)));
+        // a margin for the take numbers makes the lines narrower: the layout is fitted again
+        takeNumbers.marginWidthProperty().addListener((observable, oldWidth, width) -> updateLayoutStylesheet());
         codeArea.setWrapText(true);
         // The line of the cursor (spec, 4.10: "aktuelle Zeile") is drawn by RichTextFX like a selection. A paragraph
         // style would rebuild the line on every click into another line, and a drag started there would get lost.
@@ -411,17 +415,28 @@ final class ScriptEditor {
         keepLinesLater(); // the new styles move the lines
     }
 
+    /** The take numbers of the current text (spec, 4.22), as {@link TakeNumbers#of} gives them. */
+    void showTakeNumbers(int[] numbers) {
+        takeNumbers.show(numbers);
+    }
+
     /**
      * The paddings of the layout depend on the width of the editor, the space below the text on its height: a
-     * stylesheet of its own.
+     * stylesheet of its own. The take numbers go before the names, or into the margin without the layout.
      */
     private void updateLayoutStylesheet() {
         String css = ScriptLayout.endSpaceCss(endSpace.get());
         if (Theme.screenplayLayoutProperty().get() && codeArea.getWidth() > 0) {
             Node lineNumber = codeArea.lookup(".lineno");
-            double numbers = lineNumber == null ? 0 : lineNumber.getLayoutBounds().getWidth();
+            double numbers = (lineNumber == null ? 0 : lineNumber.getLayoutBounds().getWidth())
+                    + takeNumbers.marginWidthProperty().get();
             css = ScriptLayout.css(Theme.pageLayout(), characterWidth(), codeArea.getWidth() - numbers,
                     endSpace.get());
+            double character = characterWidth();
+            takeNumbers.beforeName(ScriptLayout.characterIndent(Theme.pageLayout(), character),
+                    ScriptLayout.characterTop(Theme.pageLayout(), character), character);
+        } else {
+            takeNumbers.withoutLayout(characterWidth());
         }
         css = ScriptLayout.fontCss(FONT_SIZE * zoom(), LINE_NUMBER_SIZE * zoom()) + css;
         String stylesheet = "data:text/css;base64,"
