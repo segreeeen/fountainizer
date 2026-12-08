@@ -901,3 +901,19 @@ Umsetzung (Schritt 22): Der Parser ordnet `Draft date` und `Date` der rechten un
 statt wie bisher links. Die Zeilen eines Schlüssels haben dieselbe `getLineTypeNumber()` (die Einträge je Stelle
 gezählt, 1, 2, …), daran trennen die Printer die Einträge. `TitlePager` (PDF) und `HtmlPrinter` ordnen die Blöcke wie
 oben an; `PdfTitlePageWrapper` fiel weg.
+
+### 6.9 Figurenseite neu gesetzt (`fountainizer-printer-pdf`, `fountainizer-printer-html`)
+
+Die Figurenseite wird schlicht gesetzt wie die Titelseite (6.8), im PDF und in der HTML-Vorschau gleich, mit den
+Rändern des Seitenlayouts (4.14). Parser und API bleiben, wie sie sind.
+
+- **Überschrift:** zentriert, fett, Großbuchstaben, 12 pt; in der Sprache des Systems („FIGUREN“, „CHARACTERS“).
+- **Tabelle:** Spalten Name und Takes, die Takes rechtsbündig am rechten Rand. Eine dünne Linie unter dem Kopf,
+  einfacher Zeilenabstand. Auf Folgeseiten wird der Kopf wiederholt. Weitere Spalten kommen dazu, wenn es mehr Angaben
+  zu den Figuren gibt (z. B. Geschlecht, Alter).
+- **Keine Seitenzahlen** auf der Figurenseite; die Zählung beginnt mit dem Skript.
+- Sortierung wie bisher aus den Optionen (nach Name oder Takes).
+
+Umsetzung (Schritt 23): `CharacterPager` (PDF) und `HtmlPrinter.createCharacterPage` setzen die Seite; die Sprache
+kommt aus `Locale.getDefault()` (Deutsch, sonst Englisch). `AbstractPager.nextPage()` nummeriert nur noch die Seiten
+des Skripts.

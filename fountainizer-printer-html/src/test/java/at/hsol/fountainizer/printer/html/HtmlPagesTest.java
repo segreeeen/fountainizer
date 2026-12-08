@@ -89,7 +89,7 @@ class HtmlPagesTest {
     void bothPagesInPdfOrder() {
         String html = print(true, true);
         int title = html.indexOf("Big Fish");
-        int index = html.indexOf("<h1 class=\"characterpage_heading\">Character Index</h1>");
+        int index = html.indexOf("<h1 class=\"characterpage_heading\">");
         assertTrue(title >= 0 && index > title, "title page before character page: " + html);
         assertTrue(html.contains("<tr><td>McCLANE</td><td>12</td></tr><tr><td>ALICE</td><td>3</td></tr>"),
                 "characters as written, in the order of the metadata: " + html);
@@ -99,7 +99,7 @@ class HtmlPagesTest {
     void pagesCanBeSwitchedOff() {
         String html = print(false, false);
         assertFalse(html.contains("Big Fish"), html);
-        assertFalse(html.contains("Character Index"), html);
+        assertFalse(html.contains("<h1 class=\"characterpage_heading\">"), html);
         assertFalse(html.contains("class=\"titlepage\""), html);
         assertFalse(html.contains("class=\"characterpage\""), html);
     }
@@ -119,6 +119,6 @@ class HtmlPagesTest {
         options.setPrintCharacterPage(true);
         String html = new HtmlPrinter(options).printToString(
                 new StubResult(new StubContent(Map.of()), new StubMetaData(List.of())));
-        assertFalse(html.contains("Character Index"), html);
+        assertFalse(html.contains("<h1 class=\"characterpage_heading\">"), html);
     }
 }

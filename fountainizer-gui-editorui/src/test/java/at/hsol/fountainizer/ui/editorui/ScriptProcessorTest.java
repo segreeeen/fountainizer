@@ -36,7 +36,7 @@ class ScriptProcessorTest {
     void previewAlwaysHasTitlePageAndCharacterPage() {
         String html = processor.process(SCRIPT).previewHtml();
         assertTrue(html.contains("Big Fish"), html);
-        assertTrue(html.contains("Character Index"), html);
+        assertTrue(html.contains("<h1 class=\"characterpage_heading\">"), html);
         assertTrue(html.indexOf("<td>ANNA</td>") < html.indexOf("<td>JIM</td>"), "characters sorted by name: " + html);
     }
 

@@ -1,11 +1,21 @@
 package at.hsol.fountainizer.printer.pdf.pager;
 
 import at.hsol.fountainizer.core.api.parser.CharacterInfo;
+import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 
+/**
+ * Prints the character page (spec, 6.9), set plainly like the title page: the heading centered, bold, in capitals;
+ * below it a table of name and takes, the takes flush right at the right margin; a thin line under the column heads,
+ * which come again on every following page. No page numbers. The texts are in the language of the system (German or
+ * English).
+ */
 public class CharacterPager extends AbstractPager<List<? extends CharacterInfo>> {
+
+	private final boolean german = Locale.getDefault().getLanguage().equals(Locale.GERMAN.getLanguage());
 
 	CharacterPager(PagerController controller, Class<? extends AbstractPager<?>> type) throws IOException {
 		super(controller);
@@ -13,38 +23,46 @@ public class CharacterPager extends AbstractPager<List<? extends CharacterInfo>>
 	}
 
 	@Override
-	public void printContent(List<? extends CharacterInfo> characterDescriptionList) throws IOException {
-		if (characterDescriptionList == null || characterDescriptionList.isEmpty()) return;
-
-		float xLines = 400;
-		printHeader();
-		super.nextLine();
-		super.fontSize = 14;
-		super.printString("Name", super.xPos, super.yPos, getItalicFont(), getFontSize(),
-				PagerController.STANDARD_TEXT_COLOR);
-		super.printString("Takes", super.xPos + xLines, yPos, getItalicFont(), getFontSize(),
-				PagerController.STANDARD_TEXT_COLOR);
-		nextLine(5f);
-		super.fontSize = null;
-		for (CharacterInfo c : characterDescriptionList) {
-			super.printString(c.getDisplayName(), super.xPos, super.yPos, getFont(), getFontSize(),
-					PagerController.STANDARD_TEXT_COLOR);
-			super.printString(Integer.toString(c.getTakes()), super.xPos + xLines, super.yPos, getFont(), getFontSize(),
-					PagerController.STANDARD_TEXT_COLOR);
-			nextLine(15f);
-			if (super.yExceeded()) {
-				super.nextPage();
-			}
+	public void printContent(List<? extends CharacterInfo> characters) throws IOException {
+		if (characters == null || characters.isEmpty()) {
+			return;
 		}
-
+		float right = getMarginLeft() + getPageWidth();
+		float y = getPageHeight() - getMarginTop();
+		String heading = (german ? "Figuren" : "Characters").toUpperCase(Locale.ROOT);
+		printString(heading, getMarginLeft() + (getPageWidth() - width(heading, getBoldFont())) / 2, y, getBoldFont(),
+				getFontSize(), PagerController.STANDARD_TEXT_COLOR);
+		y -= 2 * getLineHeight();
+		y = printHeads(right, y);
+		for (CharacterInfo character : characters) {
+			if (y < getMarginBottom()) {
+				nextPage();
+				y = printHeads(right, getPageHeight() - getMarginTop());
+			}
+			print(character.getDisplayName(), getMarginLeft(), y, getFont());
+			printRight(Integer.toString(character.getTakes()), right, y, getFont());
+			y -= getLineHeight();
+		}
 	}
 
-	private void printHeader() throws IOException {
-		super.fontSize = 18;
-		super.printString("Character Index", super.xPos, super.yPos, getFont(), getFontSize(),
-				PagerController.STANDARD_TEXT_COLOR);
-		super.nextLine(30f);
-		super.fontSize = null;
+	/** The heads of the columns and a thin line under them; gives where the first row goes. */
+	private float printHeads(float right, float y) throws IOException {
+		print("Name", getMarginLeft(), y, getItalicFont());
+		printRight("Takes", right, y, getItalicFont());
+		float line = y - getLineHeight() / 3;
+		underline(getMarginLeft(), line, right, line);
+		return y - getLineHeight() * 1.4f;
 	}
 
+	private void print(String text, float x, float y, PDFont font) throws IOException {
+		printString(text, x, y, font, getFontSize(), PagerController.STANDARD_TEXT_COLOR);
+	}
+
+	private void printRight(String text, float right, float y, PDFont font) throws IOException {
+		print(text, right - width(text, font), y, font);
+	}
+
+	private float width(String text, PDFont font) throws IOException {
+		return font.getStringWidth(text) / 1000 * getFontSize();
+	}
 }
