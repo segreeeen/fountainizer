@@ -1,5 +1,9 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.scene.Scene;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -17,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -141,6 +146,48 @@ final class DetailsList<T> {
     static boolean numbered(int number, String text, String query) {
         return query.chars().allMatch(Character::isDigit) && Integer.toString(number).equals(query)
                 || contains(text, query);
+    }
+
+    /**
+     * Chooses the first entry that {@code which} accepts and scrolls to it, without going there; empties the filter
+     * if it hides the entry.
+     */
+    void select(Predicate<T> which) {
+        T item = all.stream().filter(which).findFirst().orElse(null);
+        if (item == null) {
+            return;
+        }
+        if (!list.getItems().contains(item)) {
+            filter.clear();
+        }
+        Runnable choose = () -> {
+            int index = list.getItems().indexOf(item);
+            if (index >= 0) {
+                list.getSelectionModel().select(index);
+                list.scrollTo(index);
+            }
+        };
+        choose.run();
+        // the list may not be on the screen yet (its view was just chosen): choose and scroll again once it is
+        whenShown(() -> Platform.runLater(choose));
+    }
+
+    /** Runs {@code then} now if the list is in a window, else as soon as it is put in one. */
+    private void whenShown(Runnable then) {
+        if (list.getScene() != null) {
+            then.run();
+            return;
+        }
+        list.sceneProperty().addListener(new ChangeListener<>() {
+            @Override
+            public void changed(ObservableValue<? extends Scene> observable,
+                                Scene old, Scene scene) {
+                if (scene != null) {
+                    list.sceneProperty().removeListener(this);
+                    then.run();
+                }
+            }
+        });
     }
 
     /** Shows the entries again, for what they show that is not in them. */
