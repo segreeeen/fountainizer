@@ -443,6 +443,33 @@ final class ScriptEditor {
     }
 
     /**
+     * Puts the cursor at {@code line} and {@code column} (from 0, kept within the text), shows that line (in the
+     * middle of the editor if it was out of sight) and gives the editor the focus, in its window.
+     */
+    void goTo(int line, int column) {
+        int paragraph = Math.clamp(line, 0, codeArea.getParagraphs().size() - 1);
+        codeArea.moveTo(paragraph, Math.clamp(column, 0, codeArea.getParagraph(paragraph).length()));
+        if (inSight(paragraph)) {
+            codeArea.showCaretLine();
+        } else {
+            codeArea.showParagraphAtCenter(paragraph);
+        }
+        if (codeArea.getScene() != null && !codeArea.getScene().getWindow().isFocused()) {
+            codeArea.getScene().getWindow().requestFocus(); // the list may be in a window of its own
+        }
+        codeArea.requestFocus();
+    }
+
+    private boolean inSight(int paragraph) {
+        try {
+            return paragraph >= codeArea.firstVisibleParToAllParIndex()
+                    && paragraph <= codeArea.lastVisibleParToAllParIndex();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return false; // not laid out yet
+        }
+    }
+
+    /**
      * Suggests and completes character names while typing ({@link NameCompletion}).
      *
      * @param script the parsed current text

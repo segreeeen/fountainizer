@@ -291,3 +291,45 @@
 .view-tabs .toggle-button:selected {
     -fx-background-color: derive(-fx-base, -18%);
 }
+
+/* the list of notes (NotesView; spec, 4.19) */
+.notes-list .note-entry {
+    -fx-spacing: 0.15em;
+    -fx-padding: 0.2em 0;
+}
+
+.notes-list .note-number {
+    -fx-font-weight: bold;
+}
+
+.notes-list .note-line {
+    -fx-font-size: 0.85em;
+    -fx-opacity: 0.7;
+}
+
+.notes-list .note-text {
+    -fx-text-fill: -fe-comment; /* as notes in the editor */
+    -fx-font-style: italic;
+}
+
+/*
+ * The chosen note: one plain color, nothing else changes (a selection of JavaFX also changes -fx-background and has
+ * two layers; drawn the first time, a newly chosen note showed black for a moment).
+ */
+.notes-list .list-cell:filled:selected,
+.notes-list:focused .list-cell:filled:selected,
+.notes-list:focused .list-cell:filled:focused:selected {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: derive(-fx-control-inner-background, -14%);
+    -fx-background-insets: 0;
+}
+
+.notes-list:focused {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+}
+
+.notes-none {
+    -fx-padding: 1em;
+    -fx-opacity: 0.7;
+}

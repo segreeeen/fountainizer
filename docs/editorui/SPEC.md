@@ -585,18 +585,28 @@ Umsetzung (Schritt 14):
 - In der Sitzung (`session.properties`) je Fenster als `window.<n>.pane.preview.*` und `window.<n>.side.*`; eine
   Sitzung ohne diese Angaben bekommt den Standard.
 
-### 4.19 Notizen – geplant
+### 4.19 Notizen
 
 Eine Liste aller **Notizen** (`[[ … ]]`) des Skripts, als Ansicht im Bereich „Skript-Details“ (4.20).
 
-- Die Notizen stehen in der Reihenfolge im Skript, nummeriert von 1 bis n, mit ihrem Text.
-- Ein **Klick** auf eine Notiz setzt den Cursor im Skript genau dorthin, wo sie beginnt (vor das `[[`), und
-  scrollt sie in den Blick. Wie der Sprung im Einzelnen aussieht, wird noch festgelegt (5).
+- Die Notizen stehen in der Reihenfolge im Skript, nummeriert von 1 bis n. Ein Eintrag zeigt die Nummer, die Zeile im
+  Skript („Zeile 129“, wie die Zeilennummern des Editors) und den Text der Notiz, in einem Absatz; lange Notizen
+  werden nach etwa drei Zeilen gekürzt („…“), eine leere zeigt „(leer)“.
+- **Springen:** Ein einfacher **Klick** auf eine Notiz setzt den Cursor im Skript genau vor ihr `[[`, ohne etwas zu
+  markieren, und gibt dem Editor den Fokus, damit man gleich weiterschreibt. Ist die Zeile nicht zu sehen, rückt sie
+  in die Mitte des Editors. Das Drücken der Maus ändert noch nichts (die Liste nimmt dem Editor den Fokus nicht); erst
+  der Klick wählt die Notiz aus, schlicht grau markiert. Erreicht man die Liste mit Tab, wählt man mit den
+  Pfeiltasten, **Enter** springt ebenso.
+- Die Liste zeigt die Notizen des Skripts im vorderen Tab ihres Fensters; ohne Notizen einen Hinweis, wie man eine
+  schreibt.
 - Die Liste folgt dem Text: Sie wird nach jedem Parsen aktualisiert.
 - **Nur Notizen:** Der Boneyard (`/* … */`) kommt nicht in die Liste. Er ist zum Wegräumen da, und im Editor ist er
   ohnehin sichtbar (grau) und mit der Suche zu finden.
 - **Nicht auf der Titelseite:** Notizen dort werden nicht gesammelt; auf der Titelseite wird nicht kommentiert.
 - Notizen und Positionen kommen vom Parser (6.7), nicht aus einer eigenen Suche im Editor.
+
+Umsetzung (Schritt 16): `NotesView` ist die Ansicht „Notizen“ in den Skript-Details; `ScriptDocument.notesProperty()`
+gibt nach jedem Parsen die Notizen aus `MetaData.getNotes()`, `ScriptEditor.goTo(Zeile, Spalte)` springt.
 
 ### 4.20 Skript-Details
 
@@ -620,7 +630,7 @@ neuen Bereich, und man muss nicht immer mehr einblenden.
 
 Umsetzung (Schritt 15):
 
-- `ScriptDetailsPane` ist der Bereich mit der Leiste; vorerst mit der Ansicht „Notizen“, noch leer (Inhalt: 4.19). Die
+- `ScriptDetailsPane` ist der Bereich mit der Leiste; vorerst mit der Ansicht „Notizen“ (4.19). Die
   Kopfzeile zeigt den Namen der Ansicht, die zu sehen ist, das eigene Fenster ebenso („Notizen – …“).
 - Tabs: Symbol und Name; senkrecht links von unten nach oben, rechts von oben nach unten gelesen, das Symbol bleibt
   aufrecht. Der Tab der Ansicht, die zu sehen ist, ist hervorgehoben; eingeklappt keiner.
@@ -634,8 +644,7 @@ Umsetzung (Schritt 15):
 
 ## 5. Offene Fragen
 
-- **Notizen (4.19):** Wie genau springt man (Klick, Doppelklick, Tastatur), und wird die Notiz dabei markiert?
-  Wird festgelegt, wenn die andockbaren Bereiche (4.18) stehen.
+- Zurzeit keine.
 
 ## 6. Nötige Änderungen am Core
 

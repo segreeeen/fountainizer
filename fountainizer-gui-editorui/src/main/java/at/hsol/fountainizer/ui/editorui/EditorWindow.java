@@ -107,6 +107,7 @@ final class EditorWindow {
         tabs.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             showTitle(newTab);
             showPreviewOf(newTab);
+            details.follow(newTab == null ? null : ScriptDocument.of(newTab));
             if (newTab != null) {
                 ScriptDocument.of(newTab).requestFocus();
             }

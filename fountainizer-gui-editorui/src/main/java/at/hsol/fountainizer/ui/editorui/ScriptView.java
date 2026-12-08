@@ -145,6 +145,11 @@ final class ScriptView {
         editor.requestFocus();
     }
 
+    /** Puts the cursor there and shows it (lines and columns from 0). */
+    void goTo(int line, int column) {
+        editor.goTo(line, column);
+    }
+
     PreviewMode previewMode() {
         return previewMode;
     }

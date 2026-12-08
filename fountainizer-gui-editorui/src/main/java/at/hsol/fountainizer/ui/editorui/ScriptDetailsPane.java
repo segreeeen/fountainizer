@@ -35,8 +35,9 @@ final class ScriptDetailsPane {
     private record View(String id, String nameKey, Supplier<Node> icon, Node content) {
     }
 
+    private final NotesView notes = new NotesView();
     private final List<View> views = List.of(
-            new View(DockLayout.NOTES_VIEW, "view.notes", DockIcons::notes, new StackPane())); // filled later
+            new View(DockLayout.NOTES_VIEW, "view.notes", DockIcons::notes, notes.node()));
     private final StackPane content = new StackPane();
     private final DockablePane pane = new DockablePane(DockLayout.DETAILS, "", content, List.of())
             .withTabs(this::bar);
@@ -44,6 +45,11 @@ final class ScriptDetailsPane {
 
     DockablePane pane() {
         return pane;
+    }
+
+    /** The views show what there is to know about {@code document}, the script in front; nothing for null. */
+    void follow(ScriptDocument document) {
+        notes.follow(document);
     }
 
     /** The area the pane is in: a click on a tab changes its layout. */
