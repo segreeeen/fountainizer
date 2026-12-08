@@ -142,4 +142,18 @@ class ScriptPropertiesTest {
         assertEquals("no title page, no page numbers, highlight Mc Clane", options.format());
         assertEquals("", ScriptOptions.DEFAULTS.format());
     }
+
+    @Test
+    void detailsOnTheCharacterPage() {
+        assertEquals(java.util.Set.of(at.hsol.fountainizer.core.api.types.CharacterPageDetail.values()),
+                ScriptOptions.DEFAULTS.characterDetails(), "all by default");
+        ScriptOptions options = ScriptOptions.parse("characters without Background, characters without gender");
+
+        assertEquals(java.util.Set.of(at.hsol.fountainizer.core.api.types.CharacterPageDetail.TRAITS),
+                options.characterDetails());
+        assertEquals("characters without gender, characters without background", options.format(),
+                "in a fixed order");
+        assertEquals(options.characterDetails(),
+                options.applyTo(new at.hsol.fountainizer.printer.pdf.PdfOptions()).characterPageDetails());
+    }
 }

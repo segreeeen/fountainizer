@@ -1,10 +1,13 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.types.CharacterPageDetail;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * What the print of one script contains (spec, 4.17): preview and export follow it. Kept in the script itself, as
@@ -18,13 +21,16 @@ import java.util.Locale;
  * @param takeNumbers   print take numbers next to character lines
  * @param pageNumbers   print page numbers
  * @param highlight     the character whose lines are printed in red; empty for none
+ * @param characterDetails what the character page prints of each character besides name and takes (spec, 6.9)
  */
 record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
-                     boolean pageNumbers, String highlight) {
+                     boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails) {
 
     /** The key of the entry on the title page. */
     static final String KEY = "Fountainizer";
     static final ScriptOptions DEFAULTS = new ScriptOptions(true, true, Options.SortMode.BY_NAME, true, true, "");
+    /** "characters without gender" …: a detail not printed on the character page; all are, unless so. */
+    private static final String WITHOUT = "characters without ";
 
     private static final String NO_TITLE_PAGE = "no title page";
     private static final String NO_CHARACTER_PAGE = "no character page";
@@ -36,6 +42,24 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
     ScriptOptions {
         sort = sort == null ? Options.SortMode.BY_NAME : sort;
         highlight = highlight == null ? "" : highlight.strip();
+        characterDetails = characterDetails == null || characterDetails.isEmpty()
+                ? Set.of() : Set.copyOf(EnumSet.copyOf(characterDetails));
+    }
+
+    /** All details on the character page, as by default. */
+    private static Set<CharacterPageDetail> allDetails() {
+        return Set.copyOf(EnumSet.allOf(CharacterPageDetail.class));
+    }
+
+    /** With all details on the character page, as by default. */
+    ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
+                  boolean pageNumbers, String highlight) {
+        this(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, allDetails());
+    }
+
+    /** These options with those details on the character page. */
+    ScriptOptions withCharacterDetails(Set<CharacterPageDetail> details) {
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, details);
     }
 
     /** The options of a script: those on its title page, else the defaults. */
@@ -54,6 +78,7 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
         boolean takeNumbers = true;
         boolean pageNumbers = true;
         String highlight = "";
+        Set<CharacterPageDetail> details = EnumSet.allOf(CharacterPageDetail.class);
         for (String part : value.split(",")) {
             String word = part.strip().replaceAll("\\s+", " ");
             String lower = word.toLowerCase(Locale.ROOT);
@@ -66,11 +91,18 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
                 default -> {
                     if (lower.startsWith(HIGHLIGHT)) {
                         highlight = word.substring(HIGHLIGHT.length()).strip(); // the name as written
+                    } else if (lower.startsWith(WITHOUT)) {
+                        String name = lower.substring(WITHOUT.length()).strip();
+                        for (CharacterPageDetail detail : CharacterPageDetail.values()) {
+                            if (detail.label(false).toLowerCase(Locale.ROOT).equals(name)) {
+                                details.remove(detail);
+                            }
+                        }
                     }
                 }
             }
         }
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight);
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, details);
     }
 
     /** The value of the entry: what differs from the defaults; empty if nothing does. */
@@ -91,6 +123,11 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
         if (!pageNumbers) {
             parts.add(NO_PAGE_NUMBERS);
         }
+        for (CharacterPageDetail detail : CharacterPageDetail.values()) {
+            if (!characterDetails.contains(detail)) {
+                parts.add(WITHOUT + detail.label(false).toLowerCase(Locale.ROOT));
+            }
+        }
         if (!highlight.isEmpty()) {
             parts.add(HIGHLIGHT + highlight);
         }
@@ -106,6 +143,7 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
         options.setPrintPageNumbers(pageNumbers);
         options.setCustomCharacterScript(!highlight.isEmpty());
         options.setCustomCharacter(highlight.isEmpty() ? null : highlight);
+        options.setCharacterPageDetails(characterDetails);
         options.setPageLayout(Theme.pageLayout()); // not an option of the script: the same for all (spec, 4.14)
         return options;
     }

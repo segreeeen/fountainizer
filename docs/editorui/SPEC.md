@@ -491,8 +491,9 @@ Ein Dialog für die Titelseite und die Optionen eines Skripts; beim Anlegen (4.1
 - **Titelseite:** die Angaben, die Fountain kennt: Titel, Credit, Autor(en), Vorlage (Source), Datum (Draft date;
   beim Anlegen das heutige Datum), Kontakt und Notizen (mehrzeilig), Copyright. Leere Felder werden nicht
   geschrieben.
-- **Optionen:** Titelseite drucken, Figurenseite drucken (sortiert nach Name oder Takes), Take-Nummern,
-  Seitenzahlen, Figur hervorheben (Auswahl aus den Figuren des Skripts; beim Anlegen noch leer).
+- **Optionen:** Titelseite drucken, Figurenseite drucken (sortiert nach Name oder Takes; „mit: ☑ Geschlecht
+  ☑ Eigenschaften ☑ Hintergrund“, was zu jeder Figur mitgedruckt wird, wenn eingetragen; Standard: alles, 6.9), Take-Nummern, Seitenzahlen, Figur
+  hervorheben (Auswahl aus den Figuren des Skripts; beim Anlegen noch leer).
 - **Im Skript gespeichert:** Titelseite und Optionen stehen in der Datei, die Optionen als eigene Zeile der
   Titelseite, nur was vom Standard abweicht:
 
@@ -500,7 +501,8 @@ Ein Dialog für die Titelseite und die Optionen eines Skripts; beim Anlegen (4.1
       Author: SeGreeeen
       Fountainizer: no character page, characters by takes, highlight KÖNIG
 
-  Werte: `no title page`, `no character page`, `characters by takes`, `no take numbers`, `no page numbers`,
+  Werte: `no title page`, `no character page`, `characters by takes`, `characters without gender`,
+  `characters without traits`, `characters without background`, `no take numbers`, `no page numbers`,
   `highlight <NAME>`. Ohne die Zeile gilt der Standard (alles drucken, Figuren nach Name, nichts hervorgehoben).
   Fountainizer druckt die Zeile nicht; andere Programme ignorieren unbekannte Angaben meist.
 - **Vorschau und Export** nutzen die Optionen des Skripts: Die Vorschau (HTML und PDF) zeigt, was exportiert
@@ -1130,15 +1132,33 @@ Die Figurenseite wird schlicht gesetzt wie die Titelseite (6.8), im PDF und in d
 Rändern des Seitenlayouts (4.14). Parser und API bleiben, wie sie sind.
 
 - **Überschrift:** zentriert, fett, Großbuchstaben, 12 pt; in der Sprache des Systems („FIGUREN“, „CHARACTERS“).
-- **Tabelle:** Spalten Name und Takes, die Takes rechtsbündig am rechten Rand. Eine dünne Linie unter dem Kopf,
-  einfacher Zeilenabstand. Auf Folgeseiten wird der Kopf wiederholt. Weitere Spalten kommen dazu, wenn es mehr Angaben
-  zu den Figuren gibt (z. B. Geschlecht, Alter).
+- **Liste:** jede Figur ein Block. Oben der Name fett am linken Rand, in derselben Zeile rechtsbündig die Takes
+  („84 Takes“, „1 Take“). Darunter die Angaben, die in den Optionen des Skripts gewählt (4.17) und bei der Figur
+  eingetragen sind (4.35, 6.11), in der Reihenfolge Geschlecht, Eigenschaften, Hintergrund: die Bezeichnung kursiv
+  („Geschlecht:“), der Text daneben, über die ganze Breite umbrochen und unter sich eingerückt; Absätze des
+  Hintergrunds bleiben. Das Geschlecht steht in der Sprache des Systems („männlich“), eigene Wörter wie getippt.
+
+      EDWARD                                          84 Takes
+      Geschlecht:     männlich
+      Eigenschaften:  Geschichtenerzähler, charmant
+
+      SANDRA                                          31 Takes
+
+  Standardmäßig sind alle Angaben gewählt; man kann einzelne abwählen. Wird bei irgendeiner Figur eine Angabe
+  gedruckt, steht zwischen zwei Figuren eine Leerzeile; sonst (nichts gewählt oder nichts eingetragen) ist die Liste
+  kompakt, Zeile an Zeile (Name und Takes). Ein Block wird nicht über zwei Seiten geteilt; nur einer, der länger ist als eine
+  Seite, läuft auf der nächsten weiter. (Bis Schritt 29 war die Seite eine Tabelle aus Name und Takes.)
 - **Keine Seitenzahlen** auf der Figurenseite; die Zählung beginnt mit dem Skript.
 - Sortierung wie bisher aus den Optionen (nach Name oder Takes).
 
 Umsetzung (Schritt 23): `CharacterPager` (PDF) und `HtmlPrinter.createCharacterPage` setzen die Seite; die Sprache
 kommt aus `Locale.getDefault()` (Deutsch, sonst Englisch). `AbstractPager.nextPage()` nummeriert nur noch die Seiten
 des Skripts.
+
+Umsetzung der Liste (Schritt 29, Core-Änderung, zugestimmt am 2026-12-08): neues Enum `CharacterPageDetail`
+(`GENDER`, `TRAITS`, `BACKGROUND`; Bezeichnung und Text je Sprache) in `fountainizer-api`; `Options` bekommt
+`characterPageDetails()`/`setCharacterPageDetails(Set)`, Standard alle. Die Auswahl gilt pro Skript (Zeile
+`Fountainizer:`), nicht global.
 
 ### 6.10 HTML-Seiten in Java gesetzt (`fountainizer-printer-html`)
 

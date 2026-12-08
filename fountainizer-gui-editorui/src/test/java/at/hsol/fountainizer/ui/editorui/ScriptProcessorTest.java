@@ -33,11 +33,23 @@ class ScriptProcessorTest {
     }
 
     @Test
+    void previewShowsTheCharacterDetailsChosen() {
+        String text = "Title: X\nFountainizer: characters with traits\n\nINT. HOUSE - DAY\n\nJIM\nHello.\n";
+        String file = text + "\n/* Fountainizer: Characters\n\nJIM\nTraits: brave, tired\n*/\n";
+
+        String html = processor.process(text, file).previewHtml();
+
+        assertTrue(html.contains("brave, tired"), html);
+        org.junit.jupiter.api.Assertions.assertFalse(processor.process(text).previewHtml().contains("brave, tired"));
+    }
+
+    @Test
     void previewAlwaysHasTitlePageAndCharacterPage() {
         String html = processor.process(SCRIPT).previewHtml();
         assertTrue(html.contains("Big Fish"), html);
         assertTrue(html.contains("<h1 class=\"characterpage_heading\">"), html);
-        assertTrue(html.indexOf("<td>ANNA</td>") < html.indexOf("<td>JIM</td>"), "characters sorted by name: " + html);
+        int anna = html.indexOf(">ANNA</strong>");
+        assertTrue(anna >= 0 && anna < html.indexOf(">JIM</strong>"), "characters sorted by name: " + html);
     }
 
     @Test

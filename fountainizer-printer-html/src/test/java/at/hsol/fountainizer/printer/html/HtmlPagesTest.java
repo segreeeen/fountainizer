@@ -47,7 +47,11 @@ class HtmlPagesTest {
         @Override public Iterator<Line> iterator() { return Collections.emptyIterator(); }
     }
 
-    private record StubCharacter(String getDisplayName, int getTakes) implements CharacterInfo {
+    private record StubCharacter(String getDisplayName, int getTakes, String getTraits) implements CharacterInfo {
+        StubCharacter(String name, int takes) {
+            this(name, takes, "");
+        }
+
         @Override public int getGender() { return 0; }
         @Override public boolean isEmpty() { return false; }
         @Override public int getAge() { return 0; }
@@ -76,12 +80,13 @@ class HtmlPagesTest {
 
     private static final ParserResult SCRIPT = new StubResult(
             new StubContent(Map.of(LineType.TITLEPAGE_TITLE, List.of(TITLE))),
-            new StubMetaData(List.of(new StubCharacter("McCLANE", 12), new StubCharacter("ALICE", 3))));
+            new StubMetaData(List.of(new StubCharacter("McCLANE", 12, "tired, brave"), new StubCharacter("ALICE", 3))));
 
     private static String print(boolean titlePage, boolean characterPage) {
         HtmlOptions options = new HtmlOptions(false);
         options.setPrintTitlePage(titlePage);
         options.setPrintCharacterPage(characterPage);
+        options.setCharacterPageDetails(java.util.Set.of());
         return new HtmlPrinter(options).printToString(SCRIPT);
     }
 
@@ -91,8 +96,28 @@ class HtmlPagesTest {
         int title = html.indexOf("Big Fish");
         int index = html.indexOf("<h1 class=\"characterpage_heading\">");
         assertTrue(title >= 0 && index > title, "title page before character page: " + html);
-        assertTrue(html.contains("<tr><td>McCLANE</td><td>12</td></tr><tr><td>ALICE</td><td>3</td></tr>"),
-                "characters as written, in the order of the metadata: " + html);
+        int mcclane = html.indexOf("<strong class=\"character_name_text\">McCLANE</strong>"
+                + "<span class=\"character_takes\">12 Takes</span>");
+        int alice = html.indexOf("<strong class=\"character_name_text\">ALICE</strong>"
+                + "<span class=\"character_takes\">3 Takes</span>");
+        assertTrue(mcclane > index && alice > mcclane, "characters as written, in the order of the metadata: " + html);
+        assertFalse(html.contains("class=\"character_detail\""), "no details unless chosen: " + html);
+        assertTrue(html.contains("class=\"characterpage_list\""), "compact without details: " + html);
+    }
+
+    @Test
+    void detailsChosenArePrintedWhereNoted() {
+        HtmlOptions options = new HtmlOptions(false);
+        options.setPrintCharacterPage(true);
+        options.setCharacterPageDetails(java.util.Set.of(at.hsol.fountainizer.core.api.types.CharacterPageDetail.TRAITS,
+                at.hsol.fountainizer.core.api.types.CharacterPageDetail.GENDER));
+        String html = new HtmlPrinter(options).printToString(SCRIPT);
+
+        assertTrue(html.contains("tired, brave</span>"), html);
+        assertTrue(html.contains("class=\"characterpage_list spaced\""), "an empty line between characters: " + html);
+        assertTrue(html.indexOf("tired, brave") < html.indexOf(">ALICE<"), "under its character: " + html);
+        assertFalse(html.contains("character_label\" style=\"width: 15ch\">Gender:</span><span"),
+                "nothing for what is not noted: " + html);
     }
 
     @Test
