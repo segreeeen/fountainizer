@@ -3,9 +3,13 @@ package at.hsol.fountainizer.ui.editorui;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.concurrent.Worker;
+import javafx.animation.PauseTransition;
 import javafx.scene.Node;
+import javafx.scene.layout.Pane;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
+import javafx.util.Duration;
 
 /**
  * Shows the HTML preview of a script ({@link PreviewDocument}) and marks the line of the editor's cursor in it.
@@ -19,8 +23,18 @@ final class HtmlPreview {
     /** A page is 816 px wide (8.5 in); with the gray margin and the scroll bar it needs about this much. */
     private static final double PAGE_WIDTH_WITH_MARGIN = 900;
 
+    /** After the size has not changed for this long, the page view takes it. */
+    private static final Duration SETTLE = Duration.millis(150);
+
     private final WebView webView = new WebView();
     private final WebEngine engine = webView.getEngine();
+    /**
+     * Holds the page view and gives it its size only once the size has settled: laying out a long script anew is
+     * too slow while the window is being resized. Meanwhile the page keeps its old size, cut off or with space
+     * beside it.
+     */
+    private final Pane holder = new Pane(webView);
+    private final PauseTransition settle = new PauseTransition(SETTLE);
 
     private boolean pageLoaded = false;
     private boolean loading = false;
@@ -38,8 +52,15 @@ final class HtmlPreview {
     HtmlPreview() {
         webView.setContextMenuEnabled(false);
         Theme.paletteProperty().addListener(new WeakChangeListener<>(paletteListener));
-        webView.widthProperty().addListener((observable, oldWidth, newWidth) ->
-                webView.setZoom(Math.min(1, newWidth.doubleValue() / PAGE_WIDTH_WITH_MARGIN)));
+        Rectangle clip = new Rectangle();
+        clip.widthProperty().bind(holder.widthProperty());
+        clip.heightProperty().bind(holder.heightProperty());
+        holder.setClip(clip);
+        holder.setMinSize(0, 0);
+        webView.setManaged(false);
+        settle.setOnFinished(event -> fitPage());
+        holder.widthProperty().addListener((observable, oldWidth, width) -> sizeChanged());
+        holder.heightProperty().addListener((observable, oldHeight, height) -> sizeChanged());
         engine.getLoadWorker().stateProperty().addListener((observable, oldState, newState) -> {
             if (newState == Worker.State.SUCCEEDED) {
                 loading = false;
@@ -56,7 +77,23 @@ final class HtmlPreview {
     }
 
     Node node() {
-        return webView;
+        return holder;
+    }
+
+    /** The first size at once; later ones after they settled. */
+    private void sizeChanged() {
+        if (webView.getWidth() <= 0 || webView.getHeight() <= 0) {
+            fitPage();
+        } else {
+            settle.playFromStart();
+        }
+    }
+
+    /** Gives the page view the size of the preview; the pages are scaled down to fit its width. */
+    private void fitPage() {
+        double width = holder.getWidth();
+        webView.resize(width, holder.getHeight());
+        webView.setZoom(Math.min(1, width / PAGE_WIDTH_WITH_MARGIN));
     }
 
     /**

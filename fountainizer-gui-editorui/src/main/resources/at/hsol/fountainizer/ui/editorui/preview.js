@@ -43,5 +43,3 @@ function fountainizerIsVisible(element) {
   return box.top >= 0 && box.bottom <= window.innerHeight;
 }
 
-// the page is paginated again when the window size changes; the mark has to follow
-window.addEventListener('resize', function () { fountainizerMarkCursorLine(false); });

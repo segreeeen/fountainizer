@@ -60,6 +60,8 @@ final class ScriptEditor {
     private static final double WHEEL_NOTCH = 40;
     private static final String MEASURED = "0123456789";
     private static final Duration MEASURE_DELAY = Duration.millis(100);
+    /** How long the size must stay the same before the layout is fitted to it. */
+    private static final Duration SIZE_SETTLE = Duration.millis(150);
     /** Lines above and below the screen that get their paragraph styles too, so scrolling a little shows them. */
     private static final int STYLED_AROUND = 100;
 
@@ -80,6 +82,11 @@ final class ScriptEditor {
     private int lineNumberDigits = -1;
     /** The line numbers can be measured only after the next layout of the editor. */
     private final PauseTransition measureLater = new PauseTransition(MEASURE_DELAY);
+    /**
+     * A new size of the editor is fitted only once it has settled: a new layout stylesheet styles every line anew,
+     * too slow while the window is being resized (it went black meanwhile).
+     */
+    private final PauseTransition sizeSettled = new PauseTransition(SIZE_SETTLE);
     private String layoutStylesheet;
     /** Held here: the setting knows it only weakly, so a closed editor can go. */
     private final ChangeListener<Boolean> layoutSwitch = (observable, wasOn, on) -> {
@@ -122,7 +129,8 @@ final class ScriptEditor {
         codeArea.setLineHighlighterOn(true);
         showCurrentLine(Theme.palette());
         Theme.paletteProperty().addListener(new WeakChangeListener<>(paletteSwitch));
-        codeArea.widthProperty().addListener((observable, oldWidth, newWidth) -> updateLayoutStylesheet());
+        codeArea.widthProperty().addListener((observable, oldWidth, newWidth) -> sizeChanged(oldWidth.doubleValue()));
+        sizeSettled.setOnFinished(event -> updateLayoutStylesheet());
         measureLater.setOnFinished(event -> updateLayoutStylesheet());
         codeArea.estimatedScrollYProperty().addListener((observable, oldY, newY) -> scrolled());
         codeArea.heightProperty().addListener((observable, oldHeight, newHeight) -> scrolled());
@@ -133,7 +141,7 @@ final class ScriptEditor {
 
         codeArea.heightProperty().addListener((observable, oldHeight, height) -> {
             endSpace.set(Math.max(0, height.doubleValue() - lineHeight()));
-            updateLayoutStylesheet();
+            sizeChanged(oldHeight.doubleValue());
         });
         codeArea.plainTextChanges().subscribe(change -> keepEndSpaceOnLastLine());
         node.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
@@ -463,6 +471,15 @@ final class ScriptEditor {
      * The paddings of the layout depend on the width of the editor, the space below the text on its height: a
      * stylesheet of its own. The take numbers go before the names, or into the margin without the layout.
      */
+    /** The first size at once, before anything is shown; later ones once they settled. */
+    private void sizeChanged(double oldSize) {
+        if (oldSize <= 0) {
+            updateLayoutStylesheet();
+        } else {
+            sizeSettled.playFromStart();
+        }
+    }
+
     private void updateLayoutStylesheet() {
         String css = ScriptLayout.endSpaceCss(endSpace.get());
         if (Theme.screenplayLayoutProperty().get() && codeArea.getWidth() > 0) {
