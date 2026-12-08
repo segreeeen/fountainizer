@@ -51,6 +51,38 @@ class PdfPagesTest {
     }
 
     @Test
+    void characterPageListsTheDetailsChosen() throws IOException {
+        String script = """
+                INT. HOUSE - DAY
+
+                JIM
+                Hello.
+
+                /* Fountainizer: Characters
+
+                JIM
+                Gender: male
+                Traits: storyteller, charming
+                Background: Grew up in Ashton.
+                */
+                """;
+        PdfOptions options = new PdfOptions();
+        options.setPrintCharacterPage(true);
+        options.setCharacterPageDetails(java.util.EnumSet.of( // all are printed by default; here not the gender
+                at.hsol.fountainizer.core.api.types.CharacterPageDetail.TRAITS,
+                at.hsol.fountainizer.core.api.types.CharacterPageDetail.BACKGROUND));
+        ParserResult parsed = FountainParserFactory.create(options).parse(script);
+        try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
+            PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setEndPage(1);
+            String page = stripper.getText(pdf);
+            assertTrue(page.contains("JIM") && page.contains("1 Take"), page);
+            assertTrue(page.contains("storyteller, charming") && page.contains("Grew up in Ashton."), page);
+            assertTrue(!page.contains("male"), "the gender is not chosen: " + page);
+        }
+    }
+
+    @Test
     void theOnlyPageIsTheScript() throws IOException {
         PdfOptions options = new PdfOptions();
         options.setPrintTitlePage(true);

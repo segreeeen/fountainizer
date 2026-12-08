@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.types.CharacterPageDetail;
 import at.hsol.fountainizer.printer.html.HtmlOptions;
 import at.hsol.fountainizer.printer.pdf.PdfOptions;
 
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 
 /**
  * What the export dialog offers (spec, 4.4), the same as simplegui. Formats and "open afterwards" are remembered for
@@ -25,9 +27,11 @@ import java.util.Properties;
  * @param pageNumbers        print page numbers
  * @param highlightCharacter the character whose lines are printed in red; empty for none
  * @param openAfterwards     open the written files
+ * @param characterDetails   what the character page prints of each character besides name and takes
  */
 record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean characterPage, Options.SortMode sort,
-                      boolean takeNumbers, boolean pageNumbers, String highlightCharacter, boolean openAfterwards) {
+                      boolean takeNumbers, boolean pageNumbers, String highlightCharacter, boolean openAfterwards,
+                      Set<CharacterPageDetail> characterDetails) {
 
     private static final System.Logger LOG = System.getLogger(ExportSettings.class.getName());
     private static final String PREFIX = "export.";
@@ -35,6 +39,14 @@ record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean char
     ExportSettings {
         sort = sort == null ? Options.SortMode.BY_NAME : sort;
         highlightCharacter = highlightCharacter == null ? "" : highlightCharacter.strip();
+        characterDetails = characterDetails == null ? Set.of() : Set.copyOf(characterDetails);
+    }
+
+    /** With the details on the character page by default: those are the script's, not kept with the last export. */
+    ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean characterPage, Options.SortMode sort,
+                   boolean takeNumbers, boolean pageNumbers, String highlightCharacter, boolean openAfterwards) {
+        this(pdf, html, titlePage, characterPage, sort, takeNumbers, pageNumbers, highlightCharacter, openAfterwards,
+                ScriptOptions.DEFAULTS.characterDetails());
     }
 
     static ExportSettings defaults() {
@@ -49,12 +61,13 @@ record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean char
     /** The same settings, highlighting {@code character} ("" for none). */
     ExportSettings withHighlightCharacter(String character) {
         return new ExportSettings(pdf, html, titlePage, characterPage, sort, takeNumbers, pageNumbers, character,
-                openAfterwards);
+                openAfterwards, characterDetails);
     }
 
     /** The options of the script in these settings: they are the script's, not the last export's (spec, 4.17). */
     ScriptOptions scriptOptions() {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlightCharacter);
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlightCharacter,
+                characterDetails);
     }
 
     /**
@@ -65,7 +78,7 @@ record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean char
         String highlight = characters.stream().filter(name -> name.equalsIgnoreCase(options.highlight()))
                 .findFirst().orElse(options.highlight());
         return new ExportSettings(pdf, html, options.titlePage(), options.characterPage(), options.sort(),
-                options.takeNumbers(), options.pageNumbers(), highlight, openAfterwards);
+                options.takeNumbers(), options.pageNumbers(), highlight, openAfterwards, options.characterDetails());
     }
 
     PdfOptions toPdfOptions() {

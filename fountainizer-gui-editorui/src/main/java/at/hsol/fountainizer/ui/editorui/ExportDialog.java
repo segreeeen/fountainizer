@@ -51,6 +51,8 @@ final class ExportDialog {
     private final CheckBox characterPage = new CheckBox(Messages.get("export.characterPage"));
     private final RadioButton sortByName = new RadioButton(Messages.get("export.sort.name"));
     private final RadioButton sortByTakes = new RadioButton(Messages.get("export.sort.takes"));
+    private final CharacterDetailsChoice characterDetails =
+            new CharacterDetailsChoice(GAP, INDENT, characterPage.selectedProperty());
     private final CheckBox takeNumbers = new CheckBox(Messages.get("export.takeNumbers"));
     private final CheckBox pageNumbers = new CheckBox(Messages.get("export.pageNumbers"));
     private final CheckBox highlight = new CheckBox(Messages.get("export.highlight"));
@@ -92,6 +94,7 @@ final class ExportDialog {
         sort.selectToggle(last.sort() == Options.SortMode.BY_TAKE_COUNT ? sortByTakes : sortByName);
         sortByName.disableProperty().bind(characterPage.selectedProperty().not());
         sortByTakes.disableProperty().bind(characterPage.selectedProperty().not());
+        characterDetails.select(last.characterDetails());
         takeNumbers.setSelected(last.takeNumbers());
         pageNumbers.setSelected(last.pageNumbers());
         openAfterwards.setSelected(last.openAfterwards());
@@ -151,6 +154,7 @@ final class ExportDialog {
         form.add(titlePage, 1, row++, 2, 1);
         form.add(characterPage, 1, row++, 2, 1);
         form.add(sort, 1, row++, 2, 1);
+        form.add(characterDetails.node(), 1, row++, 2, 1);
         form.add(takeNumbers, 1, row++, 2, 1);
         form.add(pageNumbers, 1, row++, 2, 1);
         form.add(highlightRow, 1, row++, 2, 1);
@@ -179,6 +183,7 @@ final class ExportDialog {
         return new ExportSettings(pdf.isSelected(), html.isSelected(), titlePage.isSelected(),
                 characterPage.isSelected(),
                 sortByTakes.isSelected() ? Options.SortMode.BY_TAKE_COUNT : Options.SortMode.BY_NAME,
-                takeNumbers.isSelected(), pageNumbers.isSelected(), character, openAfterwards.isSelected());
+                takeNumbers.isSelected(), pageNumbers.isSelected(), character, openAfterwards.isSelected(),
+                characterDetails.selected());
     }
 }

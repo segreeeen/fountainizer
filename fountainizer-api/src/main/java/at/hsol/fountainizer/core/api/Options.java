@@ -1,8 +1,11 @@
 package at.hsol.fountainizer.core.api;
 
+import at.hsol.fountainizer.core.api.types.CharacterPageDetail;
 import at.hsol.fountainizer.core.api.types.PageLayout;
 
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 
 public abstract class Options {
 	public enum SortMode {
@@ -18,6 +21,8 @@ public abstract class Options {
 	private String customCharacter;
 	/** Paper, margins and spacing of the printed pages; Fountainizer on US Letter unless set. */
 	private PageLayout pageLayout = PageLayout.standard();
+	/** What the character page prints of each character besides name and takes, if noted; all unless set. */
+	private Set<CharacterPageDetail> characterPageDetails = EnumSet.allOf(CharacterPageDetail.class);
 
 	public Options() {
 		this.printPageNumbers = true;
@@ -102,6 +107,16 @@ public abstract class Options {
 
 	public void setPageLayout(PageLayout pageLayout) {
 		this.pageLayout = Objects.requireNonNull(pageLayout);
+	}
+
+	/** What the character page prints of each character besides name and takes, if noted (spec, 6.9). */
+	public Set<CharacterPageDetail> characterPageDetails() {
+		return EnumSet.copyOf(characterPageDetails); // in the order of the enum
+	}
+
+	public void setCharacterPageDetails(Set<CharacterPageDetail> details) {
+		this.characterPageDetails = details.isEmpty() ? EnumSet.noneOf(CharacterPageDetail.class)
+				: EnumSet.copyOf(details);
 	}
 
 }

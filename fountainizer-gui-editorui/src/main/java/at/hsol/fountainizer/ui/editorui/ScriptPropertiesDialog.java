@@ -48,6 +48,8 @@ final class ScriptPropertiesDialog {
     private final CheckBox characterPage = new CheckBox(Messages.get("export.characterPage"));
     private final RadioButton sortByName = new RadioButton(Messages.get("export.sort.name"));
     private final RadioButton sortByTakes = new RadioButton(Messages.get("export.sort.takes"));
+    private final CharacterDetailsChoice characterDetails =
+            new CharacterDetailsChoice(GAP, INDENT, characterPage.selectedProperty());
     private final CheckBox takeNumbers = new CheckBox(Messages.get("export.takeNumbers"));
     private final CheckBox pageNumbers = new CheckBox(Messages.get("export.pageNumbers"));
     private final CheckBox highlight = new CheckBox(Messages.get("export.highlight"));
@@ -106,6 +108,7 @@ final class ScriptPropertiesDialog {
         sort.selectToggle(options.sort() == Options.SortMode.BY_TAKE_COUNT ? sortByTakes : sortByName);
         sortByName.disableProperty().bind(characterPage.selectedProperty().not());
         sortByTakes.disableProperty().bind(characterPage.selectedProperty().not());
+        characterDetails.select(options.characterDetails());
         takeNumbers.setSelected(options.takeNumbers());
         pageNumbers.setSelected(options.pageNumbers());
 
@@ -165,6 +168,7 @@ final class ScriptPropertiesDialog {
         form.add(titlePage, 1, row++);
         form.add(characterPage, 1, row++);
         form.add(sort, 1, row++);
+        form.add(characterDetails.node(), 1, row++);
         form.add(takeNumbers, 1, row++);
         form.add(pageNumbers, 1, row++);
         form.add(highlightRow, 1, row++);
@@ -183,7 +187,7 @@ final class ScriptPropertiesDialog {
                 ? highlightCharacter.getValue() : "";
         return new ScriptProperties(values, new ScriptOptions(titlePage.isSelected(), characterPage.isSelected(),
                 sortByTakes.isSelected() ? Options.SortMode.BY_TAKE_COUNT : Options.SortMode.BY_NAME,
-                takeNumbers.isSelected(), pageNumbers.isSelected(), character));
+                takeNumbers.isSelected(), pageNumbers.isSelected(), character, characterDetails.selected()));
     }
 
     private static Label section(String key) {

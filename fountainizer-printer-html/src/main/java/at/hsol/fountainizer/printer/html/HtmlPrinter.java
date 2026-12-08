@@ -8,6 +8,7 @@ import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.core.api.printer.StringPrinter;
+import at.hsol.fountainizer.core.api.types.CharacterPageDetail;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.core.api.types.PageLayout;
 import j2html.tags.DomContent;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import static j2html.TagCreator.*;
 
@@ -146,60 +148,131 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         ).withId("script-content");
     }
 
-    /** The character page as in the PDF (spec, 6.9): the heading, then name and takes of every character. */
-    static DomContent createCharacterPage(List<? extends CharacterInfo> characters) {
-        return characterBox(true, characters.stream().map(c -> characterRow(c, List.of(text(c.getDisplayName()))))
-                .toList());
+    /**
+     * The character page as in the PDF (spec, 6.9), on one sheet: the heading, then every character as a block of
+     * name, takes and the details chosen in the options.
+     */
+    private DomContent createCharacterPage(List<? extends CharacterInfo> characters) {
+        List<DomContent> blocks = new ArrayList<>();
+        for (CharacterInfo character : characters) {
+            blocks.add(characterBlock(characterRows(character)));
+        }
+        return characterBox(true, CharacterPageDetail.anyNoted(characters, options.characterPageDetails()), blocks);
+    }
+
+    /** One line or several of a character's block, as HTML, and how many lines it takes. */
+    private record CharacterRow(DomContent tag, int lines) {
     }
 
     /**
-     * The character pages (spec, 6.9): rows that do not fit continue on the next page, under the repeated column
-     * heads, as in the PDF. A name too long for its column is wrapped.
+     * The character pages (spec, 6.9): the characters as a list of blocks, as in the PDF. A block that does not fit
+     * goes to the next page; only one longer than a page is split. When any character has details printed, an empty
+     * line stands between two blocks.
      */
     private List<DomContent> createCharacterPages(List<? extends CharacterInfo> characters) {
         double available = contentHeight();
         double heading = HtmlPages.LINE_HEIGHT + 2.6 * HtmlPages.FONT_SIZE; // margin-bottom: 2.6em
-        double heads = HtmlPages.LINE_HEIGHT + 0.2 * HtmlPages.FONT_SIZE + 1; // padding 0.2em, the line under them
-        double firstRowSpace = 0.4 * HtmlPages.FONT_SIZE; // padding-top of the first row: 0.4em
-        int nameWidth = HtmlPages.charactersIn(contentWidth() - 7 * HtmlPages.FONT_SIZE); // takes: 7em
+        boolean spaced = CharacterPageDetail.anyNoted(characters, options.characterPageDetails());
+        double gap = spaced ? HtmlPages.LINE_HEIGHT : 0;
         List<DomContent> pages = new ArrayList<>();
-        List<DomContent> rows = new ArrayList<>();
+        List<DomContent> blocks = new ArrayList<>();
         boolean withHeading = true;
-        double used = heading + heads;
+        double used = heading;
         for (CharacterInfo character : characters) {
-            Wrapped name = wrapped(List.of(new PlainPart(character.getDisplayName())), nameWidth, false);
-            double height = name.lines() * HtmlPages.LINE_HEIGHT + (rows.isEmpty() ? firstRowSpace : 0);
-            if (!rows.isEmpty() && used + height > available) {
-                pages.add(characterPage(withHeading, rows));
+            List<CharacterRow> rows = characterRows(character);
+            double height = rows.stream().mapToInt(CharacterRow::lines).sum() * HtmlPages.LINE_HEIGHT;
+            double before = blocks.isEmpty() ? 0 : gap;
+            if (!blocks.isEmpty() && used + before + height > available) {
+                pages.add(characterPage(withHeading, spaced, blocks));
                 withHeading = false;
-                rows = new ArrayList<>();
-                used = heads;
-                height = name.lines() * HtmlPages.LINE_HEIGHT + firstRowSpace;
+                blocks = new ArrayList<>();
+                used = 0;
+                before = 0;
             }
-            rows.add(characterRow(character, name.parts()));
-            used += height;
+            used += before;
+            if (used + height <= available) {
+                blocks.add(characterBlock(rows));
+                used += height;
+                continue;
+            }
+            // longer than a page: it runs on
+            List<CharacterRow> part = new ArrayList<>();
+            for (CharacterRow row : rows) {
+                double rowHeight = row.lines() * HtmlPages.LINE_HEIGHT;
+                if ((!part.isEmpty() || !blocks.isEmpty()) && used + rowHeight > available) {
+                    if (!part.isEmpty()) {
+                        blocks.add(characterBlock(part));
+                    }
+                    pages.add(characterPage(withHeading, spaced, blocks));
+                    withHeading = false;
+                    blocks = new ArrayList<>();
+                    part = new ArrayList<>();
+                    used = 0;
+                }
+                part.add(row);
+                used += rowHeight;
+            }
+            blocks.add(characterBlock(part));
         }
-        pages.add(characterPage(withHeading, rows));
+        pages.add(characterPage(withHeading, spaced, blocks));
         return pages;
     }
 
-    private static DomContent characterPage(boolean withHeading, List<DomContent> rows) {
-        return div(characterBox(withHeading, rows)).withClass("page characterpage");
+    /**
+     * The lines of a character's block: its name (bold, wrapped beside its takes), then each detail chosen and noted,
+     * its name in italics and its text wrapped beside it.
+     */
+    private List<CharacterRow> characterRows(CharacterInfo character) {
+        boolean german = CharacterPageDetail.german();
+        int width = HtmlPages.charactersIn(contentWidth());
+        String takes = character.getTakes() + (character.getTakes() == 1 ? " Take" : " Takes");
+        Wrapped name = wrapped(List.of(new PlainPart(character.getDisplayName())), width - takes.length() - 2, false);
+        List<CharacterRow> rows = new ArrayList<>();
+        rows.add(new CharacterRow(div(
+                strong(each(name.parts(), part -> part)).withClass("character_name_text"),
+                span(takes).withClass("character_takes")
+        ).withClass("character_name"), name.lines()));
+        Set<CharacterPageDetail> details = options.characterPageDetails();
+        int labelWidth = details.stream().mapToInt(detail -> detail.label(german).length() + 1).max().orElse(0) + 2;
+        for (CharacterPageDetail detail : details) {
+            String value = detail.of(character, german);
+            if (value.isBlank()) {
+                continue;
+            }
+            List<DomContent> parts = new ArrayList<>();
+            int lines = 0;
+            for (String paragraph : value.split("\n", -1)) {
+                Wrapped wrapped = wrapped(List.of(new PlainPart(paragraph.strip())), width - labelWidth, false);
+                if (lines > 0) {
+                    parts.add(br());
+                }
+                parts.addAll(wrapped.parts());
+                lines += wrapped.lines();
+            }
+            rows.add(new CharacterRow(div(
+                    span(detail.label(german) + ":").withClass("character_label")
+                            .withStyle("width: " + labelWidth + "ch"),
+                    span(each(parts, part -> part)).withClass("character_value")
+            ).withClass("character_detail"), lines));
+        }
+        return rows;
     }
 
-    private static DomContent characterBox(boolean withHeading, List<DomContent> rows) {
-        boolean german = Locale.getDefault().getLanguage().equals(Locale.GERMAN.getLanguage());
+    private static DomContent characterBlock(List<CharacterRow> rows) {
+        return div(each(rows, CharacterRow::tag)).withClass("character");
+    }
+
+    private static DomContent characterPage(boolean withHeading, boolean spaced, List<DomContent> blocks) {
+        return div(characterBox(withHeading, spaced, blocks)).withClass("page characterpage");
+    }
+
+    /** With an empty line between the characters if {@code spaced}: when any of them has details printed. */
+    private static DomContent characterBox(boolean withHeading, boolean spaced, List<DomContent> blocks) {
+        boolean german = CharacterPageDetail.german();
         return div(
                 iff(withHeading, h1(german ? "Figuren" : "Characters").withClass("characterpage_heading")),
-                table(
-                        thead(tr(th("Name"), th("Takes"))),
-                        tbody(each(rows, row -> row))
-                ).withClass("characterpage_table")
+                div(each(blocks, block -> block)).withClass(spaced ? "characterpage_list spaced" : "characterpage_list")
         ).withClass("characterpage");
-    }
-
-    private static DomContent characterRow(CharacterInfo character, List<DomContent> name) {
-        return tr(td(each(name, part -> part)), td(Integer.toString(character.getTakes())));
     }
 
     private List<DomContent> createScript(Content content) {

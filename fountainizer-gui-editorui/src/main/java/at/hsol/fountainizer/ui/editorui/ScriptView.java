@@ -236,6 +236,6 @@ final class ScriptView {
     }
 
     private void updatePdfPreview() {
-        pdfPreview.show(editor.getText());
+        pdfPreview.show(CharacterDetailsBlock.join(editor.getText(), characterDetails)); // with the details (6.11)
     }
 }
