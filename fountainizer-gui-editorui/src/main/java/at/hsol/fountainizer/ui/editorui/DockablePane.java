@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 /**
  * A pane that can be docked at a side of the editor or float in a window of its own (spec, 4.18), with its header:
  * its title, what the pane adds itself (the preview: HTML or PDF), a list to choose the side it is docked at, a
- * button to let it float or dock it again, and one to hide it. The header is also where it is grabbed to drag it
+ * button to let it float or dock it again, and one to hide it; symbols ({@link DockIcons}) with tooltips. The header is also where it is grabbed to drag it
  * ({@link DockArea}).
  */
 final class DockablePane {
@@ -35,7 +35,7 @@ final class DockablePane {
     private final MenuButton sideChoice = new MenuButton();
     private final Map<DockLayout.Side, RadioMenuItem> sideItems = new EnumMap<>(DockLayout.Side.class);
     private final Button floatButton = new Button();
-    private final Button hideButton = new Button("×");
+    private final Button hideButton = new Button(null, DockIcons.hide());
 
     /**
      * @param id      as in {@link DockLayout#PANES}
@@ -50,12 +50,11 @@ final class DockablePane {
 
         ToggleGroup sides = new ToggleGroup();
         for (DockLayout.Side side : DockLayout.Side.values()) {
-            RadioMenuItem item = new RadioMenuItem(Messages.get(side.messageKey()));
+            RadioMenuItem item = new RadioMenuItem(Messages.get(side.messageKey()), DockIcons.side(side));
             item.setToggleGroup(sides);
             sideItems.put(side, item);
             sideChoice.getItems().add(item);
         }
-        sideChoice.setTooltip(new Tooltip(Messages.get("dock.side.tip")));
         sideChoice.setFocusTraversable(false);
         floatButton.setFocusTraversable(false);
         hideButton.setFocusTraversable(false);
@@ -100,12 +99,16 @@ final class DockablePane {
         hideButton.setOnAction(event -> hide.run());
     }
 
-    /** Shows where the pane is: the side in the list, and what the button does. */
+    /**
+     * Shows where the pane is: the list shows the side (or that it floats), the button what it does: let it float,
+     * or dock it at the side it goes back to.
+     */
     void show(DockLayout.Placement placement) {
         sideItems.forEach((side, item) -> item.setSelected(!placement.floating() && side == placement.side()));
-        sideChoice.setText(placement.floating() ? Messages.get("dock.floating")
-                : Messages.get(placement.side().messageKey()));
-        floatButton.setText(Messages.get(placement.floating() ? "dock.dock" : "dock.float"));
+        sideChoice.setGraphic(placement.floating() ? DockIcons.floating() : DockIcons.side(placement.side()));
+        sideChoice.setTooltip(new Tooltip(Messages.get("dock.side.tip") + ": " + Messages.get(placement.floating()
+                ? "dock.floating" : placement.side().messageKey())));
+        floatButton.setGraphic(placement.floating() ? DockIcons.side(placement.side()) : DockIcons.floating());
         floatButton.setTooltip(new Tooltip(Messages.get(placement.floating() ? "dock.dock.tip" : "dock.float.tip")));
     }
 }
