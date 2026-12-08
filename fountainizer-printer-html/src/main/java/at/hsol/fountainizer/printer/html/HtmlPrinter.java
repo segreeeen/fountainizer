@@ -21,6 +21,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static j2html.TagCreator.*;
@@ -105,10 +106,11 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         ).withId("script-content");
     }
 
-    /** Character index as in the PDF: every character as written in the script and its number of takes. */
+    /** The character page as in the PDF (spec, 6.9): the heading, then name and takes of every character. */
     static DomContent createCharacterPage(List<? extends CharacterInfo> characters) {
+        boolean german = Locale.getDefault().getLanguage().equals(Locale.GERMAN.getLanguage());
         return div(
-                h1("Character Index").withClass("characterpage_heading"),
+                h1(german ? "Figuren" : "Characters").withClass("characterpage_heading"),
                 table(
                         thead(tr(th("Name"), th("Takes"))),
                         tbody(each(characters, c -> tr(td(c.getDisplayName()), td(Integer.toString(c.getTakes())))))
