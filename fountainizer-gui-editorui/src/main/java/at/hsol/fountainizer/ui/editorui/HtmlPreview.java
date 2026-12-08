@@ -4,12 +4,16 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.concurrent.Worker;
 import javafx.animation.PauseTransition;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 import javafx.util.Duration;
+
+import java.util.Locale;
 
 /**
  * Shows the HTML preview of a script ({@link PreviewDocument}) and marks the line of the editor's cursor in it.
@@ -94,18 +98,91 @@ final class HtmlPreview {
         double width = holder.getWidth();
         webView.resize(width, holder.getHeight());
         webView.setZoom(Math.min(1, width / PAGE_WIDTH_WITH_MARGIN));
+        showScrollBars(); // as wide as before at the new zoom
     }
 
     /**
      * The pages lie on the palette's color (spec, 4.10); they stay white like paper. Set in the loaded page, so a
-     * new palette does not need a new page.
+     * new palette does not need a new page; the scroll bars are made anew for their new colors.
      */
     private void showPaletteBackground() {
         Palette palette = Theme.palette();
-        if (palette != null) {
-            engine.executeScript("document.body.style.background = '"
-                    + Palette.hex(palette.previewBackground()) + "'");
+        if (palette == null) {
+            return;
         }
+        engine.executeScript("document.body.style.background = '" + Palette.hex(palette.previewBackground()) + "'");
+        showScrollBars();
+    }
+
+    /** Gives the page's scroll bars the colors and width they have now; WebKit makes them anew for it. */
+    private void showScrollBars() {
+        Palette palette = Theme.palette();
+        if (palette == null || !pageLoaded) {
+            return;
+        }
+        String css = scrollBarCss(palette);
+        engine.executeScript("var style = document.getElementById('" + SCROLL_BARS_ID + "');"
+                + "if (style && style.textContent != '" + css + "') {"
+                + " style.textContent = '" + css + "';"
+                + " document.documentElement.style.overflow = 'hidden'; document.body.offsetHeight;"
+                + " document.documentElement.style.overflow = ''; }");
+    }
+
+    private static final String SCROLL_BARS_ID = "fe-scroll-bars";
+
+    /**
+     * The scroll bars of the page as those of the window (flat.css): as wide, a rounded thumb on a clear track, no
+     * arrows, the accent while dragged. The page is zoomed to fit the preview, and its scroll bars with it: their
+     * sizes are divided by the zoom. WebKit takes them only if they are there when the page is laid out.
+     */
+    private String scrollBarCss(Palette palette) {
+        double zoom = webView.getZoom() > 0 ? webView.getZoom() : 1;
+        String width = cssPx(windowScrollBarWidth() / zoom);
+        String thumb = "border: " + cssPx(THUMB_INSET / zoom) + " solid transparent; background-clip: padding-box;"
+                + " border-radius: " + cssPx((THUMB_RADIUS + THUMB_INSET) / zoom) + ";";
+        return "::-webkit-scrollbar { width: " + width + "; height: " + width + "; background: transparent; }"
+                + " ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }"
+                + " ::-webkit-scrollbar-button { display: none; }"
+                + " ::-webkit-scrollbar-thumb { background-color: " + Palette.hex(palette.scrollThumb(false)) + "; "
+                + thumb + " }"
+                + " ::-webkit-scrollbar-thumb:hover { background-color: " + Palette.hex(palette.scrollThumb(true))
+                + "; }"
+                + " ::-webkit-scrollbar-thumb:active { background-color: "
+                + Palette.hex(palette.color(PaletteRole.ACCENT)) + "; }";
+    }
+
+    /** Inset and radius of the thumb, in px, as in flat.css. */
+    private static final double THUMB_INSET = 2;
+    private static final double THUMB_RADIUS = 4;
+    /** If no scroll bar of the window can be measured. */
+    private static final double DEFAULT_SCROLL_BAR_WIDTH = 16;
+
+    /** How wide a vertical scroll bar of the window is (Palette: the padding of its buttons). */
+    private double windowScrollBarWidth() {
+        if (holder.getScene() != null) {
+            for (Node node : holder.getScene().getRoot().lookupAll(".scroll-bar")) {
+                if (node instanceof ScrollBar bar && bar.getOrientation() == Orientation.VERTICAL
+                        && bar.getWidth() > 0) {
+                    return bar.getWidth();
+                }
+            }
+        }
+        return DEFAULT_SCROLL_BAR_WIDTH;
+    }
+
+    private static String cssPx(double px) {
+        return String.format(Locale.ROOT, "%.2fpx", px);
+    }
+
+    /** {@code html} with the scroll bars of the palette in its head. */
+    private String withScrollBars(String html) {
+        Palette palette = Theme.palette();
+        if (palette == null) {
+            return html;
+        }
+        String style = "<style id=\"" + SCROLL_BARS_ID + "\">" + scrollBarCss(palette) + "</style>";
+        int headEnd = html.indexOf("</head>");
+        return headEnd < 0 ? style + html : html.substring(0, headEnd) + style + html.substring(headEnd);
     }
 
     /** Shows a new version of the page, at the same scroll position as the old one. */
@@ -119,7 +196,7 @@ final class HtmlPreview {
         }
         pageLoaded = false;
         loading = true;
-        engine.loadContent(html);
+        engine.loadContent(withScrollBars(html));
     }
 
     private void loadWaitingPage() {
