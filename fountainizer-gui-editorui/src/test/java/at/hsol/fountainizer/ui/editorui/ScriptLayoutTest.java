@@ -64,7 +64,7 @@ class ScriptLayoutTest {
     @Test
     void theSizeOfTextAndLineNumbersIsARuleOfItsOwn() {
         String css = ScriptLayout.fontCss(22.5, 19.5);
-        assertTrue(css.contains(".script-editor .text {\n    -fx-font-size: 22.50px;"), css);
+        assertTrue(css.contains(".script-editor .text,\n.script-editor .take-number {\n    -fx-font-size: 22.50px;"), css);
         assertTrue(css.contains(".script-editor .lineno {\n    -fx-font-size: 19.50px;"), css);
     }
 

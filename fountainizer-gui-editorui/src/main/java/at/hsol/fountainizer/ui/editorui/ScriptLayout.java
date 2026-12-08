@@ -102,6 +102,16 @@ final class ScriptLayout {
         return css.toString();
     }
 
+    /** Where the name of a character line starts, from the start of the text, in px (for its take number, 4.22). */
+    static double characterIndent(PageLayout layout, double characterWidth) {
+        return layout.spacing(LineType.CHARACTER).left() * characterWidth / PdfLayout.CHARACTER_WIDTH;
+    }
+
+    /** The space above a character line, in px, as in {@link #css}. */
+    static double characterTop(PageLayout layout, double characterWidth) {
+        return layout.spacing(LineType.CHARACTER).before() * characterWidth / PdfLayout.CHARACTER_WIDTH;
+    }
+
     /**
      * The size of the text and of the line numbers (spec, 4.21).
      *
@@ -109,7 +119,8 @@ final class ScriptLayout {
      * @param lineNumberSize of the line numbers, in px
      */
     static String fontCss(double textSize, double lineNumberSize) {
-        return String.format(Locale.ROOT, ".script-editor .text {%n    -fx-font-size: %.2fpx;%n}%n"
+        return String.format(Locale.ROOT, ".script-editor .text,%n.script-editor .take-number {%n"
+                + "    -fx-font-size: %.2fpx;%n}%n"
                 + ".script-editor .lineno {%n    -fx-font-size: %.2fpx;%n}%n", textSize, lineNumberSize);
     }
 

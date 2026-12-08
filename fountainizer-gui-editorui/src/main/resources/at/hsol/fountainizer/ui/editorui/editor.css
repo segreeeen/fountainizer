@@ -20,6 +20,12 @@
     -fx-font-style: normal; /* RichTextFX gives line numbers an italic font of its own */
 }
 
+/* take numbers (TakeNumbers; spec, 4.22): like the text of the script, before the name */
+.script-editor .take-number {
+    -fx-font-family: "Courier Prime";
+    -fx-text-fill: -fe-editor-text;
+}
+
 .script-editor .main-selection {
     -fx-fill: -fe-selection;
 }

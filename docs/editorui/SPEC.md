@@ -671,6 +671,24 @@ der Abstand über Szenenüberschriften ist in Zeichen angegeben und wächst mit.
 kleinen Leiste rechts neben der Werkzeugleiste, damit sie nie im »-Menü verschwindet. Aktionen `ZOOM_IN`,
 `ZOOM_OUT`, `ZOOM_RESET` in der Gruppe „Editor“.
 
+### 4.22 Takenummern im Editor
+
+Der Editor zeigt vor jeder Figurenzeile ihre **Takenummer**, wie die Vorschau: „1 EDWARD (V.O.)“.
+
+- **Wie Text:** in der Schrift und Farbe des Skripts, ein Zeichen Abstand vor dem Namen. Sie ist nur angezeigt: Im
+  Text steht sie nicht, man kann sie nicht auswählen oder löschen, und ein Klick darauf setzt den Cursor in die Zeile.
+- **Wo:** Hat der Name eine Einrückung, in der die Nummer Platz hat (Drehbuch-Layout, z. B. Vorlage „Hollywood“),
+  steht sie darin. Sonst (Vorlage „Fountainizer“, oder ohne Drehbuch-Layout) bekommt der Text links einen schmalen
+  Rand, so breit wie die längste Nummer, wie der Seitenrand in der Vorschau, und die Nummer steht dort.
+- **Wie die Vorschau:** Steht im Skript „Fountainizer: no take numbers“ (4.17), zeigt auch der Editor keine Nummern,
+  und der Rand fällt weg.
+- Die Nummern kommen vom Parser (die Nummer der Figurenzeile, `Line.getLineTypeNumber()`) und folgen dem Text nach
+  jedem Parsen. Sie wachsen mit dem Zoom (4.21).
+
+Umsetzung (Schritt 18): `TakeNumbers` zeichnet die Nummern zusammen mit den Zeilennummern (die Grafik, die
+RichTextFX vor jede Zeile setzt), über der Zeile, damit die Markierung der Cursorzeile sie nicht verdeckt.
+`ScriptView` holt die Nummern beim Parsen, `ScriptEditor` legt fest, ob sie in der Einrückung oder im Rand stehen.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.
