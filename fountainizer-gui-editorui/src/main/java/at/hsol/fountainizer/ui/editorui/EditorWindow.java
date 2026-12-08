@@ -19,6 +19,7 @@ import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -28,19 +29,23 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.HeaderDragType;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 /**
@@ -72,6 +77,13 @@ final class EditorWindow {
     private final Map<EditorAction, MenuItem> menuItems = new EnumMap<>(EditorAction.class);
     /** Search and replace for the script in front (spec, 4.30); made when first used. */
     private FindDialog find;
+    /** The toolbar and the search bar of the window, at its edges or floating (spec, 4.31, 4.32). */
+    private final ScriptToolbar toolbar =
+            new ScriptToolbar(action -> withSelected(document -> document.run(action)).run());
+    private final SearchBar searchBar = new SearchBar();
+    private DockBars dockBars;
+    /** Documents whose selection the toolbar follows while they are in front; each is asked only once. */
+    private final Set<ScriptDocument> emphasisFollowed = Collections.newSetFromMap(new WeakHashMap<>());
     /** The shortcuts of the toolbar actions and the zoom, as put into the scene; replaced when they change. */
     private final Map<KeyCombination, Runnable> scriptAccelerators = new HashMap<>();
     /** Held here: the shortcuts know it only weakly, so a closed window can go. */
@@ -108,8 +120,16 @@ final class EditorWindow {
         details.attach(dock);
         dock.add(details.pane());
         previewSwitch();
+        dockBars = new DockBars(stage, dock);
+        dockBars.add(DockLayout.TOOLBAR, toolbar, EnumSet.allOf(DockLayout.Side.class));
+        dockBars.add(DockLayout.SEARCH, searchBar, EnumSet.of(DockLayout.Side.TOP, DockLayout.Side.BOTTOM));
+        searchBar.onClosed(() -> dockBars.shownProperty(DockLayout.SEARCH).set(false));
+        dockBars.shownProperty(DockLayout.SEARCH).addListener((observable, was, shown) ->
+                searchBar.shown(shown, selected().orElse(null)));
+        searchBar.shown(dockBars.shownProperty(DockLayout.SEARCH).get(), null);
+        toolbar.setEditing(false);
         stage.initStyle(StageStyle.EXTENDED); // the window's own title bar, in the palette's colors (spec, 4.24)
-        Scene scene = new Scene(new BorderPane(dock.node(), header(menuBar()), null, null, null), WIDTH, HEIGHT);
+        Scene scene = new Scene(new BorderPane(dockBars.node(), header(menuBar()), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
         useShortcuts(Shortcuts.current());
         Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
@@ -121,6 +141,8 @@ final class EditorWindow {
             if (find != null) {
                 find.follow(newTab == null ? null : ScriptDocument.of(newTab));
             }
+            searchBar.follow(newTab == null ? null : ScriptDocument.of(newTab));
+            toolbarFollows(newTab == null ? null : ScriptDocument.of(newTab));
             if (newTab != null) {
                 ScriptDocument.of(newTab).requestFocus();
             }
@@ -381,23 +403,79 @@ final class EditorWindow {
                 item(EditorAction.QUIT, workspace::quit));
         CheckMenuItem preview = new CheckMenuItem(Messages.get("menu.view.preview"));
         preview.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.PREVIEW));
+        CheckMenuItem toolbarShown = new CheckMenuItem(Messages.get("menu.view.toolbar"));
+        toolbarShown.selectedProperty().bindBidirectional(dockBars.shownProperty(DockLayout.TOOLBAR));
+        CheckMenuItem searchShown = new CheckMenuItem(Messages.get("menu.view.search"));
+        searchShown.selectedProperty().bindBidirectional(dockBars.shownProperty(DockLayout.SEARCH));
         CheckMenuItem details = new CheckMenuItem(Messages.get("menu.view.details"));
         details.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.DETAILS));
         MenuItem resetLayout = new MenuItem(Messages.get("menu.view.resetLayout"));
         resetLayout.setOnAction(event -> dock.use(DockLayout.defaults()));
-        Menu view = new Menu(Messages.get("menu.view"), null, preview, details, new SeparatorMenuItem(),
+        Menu view = new Menu(Messages.get("menu.view"), null, toolbarShown, searchShown, preview, details,
+                new SeparatorMenuItem(),
                 resetLayout);
         Menu edit = new Menu(Messages.get("menu.edit"), null,
-                item(EditorAction.FIND, this::openFind));
+                clipboardItem("menu.edit.cut", "Shortcut+X", TextInputControl::cut, ScriptEditor::cut),
+                clipboardItem("menu.edit.copy", "Shortcut+C", TextInputControl::copy, ScriptEditor::copy),
+                clipboardItem("menu.edit.paste", "Shortcut+V", TextInputControl::paste, ScriptEditor::paste),
+                new SeparatorMenuItem(),
+                item(EditorAction.FIND_REPLACE, this::openFind));
         return new MenuBar(file, edit, view);
+    }
+
+    /**
+     * Cut, copy or paste (spec, 4.34) for what has the focus: a text field, else the editor in front. The keys are
+     * fixed; the editor and the fields handle them themselves, the menu entry is there when they do not.
+     */
+    private MenuItem clipboardItem(String key, String keys, Consumer<TextInputControl> inField,
+                                   Consumer<ScriptEditor> inEditor) {
+        MenuItem item = new MenuItem(Messages.get(key));
+        item.setAccelerator(KeyCombination.valueOf(keys));
+        item.setOnAction(event -> {
+            Node focused = stage.getScene().getFocusOwner();
+            if (focused instanceof TextInputControl field) {
+                inField.accept(field);
+            } else {
+                selected().ifPresent(document -> inEditor.accept(document.editor()));
+            }
+        });
+        return item;
     }
 
     /** Opens search and replace for the script in front (spec, 4.30). */
     private void openFind() {
         if (find == null) {
             find = new FindDialog(stage);
+            find.onHidden(() -> searchBar.paused(false));
         }
+        searchBar.paused(true); // the bar stays, but only the dialog marks while it is open
         find.open(selected().orElse(null));
+    }
+
+    /** Shows the search bar for the script in front (spec, 4.32). */
+    private void openSearchBar() {
+        if (find != null) {
+            find.close(); // only one of them marks
+        }
+        dockBars.shownProperty(DockLayout.SEARCH).set(true);
+        searchBar.focus(selected().orElse(null));
+    }
+
+    /** The toolbar works on {@code document}, the script in front, and shows the emphasis at its cursor. */
+    private void toolbarFollows(ScriptDocument document) {
+        toolbar.setEditing(document != null);
+        if (document == null) {
+            toolbar.showEmphasis(Set.of());
+            return;
+        }
+        if (emphasisFollowed.add(document)) {
+            document.editor().onSelectionChanged(() -> {
+                if (selected().orElse(null) == document) {
+                    toolbar.showEmphasis(document.editor().emphasisAtSelection());
+                }
+            });
+        }
+        toolbar.showEmphasis(document.editor().emphasisAtSelection());
     }
 
     private void fillRecentFiles(Menu recent) {
@@ -450,6 +528,8 @@ final class EditorWindow {
             KeyCombination shortcut = shortcuts.of(action);
             if (action.onScript() && shortcut != null) {
                 scriptAccelerators.put(shortcut, withSelected(document -> document.run(action)));
+            } else if (action == EditorAction.FIND && shortcut != null) {
+                scriptAccelerators.put(shortcut, this::openSearchBar); // the search bar (spec, 4.32)
             } else if (zoom(action) != null && shortcut != null) {
                 scriptAccelerators.put(shortcut, zoom(action));
             }

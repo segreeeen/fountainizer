@@ -654,6 +654,29 @@ final class ScriptEditor {
         codeArea.textProperty().addListener((observable, oldText, newText) -> listener.accept(newText));
     }
 
+    /** Cut, copy and paste with the system clipboard, as Strg+X, C and V do. */
+    void cut() {
+        codeArea.cut();
+    }
+
+    void copy() {
+        codeArea.copy();
+    }
+
+    void paste() {
+        codeArea.paste();
+    }
+
+    /** The column of the cursor in its line, from 0. */
+    int cursorColumn() {
+        return codeArea.getCaretColumn();
+    }
+
+    /** {@code listener} runs whenever the cursor moves, also within its line. */
+    void onCaretMoved(Runnable listener) {
+        codeArea.caretPositionProperty().addListener((observable, oldPosition, position) -> listener.run());
+    }
+
     /** {@code listener} gets the new {@link #cursorLine()} whenever the cursor moves to another line. */
     void onCursorLineChanged(IntConsumer listener) {
         codeArea.currentParagraphProperty().addListener((observable, oldLine, newLine) -> listener.accept(newLine));

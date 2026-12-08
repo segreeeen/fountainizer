@@ -27,8 +27,10 @@ import java.util.Properties;
  *              top and bottom; only for the sides whose size was set (by moving a border), the others are as
  *              {@link DockArea} gives them
  * @param characterSort the order of the characters in the script details (spec, 4.26)
+ * @param bars          where the slim bars are: the toolbar (spec, 4.31) and the search bar (4.32), by their id
  */
-record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptOutline.CharacterSort characterSort) {
+record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptOutline.CharacterSort characterSort,
+                  Map<String, BarPlacement> bars) {
 
     /** The preview (spec, 4.2). */
     static final String PREVIEW = "preview";
@@ -40,6 +42,37 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
     static final String SCENES_VIEW = "scenes";
     static final String CHARACTERS_VIEW = "characters";
     static final String NOTES_VIEW = "notes";
+    /** The toolbar (spec, 4.31) and the search bar (4.32): slim bars at the outer edge of the window. */
+    static final String TOOLBAR = "toolbar";
+    static final String SEARCH = "search";
+    static final List<String> BARS = List.of(TOOLBAR, SEARCH);
+
+    /**
+     * Where a slim bar is.
+     *
+     * @param side     the side it is docked at; while it floats, the side it goes back to
+     * @param floating in a small window of its own
+     * @param shown    false while it is hidden
+     * @param bounds   where its window was when it last floated; null before
+     */
+    record BarPlacement(Side side, boolean floating, boolean shown, Bounds bounds) {
+
+        BarPlacement at(Side newSide) {
+            return new BarPlacement(newSide, false, true, bounds);
+        }
+
+        BarPlacement floating(boolean newFloating) {
+            return new BarPlacement(side, newFloating, true, bounds);
+        }
+
+        BarPlacement shown(boolean newShown) {
+            return new BarPlacement(side, floating, newShown, bounds);
+        }
+
+        BarPlacement bounds(Bounds newBounds) {
+            return new BarPlacement(side, floating, shown, newBounds);
+        }
+    }
 
     private static final double MIN_SIZE = 0.1;
     private static final double MAX_SIZE = 0.9;
@@ -151,11 +184,33 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
         if (characterSort == null) {
             characterSort = ScriptOutline.CharacterSort.TAKES;
         }
+        Map<String, BarPlacement> allBars = new LinkedHashMap<>(bars == null ? Map.of() : bars);
+        for (String bar : BARS) {
+            allBars.putIfAbsent(bar, defaultBar(bar));
+        }
+        bars = Map.copyOf(allBars);
+    }
+
+    /** The toolbar and the search bar shown at the top, the toolbar outermost. */
+    private static BarPlacement defaultBar(String bar) {
+        return new BarPlacement(Side.TOP, false, true, null);
+    }
+
+    /** Where the slim bar {@code bar} is. */
+    BarPlacement bar(String bar) {
+        return bars.getOrDefault(bar, defaultBar(bar));
+    }
+
+    /** With the bar {@code bar} placed so. */
+    DockLayout withBar(String bar, BarPlacement placement) {
+        Map<String, BarPlacement> changed = new LinkedHashMap<>(bars);
+        changed.put(bar, placement);
+        return new DockLayout(panes, sizes, characterSort, changed);
     }
 
     /** The preview right of the editor; the script details left of it, showing the scenes. */
     static DockLayout defaults() {
-        return new DockLayout(Map.of(), Map.of(), ScriptOutline.CharacterSort.TAKES);
+        return new DockLayout(Map.of(), Map.of(), ScriptOutline.CharacterSort.TAKES, Map.of());
     }
 
     /** Where {@code pane} is; a pane the layout does not know yet is where it is by default. */
@@ -200,7 +255,7 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
             Placement placed = placement(name).at(side, order);
             changed.put(name, name.equals(pane) ? placed.floating(false).shown(true) : placed);
         }
-        return new DockLayout(changed, sizes, characterSort);
+        return new DockLayout(changed, sizes, characterSort, bars);
     }
 
     /** With {@code pane} docked and shown again at the side it was at last, after the panes there. */
@@ -239,17 +294,17 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
         Map<Side, Double> changed = new EnumMap<>(Side.class); // not from an empty map: EnumMap refuses that
         changed.putAll(sizes);
         changed.put(side, size);
-        return new DockLayout(panes, changed, characterSort);
+        return new DockLayout(panes, changed, characterSort, bars);
     }
 
     DockLayout withCharacterSort(ScriptOutline.CharacterSort sort) {
-        return new DockLayout(panes, sizes, sort);
+        return new DockLayout(panes, sizes, sort, bars);
     }
 
     private DockLayout with(String pane, Placement placement) {
         Map<String, Placement> changed = new LinkedHashMap<>(panes);
         changed.put(pane, placement);
-        return new DockLayout(changed, sizes, characterSort);
+        return new DockLayout(changed, sizes, characterSort, bars);
     }
 
     // ---- In the session (spec, 4.8) ----
@@ -266,6 +321,8 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
      * pane.details.view=scenes     the view it shows: scenes, characters, notes
      * pane.details.characters.sort=takes  the order of the characters: takes, name
      * side.right=0.5            how much of the window the side takes, if it was set
+     * toolbar.side=top          the toolbar (spec, 4.31): side, floating, shown, bounds as for a pane
+     * search.side=top           the search bar (4.32): the same
      * </pre>
      */
     void write(Properties properties, String prefix) {
@@ -288,6 +345,15 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
                 characterSort.name().toLowerCase(Locale.ROOT));
         sizes.forEach((side, size) ->
                 properties.setProperty(prefix + "side." + side.name().toLowerCase(Locale.ROOT), Double.toString(size)));
+        bars.forEach((bar, placement) -> {
+            String key = prefix + bar + ".";
+            properties.setProperty(key + "side", placement.side().name().toLowerCase(Locale.ROOT));
+            properties.setProperty(key + "floating", Boolean.toString(placement.floating()));
+            properties.setProperty(key + "shown", Boolean.toString(placement.shown()));
+            if (placement.bounds() != null) {
+                properties.setProperty(key + "bounds", placement.bounds().format());
+            }
+        });
     }
 
     /** The layout written by {@link #write}; what is missing or cannot be read is as by default. */
@@ -320,7 +386,17 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
                 // as by default
             }
         }
-        return new DockLayout(panes, sizes, sort);
+        Map<String, BarPlacement> bars = new LinkedHashMap<>();
+        for (String bar : BARS) {
+            String key = prefix + bar + ".";
+            BarPlacement fallback = defaultBar(bar);
+            bars.put(bar, new BarPlacement(
+                    side(properties.getProperty(key + "side")).orElse(fallback.side()),
+                    flag(properties.getProperty(key + "floating"), fallback.floating()),
+                    flag(properties.getProperty(key + "shown"), fallback.shown()),
+                    Bounds.parse(properties.getProperty(key + "bounds")).orElse(null)));
+        }
+        return new DockLayout(panes, sizes, sort, bars);
     }
 
     private static Optional<Side> side(String value) {

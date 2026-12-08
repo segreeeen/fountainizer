@@ -1,39 +1,31 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.ui.editorui.EmphasisScanner.Kind;
-import javafx.beans.binding.Bindings;
-import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
-import javafx.scene.control.MenuButton;
-import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Separator;
 import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.ToolBar;
 import javafx.scene.control.Tooltip;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * The toolbar over the editor (spec, 4.12): emphasis and Fountain elements. The emphasis buttons show what applies
- * at the cursor. The buttons never take the focus, so typing goes on in the editor.
+ * The toolbar of a window (spec, 4.12, 4.31): emphasis and Fountain elements for the script in front. The emphasis
+ * buttons show what applies at the cursor. The buttons never take the focus, so typing
+ * goes on in the editor. Lies across (top, bottom, floating) or upright (left, right) as its {@link DockBar} says.
  */
-final class ScriptToolbar {
+final class ScriptToolbar implements DockBars.Bar {
 
     private final ToolBar toolBar = new ToolBar();
-    /** The toolbar and the zoom right of it. */
-    private final HBox node = new HBox();
     private final Map<Kind, ToggleButton> emphasis = new EnumMap<>(Kind.class);
     private final Map<EditorAction, Tooltip> tooltips = new EnumMap<>(EditorAction.class);
     /** Held here: the shortcuts know it only weakly, so a closed tab can go. */
@@ -55,55 +47,9 @@ final class ScriptToolbar {
         toolBar.getItems().add(new Separator());
         toolBar.getItems().add(button(EditorAction.PAGE_BREAK, run));
         toolBar.getStyleClass().add("script-toolbar");
-        // the zoom right of the toolbar, a bar of its own: it never goes into the menu of what does not fit (»)
-        ToolBar zoomBar = new ToolBar(zoomControls().toArray(Node[]::new));
-        zoomBar.getStyleClass().add("script-toolbar");
-        zoomBar.setMinWidth(Region.USE_PREF_SIZE);
-        HBox.setHgrow(toolBar, Priority.ALWAYS);
-        toolBar.setMinWidth(0);
-        node.getChildren().addAll(toolBar, zoomBar);
+        orient(false);
         showShortcuts(Shortcuts.current());
         Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
-    }
-
-    /**
-     * The size of the text in the editors (spec, 4.21): smaller, the size with a list of the steps to choose from,
-     * larger.
-     */
-    private List<Node> zoomControls() {
-        ReadOnlyIntegerProperty zoom = Theme.editorZoomProperty();
-        Button smaller = zoomButton(EditorAction.ZOOM_OUT, "−",
-                () -> Theme.useEditorZoom(EditorZoom.smaller(zoom.get())));
-        smaller.disableProperty().bind(zoom.lessThanOrEqualTo(EditorZoom.smallest()));
-        Button larger = zoomButton(EditorAction.ZOOM_IN, "+",
-                () -> Theme.useEditorZoom(EditorZoom.larger(zoom.get())));
-        larger.disableProperty().bind(zoom.greaterThanOrEqualTo(EditorZoom.largest()));
-
-        MenuButton size = new MenuButton();
-        size.getStyleClass().add("toolbar-zoom");
-        size.textProperty().bind(Bindings.createStringBinding(() -> Messages.get("toolbar.zoom", zoom.get()), zoom));
-        size.setFocusTraversable(false);
-        size.setMinWidth(Region.USE_PREF_SIZE);
-        size.setTooltip(new Tooltip(Messages.get("toolbar.zoom.tip")));
-        ToggleGroup steps = new ToggleGroup();
-        for (int step : EditorZoom.steps()) {
-            RadioMenuItem item = new RadioMenuItem(Messages.get("toolbar.zoom", step));
-            item.setToggleGroup(steps);
-            item.setUserData(step);
-            item.setOnAction(event -> Theme.useEditorZoom(step));
-            size.getItems().add(item);
-        }
-        // the step in use is marked when the list opens
-        size.setOnShowing(event -> steps.getToggles().forEach(
-                toggle -> toggle.setSelected(toggle.getUserData().equals(zoom.get()))));
-        return List.of(smaller, size, larger);
-    }
-
-    private Button zoomButton(EditorAction action, String text, Runnable run) {
-        Button button = new Button(text);
-        button.getStyleClass().add("toolbar-zoom-step");
-        button.setOnAction(event -> run.run());
-        return prepare(button, action);
     }
 
     /** The tooltips name the current shortcuts (spec, 4.13). */
@@ -115,8 +61,27 @@ final class ScriptToolbar {
         });
     }
 
-    Node node() {
-        return node;
+    @Override
+    public Node node() {
+        return toolBar;
+    }
+
+    /** Upright, the buttons one below the other and all as wide, or across, side by side (spec, 4.31). */
+    @Override
+    public void orient(boolean upright) {
+        toolBar.setOrientation(upright ? Orientation.VERTICAL : Orientation.HORIZONTAL);
+        for (Node item : toolBar.getItems()) {
+            if (item instanceof Region region && !(item instanceof Separator)) {
+                region.setMaxWidth(upright ? Double.MAX_VALUE : Region.USE_PREF_SIZE);
+            }
+        }
+        toolBar.setMinWidth(upright ? Region.USE_PREF_SIZE : 0);
+        toolBar.setMinHeight(upright ? 0 : Region.USE_PREF_SIZE);
+    }
+
+    /** Without a script the buttons cannot be used. */
+    void setEditing(boolean possible) {
+        toolBar.setDisable(!possible);
     }
 
     /** Shows which emphasis applies at the cursor or to the selection. */
