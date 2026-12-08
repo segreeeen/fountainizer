@@ -10,6 +10,8 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -250,6 +252,38 @@ final class ScriptEditor {
                 super.requestFollowCaret();
             } else {
                 keepLinesLater(); // only after keys: a line clicked on is on screen already
+            }
+        }
+
+        /**
+         * Copies the selection as plain text only. RichTextFX also puts its own styled format on the clipboard, and
+         * pasting that failed with JavaFX 27 (ClassCastException: it gets a ByteBuffer, not a byte[]), so Strg+V did
+         * nothing (spec, 4.34).
+         */
+        @Override
+        public void copy() {
+            String selected = getSelectedText();
+            if (!selected.isEmpty()) {
+                ClipboardContent content = new ClipboardContent();
+                content.putString(selected);
+                Clipboard.getSystemClipboard().setContent(content);
+            }
+        }
+
+        @Override
+        public void cut() {
+            if (!getSelectedText().isEmpty()) {
+                copy();
+                replaceSelection("");
+            }
+        }
+
+        /** Pastes the plain text on the clipboard, from this editor or another program; line ends as \n. */
+        @Override
+        public void paste() {
+            String text = Clipboard.getSystemClipboard().getString();
+            if (text != null && !text.isEmpty()) {
+                replaceSelection(text.replace("\r\n", "\n").replace('\r', '\n'));
             }
         }
 
