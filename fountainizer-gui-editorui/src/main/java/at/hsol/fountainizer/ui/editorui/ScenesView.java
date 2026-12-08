@@ -16,7 +16,8 @@ import javafx.scene.layout.Priority;
 final class ScenesView {
 
     private final DetailsList<ScriptOutline.Scene> list = new DetailsList<>("scenes-list",
-            Messages.get("scenes.none"), SceneEntry::new, this::goTo);
+            Messages.get("scenes.none"), SceneEntry::new, this::goTo,
+            (scene, query) -> DetailsList.numbered(scene.number(), scene.heading(), query));
     private final ChangeListener<ScriptOutline> outlineChanged =
             (observable, old, outline) -> list.show(outline.scenes());
     private ScriptDocument document;

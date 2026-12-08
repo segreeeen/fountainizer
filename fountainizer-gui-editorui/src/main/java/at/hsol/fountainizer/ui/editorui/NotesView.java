@@ -24,8 +24,10 @@ final class NotesView {
     private static final String ELLIPSIS = "…";
 
     private final DetailsList<Note> list = new DetailsList<>("notes-list", Messages.get("notes.none"),
-            NoteEntry::new, this::goTo);
-    private final ChangeListener<List<Note>> notesChanged = (observable, oldNotes, notes) -> list.show(notes);
+            NoteEntry::new, this::goTo, (note, query) -> DetailsList.numbered(number(note), note.getText(), query));
+    private final ChangeListener<List<Note>> notesChanged = (observable, oldNotes, notes) -> show(notes);
+    /** All notes of the script, for their numbers (the filter shows only some of them). */
+    private List<Note> notes = List.of();
     private ScriptDocument document;
 
     Node node() {
@@ -40,10 +42,20 @@ final class NotesView {
         document = shown;
         if (document != null) {
             document.notesProperty().addListener(notesChanged);
-            list.show(document.notesProperty().get());
+            show(document.notesProperty().get());
         } else {
-            list.show(List.of());
+            show(List.of());
         }
+    }
+
+    private void show(List<Note> all) {
+        notes = all;
+        list.show(all);
+    }
+
+    /** The number of a note: its place in the script, from 1. */
+    private int number(Note note) {
+        return notes.indexOf(note) + 1;
     }
 
     private void goTo(Note note) {
@@ -60,7 +72,7 @@ final class NotesView {
     }
 
     /** Number and line above, the text below. */
-    private static final class NoteEntry implements DetailsList.Entry<Note> {
+    private final class NoteEntry implements DetailsList.Entry<Note> {
 
         private final Label number = new Label();
         private final Label line = new Label();
@@ -87,7 +99,7 @@ final class NotesView {
 
         @Override
         public void show(Note note, int index) {
-            number.setText(Integer.toString(index + 1));
+            number.setText(Integer.toString(number(note)));
             line.setText(Messages.get("details.line", note.getLine() + 1)); // as the line numbers of the editor
             text.setText(note.getText().isBlank() ? Messages.get("notes.empty") : shortText(note.getText()));
         }

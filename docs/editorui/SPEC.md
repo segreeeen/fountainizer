@@ -768,6 +768,20 @@ Szenenüberschrift) und die Figuren (`MetaData.getCharacters()`, dazu die Zeilen
 Enter, Drücken ändert nichts, graue Markierung). Die Sortierung der Figuren gehört zur Anordnung des Fensters
 (`DockLayout.characterSort`).
 
+### 4.27 Filter in den Skript-Details
+
+Über jeder Liste der Skript-Details (Szenen, Figuren, Notizen) steht ein kleines Feld zum **Filtern**.
+
+- Was man eingibt, filtert die Liste sofort: Es bleiben nur die Einträge, die den Text enthalten, ohne auf Groß- und
+  Kleinschreibung zu achten. Szenen nach ihrer Überschrift, Figuren nach ihrem Namen, Notizen nach ihrem Text.
+- **Nummern:** Bei Szenen und Notizen findet eine Zahl den Eintrag mit genau dieser Nummer (und Überschriften bzw.
+  Notizen, die die Zahl enthalten): „12“ findet Szene 12, nicht Szene 112. Die Einträge behalten ihre Nummern.
+- **Tasten im Feld:** Enter springt zum ersten Treffer, Pfeil nach unten geht in die Liste, Escape leert das Feld.
+- Passt nichts, sagt die Liste es („Nichts passt zum Filter.“). Der Filter bleibt, wenn sich der Text ändert oder man
+  das Skript wechselt; er gilt dann für das neue.
+
+Umsetzung (Schritt 24): das Feld gehört zu `DetailsList`; jede Ansicht gibt an, wann ein Eintrag passt.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.

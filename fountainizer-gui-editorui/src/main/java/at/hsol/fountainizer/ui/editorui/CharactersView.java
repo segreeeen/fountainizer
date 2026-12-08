@@ -24,7 +24,8 @@ import java.util.function.Consumer;
 final class CharactersView {
 
     private final DetailsList<ScriptOutline.Character> list = new DetailsList<>("characters-list",
-            Messages.get("characters.none"), CharacterEntry::new, this::goToNextTake);
+            Messages.get("characters.none"), CharacterEntry::new, this::goToNextTake,
+            (character, query) -> DetailsList.contains(character.name(), query));
     private final ToggleGroup sortGroup = new ToggleGroup();
     private final ToggleButton byTakes = sortButton(ScriptOutline.CharacterSort.TAKES, "characters.sort.takes");
     private final ToggleButton byName = sortButton(ScriptOutline.CharacterSort.NAME, "characters.sort.name");
