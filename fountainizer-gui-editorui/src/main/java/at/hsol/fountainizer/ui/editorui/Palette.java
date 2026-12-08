@@ -81,6 +81,21 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
         return color(PaletteRole.WINDOW_BACKGROUND).deriveColor(0, 1, PREVIEW_BRIGHTNESS, 1);
     }
 
+    /** The color of buttons (-fx-base): the window's color, a little lighter if dark, else darker. */
+    Color base() {
+        Color window = color(PaletteRole.WINDOW_BACKGROUND);
+        return isDark() ? window.interpolate(Color.WHITE, BUTTON_LIGHTER)
+                : window.interpolate(Color.BLACK, BUTTON_DARKER);
+    }
+
+    /**
+     * The thumb of the scroll bars as the window shows them: flat.css comes after the palette's stylesheet and
+     * draws it as derive(-fx-base, -22%), under the mouse -32%, on a clear track.
+     */
+    Color scrollThumb(boolean hover) {
+        return base().deriveColor(0, 1, hover ? 0.68 : 0.78, 1);
+    }
+
     boolean isDark() {
         return color(PaletteRole.WINDOW_BACKGROUND).getBrightness() < DARK_BELOW;
     }
@@ -126,8 +141,7 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
         for (PaletteRole role : PaletteRole.values()) {
             css.append("    ").append(role.cssName()).append(": ").append(hex(color(role))).append(";\n");
         }
-        Color buttons = dark ? window.interpolate(Color.WHITE, BUTTON_LIGHTER)
-                : window.interpolate(Color.BLACK, BUTTON_DARKER);
+        Color buttons = base();
         css.append("    -fe-preview-background: ").append(hex(previewBackground())).append(";\n");
         css.append("    -fx-base: ").append(hex(buttons)).append(";\n")
                 .append("    -fx-background: ").append(hex(window)).append(";\n")
