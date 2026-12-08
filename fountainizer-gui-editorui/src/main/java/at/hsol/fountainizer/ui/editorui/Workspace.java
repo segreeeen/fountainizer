@@ -69,6 +69,12 @@ final class Workspace {
         Theme.useLinesBelowCursor(settings.linesBelowCursor());
         Shortcuts.use(Shortcuts.load(EditorHome.settings()));
         Theme.usePageSetup(PageSetup.load(EditorHome.settings()));
+        Theme.useEditorZoom(EditorZoom.load(EditorHome.settings()));
+        // kept at once, wherever it was changed: the keys, the mouse wheel, the toolbar (spec, 4.21)
+        Theme.editorZoomProperty().addListener((observable, oldZoom, zoom) -> {
+            int percent = zoom.intValue();
+            settingsSaver.execute(() -> EditorZoom.save(EditorHome.settings(), percent));
+        });
     }
 
     /** Starts the backups; call once, when the first window is there. */

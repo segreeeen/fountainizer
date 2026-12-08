@@ -55,6 +55,20 @@ class ScriptLayoutTest {
     }
 
     @Test
+    void indentsAndTheSpaceAboveAHeadingGrowWithTheZoom() {
+        String css = ScriptLayout.css(STANDARD, 2 * CHARACTER, 2 * COLUMN); // 200 %
+        assertEquals(px(12.0, 0.0, 160 * SCALE), padding(css, "layout-heading"));
+        assertEquals(px(0.0, 160 * SCALE, 80 * SCALE), padding(css, "layout-dialogue"));
+    }
+
+    @Test
+    void theSizeOfTextAndLineNumbersIsARuleOfItsOwn() {
+        String css = ScriptLayout.fontCss(22.5, 19.5);
+        assertTrue(css.contains(".script-editor .text {\n    -fx-font-size: 22.50px;"), css);
+        assertTrue(css.contains(".script-editor .lineno {\n    -fx-font-size: 19.50px;"), css);
+    }
+
+    @Test
     void anotherPageLayoutIndentsOtherwise() {
         PageLayout hollywood = PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4);
         String css = ScriptLayout.css(hollywood, CHARACTER, hollywood.columnWidth() * SCALE);

@@ -1,8 +1,11 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Everything the user can do with a shortcut (spec, 4.13): the File menu, the toolbar over the editor (spec, 4.12)
@@ -36,7 +39,17 @@ enum EditorAction {
     PAGE_BREAK(Group.ELEMENTS, null),
 
     /** Ctrl, not the platform's shortcut key: Cmd+Space opens the search on a Mac. */
-    COMPLETE_NAME(Group.EDITOR, "Ctrl+Space");
+    COMPLETE_NAME(Group.EDITOR, "Ctrl+Space"),
+    /** The zoom of all editors (spec, 4.21); with the keypad's keys, too ({@link #KEYPAD_ZOOM}). */
+    ZOOM_IN(Group.EDITOR, "Shortcut+Plus"),
+    ZOOM_OUT(Group.EDITOR, "Shortcut+Minus"),
+    ZOOM_RESET(Group.EDITOR, "Shortcut+0");
+
+    /** Plus, minus and 0 of the keypad zoom with the shortcut key, whatever the shortcuts are. */
+    static final Map<KeyCombination, EditorAction> KEYPAD_ZOOM = Map.of(
+            KeyCombination.valueOf("Shortcut+Add"), ZOOM_IN,
+            KeyCombination.valueOf("Shortcut+Subtract"), ZOOM_OUT,
+            new KeyCodeCombination(KeyCode.NUMPAD0, KeyCombination.SHORTCUT_DOWN), ZOOM_RESET);
 
     /** Where the action is listed in the settings. */
     enum Group {

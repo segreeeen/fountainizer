@@ -31,8 +31,11 @@ final class ScriptLayout {
             LineType.DIALOGUE, LineType.PARENTHETICAL, LineType.TRANSITION, LineType.ACTION, LineType.LYRICS,
             LineType.CENTERED);
 
-    /** Space above a heading in the editor, in px (the print has 15 pt, too much between editor lines). */
-    private static final double HEADING_SPACE = 6;
+    /**
+     * Space above a heading in the editor, in characters of its font: 6 px at 100 % (the print has 15 pt, too much
+     * between editor lines); it grows with the zoom (spec, 4.21).
+     */
+    private static final double HEADING_SPACE = 2.0 / 3;
 
     private ScriptLayout() {
     }
@@ -81,7 +84,7 @@ final class ScriptLayout {
         StringBuilder css = new StringBuilder();
         for (LineType type : LAID_OUT) {
             PageLayout.Spacing indent = layout.spacing(type);
-            double top = indent.before() * scale + (type == LineType.HEADING ? HEADING_SPACE : 0);
+            double top = indent.before() * scale + (type == LineType.HEADING ? HEADING_SPACE * characterWidth : 0);
             double right = beyondColumn + indent.right() * scale;
             double left = indent.left() * scale;
             css.append(".script-editor .").append(styleClassOf(type)).append(" {\n")
@@ -97,6 +100,17 @@ final class ScriptLayout {
             css.append(endSpaceCss(endSpace));
         }
         return css.toString();
+    }
+
+    /**
+     * The size of the text and of the line numbers (spec, 4.21).
+     *
+     * @param textSize       of the script, in px
+     * @param lineNumberSize of the line numbers, in px
+     */
+    static String fontCss(double textSize, double lineNumberSize) {
+        return String.format(Locale.ROOT, ".script-editor .text {%n    -fx-font-size: %.2fpx;%n}%n"
+                + ".script-editor .lineno {%n    -fx-font-size: %.2fpx;%n}%n", textSize, lineNumberSize);
     }
 
     /** The space below the last line, for a line without layout (and when the layout is off). */

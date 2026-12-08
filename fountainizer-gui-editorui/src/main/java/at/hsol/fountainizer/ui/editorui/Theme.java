@@ -32,6 +32,7 @@ final class Theme {
     private static final ReadOnlyObjectWrapper<PageSetup> PAGE_SETUP = new ReadOnlyObjectWrapper<>(PageSetup.defaults());
     /** The layout of {@link #PAGE_SETUP}, for the threads that print (the preview parses in the background). */
     private static volatile PageLayout pageLayout = PageSetup.defaults().layout();
+    private static final ReadOnlyIntegerWrapper EDITOR_ZOOM = new ReadOnlyIntegerWrapper(EditorZoom.DEFAULT);
     private static final ReadOnlyIntegerWrapper LINES_BELOW_CURSOR =
             new ReadOnlyIntegerWrapper(EditorSettings.DEFAULT_LINES_BELOW_CURSOR);
     private static String paletteCss;
@@ -73,6 +74,15 @@ final class Theme {
 
     static ReadOnlyBooleanProperty screenplayLayoutProperty() {
         return SCREENPLAY_LAYOUT.getReadOnlyProperty();
+    }
+
+    /** The size of the text in all editors, in percent (spec, 4.21). Call on the JavaFX thread. */
+    static void useEditorZoom(int percent) {
+        EDITOR_ZOOM.set(EditorZoom.clamp(percent));
+    }
+
+    static ReadOnlyIntegerProperty editorZoomProperty() {
+        return EDITOR_ZOOM.getReadOnlyProperty();
     }
 
     /** How many lines the editors keep free below the cursor (spec, 4.15). Call on the JavaFX thread. */
