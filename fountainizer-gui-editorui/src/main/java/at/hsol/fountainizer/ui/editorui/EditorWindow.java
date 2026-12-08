@@ -9,6 +9,7 @@ import javafx.collections.ListChangeListener;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
@@ -174,12 +175,35 @@ final class EditorWindow {
             Bounds areaBounds = newScript.getParent().sceneToLocal(area.localToScene(area.getLayoutBounds()));
             double width = newScript.prefWidth(-1);
             double height = newScript.prefHeight(-1);
-            double x = Math.min(headerBounds.getMaxX() + 2, areaBounds.getMaxX() - width - 2);
+            // the right edge of the last tab header, not of the region of the headers: that one does not always
+            // shrink when a tab is closed
+            double lastTabEnd = headerBounds.getMinX();
+            if (headers instanceof Parent parent) {
+                for (Node header : parent.getChildrenUnmodifiable()) {
+                    if (header.isVisible()) {
+                        Bounds bounds = newScript.getParent()
+                                .sceneToLocal(header.localToScene(header.getLayoutBounds()));
+                        lastTabEnd = Math.max(lastTabEnd, bounds.getMaxX());
+                    }
+                }
+            }
+            double x = Math.min(lastTabEnd + 2, areaBounds.getMaxX() - width - 2);
             newScript.setTranslateX(Math.max(areaBounds.getMinX(), x));
             newScript.setTranslateY(headerBounds.getMinY() + Math.max(0, (headerBounds.getHeight() - height) / 2));
             newScript.setVisible(true);
         };
         headers.boundsInParentProperty().addListener((observable, oldBounds, bounds) -> place.run());
+        if (headers instanceof Parent parent) { // every tab header that moves or changes its width, closing ones too
+            ChangeListener<Bounds> moved = (observable, oldBounds, bounds) -> place.run();
+            parent.getChildrenUnmodifiable().forEach(header -> header.boundsInParentProperty().addListener(moved));
+            parent.getChildrenUnmodifiable().addListener((ListChangeListener<Node>) change -> {
+                while (change.next()) {
+                    change.getRemoved().forEach(header -> header.boundsInParentProperty().removeListener(moved));
+                    change.getAddedSubList().forEach(header -> header.boundsInParentProperty().addListener(moved));
+                }
+                place.run();
+            });
+        }
         area.layoutBoundsProperty().addListener((observable, oldBounds, bounds) -> place.run());
         place.run();
     }
