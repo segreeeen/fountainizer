@@ -143,6 +143,11 @@ final class DockArea {
         use(change.apply(layout()));
     }
 
+    /** Changes something the layout keeps that does not change where the panes are, such as an order of a view. */
+    void keep(UnaryOperator<DockLayout> change) {
+        layout = change.apply(layout);
+    }
+
     /** The current placement of a pane. */
     DockLayout.Placement placement(String id) {
         return layout.placement(id);

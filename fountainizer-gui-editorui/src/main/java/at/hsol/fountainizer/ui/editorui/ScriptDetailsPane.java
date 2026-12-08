@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * The pane "Skript-Details" (spec, 4.20): views of what there is to know about the script (notes, later scenes,
- * characters, statistics …) to switch between, with a bar of their tabs at the outer edge of the pane.
+ * The pane "Skript-Details" (spec, 4.20): views of what there is to know about the script (scenes, characters,
+ * notes, later perhaps statistics …) to switch between, with a bar of their tabs at the outer edge of the pane.
  * A click on a tab shows its view; a click on the tab of the view that is shown collapses the docked pane to the
  * bar, a click on a tab opens it again. Which view is shown and whether it is collapsed is part of the
  * {@link DockLayout} of the window.
@@ -35,8 +35,12 @@ final class ScriptDetailsPane {
     private record View(String id, String nameKey, Supplier<Node> icon, Node content) {
     }
 
+    private final ScenesView scenes = new ScenesView();
+    private final CharactersView characters = new CharactersView();
     private final NotesView notes = new NotesView();
     private final List<View> views = List.of(
+            new View(DockLayout.SCENES_VIEW, "view.scenes", DockIcons::scenes, scenes.node()),
+            new View(DockLayout.CHARACTERS_VIEW, "view.characters", DockIcons::characters, characters.node()),
             new View(DockLayout.NOTES_VIEW, "view.notes", DockIcons::notes, notes.node()));
     private final StackPane content = new StackPane();
     private final DockablePane pane = new DockablePane(DockLayout.DETAILS, "", content, List.of())
@@ -49,6 +53,8 @@ final class ScriptDetailsPane {
 
     /** The views show what there is to know about {@code document}, the script in front; nothing for null. */
     void follow(ScriptDocument document) {
+        scenes.follow(document);
+        characters.follow(document);
         notes.follow(document);
     }
 
@@ -62,6 +68,10 @@ final class ScriptDetailsPane {
         View shown = view(placement.view());
         pane.setTitle(Messages.get(shown.nameKey()));
         content.getChildren().setAll(shown.content());
+        if (dock != null) { // the order of the characters is kept with the layout of the window (spec, 4.26)
+            characters.sorting(dock.layout().characterSort(),
+                    sort -> dock.keep(layout -> layout.withCharacterSort(sort)));
+        }
 
         boolean vertical = !placement.floating() && !placement.side().horizontal();
         Pane bar = vertical ? new VBox() : new HBox();

@@ -150,6 +150,11 @@ final class ScriptView {
         editor.goTo(line, column);
     }
 
+    /** The line of the cursor, from 0. */
+    int cursorLine() {
+        return editor.cursorLine();
+    }
+
     PreviewMode previewMode() {
         return previewMode;
     }

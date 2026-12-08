@@ -611,7 +611,8 @@ gibt nach jedem Parsen die Notizen aus `MetaData.getNotes()`, `ScriptEditor.goTo
 ### 4.20 Skript-Details
 
 Ein andockbarer Bereich (4.18) für alles, was man über das Skript wissen will: Er enthält mehrere **Ansichten**,
-z. B. die Notizen (4.19), später vielleicht Szenen, Figuren, Statistiken und andere Angaben über das Skript. Zu sehen
+die Szenen (4.25), die Figuren (4.26) und die Notizen (4.19), später vielleicht Statistiken und andere Angaben über
+das Skript. Zu sehen
 ist immer eine; man schaltet zwischen ihnen um. So braucht eine neue Ansicht keinen
 neuen Bereich, und man muss nicht immer mehr einblenden.
 
@@ -625,12 +626,12 @@ neuen Bereich, und man muss nicht immer mehr einblenden.
 - **Einer je Fenster:** Ansichten einzeln herausziehen oder an eine andere Seite legen kommt später, wenn nötig.
 - **Merken:** Welche Ansicht zu sehen ist und ob der Bereich eingeklappt ist, gilt je Fenster und bleibt mit der
   Sitzung (4.8) erhalten, wie die Anordnung.
-- **Standard:** links vom Editor, schmal (etwa 280 px, so breit wie eine Liste braucht); solange er nur die Notizen
-  enthält, eingeklappt.
+- **Standard:** links vom Editor, schmal (etwa 280 px, so breit wie eine Liste braucht), aufgeklappt mit den Szenen.
+  Tabs in der Reihenfolge Szenen, Figuren, Notizen.
 
 Umsetzung (Schritt 15):
 
-- `ScriptDetailsPane` ist der Bereich mit der Leiste; vorerst mit der Ansicht „Notizen“ (4.19). Die
+- `ScriptDetailsPane` ist der Bereich mit der Leiste, mit den Ansichten „Szenen“, „Figuren“ und „Notizen“. Die
   Kopfzeile zeigt den Namen der Ansicht, die zu sehen ist, das eigene Fenster ebenso („Notizen – …“).
 - Tabs: Symbol und Name; senkrecht links von unten nach oben, rechts von oben nach unten gelesen, das Symbol bleibt
   aufrecht. Der Tab der Ansicht, die zu sehen ist, ist hervorgehoben; eingeklappt keiner.
@@ -723,6 +724,49 @@ der Rest (4.23).
 
 Umsetzung (Schritt 20): editorUI nutzt dafür JavaFX 27 (vorher 19; simplegui bleibt auf 19). `EditorWindow` öffnet
 sein Fenster mit `StageStyle.EXTENDED` und setzt eine `HeaderBar` mit dem Menü und dem Titel oben hinein.
+
+### 4.25 Szenen
+
+Eine Liste aller **Szenen** des Skripts, als Ansicht im Bereich „Skript-Details“ (4.20), dort der erste Tab.
+
+- Die Szenen stehen in der Reihenfolge im Skript, nummeriert von 1 bis n. Ein Eintrag ist eine Zeile: die Nummer,
+  die Szenenüberschrift so, wie sie im Skript steht (ohne den Punkt einer erzwungenen Überschrift), und rechts die
+  Zeile im Skript („Zeile 120“). Eine Überschrift, die nicht in die Breite passt, endet mit „…“; ganz zu lesen ist
+  sie im Tooltip.
+- **Springen:** wie bei den Notizen (4.19). Ein einfacher Klick setzt den Cursor an den Anfang der Überschrift und
+  gibt dem Editor den Fokus; ist die Zeile nicht zu sehen, rückt sie in die Mitte. Das Drücken der Maus ändert noch
+  nichts; erst der Klick wählt die Szene aus, schlicht grau markiert. Mit Tab erreicht: Pfeiltasten und Enter.
+- **Läuft nicht mit:** Die Liste markiert nur die Szene, die man angeklickt hat, nicht die, in der der Cursor steht.
+- Ohne Szenen zeigt sie einen Hinweis, wie man eine schreibt („INT.“, „EXT.“ … am Zeilenanfang, oder ein Punkt).
+- Die Liste zeigt die Szenen des Skripts im vorderen Tab und folgt dem Text: Sie wird nach jedem Parsen
+  aktualisiert. Die Szenen kommen vom Parser (Zeilen vom Typ Szenenüberschrift), nicht aus einer eigenen Suche.
+
+### 4.26 Figuren
+
+Eine Liste aller **Figuren** des Skripts, als Ansicht im Bereich „Skript-Details“ (4.20), dort der zweite Tab.
+
+- Ein Eintrag zeigt, wie die Figurenseite im Druck: den Namen (so, wie er zuerst im Skript steht), die Anzahl der
+  Takes und den ersten und letzten Take („84 Takes · 1–312“). Kurznamen (`ROBERT = ROB`) zählen zur Figur, wie im
+  Druck.
+- **Sortierung:** umschaltbar über der Liste, **nach Takes** (die meisten zuerst; Standard) oder **nach Name**. Die
+  Wahl gilt je Fenster und bleibt mit der Sitzung (4.8) erhalten, als `pane.details.characters.sort`.
+- **Durch die Takes gehen:** Ein Klick auf eine Figur setzt den Cursor vor den Namen ihres ersten Takes und gibt dem
+  Editor den Fokus. Jeder weitere Klick auf dieselbe Figur springt zu ihrem nächsten Take, nach dem letzten wieder
+  zum ersten. „Weiter“ heißt: Steht der Cursor auf einem Take dieser Figur, geht es zum nächsten; sonst zum ersten.
+  Der Eintrag zeigt dabei, wo man ist („Take 3 von 84“), bis man eine andere Figur wählt oder weiterschreibt.
+  Sonst wie bei den Notizen: Drücken ändert nichts, die Markierung ist schlicht grau, mit Tab erreicht springt Enter.
+- Die Takes und ihre Zählung sind die des Parsers, auch wenn das Skript keine Takenummern druckt (4.22).
+- Ohne Figuren zeigt die Liste einen Hinweis, wie man eine schreibt (Name in Großbuchstaben nach einer Leerzeile,
+  oder `@`).
+- Die Liste zeigt die Figuren des Skripts im vorderen Tab und folgt dem Text: Sie wird nach jedem Parsen
+  aktualisiert.
+
+Umsetzung (Schritt 21, für 4.25 und 4.26): `ScriptOutline` holt aus dem Parse-Ergebnis die Szenen (Zeilen vom Typ
+Szenenüberschrift) und die Figuren (`MetaData.getCharacters()`, dazu die Zeilen ihrer Takes über
+`resolveCharacterAbbreviation`); `ScriptDocument.outlineProperty()` gibt es nach jedem Parsen. `ScenesView` und
+`CharactersView` zeigen es; alle drei Listen der Skript-Details (auch `NotesView`) teilen sich `DetailsList` (Klick,
+Enter, Drücken ändert nichts, graue Markierung). Die Sortierung der Figuren gehört zur Anordnung des Fensters
+(`DockLayout.characterSort`).
 
 ## 5. Offene Fragen
 

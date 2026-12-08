@@ -20,14 +20,15 @@ import java.util.Properties;
  * tabs.
  * <p>
  * Each window has its own; a new window has the {@link #defaults()}: the preview right of the editor, the script
- * details collapsed left of it.
+ * details left of it, showing the scenes.
  *
  * @param panes where each pane is, by its id
  * @param sizes how much of the window each side takes, 0 to 1: of the width for left and right, of the height for
  *              top and bottom; only for the sides whose size was set (by moving a border), the others are as
  *              {@link DockArea} gives them
+ * @param characterSort the order of the characters in the script details (spec, 4.26)
  */
-record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
+record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptOutline.CharacterSort characterSort) {
 
     /** The preview (spec, 4.2). */
     static final String PREVIEW = "preview";
@@ -35,7 +36,9 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
     static final String DETAILS = "details";
     /** The panes there are, in the order they are listed. */
     static final List<String> PANES = List.of(PREVIEW, DETAILS);
-    /** The view of {@link #DETAILS} shown by default. */
+    /** The views of {@link #DETAILS}; the scenes are shown by default. */
+    static final String SCENES_VIEW = "scenes";
+    static final String CHARACTERS_VIEW = "characters";
     static final String NOTES_VIEW = "notes";
 
     private static final double MIN_SIZE = 0.1;
@@ -145,11 +148,14 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
             }
         });
         sizes = Map.copyOf(setSizes);
+        if (characterSort == null) {
+            characterSort = ScriptOutline.CharacterSort.TAKES;
+        }
     }
 
-    /** The preview right of the editor; the script details left of it, collapsed. */
+    /** The preview right of the editor; the script details left of it, showing the scenes. */
     static DockLayout defaults() {
-        return new DockLayout(Map.of(), Map.of());
+        return new DockLayout(Map.of(), Map.of(), ScriptOutline.CharacterSort.TAKES);
     }
 
     /** Where {@code pane} is; a pane the layout does not know yet is where it is by default. */
@@ -158,7 +164,7 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
     }
 
     private static Placement defaultPlacement(String pane) {
-        return pane.equals(DETAILS) ? new Placement(Side.LEFT, 0, false, true, true, NOTES_VIEW, null)
+        return pane.equals(DETAILS) ? new Placement(Side.LEFT, 0, false, true, false, SCENES_VIEW, null)
                 : new Placement(Side.RIGHT, 0, false, true, false, null, null);
     }
 
@@ -194,7 +200,7 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
             Placement placed = placement(name).at(side, order);
             changed.put(name, name.equals(pane) ? placed.floating(false).shown(true) : placed);
         }
-        return new DockLayout(changed, sizes);
+        return new DockLayout(changed, sizes, characterSort);
     }
 
     /** With {@code pane} docked and shown again at the side it was at last, after the panes there. */
@@ -233,13 +239,17 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
         Map<Side, Double> changed = new EnumMap<>(Side.class); // not from an empty map: EnumMap refuses that
         changed.putAll(sizes);
         changed.put(side, size);
-        return new DockLayout(panes, changed);
+        return new DockLayout(panes, changed, characterSort);
+    }
+
+    DockLayout withCharacterSort(ScriptOutline.CharacterSort sort) {
+        return new DockLayout(panes, sizes, sort);
     }
 
     private DockLayout with(String pane, Placement placement) {
         Map<String, Placement> changed = new LinkedHashMap<>(panes);
         changed.put(pane, placement);
-        return new DockLayout(changed, sizes);
+        return new DockLayout(changed, sizes, characterSort);
     }
 
     // ---- In the session (spec, 4.8) ----
@@ -253,7 +263,8 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
      * pane.preview.shown=true
      * pane.preview.bounds=100.0,80.0,600.0,800.0   the window of a floating pane: x, y, width, height
      * pane.details.collapsed=true  only the bar of the tabs
-     * pane.details.view=notes      the view it shows
+     * pane.details.view=scenes     the view it shows: scenes, characters, notes
+     * pane.details.characters.sort=takes  the order of the characters: takes, name
      * side.right=0.5            how much of the window the side takes, if it was set
      * </pre>
      */
@@ -273,6 +284,8 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
                 properties.setProperty(key + "bounds", placement.bounds().format());
             }
         }
+        properties.setProperty(prefix + "pane." + DETAILS + ".characters.sort",
+                characterSort.name().toLowerCase(Locale.ROOT));
         sizes.forEach((side, size) ->
                 properties.setProperty(prefix + "side." + side.name().toLowerCase(Locale.ROOT), Double.toString(size)));
     }
@@ -298,7 +311,16 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes) {
             number(properties.getProperty(prefix + "side." + side.name().toLowerCase(Locale.ROOT)))
                     .ifPresent(size -> sizes.put(side, size));
         }
-        return new DockLayout(panes, sizes);
+        ScriptOutline.CharacterSort sort = ScriptOutline.CharacterSort.TAKES;
+        String sortValue = properties.getProperty(prefix + "pane." + DETAILS + ".characters.sort");
+        if (sortValue != null) {
+            try {
+                sort = ScriptOutline.CharacterSort.valueOf(sortValue.strip().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                // as by default
+            }
+        }
+        return new DockLayout(panes, sizes, sort);
     }
 
     private static Optional<Side> side(String value) {

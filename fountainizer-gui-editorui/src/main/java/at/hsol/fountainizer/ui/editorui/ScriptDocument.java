@@ -32,6 +32,8 @@ final class ScriptDocument {
     private final ScriptView view = new ScriptView();
     /** The notes of the parsed text (spec, 4.19), for the list of notes. */
     private final ReadOnlyObjectWrapper<List<Note>> notes = new ReadOnlyObjectWrapper<>(List.of());
+    /** The scenes and characters of the parsed text (spec, 4.25, 4.26), for their lists. */
+    private final ReadOnlyObjectWrapper<ScriptOutline> outline = new ReadOnlyObjectWrapper<>(ScriptOutline.EMPTY);
     private final Tab tab = new Tab();
     /** The title of the tab; also where a tab is grabbed to drag it ({@link TabDragging}). */
     private final Label tabTitle = new Label();
@@ -63,6 +65,7 @@ final class ScriptDocument {
         view.onParsed(() -> {
             updateName();
             notes.set(List.copyOf(view.parsed().metaData().getNotes()));
+            outline.set(ScriptOutline.of(view.parsed()));
         });
         updateName();
     }
@@ -218,6 +221,16 @@ final class ScriptDocument {
     /** The notes of the script, in their order; new after every parse that changed them. */
     ReadOnlyObjectProperty<List<Note>> notesProperty() {
         return notes.getReadOnlyProperty();
+    }
+
+    /** The scenes and characters of the script; new after every parse. */
+    ReadOnlyObjectProperty<ScriptOutline> outlineProperty() {
+        return outline.getReadOnlyProperty();
+    }
+
+    /** The line of the cursor, from 0, as in the parsed text. */
+    int cursorLine() {
+        return view.cursorLine();
     }
 
     /** Puts the cursor there and shows it (lines and columns from 0, as in the parsed text). */
