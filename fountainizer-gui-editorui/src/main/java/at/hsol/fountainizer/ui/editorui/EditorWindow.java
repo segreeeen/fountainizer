@@ -12,6 +12,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
@@ -23,10 +24,13 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HeaderBar;
+import javafx.scene.layout.HeaderDragType;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 import java.nio.file.Path;
 import java.util.EnumMap;
@@ -99,7 +103,8 @@ final class EditorWindow {
         details.attach(dock);
         dock.add(details.pane());
         previewSwitch();
-        Scene scene = new Scene(new BorderPane(dock.node(), menuBar(), null, null, null), WIDTH, HEIGHT);
+        stage.initStyle(StageStyle.EXTENDED); // the window's own title bar, in the palette's colors (spec, 4.24)
+        Scene scene = new Scene(new BorderPane(dock.node(), header(menuBar()), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
         useShortcuts(Shortcuts.current());
         Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
@@ -269,6 +274,21 @@ final class EditorWindow {
     }
 
     /** The name of the selected script, also when it changes (a placeholder changes while typing). */
+    /**
+     * The title bar of the window, drawn by the editor (spec, 4.24): the menus at the left, the title in the middle,
+     * the buttons of the system (minimize, maximize, close) at the right. Dragged at its free space and the title.
+     */
+    private HeaderBar header(MenuBar menus) {
+        Label title = new Label();
+        title.textProperty().bind(stage.titleProperty());
+        title.getStyleClass().add("window-title");
+        HeaderBar.setDragType(title, HeaderDragType.DRAGGABLE_SUBTREE); // with its text, under the mouse
+        HeaderBar header = new HeaderBar(menus, title, null);
+        header.getStyleClass().add("window-header");
+        Theme.colorSystemButtons(stage);
+        return header;
+    }
+
     private void showTitle(Tab selected) {
         stage.titleProperty().unbind();
         if (selected == null) {

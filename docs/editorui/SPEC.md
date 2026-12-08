@@ -705,6 +705,25 @@ die Farben, aus denen Modena seine Elemente zeichnet (`-fx-body-color`, `-fx-inn
 `-fx-shadow-highlight-color`, `-fx-faint-focus-color` …), auf schlichte Werte und ersetzt die wenigen Verläufe, die
 Modena direkt zeichnet (Menü-, Werkzeug- und Tableiste, Textfelder, Bildlaufleisten, Trenner).
 
+### 4.24 Eigene Titelleiste
+
+Das Hauptfenster hat statt der Fensterleiste des Systems eine eigene Titelleiste in den Farben der Palette, flach wie
+der Rest (4.23).
+
+- Links das Menü (Datei, Ansicht), in der Mitte der Titel des Fensters, rechts die Knöpfe des Systems (minimieren,
+  maximieren, schließen). Sie werden zur Palette passend hell oder dunkel gezeichnet.
+- Verschieben, Doppelklick zum Maximieren, Einrasten am Bildschirmrand und Größe ändern gehen wie gewohnt; gezogen
+  wird an der freien Fläche und am Titel.
+- Abgedockte Bereiche (4.18) bekommen dieselbe Titelleiste: oben der Titel des Fensters und die Knöpfe des Systems
+  (maximieren, schließen), darunter die Kopfzeile des Bereichs wie angedockt. An der Titelleiste wird das Fenster
+  verschoben; an der Kopfzeile lässt sich der Bereich wie gewohnt ins Hauptfenster ziehen. Schließen dockt ihn wieder
+  an; das eigene „ד zum Ausblenden fällt im abgedockten Fenster weg. Minimieren gibt es dort nicht: Das Fenster gehört
+  zum Hauptfenster und wird mit ihm minimiert.
+- Dialoge behalten vorerst die Fensterleiste des Systems.
+
+Umsetzung (Schritt 20): editorUI nutzt dafür JavaFX 27 (vorher 19; simplegui bleibt auf 19). `EditorWindow` öffnet
+sein Fenster mit `StageStyle.EXTENDED` und setzt eine `HeaderBar` mit dem Menü und dem Titel oben hinein.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.

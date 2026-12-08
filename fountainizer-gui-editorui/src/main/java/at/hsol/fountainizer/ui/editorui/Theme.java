@@ -1,6 +1,8 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.types.PageLayout;
+import javafx.application.ColorScheme;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyIntegerProperty;
@@ -10,6 +12,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.Scene;
+import javafx.scene.layout.HeaderBar;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
@@ -42,6 +45,13 @@ final class Theme {
     private static boolean installed;
 
     private Theme() {
+    }
+
+    /** The buttons of the system in a window's own title bar (spec, 4.24): light on a light palette, dark on a dark. */
+    static void colorSystemButtons(Stage stage) {
+        HeaderBar.systemColorSchemeProperty(stage).bind(Bindings.createObjectBinding(
+                () -> palette() != null && palette().isDark() ? ColorScheme.DARK : ColorScheme.LIGHT,
+                paletteProperty()));
     }
 
     /** Uses {@code palette} now and for every window opened from now on. Call on the JavaFX thread. */

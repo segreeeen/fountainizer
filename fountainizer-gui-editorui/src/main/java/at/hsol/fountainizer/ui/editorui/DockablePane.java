@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -11,8 +12,11 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.HeaderBar;
+import javafx.scene.layout.HeaderDragType;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -39,6 +43,10 @@ final class DockablePane {
     private final BorderPane node = new BorderPane();
     private final BorderPane body;
     private final HBox header;
+    /** Floating, the title bar of its window (spec, 4.24): its title and the system's buttons, above the header. */
+    private final HeaderBar windowHeader = new HeaderBar();
+    private final Label windowTitle = new Label();
+    private final VBox floatingTop = new VBox(windowHeader);
     /** Makes the bar of the tabs for where the pane is; null for a pane without tabs. */
     private Function<DockLayout.Placement, Node> tabs;
     private final MenuButton sideChoice = new MenuButton();
@@ -76,10 +84,21 @@ final class DockablePane {
         header.getChildren().addAll(space, sideChoice, floatButton, hideButton);
         header.setAlignment(Pos.CENTER_LEFT);
         header.getStyleClass().add("dock-header");
+        header.setMaxWidth(Double.MAX_VALUE);
+        HeaderBar.setAlignment(header, Pos.CENTER_LEFT);
+        windowTitle.getStyleClass().add("window-title");
+        HeaderBar.setDragType(windowTitle, HeaderDragType.DRAGGABLE_SUBTREE); // with its text, under the mouse
+        windowHeader.setCenter(windowTitle);
+        windowHeader.getStyleClass().add("window-header");
 
         body = new BorderPane(content, header, null, null, null);
         node.setCenter(body);
         node.getStyleClass().add(STYLE_CLASS);
+    }
+
+    /** Floating, the title of the window, shown in its title bar. */
+    void showWindowTitle(ObservableValue<String> title) {
+        windowTitle.textProperty().bind(title);
     }
 
     /** Gives the pane a bar of tabs, made by {@code tabs} for where the pane is. */
@@ -125,6 +144,17 @@ final class DockablePane {
      * sides, else at the top; collapsed, the pane is only the bar.
      */
     void show(DockLayout.Placement placement) {
+        boolean floating = placement.floating();
+        // floating, the window's own close button does it: it docks the pane again (spec, 4.24)
+        hideButton.setVisible(!floating);
+        hideButton.setManaged(!floating);
+        if (floating) {
+            floatingTop.getChildren().setAll(windowHeader, header);
+            body.setTop(floatingTop);
+        } else {
+            floatingTop.getChildren().setAll(windowHeader);
+            body.setTop(header);
+        }
         if (tabs != null) {
             Node bar = tabs.apply(placement);
             boolean vertical = !placement.floating() && !placement.side().horizontal();

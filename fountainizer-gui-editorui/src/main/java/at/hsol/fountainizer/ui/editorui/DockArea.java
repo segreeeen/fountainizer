@@ -25,6 +25,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -344,9 +345,12 @@ final class DockArea {
         DockablePane pane = panes.get(id);
         Stage stage = new Stage();
         stage.initOwner(owner);
+        stage.initStyle(StageStyle.EXTENDED); // the pane's header is its title bar (DockablePane, spec 4.24)
         stage.titleProperty().bind(Bindings.createStringBinding(
                 () -> Messages.get("dock.window.title", pane.titleProperty().get(), owner.getTitle()),
                 pane.titleProperty(), owner.titleProperty()));
+        pane.showWindowTitle(stage.titleProperty());
+        Theme.colorSystemButtons(stage);
         DockLayout.Bounds bounds = layout.placement(id).bounds();
         boolean onAScreen = bounds != null && !Screen.getScreensForRectangle(
                 bounds.x(), bounds.y(), bounds.width(), bounds.height()).isEmpty();
