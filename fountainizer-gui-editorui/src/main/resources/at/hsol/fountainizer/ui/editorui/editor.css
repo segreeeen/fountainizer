@@ -213,3 +213,32 @@
     -fx-padding: 0.1em 0.55em;
     -fx-font-weight: bold;
 }
+
+/* ---- Dockable panes (DockArea, DockablePane; spec, 4.18) ---- */
+.dock-header {
+    -fx-padding: 0.25em 0.25em 0.25em 0.6em;
+    -fx-spacing: 0.4em;
+    -fx-background-color: -fx-outer-border, -fx-body-color;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.dock-title {
+    -fx-font-weight: bold;
+    -fx-padding: 0 0.4em 0 0;
+}
+
+.dock-header .button,
+.dock-header .toggle-button,
+.dock-header .menu-button {
+    -fx-padding: 0.15em 0.5em;
+}
+
+.dock-header .menu-button .label {
+    -fx-padding: 0;
+}
+
+/* where a dragged pane is docked */
+.dock-drop-marker {
+    -fx-background-color: -fe-accent;
+    -fx-opacity: 0.25;
+}

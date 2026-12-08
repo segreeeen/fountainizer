@@ -27,6 +27,7 @@ import java.util.Set;
  * window.0.tabs=2
  * window.0.tab.0.backup=f-…  key of its backups ({@link BackupStore})
  * window.0.tab.0.file=/home/me/script.fountain   missing for a script that was never saved
+ * window.0.pane.preview.side=right   where the panes are ({@link DockLayout#write})
  * </pre>
  *
  * @param windows the windows, the first one first
@@ -37,8 +38,10 @@ record Session(List<Window> windows) {
 
     /**
      * @param selected the tab in front, counted from 0
+     * @param layout   where the panes are (spec, 4.18)
      */
-    record Window(double x, double y, double width, double height, boolean maximized, int selected, List<Tab> tabs) {
+    record Window(double x, double y, double width, double height, boolean maximized, int selected, List<Tab> tabs,
+                  DockLayout layout) {
     }
 
     /**
@@ -92,6 +95,7 @@ record Session(List<Window> windows) {
                     properties.setProperty(prefix + "tab." + t + ".file", tab.file().toString());
                 }
             }
+            window.layout().write(properties, prefix);
         }
         try {
             Files.createDirectories(file.getParent());
@@ -122,7 +126,7 @@ record Session(List<Window> windows) {
                         decimal(properties, prefix + "width"), decimal(properties, prefix + "height"),
                         Boolean.parseBoolean(properties.getProperty(prefix + "maximized")),
                         Math.clamp(number(properties, prefix + "selected"), 0, tabs.size() - 1),
-                        tabs));
+                        tabs, DockLayout.read(properties, prefix)));
             }
         }
         return new Session(windows);

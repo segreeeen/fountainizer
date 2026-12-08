@@ -7,6 +7,7 @@ import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.types.LineType;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 
@@ -16,7 +17,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * One open script: its editor and preview ({@link ScriptView}) in a tab, and the file it belongs to.
+ * One open script: its editor in a tab, its preview ({@link ScriptView}), and the file it belongs to.
  * <p>
  * The tab shows the file name, or for a script that was never saved a {@link PlaceholderName}. A dot in front
  * means the text differs from the file.
@@ -46,7 +47,7 @@ final class ScriptDocument {
     private boolean fromLastSession;
 
     ScriptDocument() {
-        tab.setContent(view.node());
+        tab.setContent(view.editorNode());
         tab.setGraphic(tabTitle);
         tab.setUserData(this);
         view.onTextChanged(() -> {
@@ -65,6 +66,21 @@ final class ScriptDocument {
 
     Tab tab() {
         return tab;
+    }
+
+    /** Shown in the preview pane of its window while its tab is in front. */
+    Node previewNode() {
+        return view.previewNode();
+    }
+
+    ScriptView.PreviewMode previewMode() {
+        return view.previewMode();
+    }
+
+    void showPreview(ScriptView.PreviewMode mode) {
+        if (view.previewMode() != mode) {
+            view.showPreview(mode);
+        }
     }
 
     Label tabTitle() {

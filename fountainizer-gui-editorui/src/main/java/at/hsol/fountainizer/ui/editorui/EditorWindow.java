@@ -11,12 +11,15 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
@@ -34,8 +37,9 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * A window with scripts in tabs and the File menu. Tabs can be dragged to another window or out of the window
- * ({@link TabDragging}). What the menu does is done by the {@link Workspace}.
+ * A window with scripts in tabs, the panes around them ({@link DockArea}) and the menus. Tabs can be dragged to
+ * another window or out of the window ({@link TabDragging}). The preview pane shows the preview of the tab in front.
+ * What the File menu does is done by the {@link Workspace}.
  */
 final class EditorWindow {
 
@@ -49,6 +53,14 @@ final class EditorWindow {
     private final Pane dropMarkerLayer = new Pane();
     /** "+" after the last tab: a new script (spec, 4.16). Above the tabs, moved along when they change. */
     private final Button newScript = new Button("+");
+    /** The editor in the middle, the panes around it (spec, 4.18). */
+    private final DockArea dock;
+    /** In the preview pane: the preview of the tab in front. */
+    private final StackPane previewHolder = new StackPane();
+    private final ToggleButton htmlButton = new ToggleButton(Messages.get("preview.html"));
+    private final ToggleButton pdfButton = new ToggleButton(Messages.get("preview.pdf"));
+    /** HTML or PDF, for every tab of the window. */
+    private ScriptView.PreviewMode previewMode = ScriptView.PreviewMode.HTML;
     /** The entries of the File menu, to give them the current shortcuts. */
     private final Map<EditorAction, MenuItem> menuItems = new EnumMap<>(EditorAction.class);
     /** The shortcuts of the toolbar actions, as put into the scene; replaced when the shortcuts change. */
@@ -80,13 +92,18 @@ final class EditorWindow {
         tabs.skinProperty().addListener((observable, oldSkin, skin) -> Platform.runLater(this::followLastTab));
 
         StackPane content = new StackPane(tabs, dropMarkerLayer, newScript);
-        Scene scene = new Scene(new BorderPane(content, menuBar(), null, null, null), WIDTH, HEIGHT);
+        dock = new DockArea(stage, content);
+        dock.add(new DockablePane(DockLayout.PREVIEW, Messages.get("pane.preview"), previewHolder,
+                List.of(htmlButton, pdfButton)));
+        previewSwitch();
+        Scene scene = new Scene(new BorderPane(dock.node(), menuBar(), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
         useShortcuts(Shortcuts.current());
         Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
         showTitle(null);
         tabs.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
             showTitle(newTab);
+            showPreviewOf(newTab);
             if (newTab != null) {
                 ScriptDocument.of(newTab).requestFocus();
             }
@@ -96,6 +113,41 @@ final class EditorWindow {
 
     Stage stage() {
         return stage;
+    }
+
+    /** The preview pane shows the preview of the tab in front; nothing without tabs. */
+    private void showPreviewOf(Tab selected) {
+        if (selected == null) {
+            previewHolder.getChildren().clear();
+            return;
+        }
+        ScriptDocument document = ScriptDocument.of(selected);
+        document.showPreview(previewMode);
+        previewHolder.getChildren().setAll(document.previewNode()); // taken from the window it was in before
+    }
+
+    /** HTML or PDF in the header of the preview pane: for the tab in front, and the others when they come. */
+    private void previewSwitch() {
+        ToggleGroup group = new ToggleGroup();
+        htmlButton.setToggleGroup(group);
+        pdfButton.setToggleGroup(group);
+        htmlButton.setSelected(true);
+        htmlButton.setFocusTraversable(false);
+        pdfButton.setFocusTraversable(false);
+        htmlButton.setOnAction(event -> showPreview(ScriptView.PreviewMode.HTML));
+        pdfButton.setOnAction(event -> showPreview(ScriptView.PreviewMode.PDF));
+        // a toggle group allows "nothing selected"; the preview always shows one of the two
+        group.selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
+            if (newToggle == null) {
+                oldToggle.setSelected(true);
+            }
+        });
+    }
+
+    private void showPreview(ScriptView.PreviewMode mode) {
+        previewMode = mode;
+        (mode == ScriptView.PreviewMode.HTML ? htmlButton : pdfButton).setSelected(true);
+        selected().ifPresent(document -> document.showPreview(mode));
     }
 
     /**
@@ -150,7 +202,7 @@ final class EditorWindow {
                 .map(document -> new Session.Tab(document.backupKey(), document.file().orElse(null)))
                 .toList();
         return Optional.of(new Session.Window(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight(),
-                stage.isMaximized(), selectedIndex, sessionTabs));
+                stage.isMaximized(), selectedIndex, sessionTabs, dock.layout()));
     }
 
     /** Puts the window where it was; the position only if it is still on a screen (one may be unplugged). */
@@ -166,6 +218,7 @@ final class EditorWindow {
             }
         }
         stage.setMaximized(state.maximized());
+        dock.use(state.layout());
     }
 
     /** Closes the window and its tabs, without asking. */
@@ -248,7 +301,12 @@ final class EditorWindow {
                 item(EditorAction.SETTINGS, () -> workspace.showSettings(this)),
                 new SeparatorMenuItem(),
                 item(EditorAction.QUIT, workspace::quit));
-        return new MenuBar(file);
+        CheckMenuItem preview = new CheckMenuItem(Messages.get("menu.view.preview"));
+        preview.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.PREVIEW));
+        MenuItem resetLayout = new MenuItem(Messages.get("menu.view.resetLayout"));
+        resetLayout.setOnAction(event -> dock.use(DockLayout.defaults()));
+        Menu view = new Menu(Messages.get("menu.view"), null, preview, new SeparatorMenuItem(), resetLayout);
+        return new MenuBar(file, view);
     }
 
     private void fillRecentFiles(Menu recent) {
