@@ -5,6 +5,8 @@ import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.Note;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
+import at.hsol.fountainizer.core.api.types.CharacterDetails;
+import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.core.api.types.LineType;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -15,6 +17,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,6 +43,11 @@ final class ScriptDocument {
     private final Label tabTitle = new Label();
     private final ReadOnlyStringWrapper name = new ReadOnlyStringWrapper();
 
+    /**
+     * What is noted about the characters (spec, 4.35, 6.11), by {@link CharacterDetailsBlock#key}. It is not in the
+     * editor: the block is taken from the end of the text when it comes in and added again when it goes out.
+     */
+    private final Map<String, CharacterDetails> characterDetails = new LinkedHashMap<>();
     /** Null while the script was never saved. */
     private Path file;
     /** The text as it is in the file. */
@@ -63,10 +71,15 @@ final class ScriptDocument {
             editsSinceVersion++;
             updateName(); // a file's name at once; a placeholder name again once the title page is parsed
         });
+        view.editor().onShortcutClick((line, column) -> shortcutClick.accept(line, column));
         view.onParsed(() -> {
             updateName();
             notes.set(List.copyOf(view.parsed().metaData().getNotes()));
             outline.set(ScriptOutline.of(view.parsed()));
+            java.util.Set<Integer> links = new java.util.HashSet<>(); // where Strg+click leads (spec, 4.37)
+            outline.get().scenes().forEach(scene -> links.add(scene.line()));
+            outline.get().characters().forEach(character -> links.addAll(character.takeLines()));
+            view.editor().useLinkLines(links);
         });
         updateName();
     }
@@ -103,8 +116,76 @@ final class ScriptDocument {
         return Optional.ofNullable(file);
     }
 
+    /** The text of the script as it goes into the file: the editor's text with the block of characters (6.11). */
     String text() {
+        return CharacterDetailsBlock.join(view.text(), characterDetails.values());
+    }
+
+    /** The text as the editor shows it, without the block of characters. */
+    String editorText() {
         return view.text();
+    }
+
+    /** Takes the block of characters from the end of {@code text}; the rest is for the editor. */
+    private String takeCharacterDetails(String text) {
+        CharacterDetailsBlock.Split split = CharacterDetailsBlock.split(text);
+        characterDetails.clear();
+        characterDetails.putAll(split.details());
+        view.useCharacterDetails(List.copyOf(characterDetails.values()));
+        return split.script();
+    }
+
+    /** What is noted about the character {@code name}; empty details if nothing. */
+    CharacterDetails characterDetails(String name) {
+        CharacterDetails details = characterDetails.get(CharacterDetailsBlock.key(name));
+        return details != null ? details : CharacterDetails.empty(name);
+    }
+
+    /** Notes {@code details} for its character; the script counts as changed (spec, 4.35). */
+    void noteCharacterDetails(CharacterDetails details) {
+        String key = CharacterDetailsBlock.key(details.name());
+        if (details.equals(characterDetails.get(key)) || details.isEmpty() && !characterDetails.containsKey(key)) {
+            return;
+        }
+        if (details.isEmpty()) {
+            characterDetails.remove(key);
+        } else {
+            characterDetails.put(key, details);
+        }
+        characterDetailsChanged();
+    }
+
+    /** The details of {@code from} go to {@code to}, merged into those it has (renaming, merging; spec, 4.36). */
+    void moveCharacterDetails(String from, String to) {
+        CharacterDetails moved = characterDetails.remove(CharacterDetailsBlock.key(from));
+        if (moved == null) {
+            return;
+        }
+        String key = CharacterDetailsBlock.key(to);
+        CharacterDetails existing = characterDetails.get(key);
+        characterDetails.put(key, existing == null ? moved.withName(to) : existing.mergedWith(moved));
+        characterDetailsChanged();
+    }
+
+    /**
+     * Gives the characters {@code names} the name {@code to} in the character lines of the script, as one change
+     * that can be undone, and moves their details to it: renaming one (spec, 4.35) or merging several into one
+     * (4.36). The running text keeps the names.
+     */
+    void renameCharacters(List<String> names, String to) {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        names.forEach(name -> keys.add(CharacterDetailsBlock.key(name)));
+        view.editor().edit(CharacterRenaming.edits(editorText(), lineTypes(), keys, to));
+        for (String name : names) {
+            moveCharacterDetails(name, to);
+        }
+    }
+
+    private void characterDetailsChanged() {
+        view.useCharacterDetails(List.copyOf(characterDetails.values()));
+        editsSinceBackup++;
+        editsSinceVersion++;
+        updateName();
     }
 
     /** File name or placeholder, without the mark for changes. */
@@ -139,7 +220,7 @@ final class ScriptDocument {
 
     /** Replaces the text, e.g. by a version from the backups; can be undone. */
     void replaceText(String text) {
-        view.replaceText(text);
+        view.replaceText(takeCharacterDetails(text));
     }
 
     /**
@@ -147,12 +228,12 @@ final class ScriptDocument {
      * the cursor goes to the end, below the title page.
      */
     void apply(ScriptProperties properties, boolean newScript) {
-        properties.editOf(text()).ifPresent(edit -> view.replace(edit, newScript));
+        properties.editOf(editorText()).ifPresent(edit -> view.replace(edit, newScript));
     }
 
     /** The title page and options the script has now. */
     ScriptProperties properties() {
-        return ScriptProperties.of(text());
+        return ScriptProperties.of(editorText());
     }
 
     /** Where it was exported last ({@link Exporter}), so the next export goes there too. */
@@ -187,7 +268,7 @@ final class ScriptDocument {
 
     /** Shows the newest backup of a script without file, from the last session. */
     void restored(String text) {
-        view.setText(text);
+        view.setText(takeCharacterDetails(text));
         editsSinceBackup = 0; // the backup has this text
         editsSinceVersion = 0;
         updateName();
@@ -198,7 +279,7 @@ final class ScriptDocument {
         this.file = file;
         this.savedText = text;
         this.backupKey = BackupStore.keyFor(file);
-        view.setText(text);
+        view.setText(takeCharacterDetails(text));
         editsSinceBackup = 0; // loading is no edit: the file has this text
         editsSinceVersion = 0;
         updateName();
@@ -249,6 +330,14 @@ final class ScriptDocument {
         return TextSearch.lineTypes(view.parsed().content());
     }
 
+    /** What a click with Strg in the text shows (spec, 4.37); set by the window the script is in front of. */
+    private java.util.function.BiConsumer<Integer, Integer> shortcutClick = (line, column) -> { };
+
+    /** A click with Strg at line and column (from 0) goes to {@code shown} from now on. */
+    void onShortcutClick(java.util.function.BiConsumer<Integer, Integer> shown) {
+        shortcutClick = shown;
+    }
+
     /** {@code listener} runs whenever the text has been parsed anew. */
     void onParsed(Runnable listener) {
         view.onParsed(listener);
@@ -260,7 +349,7 @@ final class ScriptDocument {
     }
 
     private void updateName() {
-        String text = view.text();
+        String text = text();
         name.set(file != null ? file.getFileName().toString() : placeholderName(view.parsed(), text));
         tabTitle.setText((text.equals(savedText) ? "" : MODIFIED_MARK) + name.get());
     }

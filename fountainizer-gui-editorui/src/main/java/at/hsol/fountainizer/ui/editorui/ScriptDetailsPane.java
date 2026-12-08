@@ -10,6 +10,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -61,6 +62,47 @@ final class ScriptDetailsPane {
             dock.change(layout -> layout.showing(DockLayout.DETAILS, DockLayout.CHARACTERS_VIEW));
         }
         characters.select(key);
+    }
+
+    /**
+     * A click with Strg in the text (spec, 4.37): on a scene heading the scene in the view "Szenen", on a character
+     * line the character in the view "Figuren", chosen, opened and scrolled to; elsewhere nothing.
+     */
+    void reveal(ScriptDocument document, int line, int column) {
+        ScriptOutline outline = document.outlineProperty().get();
+        Optional<ScriptOutline.Scene> scene = outline.scenes().stream().filter(s -> s.line() == line).findFirst();
+        if (scene.isPresent()) {
+            showView(DockLayout.SCENES_VIEW);
+            scenes.selectAndOpen(scene.get().number());
+            return;
+        }
+        List<ScriptOutline.Character> speaking = outline.characters().stream()
+                .filter(character -> character.takeLines().contains(line)).toList();
+        if (speaking.isEmpty()) {
+            return;
+        }
+        showView(DockLayout.CHARACTERS_VIEW);
+        characters.selectAndOpen(speakerAt(speaking, lineText(document, line), column).key());
+    }
+
+    /** Of a group ("ROBERT + ALICE") the one clicked on; the first if it cannot be told. */
+    static ScriptOutline.Character speakerAt(List<ScriptOutline.Character> speaking, String text, int column) {
+        int start = text.lastIndexOf('+', Math.max(0, Math.min(column, text.length()) - 1)) + 1;
+        int end = text.indexOf('+', Math.min(column, text.length()));
+        String part = text.substring(start, end < 0 ? text.length() : end).toUpperCase(java.util.Locale.ROOT);
+        return speaking.stream().filter(character -> part.contains(character.name().toUpperCase(java.util.Locale.ROOT)))
+                .findFirst().orElse(speaking.getFirst());
+    }
+
+    private static String lineText(ScriptDocument document, int line) {
+        String[] lines = document.editorText().split("\n", -1);
+        return line < lines.length ? lines[line] : "";
+    }
+
+    private void showView(String view) {
+        if (dock != null) {
+            dock.change(layout -> layout.showing(DockLayout.DETAILS, view));
+        }
     }
 
     /** The views show what there is to know about {@code document}, the script in front; nothing for null. */

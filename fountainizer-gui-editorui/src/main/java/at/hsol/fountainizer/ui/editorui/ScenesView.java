@@ -58,6 +58,13 @@ final class ScenesView {
         }
     }
 
+    /** Chooses the scene with that number, opens it and scrolls to it (spec, 4.37). */
+    void selectAndOpen(int number) {
+        open.add(number);
+        list.select(scene -> scene.number() == number);
+        list.refresh();
+    }
+
     private void goTo(ScriptOutline.Scene scene) {
         if (document != null) {
             document.goTo(scene.line(), 0);

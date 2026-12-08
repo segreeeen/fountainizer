@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.types.CharacterDetails;
+import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -63,6 +65,8 @@ final class ScriptView {
     /** The text to parse next; null while there is none. Only the newest counts. */
     private final AtomicReference<String> waiting = new AtomicReference<>();
     private final List<Runnable> parsedListeners = new ArrayList<>();
+    /** The characters' details, which the editor does not show but the parser reads at the end (spec, 6.11). */
+    private volatile List<CharacterDetails> characterDetails = List.of();
     private boolean closed;
     /** Held here: the setting knows it only weakly, so a closed view can go. Another page layout: a new preview. */
     private final ChangeListener<PageSetup> pageSwitch = (observable, oldSetup, setup) -> {
@@ -113,6 +117,12 @@ final class ScriptView {
     /** Replaces a part of the text as one change that can be undone ({@link ScriptEditor#replace}). */
     void replace(TitlePage.TextEdit edit, boolean caretToEnd) {
         editor.replace(edit.start(), edit.end(), edit.replacement(), caretToEnd);
+    }
+
+    /** The details of the characters to parse with the text from now on; parses again. */
+    void useCharacterDetails(List<CharacterDetails> details) {
+        characterDetails = List.copyOf(details);
+        show(editor.getText());
     }
 
     /** The editor of the text, for the search (spec, 4.30). */
@@ -193,7 +203,8 @@ final class ScriptView {
             return;
         }
         try {
-            ScriptProcessor.ProcessedScript processed = processor.process(text);
+            ScriptProcessor.ProcessedScript processed = processor.process(text,
+                    CharacterDetailsBlock.join(text, characterDetails));
             int lines = lineCount(text);
             List<String> layout = ScriptLayout.lineClasses(processed.parsed().content(), lines);
             int[] takes = TakeNumbers.of(processed.parsed().content(), lines, processed.options().takeNumbers());

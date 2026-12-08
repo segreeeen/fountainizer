@@ -152,6 +152,17 @@ final class ScriptEditor {
         node.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> keepLinesBelowCursor = false); // also the scroll bar
         node.addEventFilter(ScrollEvent.SCROLL, event -> keepLinesBelowCursor = false);
         node.addEventFilter(ScrollEvent.SCROLL, this::zoomWithWheel);
+        // Strg over a scene heading or a character line: it is a link (spec, 4.37)
+        codeArea.addEventFilter(MouseEvent.MOUSE_MOVED, event -> {
+            mouse = new javafx.geometry.Point2D(event.getX(), event.getY());
+            showLink(event.isShortcutDown());
+        });
+        codeArea.addEventFilter(MouseEvent.MOUSE_EXITED, event -> {
+            mouse = null;
+            showLink(false);
+        });
+        codeArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> showLink(event.isShortcutDown()));
+        codeArea.addEventFilter(KeyEvent.KEY_RELEASED, event -> showLink(event.isShortcutDown()));
         codeArea.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> keepLinesLater());
         codeArea.sceneProperty().addListener((observable, oldScene, scene) -> {
             if (oldScene != null) {
@@ -592,6 +603,18 @@ final class ScriptEditor {
         change.commit();
     }
 
+    /** Makes {@code edits} (in the order of the text, not overlapping) as one change that can be undone. */
+    void edit(List<CharacterRenaming.Edit> edits) {
+        if (edits.isEmpty()) {
+            return;
+        }
+        var change = codeArea.createMultiChange(edits.size());
+        for (int i = edits.size() - 1; i >= 0; i--) { // from the end: the places before keep their positions
+            change.replaceText(edits.get(i).start(), edits.get(i).end(), edits.get(i).replacement());
+        }
+        change.commit();
+    }
+
     /** Replaces the whole text as one change that can be undone. */
     void replaceText(String text) {
         codeArea.replaceText(text);
@@ -718,6 +741,54 @@ final class ScriptEditor {
         codeArea.paste();
     }
 
+    /** The lines a click with Strg leads from (spec, 4.37): scene headings and character lines. */
+    private java.util.Set<Integer> linkLines = java.util.Set.of();
+    /** The line under the mouse while Strg is held, underlined; null for none. */
+    private TextSearch.Match link;
+    /** Where the mouse was last over the text; null when it is outside. */
+    private javafx.geometry.Point2D mouse;
+
+    /** The lines from which a click with Strg leads somewhere; they show it under the mouse with Strg held. */
+    void useLinkLines(java.util.Set<Integer> lines) {
+        linkLines = java.util.Set.copyOf(lines);
+        showLink(false);
+    }
+
+    /** With Strg held, the line under the mouse is underlined and the mouse pointer a hand, if it leads somewhere. */
+    private void showLink(boolean shortcutDown) {
+        TextSearch.Match wanted = null;
+        if (shortcutDown && mouse != null) {
+            int position = codeArea.hit(mouse.getX(), mouse.getY()).getInsertionIndex();
+            int line = codeArea.offsetToPosition(position, org.fxmisc.richtext.model.TwoDimensional.Bias.Forward)
+                    .getMajor();
+            if (linkLines.contains(line)) {
+                String text = codeArea.getParagraph(line).getText();
+                int start = text.length() - text.stripLeading().length();
+                int end = text.stripTrailing().length();
+                if (end > start) {
+                    int lineStart = codeArea.getAbsolutePosition(line, 0);
+                    wanted = new TextSearch.Match(lineStart + start, lineStart + end);
+                }
+            }
+        }
+        codeArea.setCursor(wanted == null ? null : javafx.scene.Cursor.HAND);
+        if (!java.util.Objects.equals(wanted, link)) {
+            link = wanted;
+            if (!highlighting.isEmpty()) {
+                showHighlighting(highlighting);
+            }
+        }
+    }
+
+    /** {@code listener} gets line and column (from 0) of a click with the shortcut key (Strg) held (spec, 4.37). */
+    void onShortcutClick(java.util.function.BiConsumer<Integer, Integer> listener) {
+        codeArea.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            if (event.isShortcutDown() && event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+                listener.accept(codeArea.getCurrentParagraph(), codeArea.getCaretColumn());
+            }
+        });
+    }
+
     /** The column of the cursor in its line, from 0. */
     int cursorColumn() {
         return codeArea.getCaretColumn();
@@ -742,6 +813,9 @@ final class ScriptEditor {
         int length = spans.stream().mapToInt(StyledSpan::length).sum();
         if (!matches.isEmpty() && length == codeArea.getLength()) {
             spans = TextSearch.marked(spans, matches, currentMatch);
+        }
+        if (link != null && length == codeArea.getLength() && link.end() <= length) {
+            spans = TextSearch.marked(spans, List.of(link), -1, "link-hover", "link-hover");
         }
         List<List<StyledSpan>> lines = byLine(spans);
         if (lines == null) {

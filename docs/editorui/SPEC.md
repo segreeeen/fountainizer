@@ -918,6 +918,78 @@ Die Knöpfe nehmen dem Editor den Fokus nicht; die Tooltips nennen die Kürzel (
 Systems. Sie wirken auf das, was den Fokus hat: ein Textfeld (Suchleiste, Filter, Dialoge), sonst den Editor vorne.
 Die Kürzel sind fest (sie sind in 4.13 reserviert).
 
+### 4.35 Figuren bearbeiten
+
+In der Ansicht „Figuren“ (4.26) steht vor jeder Figur ein kleiner Pfeil (▸), wie bei den Szenen (4.28). Ein Klick
+darauf **klappt die Figur auf** (▾); darunter stehen Eingabefelder:
+
+| Feld | Art | |
+|---|---|---|
+| **Name** | einzeilig | wie er über den Dialogen steht; ändert ihn im ganzen Skript (unten) |
+| **Geschlecht** | Auswahl mit freiem Text | männlich, weiblich, divers, unbekannt; man kann auch selbst etwas eintippen |
+| **Eigenschaften** | einzeilig | z. B. „mürrisch, loyal, Mitte 50“ |
+| **Hintergrund** | mehrzeilig, wächst mit | die Hintergrundgeschichte |
+
+- Der Klick auf den Pfeil springt nicht zur Figur; der Klick auf den Rest des Eintrags schon, wie bisher (4.26).
+  Mehrere Figuren können offen sein; sie bleiben offen, solange man im selben Skript schreibt.
+- **Gespeichert** wird im Skript selbst, in einem Block ganz am Ende der Datei (6.11): Er reist mit der Datei, wird
+  nicht gedruckt und bleibt gültiges Fountain. **Im Editor ist der Block nicht zu sehen:** Beim Öffnen nimmt der
+  Editor ihn aus dem Text und hält die Angaben selbst; beim Speichern (auch in Sicherungen und Versionen, 4.7) und
+  für Vorschau und Druck hängt er ihn wieder an. Die Angaben bearbeitet man nur hier.
+- Eine Änderung wird übernommen, wenn man das Feld verlässt oder (einzeilig) Enter drückt; das Skript gilt dann als
+  geändert. Escape stellt den Wert vor der Änderung wieder her. Strg+Z im Text macht Änderungen der Angaben nicht
+  rückgängig, sie stehen ja nicht im Text.
+- Ein leeres Feld steht nicht im Block. Ist alles leer, verschwindet die Figur aus dem Block, ist er leer, der Block.
+- Der **Filter** (4.27) findet Figuren auch nach ihren Eigenschaften.
+
+**Umbenennen:** Ein neuer Name im Feld „Name“ (bei Enter oder beim Verlassen) wird im ganzen Skript übernommen, als
+ein Schritt zum Rückgängigmachen:
+
+- Geändert werden nur **Figurenzeilen**: der Name über jedem Dialog dieser Figur, mit Zusatz („ROBERT (V.O.)“ wird
+  „BOB (V.O.)“), in Gruppen („ROBERT + ALICE“), mit `@` oder `^` (Doppeldialog), und der volle Name in Zeilen mit
+  Kurznamen („ROBERT = ROB“ wird „BOB = ROB“; Takes, die mit dem Kurznamen stehen, bleiben). Der Name im Fließtext
+  (Action, Dialog) bleibt, wie er ist.
+- Die Angaben der Figur gehen mit auf den neuen Namen, ebenso ein „hervorheben …“ in den Optionen des Skripts (6.6), wenn es
+  diese Figur nennt.
+- Der Name wird geschrieben, wie er getippt ist. Hat er einen Kleinbuchstaben („McClane“), bekommt er in den
+  Figurenzeilen ein `@` davor („@McClane“), sonst erkennt Fountain dort keine Figur; steht schon eines da, bleibt
+  es. Ist der neue Name ganz in Großbuchstaben, fällt ein `@` davor weg, er braucht keines. In den Optionen des Skripts steht er ohne `@`. Ein getipptes `@` am Anfang zählt nicht zum Namen.
+- **Leer** geht nicht: das Feld zeigt wieder den alten Namen.
+- Heißt schon eine **andere Figur** so, fragt der Editor: „EDWARD gibt es schon. Zusammenführen?“ – Ja führt die
+  beiden zusammen (4.36, mit der vorhandenen Figur als Ziel), Nein stellt den alten Namen wieder her.
+
+### 4.36 Figuren zusammenführen
+
+Wer dieselbe Figur unter zwei Namen geschrieben hat („ED“ und „EDWARD“, ein Tippfehler), führt sie zusammen.
+
+- **Mehrere auswählen:** In der Figurenliste wählt Strg+Klick weitere Figuren dazu oder nimmt sie heraus,
+  Umschalt+Klick einen Bereich. Dabei springt der Editor nicht. Ein einfacher Klick wählt wieder nur eine Figur und
+  springt zu ihrem Take, wie bisher (4.26). Auswählen ist nicht Aufklappen.
+- Sind **zwei oder mehr** Figuren ausgewählt, erscheint über der Liste der Knopf **„Zusammenführen…“**.
+- Er fragt in einem kleinen Dialog: „Zu welcher Figur zusammenführen?“ – die ausgewählten Figuren zur Wahl, mit
+  ihren Takes; vorgewählt ist die mit den meisten Takes. „Zusammenführen“ führt aus, „Abbrechen“ lässt alles, wie es
+  ist.
+- **Was geschieht:** Die Figurenzeilen der anderen Figuren bekommen den Namen der gewählten, wie beim Umbenennen
+  (4.35). Ihre Angaben gehen in die gewählte Figur auf: ihr Geschlecht bleibt, ist es leer, kommt das erste
+  vorhandene dazu; Eigenschaften und Hintergrund werden angehängt (durch eine Leerzeile getrennt). Die Einträge der
+  anderen verschwinden aus dem Block. Alles zusammen ist ein Schritt zum Rückgängigmachen.
+- Danach ist die gewählte Figur ausgewählt; ihre Takes zählen alle zusammen.
+
+### 4.37 Mit Strg+Klick zu Szene oder Figur
+
+Ein Klick mit gedrückter **Strg**-Taste in den Text zeigt, was dort steht, in den Skript-Details (4.20):
+
+- auf einer **Szenenüberschrift:** die Ansicht „Szenen“ mit dieser Szene ausgewählt, aufgeklappt (4.28) und in die
+  Liste gescrollt;
+- auf einer **Figurenzeile:** die Ansicht „Figuren“ mit dieser Figur ausgewählt, aufgeklappt mit ihren Feldern
+  (4.35) und in die Liste gescrollt. In einer Gruppe („ROBERT + ALICE“) die Figur, auf die geklickt wurde;
+- sonst geschieht nichts Besonderes. Der Cursor geht wie bei jedem Klick an die Stelle.
+
+Versteckt der Filter den Eintrag, wird er geleert. Ist der Bereich Skript-Details eingeklappt, klappt er auf.
+
+**Erkennbar:** Hält man Strg und fährt mit der Maus über eine solche Zeile, wird der Mauszeiger zur Hand und die
+Zeile unterstrichen; lässt man Strg los oder geht weiter, ist es wieder wie vorher.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.
@@ -1090,3 +1162,52 @@ Jetzt setzt `HtmlPrinter` die Seiten selbst; die HTML-Seite enthält fertige Sei
 
 Umsetzung: `HtmlPages` (Umbruch, Seiten), `HtmlPrinter.createPages`; `script.js` entfällt. Die Vorschau des Editors
 braucht ihren eigenen Handler für die Fenstergröße nicht mehr (`preview.js`).
+
+### 6.11 Angaben zu Figuren im Skript (`fountainizer-api`, `fountainizer-parser-fountain`)
+
+Die Angaben aus 4.35 stehen im Skript, in einem **Boneyard-Block** am Ende. Fountain druckt Boneyard nicht und andere
+Programme lassen ihn stehen; der Block bleibt also gültiges Fountain und reist mit der Datei.
+
+```
+/* Fountainizer: Characters
+
+EDWARD
+Gender: male
+Traits: storyteller, charming
+Background:
+   Grew up in Ashton. Has told the same stories
+   since Will was born.
+
+SANDRA
+Gender: female
+*/
+```
+
+- Der Block ist **englisch**, unabhängig von der Sprache des Editors, und folgt den Ausdrücken von Fountain: die
+  Figuren heißen dort *Characters*, und die Angaben stehen als `Key: Wert` wie auf der Titelseite.
+- Die erste Zeile `/* Fountainizer: Characters` kennzeichnet den Block; andere Boneyards bleiben unberührt. Es gibt
+  höchstens einen, und er steht **ganz am Ende der Datei**, nach dem Skript (nicht auf der Titelseite; nur die
+  Schreibweise der Angaben ist die der Titelseite). Nach ihm kommt nichts mehr außer Leerzeilen. Ein Block
+  anderswo im Skript gilt als gewöhnlicher Boneyard.
+- Je Figur ihr Name (wie über den Dialogen, ohne Zusatz), darunter `Gender:`, `Traits:`, `Background:`. Ein
+  mehrzeiliger Wert beginnt wie auf der Titelseite in der Zeile danach, jede seiner Zeilen um drei Leerzeichen
+  eingerückt. Zwischen den Figuren eine Leerzeile. Unbekannte Zeilen bleiben erhalten, wenn der Editor den Block neu
+  schreibt.
+- Das Geschlecht steht englisch im Block (`male`, `female`, `diverse`, `unknown`) und wird im Editor in seiner
+  Sprache gezeigt (männlich, weiblich, divers, unbekannt); selbst Getipptes steht, wie es getippt wurde.
+- Einträge zu Figuren, die im Skript nicht mehr sprechen, bleiben im Block (nichts geht verloren), werden aber nicht
+  angezeigt.
+- `*/` am Zeilenanfang im Hintergrund würde den Block beenden: der Editor schreibt es als `* /`.
+
+**Lesen und Schreiben** des Blocks steht an einer Stelle in der API, `CharacterDetails` (die Angaben einer Figur)
+und `CharacterDetailsBlock` (Block aus dem Text lösen, lesen, schreiben), damit Parser und Editor dasselbe Format
+verwenden.
+
+**Parser und API:** Der Parser liest den Block und gibt die Angaben mit den Figuren heraus:
+`CharacterInfo` bekommt `getGenderText()`, `getTraits()` und `getBackground()` (leer, wenn nichts angegeben ist;
+als `default`-Methoden, damit andere Umsetzungen weiter gehen). `getGender()` liefert aus dem Text die bekannten
+Werte (`male`, `female`, sonst unbekannt). Gedruckt wird davon vorerst nichts; die Figurenseite kann es
+später als Spalten zeigen (6.9).
+
+**Freigabe:** Änderung im Core (öffentliche Schnittstelle `CharacterInfo`, neue Klassen in der API, Verhalten des
+Parsers), zugestimmt am 2026-12-08.

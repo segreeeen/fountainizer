@@ -138,6 +138,10 @@ final class EditorWindow {
             showTitle(newTab);
             showPreviewOf(newTab);
             details.follow(newTab == null ? null : ScriptDocument.of(newTab));
+            if (newTab != null) {
+                ScriptDocument shown = ScriptDocument.of(newTab);
+                shown.onShortcutClick((line, column) -> details.reveal(shown, line, column));
+            }
             if (find != null) {
                 find.follow(newTab == null ? null : ScriptDocument.of(newTab));
             }

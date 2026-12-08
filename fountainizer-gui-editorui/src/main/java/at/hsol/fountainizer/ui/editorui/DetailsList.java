@@ -32,6 +32,9 @@ import java.util.function.Supplier;
  * <p>
  * A field above the list filters it (spec, 4.27): only the entries that match what is typed, case ignored. Enter in
  * the field goes to the first of them, Escape empties it.
+ * <p>
+ * An entry may hold fields to type in (style class {@value #FORM}): pressing and clicking there is for the fields,
+ * not for choosing the entry. A list can let several entries be chosen ({@link #chooseSeveral}).
  *
  * @param <T> what an entry shows
  */
@@ -46,7 +49,16 @@ final class DetailsList<T> {
         void show(T item, int index);
     }
 
+    /** Style class of the part of an entry with fields to type in. */
+    static final String FORM = "details-form";
+
     private final ListView<T> list = new ListView<>();
+    /** Whether Ctrl+click and Shift+click choose several entries (spec, 4.36). */
+    private boolean several;
+    /** Where Shift+click chooses a range from. */
+    private int anchor = -1;
+    /** What stays the same of an entry when the list is shown anew, to keep it chosen. */
+    private java.util.function.Function<T, Object> identity = item -> item;
     /** Around the list, to keep presses on its entries from it. */
     private final StackPane listPane = new StackPane(list);
     private final TextField filter = new TextField();
@@ -81,12 +93,12 @@ final class DetailsList<T> {
                 filter.clear();
                 event.consume();
             } else if (event.getCode() == KeyCode.ENTER && !list.getItems().isEmpty()) {
-                list.getSelectionModel().select(0);
+                list.getSelectionModel().clearAndSelect(0);
                 chosen.accept(list.getItems().getFirst());
                 event.consume();
             } else if (event.getCode() == KeyCode.DOWN && !list.getItems().isEmpty()) {
                 list.requestFocus(); // on to the entries, to choose one with the arrows and Enter
-                list.getSelectionModel().select(0);
+                list.getSelectionModel().clearAndSelect(0);
                 event.consume();
             }
         });
@@ -95,7 +107,7 @@ final class DetailsList<T> {
         list.getStyleClass().addAll("details-list", styleClass);
         list.setCellFactory(view -> new Cell(entries.get(), chosen));
         listPane.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-            if (event.getButton() == MouseButton.PRIMARY && onEntry(event)) {
+            if (event.getButton() == MouseButton.PRIMARY && onEntry(event) && !inForm(event)) {
                 event.consume();
             }
         });
@@ -112,7 +124,26 @@ final class DetailsList<T> {
         return node;
     }
 
-    /** The entries, as far as the filter lets them through; the one chosen stays chosen if it is among them. */
+    /**
+     * Lets Ctrl+click add an entry to those chosen or take it out, and Shift+click choose a range, without going
+     * there; a plain click chooses one and goes there, as before (spec, 4.36).
+     */
+    void chooseSeveral() {
+        several = true;
+        list.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
+    }
+
+    /** The entries chosen, in the order of the list. */
+    javafx.collections.ObservableList<T> chosen() {
+        return list.getSelectionModel().getSelectedItems();
+    }
+
+    /** What of an entry stays when the list is shown anew (e.g. a key), so a chosen entry stays chosen. */
+    void identifiedBy(java.util.function.Function<T, Object> identity) {
+        this.identity = identity;
+    }
+
+    /** The entries, as far as the filter lets them through; the ones chosen stay chosen if they are among them. */
     void show(List<T> items) {
         all = List.copyOf(items);
         applyFilter();
@@ -127,10 +158,13 @@ final class DetailsList<T> {
             }
         }
         list.setPlaceholder(all.isEmpty() ? none : noMatch);
-        T selected = list.getSelectionModel().getSelectedItem();
+        java.util.Set<Object> selected = new java.util.HashSet<>();
+        list.getSelectionModel().getSelectedItems().forEach(item -> selected.add(identity.apply(item)));
         list.getItems().setAll(shown);
-        if (selected != null && shown.contains(selected)) {
-            list.getSelectionModel().select(selected);
+        for (int i = 0; i < shown.size(); i++) {
+            if (selected.contains(identity.apply(shown.get(i)))) {
+                list.getSelectionModel().select(i);
+            }
         }
     }
 
@@ -163,7 +197,7 @@ final class DetailsList<T> {
         Runnable choose = () -> {
             int index = list.getItems().indexOf(item);
             if (index >= 0) {
-                list.getSelectionModel().select(index);
+                list.getSelectionModel().clearAndSelect(index);
                 list.scrollTo(index);
             }
         };
@@ -195,6 +229,19 @@ final class DetailsList<T> {
         list.refresh();
     }
 
+    /** Whether the mouse is in the part of an entry with fields to type in. */
+    private static boolean inForm(MouseEvent event) {
+        for (Node at = event.getPickResult().getIntersectedNode(); at != null; at = at.getParent()) {
+            if (at.getStyleClass().contains(FORM)) {
+                return true;
+            }
+            if (at instanceof ListCell<?>) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     /** Whether the mouse is on an entry, not on the scroll bar or below the last entry. */
     private static boolean onEntry(MouseEvent event) {
         for (Node at = event.getPickResult().getIntersectedNode(); at != null; at = at.getParent()) {
@@ -213,8 +260,23 @@ final class DetailsList<T> {
             this.entry = entry;
             setPrefWidth(0); // as wide as the list, never wider: long texts wrap or end with "…"
             setOnMouseClicked(event -> {
-                if (!isEmpty() && getItem() != null && event.getButton() == MouseButton.PRIMARY) {
-                    list.getSelectionModel().select(getIndex());
+                if (isEmpty() || getItem() == null || event.getButton() != MouseButton.PRIMARY || inForm(event)) {
+                    return;
+                }
+                var selection = list.getSelectionModel();
+                if (several && event.isShortcutDown()) {
+                    if (selection.isSelected(getIndex())) {
+                        selection.clearSelection(getIndex());
+                    } else {
+                        selection.select(getIndex());
+                    }
+                    anchor = getIndex();
+                } else if (several && event.isShiftDown() && anchor >= 0) {
+                    selection.clearSelection();
+                    selection.selectRange(Math.min(anchor, getIndex()), Math.max(anchor, getIndex()) + 1);
+                } else {
+                    selection.clearAndSelect(getIndex());
+                    anchor = getIndex();
                     chosen.accept(getItem());
                 }
             });
