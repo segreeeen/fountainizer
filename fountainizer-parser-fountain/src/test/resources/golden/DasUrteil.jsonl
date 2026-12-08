@@ -1,21 +1,21 @@
 {"kind":"meta","lineCount":295,"characterLines":87,"heading":2,"dialogue":89,"parenthetical":11,"transition":2,"action":5,"lyrics":0,"centered":1,"empty":98}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":1,"text":"*von*"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":2,"text":"_SeGreeeen_"}
-{"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":3,"text":"***02.01.2016***"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":5,"text":"Se Greeeen"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":6,"text":"3. Thread hinterm Yüksel links"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":7,"text":"Hörtalk Forum"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":8,"text":"Österreich"}
+{"kind":"titlepage","type":"TITLEPAGE_RIGHT","nr":3,"text":"***02.01.2016***"}
 {"kind":"titlepage","type":"TITLEPAGE_TITLE","nr":0,"text":"**Das Urteil**"}
-{"kind":"line","nr":0,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":0,"dual":false,"prev":null,"next":1,"text":"**Das Urteil**","parts":[{"text":"Das Urteil","bold":true,"italic":false,"underline":false,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":1,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":0,"next":2,"text":"*von*","parts":[{"text":"von","bold":false,"italic":true,"underline":false,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":2,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":1,"next":3,"text":"_SeGreeeen_","parts":[{"text":"SeGreeeen","bold":false,"italic":false,"underline":true,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":3,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":2,"next":4,"text":"***02.01.2016***","parts":[{"text":"02.01.2016","bold":true,"italic":true,"underline":false,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":4,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":3,"next":5,"text":"","parts":[]}
-{"kind":"line","nr":5,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":4,"next":6,"text":"Se Greeeen","parts":[{"text":"Se Greeeen","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":6,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":5,"next":7,"text":"3. Thread hinterm Yüksel links","parts":[{"text":"3. Thread hinterm Yüksel links","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":7,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":6,"next":8,"text":"Hörtalk Forum","parts":[{"text":"Hörtalk Forum","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":8,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":7,"next":9,"text":"Österreich","parts":[{"text":"Österreich","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":0,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":1,"dual":false,"prev":null,"next":1,"text":"**Das Urteil**","parts":[{"text":"Das Urteil","bold":true,"italic":false,"underline":false,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":1,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":1,"dual":false,"prev":0,"next":2,"text":"*von*","parts":[{"text":"von","bold":false,"italic":true,"underline":false,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":2,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":2,"dual":false,"prev":1,"next":3,"text":"_SeGreeeen_","parts":[{"text":"SeGreeeen","bold":false,"italic":false,"underline":true,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":3,"body":null,"type":"TITLEPAGE_RIGHT","heading":null,"take":1,"dual":false,"prev":2,"next":4,"text":"***02.01.2016***","parts":[{"text":"02.01.2016","bold":true,"italic":true,"underline":false,"comment":false},{"text":"","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":4,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":3,"next":5,"text":"","parts":[]}
+{"kind":"line","nr":5,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":4,"next":6,"text":"Se Greeeen","parts":[{"text":"Se Greeeen","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":6,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":5,"next":7,"text":"3. Thread hinterm Yüksel links","parts":[{"text":"3. Thread hinterm Yüksel links","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":7,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":6,"next":8,"text":"Hörtalk Forum","parts":[{"text":"Hörtalk Forum","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":8,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":7,"next":9,"text":"Österreich","parts":[{"text":"Österreich","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":9,"body":null,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":null,"parts":[]}
 {"kind":"line","nr":10,"body":0,"type":"HEADING","heading":"CUSTOM","take":0,"dual":false,"prev":9,"next":11,"text":"Szene: 1","parts":[{"text":"Szene: 1","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":11,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":null,"parts":[]}

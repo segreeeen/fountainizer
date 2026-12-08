@@ -877,3 +877,27 @@ Umsetzung:
 - `ParserMetaData.getNotes()` gibt die Notizen ab der ersten Zeile des Körpers zurück (`ParserContent.bodyStartLineNr()`,
   vom `BodyParser` übergeben).
 - Getestet in `NoteTest` (Position in einer und über zwei Zeilen, Leerzeilen am Anfang, Boneyard, Titelseite).
+
+### 6.8 Titelseite nach Standard (`fountainizer-parser-fountain`, `fountainizer-printer-pdf`, `fountainizer-printer-html`)
+
+Die gedruckte Titelseite folgt dem üblichen Aufbau einer Drehbuch-Titelseite (wie fountain.io ihn empfiehlt und
+Drehbuchprogramme ihn drucken). Gleich im PDF und in der HTML-Vorschau, mit jedem Seitenlayout (4.14): Alles richtet
+sich nach dessen Rändern.
+
+- **Titel:** zentriert, die erste Zeile auf einem Drittel der Seitenhöhe; in Großbuchstaben (beim Drucken, im Skript
+  bleibt er, wie er ist), fett, so groß wie der Text (Courier Prime 12 pt). Ein Titel über mehrere Zeilen steht
+  zeilenweise zentriert.
+- **Darunter zentriert:** Credit („written by“, „von“), Autor(en) und Vorlage (Source, „based on …“), jeweils durch
+  eine Leerzeile getrennt. Fehlt eine Angabe, rückt die nächste nach.
+- **Unten links:** Kontakt, Notizen und Copyright, in der Reihenfolge im Skript, durch je eine Leerzeile getrennt;
+  bündig am linken Rand, die letzte Zeile am unteren Rand. Ein langer Block wächst nach oben, nie in den Rand.
+- **Unten rechts:** Fassung und Datum (`Draft date`, `Date`), rechtsbündig am rechten Rand, die letzte Zeile am
+  unteren Rand.
+- Mehrzeilige Angaben (eingerückte Zeilen unter dem Schlüssel) stehen mit einfachem Zeilenabstand; Hervorhebungen
+  (fett, kursiv, unterstrichen) bleiben.
+- Keine Seitenzahl auf der Titelseite.
+
+Umsetzung (Schritt 22): Der Parser ordnet `Draft date` und `Date` der rechten unteren Ecke zu (`TITLEPAGE_RIGHT`),
+statt wie bisher links. Die Zeilen eines Schlüssels haben dieselbe `getLineTypeNumber()` (die Einträge je Stelle
+gezählt, 1, 2, …), daran trennen die Printer die Einträge. `TitlePager` (PDF) und `HtmlPrinter` ordnen die Blöcke wie
+oben an; `PdfTitlePageWrapper` fiel weg.

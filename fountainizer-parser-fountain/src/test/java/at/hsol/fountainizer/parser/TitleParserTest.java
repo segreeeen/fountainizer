@@ -73,8 +73,8 @@ class TitleParserTest {
         assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
         assertEquals(List.of("Written by", "John August", "Based on the novel by Daniel Wallace"),
                 title(c, LineType.TITLEPAGE_CENTERED));
-        assertEquals(List.of("1/20/2003", "john@example.com", "First draft", "(c) 2003"),
-                title(c, LineType.TITLEPAGE_LEFT));
+        assertEquals(List.of("john@example.com", "First draft", "(c) 2003"), title(c, LineType.TITLEPAGE_LEFT));
+        assertEquals(List.of("1/20/2003"), title(c, LineType.TITLEPAGE_RIGHT)); // the draft at the bottom right
         assertEquals(LineType.HEADING, c.getFirst().getLineType());
         assertEquals("INT. HOUSE - DAY", c.getFirst().getText());
         assertEquals(4, c.getLineCount()); // heading, empty, BOB, Hi.
@@ -108,7 +108,7 @@ class TitleParserTest {
         Content c = parse("TITLE: Big Fish\nAUTHORS: A and B\ndraft DATE: today\n\nINT. HOUSE - DAY");
         assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
         assertEquals(List.of("A and B"), title(c, LineType.TITLEPAGE_CENTERED));
-        assertEquals(List.of("today"), title(c, LineType.TITLEPAGE_LEFT));
+        assertEquals(List.of("today"), title(c, LineType.TITLEPAGE_RIGHT));
     }
 
     @Test
@@ -153,5 +153,26 @@ class TitleParserTest {
         assertEquals(List.of("Big Fish"), title(c, LineType.TITLEPAGE_TITLE));
         assertEquals(List.of("John August"), title(c, LineType.TITLEPAGE_CENTERED));
         assertEquals(0, c.getLineCount());
+    }
+
+    @Test
+    void theLinesOfOneKeyShareTheirNumberCountedPerPlace() {
+        Content c = parse("""
+                Title: Big Fish
+                Credit: Written by
+                Author: John August
+                Contact:
+                    John August
+                    john@example.com
+                Notes: First draft
+
+                INT. HOUSE - DAY""");
+        assertEquals(List.of(1, 2), numbers(c, LineType.TITLEPAGE_CENTERED));
+        assertEquals(List.of(1, 1, 2), numbers(c, LineType.TITLEPAGE_LEFT)); // the two lines of the contact: one entry
+        assertEquals(List.of(1), numbers(c, LineType.TITLEPAGE_TITLE));
+    }
+
+    private static List<Integer> numbers(Content c, LineType type) {
+        return c.getTitlepageLines().get(type).stream().map(Line::getLineTypeNumber).toList();
     }
 }

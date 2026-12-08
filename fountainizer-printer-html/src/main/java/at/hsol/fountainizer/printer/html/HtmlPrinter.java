@@ -263,19 +263,37 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         return n;
     }
 
+    /**
+     * The title page as screenplays have it (spec, 6.8): title, credit, author(s) and source centered from a third
+     * of the page down; contact, notes and copyright at the bottom left, the draft date at the bottom right. Every
+     * entry (a key with its lines, which share their line type number) is a block of its own, so the style can keep
+     * the entries an empty line apart.
+     */
     private DomContent createTitlePage(Map<LineType, List<Line>> titlepageLines) {
-        DivTag titlePage = div(attrs(".titlepage"));
-        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_TITLE), "titlepage_title");
-        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_CENTERED), "titlepage_center");
-        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_LEFT), "titlepage_left");
-        addTitlePageLines(titlePage, titlepageLines.get(LineType.TITLEPAGE_RIGHT), "titlepage_right");
-        return titlePage;
+        DivTag main = div(attrs(".titlepage_main"));
+        addTitlePageEntries(main, titlepageLines.get(LineType.TITLEPAGE_TITLE), "titlepage_title");
+        addTitlePageEntries(main, titlepageLines.get(LineType.TITLEPAGE_CENTERED), "titlepage_center");
+        DivTag left = div(attrs(".titlepage_bottom_left"));
+        addTitlePageEntries(left, titlepageLines.get(LineType.TITLEPAGE_LEFT), "titlepage_left");
+        DivTag right = div(attrs(".titlepage_bottom_right"));
+        addTitlePageEntries(right, titlepageLines.get(LineType.TITLEPAGE_RIGHT), "titlepage_right");
+        return div(attrs(".titlepage"), main, div(attrs(".titlepage_bottom"), left, right));
     }
 
-    /** Adds the lines of one part of the title page (none if {@code lines} is null) with the given CSS class. */
-    private static void addTitlePageLines(DivTag titlePage, List<Line> lines, String cssClass) {
-        if (lines != null) {
-            titlePage.with(each(lines, line -> withLineNr(p().withClass(cssClass).with(formattedText(line)), line)));
+    /** Adds the entries of one part of the title page (none if {@code lines} is null), their lines with the class. */
+    private static void addTitlePageEntries(DivTag part, List<Line> lines, String cssClass) {
+        if (lines == null) {
+            return;
+        }
+        DivTag entry = null;
+        Integer entryNumber = null;
+        for (Line line : lines) {
+            if (entry == null || line.getLineTypeNumber() != entryNumber) {
+                entry = div(attrs(".titlepage_entry"));
+                entryNumber = line.getLineTypeNumber();
+                part.with(entry);
+            }
+            entry.with(withLineNr(p().withClass(cssClass).with(formattedText(line)), line));
         }
     }
 
