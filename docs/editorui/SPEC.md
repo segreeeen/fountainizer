@@ -689,6 +689,41 @@ Umsetzung (Schritt 18): `TakeNumbers` zeichnet die Nummern zusammen mit den Zeil
 RichTextFX vor jede Zeile setzt), über der Zeile, damit die Markierung der Cursorzeile sie nicht verdeckt.
 `ScriptView` holt die Nummern beim Parsen, `ScriptEditor` legt fest, ob sie in der Einrückung oder im Rand stehen.
 
+### 4.23 Flacher Stil
+
+Die Bedienelemente sind flach statt im Stil von JavaFX (Modena) mit Verläufen und Kanten.
+
+- **Flächen** von Knöpfen, Menüknöpfen, Tabs, Auswahllisten und Leisten sind einfarbig: kein Verlauf, keine helle
+  Kante oben, kein Schatten darunter. Überfahren und Drücken zeigen sich nur an der Farbe der Fläche.
+- **Ränder** sind dünn und dezent. **Textfelder** haben eine Linie und keinen eingedrückten Schatten.
+- **Fokus:** eine schlichte Linie in der Akzentfarbe statt eines Leuchtrahmens.
+- **Bildlaufleisten:** ein schmaler, abgerundeter Griff ohne Rinne und ohne Pfeile in einer Fläche.
+- Gilt für alle Fenster und Dialoge und mit jeder Farbpalette (4.10); die Farben bleiben die der Palette.
+
+Umsetzung (Schritt 19): `flat.css`, das `Theme` jedem Fenster nach der Palette und vor `editor.css` gibt. Es setzt
+die Farben, aus denen Modena seine Elemente zeichnet (`-fx-body-color`, `-fx-inner-border`,
+`-fx-shadow-highlight-color`, `-fx-faint-focus-color` …), auf schlichte Werte und ersetzt die wenigen Verläufe, die
+Modena direkt zeichnet (Menü-, Werkzeug- und Tableiste, Textfelder, Bildlaufleisten, Trenner).
+
+### 4.24 Eigene Titelleiste
+
+Das Hauptfenster hat statt der Fensterleiste des Systems eine eigene Titelleiste in den Farben der Palette, flach wie
+der Rest (4.23).
+
+- Links das Menü (Datei, Ansicht), in der Mitte der Titel des Fensters, rechts die Knöpfe des Systems (minimieren,
+  maximieren, schließen). Sie werden zur Palette passend hell oder dunkel gezeichnet.
+- Verschieben, Doppelklick zum Maximieren, Einrasten am Bildschirmrand und Größe ändern gehen wie gewohnt; gezogen
+  wird an der freien Fläche und am Titel.
+- Abgedockte Bereiche (4.18) bekommen dieselbe Titelleiste: oben der Titel des Fensters und die Knöpfe des Systems
+  (maximieren, schließen), darunter die Kopfzeile des Bereichs wie angedockt. An der Titelleiste wird das Fenster
+  verschoben; an der Kopfzeile lässt sich der Bereich wie gewohnt ins Hauptfenster ziehen. Schließen dockt ihn wieder
+  an; das eigene „ד zum Ausblenden fällt im abgedockten Fenster weg. Minimieren gibt es dort nicht: Das Fenster gehört
+  zum Hauptfenster und wird mit ihm minimiert.
+- Dialoge behalten vorerst die Fensterleiste des Systems.
+
+Umsetzung (Schritt 20): editorUI nutzt dafür JavaFX 27 (vorher 19; simplegui bleibt auf 19). `EditorWindow` öffnet
+sein Fenster mit `StageStyle.EXTENDED` und setzt eine `HeaderBar` mit dem Menü und dem Titel oben hinein.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.

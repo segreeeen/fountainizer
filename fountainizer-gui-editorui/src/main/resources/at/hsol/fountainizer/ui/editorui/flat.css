@@ -1,0 +1,97 @@
+/*
+ * A flat look for the controls of JavaFX (Modena): plain surfaces instead of gradients, no shine at the top edge, no
+ * pressed-in shadow in text fields, a thin line in the accent color for the focus instead of a glow. Modena draws its
+ * controls from a few looked-up colors; most of it is done by giving those plain values. The colors themselves stay
+ * those of the palette (Palette.css(), before this sheet); editor.css comes after it.
+ */
+
+.root {
+    /* surfaces: the color of the control's state (-fx-color: base, hover, pressed), without a gradient */
+    -fx-body-color: -fx-color;
+    -fx-body-color-bottomup: -fx-color;
+    -fx-body-color-to-right: -fx-color;
+    -fx-body-color-to-left: -fx-color;
+    /* a thin, quiet border; no light inner edge, no highlight below */
+    -fx-outer-border: derive(-fx-color, -14%);
+    -fx-inner-border: transparent;
+    -fx-inner-border-horizontal: transparent;
+    -fx-inner-border-bottomup: transparent;
+    -fx-shadow-highlight-color: transparent;
+    /* the focus: the line in -fx-focus-color only */
+    -fx-faint-focus-color: transparent;
+}
+
+/* ---- text fields: a line and the field, no shadow inside ---- */
+
+.text-input {
+    -fx-background-color: -fx-text-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+}
+
+.text-input:focused {
+    -fx-background-color: -fx-focus-color, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+}
+
+/* ---- bars: one color, a line below ---- */
+
+.menu-bar,
+.tool-bar {
+    -fx-background-color: -fx-outer-border, -fx-background;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: -fx-outer-border, -fx-background;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+/* ---- menus and lists that open ---- */
+
+.context-menu {
+    -fx-background-color: -fx-outer-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4, 3;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 8, 0, 0, 2);
+}
+
+/* ---- scroll bars: a thin thumb on the background, no grooved track ---- */
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar > .track,
+.scroll-bar > .track-background {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar > .thumb {
+    -fx-background-color: derive(-fx-base, -22%);
+    -fx-background-insets: 2;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar > .thumb:hover {
+    -fx-background-color: derive(-fx-base, -32%);
+}
+
+.scroll-bar > .increment-button,
+.scroll-bar > .decrement-button {
+    -fx-background-color: transparent;
+}
+
+/* ---- the border between the parts of a window ---- */
+
+.split-pane > .split-pane-divider {
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-outer-border;
+    -fx-border-width: 0 1 0 1;
+}
+
+.split-pane:vertical > .split-pane-divider {
+    -fx-border-width: 1 0 1 0;
+}

@@ -339,3 +339,19 @@
     -fx-padding: 1em;
     -fx-opacity: 0.7;
 }
+
+/* ---- the title bar of the window (EditorWindow; spec, 4.24): one bar with the menus and the title ---- */
+
+.window-header {
+    -fx-background-color: -fx-outer-border, -fx-background;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.window-header .menu-bar {
+    -fx-background-color: transparent;
+    -fx-padding: 0 0 0 4;
+}
+
+.window-title {
+    -fx-text-fill: -fx-text-base-color; /* as the menus beside it */
+}

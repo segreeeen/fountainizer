@@ -1,6 +1,8 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.types.PageLayout;
+import javafx.application.ColorScheme;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyIntegerProperty;
@@ -10,6 +12,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.Scene;
+import javafx.scene.layout.HeaderBar;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
@@ -18,14 +21,17 @@ import java.util.Base64;
 import java.util.Objects;
 
 /**
- * Gives every window of the editor, dialogs included, the chosen {@link Palette} (spec, 4.10) and the editor's
- * stylesheet. The palette is a stylesheet of its own, made from its colors; changing the palette swaps it in all
- * windows at once. Popups (menus, lists) take the styles of the window they open from.
+ * Gives every window of the editor, dialogs included, the chosen {@link Palette} (spec, 4.10), the flat look of the
+ * controls (flat.css, spec 4.23) and the editor's stylesheet. The palette is a stylesheet of its own, made from its
+ * colors; changing the palette swaps it in all windows at once. Popups (menus, lists) take the styles of the window they open from.
  */
 final class Theme {
 
     private static final String EDITOR_CSS = Objects.requireNonNull(Theme.class.getResource("editor.css"),
             "editor.css is missing").toExternalForm();
+    /** The flat look of the controls, after the palette (its colors) and before editor.css. */
+    private static final String FLAT_CSS = Objects.requireNonNull(Theme.class.getResource("flat.css"),
+            "flat.css is missing").toExternalForm();
 
     private static final ReadOnlyObjectWrapper<Palette> PALETTE = new ReadOnlyObjectWrapper<>();
     private static final ReadOnlyBooleanWrapper SCREENPLAY_LAYOUT = new ReadOnlyBooleanWrapper(true);
@@ -39,6 +45,13 @@ final class Theme {
     private static boolean installed;
 
     private Theme() {
+    }
+
+    /** The buttons of the system in a window's own title bar (spec, 4.24): light on a light palette, dark on a dark. */
+    static void colorSystemButtons(Stage stage) {
+        HeaderBar.systemColorSchemeProperty(stage).bind(Bindings.createObjectBinding(
+                () -> palette() != null && palette().isDark() ? ColorScheme.DARK : ColorScheme.LIGHT,
+                paletteProperty()));
     }
 
     /** Uses {@code palette} now and for every window opened from now on. Call on the JavaFX thread. */
@@ -120,6 +133,9 @@ final class Theme {
         }
         if (!stylesheets.contains(paletteCss)) {
             stylesheets.addFirst(paletteCss);
+        }
+        if (!stylesheets.contains(FLAT_CSS)) {
+            stylesheets.add(stylesheets.indexOf(paletteCss) + 1, FLAT_CSS);
         }
         if (!stylesheets.contains(EDITOR_CSS)) {
             stylesheets.add(EDITOR_CSS);
