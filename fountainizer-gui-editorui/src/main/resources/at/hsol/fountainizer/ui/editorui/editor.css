@@ -227,14 +227,33 @@
     -fx-padding: 0 0.4em 0 0;
 }
 
-.dock-header .button,
-.dock-header .toggle-button,
-.dock-header .menu-button {
+.dock-header .toggle-button {
     -fx-padding: 0.15em 0.5em;
 }
 
-.dock-header .menu-button .label {
-    -fx-padding: 0;
+/* with a symbol only */
+.dock-header .button,
+.dock-header .menu-button {
+    -fx-padding: 0.2em 0.35em;
+}
+
+/* symbols of the header (DockIcons) */
+.dock-icon-frame {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-text-base-color;
+    -fx-stroke-width: 1;
+}
+
+.dock-icon-accent {
+    -fx-fill: -fe-accent;
+    -fx-stroke: -fx-text-base-color;
+    -fx-stroke-width: 1;
+}
+
+.dock-icon-line {
+    -fx-stroke: -fx-text-base-color;
+    -fx-stroke-width: 1.6;
+    -fx-stroke-line-cap: round;
 }
 
 /* where a dragged pane is docked */
