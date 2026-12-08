@@ -1,0 +1,367 @@
+package at.hsol.fountainizer.ui.editorui;
+
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
+import javafx.scene.control.SplitPane;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.DataFormat;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.stage.Screen;
+import javafx.stage.Stage;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The editor of a window with the panes around it (spec, 4.18), laid out as its {@link DockLayout} says. Top and
+ * bottom go over the whole width, left, editor and right lie between them; the borders between them can be moved.
+ * A pane is moved with the list and the buttons in its header ({@link DockablePane}), or dragged by its header:
+ * dropped near a side of the window, it is docked there (a marker shows where); dropped outside the window, it gets
+ * a window of its own there. Closing that window docks it again.
+ */
+final class DockArea {
+
+    /** Marks a drag as one of a pane; other drops (tabs, text, files) are left alone. */
+    private static final DataFormat PANE = new DataFormat("application/x-fountainizer-pane");
+    private static final String DROP_MARKER_STYLE_CLASS = "dock-drop-marker";
+    /** A pane that floats for the first time: this big, beside the window. */
+    private static final double FLOATING_WIDTH = 600;
+    private static final double FLOATING_HEIGHT = 800;
+    private static final double FLOATING_OFFSET = 40;
+
+    /** The pane being dragged and the area it belongs to; there is only one drag at a time. */
+    private static DockablePane dragged;
+    private static DockArea draggedFrom;
+
+    private final Stage owner;
+    private final Node center;
+    private final Map<String, DockablePane> panes = new LinkedHashMap<>();
+    private final Map<String, Stage> floatingWindows = new HashMap<>();
+    private final Map<String, BooleanProperty> shown = new HashMap<>();
+    private final StackPane root = new StackPane();
+    private final Region dropMarker = new Region();
+    /** The split panes of the current layout; emptied before the next, so no node is in two of them. */
+    private final List<SplitPane> splits = new ArrayList<>();
+    private DockLayout layout = DockLayout.defaults();
+
+    /**
+     * @param owner  the window; floating panes belong to it
+     * @param center the editor, which stays in the middle
+     */
+    DockArea(Stage owner, Node center) {
+        this.owner = owner;
+        this.center = center;
+        dropMarker.getStyleClass().add(DROP_MARKER_STYLE_CLASS);
+        dropMarker.setManaged(false);
+        dropMarker.setMouseTransparent(true);
+        dropMarker.setVisible(false);
+        root.getChildren().setAll(center, dropMarker);
+        owner.showingProperty().addListener((observable, wasShowing, showing) -> {
+            if (showing) {
+                floatingWindows.values().forEach(Stage::show); // their owner must be showing first
+            }
+        });
+        acceptDrops();
+    }
+
+    Node node() {
+        return root;
+    }
+
+    void add(DockablePane pane) {
+        String id = pane.id();
+        panes.put(id, pane);
+        pane.onActions(side -> dockAt(id, side, Integer.MAX_VALUE), () -> toggleFloating(id),
+                () -> setShown(id, false));
+        makeDraggable(pane);
+        BooleanProperty paneShown = new SimpleBooleanProperty(layout.placement(id).shown());
+        paneShown.addListener((observable, wasShown, isShown) -> setShown(id, isShown));
+        shown.put(id, paneShown);
+        rebuild();
+    }
+
+    /** Whether the pane is shown; set it to show or hide the pane (the View menu). */
+    BooleanProperty shownProperty(String id) {
+        return shown.get(id);
+    }
+
+    /** The layout as it is now, with the borders and floating windows where the user put them. */
+    DockLayout layout() {
+        DockLayout current = layout;
+        for (Map.Entry<String, Stage> floating : floatingWindows.entrySet()) {
+            Stage stage = floating.getValue();
+            if (stage.getWidth() > 0 && stage.getHeight() > 0) {
+                current = current.floatingAt(floating.getKey(), new DockLayout.Bounds(stage.getX(), stage.getY(),
+                        stage.getWidth(), stage.getHeight()));
+            }
+        }
+        return current;
+    }
+
+    void use(DockLayout newLayout) {
+        layout = newLayout;
+        rebuild();
+    }
+
+    /** Docks the pane at {@code side}, at {@code index} among the panes there (at the end if too big). */
+    void dockAt(String id, DockLayout.Side side, int index) {
+        use(layout().dockedAt(id, side, index));
+    }
+
+    /**
+     * Lets a docked pane float in a window of its own, or docks a floating one again where it was. The first time it
+     * floats, its window is where the pane was.
+     */
+    void toggleFloating(String id) {
+        DockLayout current = layout();
+        if (current.placement(id).floating()) {
+            use(current.dockedBack(id));
+        } else {
+            use(current.floating(id, current.placement(id).bounds() != null ? null : onScreen(id)));
+        }
+    }
+
+    /** Where the pane is on the screen now; null if it is not shown. */
+    private DockLayout.Bounds onScreen(String id) {
+        Node node = panes.get(id).node();
+        Bounds bounds = node.getScene() == null ? null : node.localToScreen(node.getLayoutBounds());
+        return bounds == null || bounds.getWidth() <= 0 ? null
+                : new DockLayout.Bounds(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
+    }
+
+    void setShown(String id, boolean isShown) {
+        if (layout.placement(id).shown() != isShown) {
+            use(layout().shown(id, isShown));
+        }
+    }
+
+    /** A window of its own for the pane, at that place on the screen; one that floats already just moves there. */
+    private void floatAt(String id, double screenX, double screenY) {
+        Stage stage = floatingWindows.get(id);
+        if (stage != null) {
+            stage.setX(screenX);
+            stage.setY(screenY);
+            return;
+        }
+        Node node = panes.get(id).node();
+        Bounds size = node.getLayoutBounds();
+        double width = size.getWidth() > 0 ? size.getWidth() : FLOATING_WIDTH;
+        double height = size.getHeight() > 0 ? size.getHeight() : FLOATING_HEIGHT;
+        use(layout().floating(id, new DockLayout.Bounds(screenX, screenY, width, height)));
+    }
+
+    // ---- Laying out ----
+
+    private void rebuild() {
+        splits.forEach(split -> split.getItems().clear());
+        splits.clear();
+        for (String id : List.copyOf(floatingWindows.keySet())) {
+            DockLayout.Placement placement = layout.placement(id);
+            if (!placement.shown() || !placement.floating()) {
+                closeFloatingWindow(id);
+            }
+        }
+
+        Node middle = split(Orientation.HORIZONTAL, side(DockLayout.Side.LEFT), center,
+                side(DockLayout.Side.RIGHT), DockLayout.Side.LEFT, DockLayout.Side.RIGHT);
+        Node all = split(Orientation.VERTICAL, side(DockLayout.Side.TOP), middle, side(DockLayout.Side.BOTTOM),
+                DockLayout.Side.TOP, DockLayout.Side.BOTTOM);
+        root.getChildren().setAll(all, dropMarker);
+
+        for (String id : layout.floating()) {
+            if (panes.containsKey(id) && !floatingWindows.containsKey(id)) {
+                openFloatingWindow(id);
+            }
+        }
+        panes.forEach((id, pane) -> {
+            pane.show(layout.placement(id));
+            shown.get(id).set(layout.placement(id).shown());
+        });
+    }
+
+    /** The panes docked at a side, stacked; null if there are none. */
+    private Node side(DockLayout.Side side) {
+        List<Node> nodes = layout.docked(side).stream().filter(panes::containsKey)
+                .map(id -> panes.get(id).node()).toList();
+        if (nodes.isEmpty()) {
+            return null;
+        }
+        if (nodes.size() == 1) {
+            return nodes.getFirst();
+        }
+        SplitPane stack = new SplitPane(nodes.toArray(Node[]::new));
+        stack.setOrientation(side.horizontal() ? Orientation.HORIZONTAL : Orientation.VERTICAL);
+        splits.add(stack);
+        return stack;
+    }
+
+    /**
+     * {@code first}, {@code middle} and {@code last} in a row; without first and last just the middle. The borders
+     * keep the sizes of the sides in the layout, and moving them changes those.
+     */
+    private Node split(Orientation orientation, Node first, Node middle, Node last,
+                       DockLayout.Side firstSide, DockLayout.Side lastSide) {
+        if (first == null && last == null) {
+            return middle;
+        }
+        SplitPane split = new SplitPane();
+        split.setOrientation(orientation);
+        if (first != null) {
+            split.getItems().add(first);
+        }
+        split.getItems().add(middle);
+        if (last != null) {
+            split.getItems().add(last);
+        }
+        splits.add(split);
+        int lastDivider = split.getItems().size() - 2;
+        if (first != null) {
+            split.setDividerPosition(0, layout.size(firstSide));
+        }
+        if (last != null) {
+            split.setDividerPosition(lastDivider, 1 - layout.size(lastSide));
+        }
+        if (first != null) {
+            split.getDividers().getFirst().positionProperty().addListener((observable, oldPosition, position) ->
+                    layout = layout.withSize(firstSide, position.doubleValue()));
+        }
+        if (last != null) {
+            split.getDividers().get(lastDivider).positionProperty().addListener((observable, oldPosition, position) ->
+                    layout = layout.withSize(lastSide, 1 - position.doubleValue()));
+        }
+        return split;
+    }
+
+    private void openFloatingWindow(String id) {
+        DockablePane pane = panes.get(id);
+        Stage stage = new Stage();
+        stage.initOwner(owner);
+        stage.titleProperty().bind(Bindings.createStringBinding(
+                () -> Messages.get("dock.window.title", pane.title(), owner.getTitle()), owner.titleProperty()));
+        DockLayout.Bounds bounds = layout.placement(id).bounds();
+        boolean onAScreen = bounds != null && !Screen.getScreensForRectangle(
+                bounds.x(), bounds.y(), bounds.width(), bounds.height()).isEmpty();
+        if (onAScreen) {
+            stage.setX(bounds.x());
+            stage.setY(bounds.y());
+        } else {
+            stage.setX(owner.getX() + Math.max(0, owner.getWidth() - FLOATING_WIDTH - FLOATING_OFFSET));
+            stage.setY(owner.getY() + FLOATING_OFFSET); // over the right of the window
+        }
+        stage.setScene(new Scene((Parent) pane.node(),
+                bounds != null ? bounds.width() : FLOATING_WIDTH, bounds != null ? bounds.height() : FLOATING_HEIGHT));
+        stage.setOnCloseRequest(event -> {
+            event.consume();
+            use(layout().dockedBack(id)); // closing it docks the pane again
+        });
+        floatingWindows.put(id, stage);
+        if (owner.isShowing()) {
+            stage.show();
+        }
+    }
+
+    private void closeFloatingWindow(String id) {
+        Stage stage = floatingWindows.remove(id);
+        layout = layout.floatingAt(id, new DockLayout.Bounds(stage.getX(), stage.getY(), stage.getWidth(),
+                stage.getHeight())); // it floats there again next time
+        stage.getScene().setRoot(new Region()); // the pane goes back into the window
+        stage.hide();
+    }
+
+    // ---- Dragging ----
+
+    private void makeDraggable(DockablePane pane) {
+        Node handle = pane.header();
+        handle.setOnDragDetected(event -> {
+            Dragboard dragboard = handle.startDragAndDrop(TransferMode.MOVE);
+            ClipboardContent content = new ClipboardContent();
+            content.put(PANE, pane.id());
+            dragboard.setContent(content);
+            SnapshotParameters parameters = new SnapshotParameters();
+            parameters.setFill(Color.TRANSPARENT);
+            dragboard.setDragView(handle.snapshot(parameters, null));
+            dragged = pane;
+            draggedFrom = this;
+            event.consume();
+        });
+        handle.setOnDragDone(event -> {
+            if (dragged == pane && event.getTransferMode() == null) { // dropped outside the window
+                floatAt(pane.id(), event.getScreenX(), event.getScreenY());
+            }
+            dragged = null;
+            draggedFrom = null;
+            event.consume();
+        });
+    }
+
+    /** A pane of this window dropped onto it is docked at the side nearest to where it is dropped. */
+    private void acceptDrops() {
+        root.addEventFilter(DragEvent.DRAG_OVER, event -> {
+            if (isOurs(event)) {
+                event.acceptTransferModes(TransferMode.MOVE);
+                showDropMarker(sideAt(event.getX(), event.getY()));
+                event.consume();
+            }
+        });
+        root.addEventFilter(DragEvent.DRAG_EXITED, event -> dropMarker.setVisible(false));
+        root.addEventFilter(DragEvent.DRAG_DROPPED, event -> {
+            dropMarker.setVisible(false);
+            if (isOurs(event)) {
+                DockLayout.Side side = sideAt(event.getX(), event.getY());
+                dockAt(dragged.id(), side, dropIndex(side, event.getSceneX(), event.getSceneY()));
+                event.setDropCompleted(true);
+                event.consume();
+            }
+        });
+    }
+
+    private boolean isOurs(DragEvent event) {
+        return dragged != null && draggedFrom == this && event.getDragboard().hasContent(PANE);
+    }
+
+    /** The side of the window nearest to the point, measured in parts of its width and height. */
+    private DockLayout.Side sideAt(double x, double y) {
+        return DockLayout.Side.nearest(x / root.getWidth(), y / root.getHeight());
+    }
+
+    /** Among the panes at {@code side}, where the dragged one lands: after those whose middle is before the point. */
+    private int dropIndex(DockLayout.Side side, double sceneX, double sceneY) {
+        return (int) layout.docked(side).stream()
+                .filter(id -> !id.equals(dragged.id()) && panes.containsKey(id))
+                .map(id -> panes.get(id).node())
+                .map(node -> node.localToScene(node.getLayoutBounds()))
+                .filter(bounds -> side.horizontal() ? bounds.getCenterX() < sceneX : bounds.getCenterY() < sceneY)
+                .count();
+    }
+
+    /** Where the pane would be docked: a strip along that side, as wide as the side would be. */
+    private void showDropMarker(DockLayout.Side side) {
+        double width = root.getWidth();
+        double height = root.getHeight();
+        double size = layout.size(side);
+        Point2D topLeft = switch (side) {
+            case LEFT, TOP -> new Point2D(0, 0);
+            case RIGHT -> new Point2D(width * (1 - size), 0);
+            case BOTTOM -> new Point2D(0, height * (1 - size));
+        };
+        dropMarker.resizeRelocate(topLeft.getX(), topLeft.getY(),
+                side.horizontal() ? width : width * size, side.horizontal() ? height * size : height);
+        dropMarker.setVisible(true);
+    }
+}

@@ -6,10 +6,6 @@ import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.scene.Node;
-import javafx.scene.control.SplitPane;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
-import javafx.scene.control.ToolBar;
 import javafx.scene.layout.BorderPane;
 import javafx.util.Duration;
 
@@ -20,7 +16,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Editor and preview of one script, side by side. Becomes the content of a tab.
+ * Editor and preview of one script. The editor becomes the content of a tab, the preview is shown in the preview
+ * pane of the window while the tab is in front (spec, 4.18).
  * <p>
  * After every change the text is parsed once, in the background, so typing never waits for the parser (bigfish,
  * 4600 lines, takes about 20 ms); the editor then shows the new highlighting and layout. While the parser works,
@@ -36,7 +33,6 @@ final class ScriptView {
 
     enum PreviewMode { HTML, PDF }
 
-    private static final double EDITOR_SHARE = 0.5;
     private static final Duration HTML_PREVIEW_DELAY = Duration.millis(250);
     private static final Duration PDF_PREVIEW_DELAY = Duration.millis(500);
 
@@ -45,12 +41,9 @@ final class ScriptView {
     private final PdfPreview pdfPreview = new PdfPreview();
     private final ScriptProcessor processor = new ScriptProcessor();
 
-    private final ToggleButton htmlButton = new ToggleButton(Messages.get("preview.html"));
-    private final ToggleButton pdfButton = new ToggleButton(Messages.get("preview.pdf"));
     private final BorderPane previewArea = new BorderPane();
     private final ScriptToolbar toolbar = new ScriptToolbar(editor::run);
-    private final SplitPane node = new SplitPane(new BorderPane(editor.node(), toolbar.node(), null, null, null),
-            previewArea);
+    private final BorderPane editorArea = new BorderPane(editor.node(), toolbar.node(), null, null, null);
 
     private final PauseTransition htmlPreviewDelay = new PauseTransition(HTML_PREVIEW_DELAY);
     private final PauseTransition pdfPreviewDelay = new PauseTransition(PDF_PREVIEW_DELAY);
@@ -78,8 +71,6 @@ final class ScriptView {
     };
 
     ScriptView() {
-        node.setDividerPositions(EDITOR_SHARE);
-        previewArea.setTop(previewSwitch());
         previewArea.setCenter(htmlPreview.node());
 
         editor.onTextChanged(this::show);
@@ -93,8 +84,14 @@ final class ScriptView {
         show(editor.getText());
     }
 
-    Node node() {
-        return node;
+    /** The editor with its toolbar. */
+    Node editorNode() {
+        return editorArea;
+    }
+
+    /** The preview, HTML or PDF ({@link #showPreview}). */
+    Node previewNode() {
+        return previewArea;
     }
 
     /** Replaces the whole text, e.g. after opening a file. */
@@ -148,9 +145,12 @@ final class ScriptView {
         editor.requestFocus();
     }
 
+    PreviewMode previewMode() {
+        return previewMode;
+    }
+
     void showPreview(PreviewMode mode) {
         previewMode = mode;
-        (mode == PreviewMode.HTML ? htmlButton : pdfButton).setSelected(true);
         previewArea.setCenter(mode == PreviewMode.HTML ? htmlPreview.node() : pdfPreview.node());
         htmlPreviewDelay.stop();
         pdfPreviewDelay.stop();
@@ -159,22 +159,6 @@ final class ScriptView {
         } else {
             updatePdfPreview();
         }
-    }
-
-    private ToolBar previewSwitch() {
-        ToggleGroup group = new ToggleGroup();
-        htmlButton.setToggleGroup(group);
-        pdfButton.setToggleGroup(group);
-        htmlButton.setSelected(true);
-        htmlButton.setOnAction(event -> showPreview(PreviewMode.HTML));
-        pdfButton.setOnAction(event -> showPreview(PreviewMode.PDF));
-        // a toggle group allows "nothing selected"; the preview always shows one of the two
-        group.selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
-            if (newToggle == null) {
-                oldToggle.setSelected(true);
-            }
-        });
-        return new ToolBar(htmlButton, pdfButton);
     }
 
     private void show(String text) {

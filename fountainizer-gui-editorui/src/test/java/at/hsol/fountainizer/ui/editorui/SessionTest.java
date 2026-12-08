@@ -25,13 +25,26 @@ class SessionTest {
         Session session = new Session(List.of(
                 new Session.Window(10, 20, 1400, 800, false, 1, List.of(
                         new Session.Tab(FILE_KEY, Path.of("/scripts/urteil.fountain")),
-                        new Session.Tab(UNNAMED_KEY, null))),
+                        new Session.Tab(UNNAMED_KEY, null)),
+                        DockLayout.defaults().floating(DockLayout.PREVIEW, new DockLayout.Bounds(50, 60, 600, 800.5))
+                                .withSize(DockLayout.Side.BOTTOM, 0.4)),
                 new Session.Window(500, 300.5, 900, 700, true, 0, List.of(
-                        new Session.Tab(BackupStore.keyFor(Path.of("/b.fountain")), Path.of("/b.fountain"))))));
+                        new Session.Tab(BackupStore.keyFor(Path.of("/b.fountain")), Path.of("/b.fountain"))),
+                        DockLayout.defaults().dockedAt(DockLayout.PREVIEW, DockLayout.Side.BOTTOM, 0))));
         Path file = directory.resolve("session.properties");
         session.save(file);
         assertEquals(Optional.of(session), Session.load(file));
         assertEquals(3, session.tabCount());
+    }
+
+    @Test
+    void aSessionOfAnEarlierVersionHasTheDefaultLayout() throws IOException {
+        Path file = Files.writeString(directory.resolve("session.properties"), """
+                windows=1
+                window.0.tabs=1
+                window.0.tab.0.backup=%s
+                """.formatted(UNNAMED_KEY));
+        assertEquals(DockLayout.defaults(), Session.load(file).orElseThrow().windows().getFirst().layout());
     }
 
     @Test
@@ -50,7 +63,8 @@ class SessionTest {
         Session.Tab tab = new Session.Tab(FILE_KEY, Path.of("/scripts/urteil.fountain"));
         Session.Tab other = new Session.Tab(UNNAMED_KEY, null);
         Path file = directory.resolve("session.properties");
-        new Session(List.of(new Session.Window(0, 0, 800, 600, false, 0, List.of(tab, other, tab)))).save(file);
+        new Session(List.of(new Session.Window(0, 0, 800, 600, false, 0, List.of(tab, other, tab),
+                DockLayout.defaults()))).save(file);
         assertEquals(List.of(tab, other), Session.load(file).orElseThrow().windows().get(0).tabs());
     }
 

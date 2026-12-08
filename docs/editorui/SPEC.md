@@ -1,7 +1,6 @@
 # editorUI – Spezifikation
 
 Status: Entwurf, wird gemeinsam verfeinert.
-Branch: `feature/editor-ui`
 
 ## 1. Ziel
 
@@ -48,7 +47,7 @@ Kommentare/Boneyard und Titelseite.
 
 ### 4.2 Live-Vorschau
 
-Neben dem Editor zeigt eine Vorschau das formatierte Skript. Man kann zwischen zwei Ansichten **umschalten**:
+Neben dem Editor zeigt eine Vorschau das formatierte Skript (wo, bestimmt die Anordnung des Fensters, 4.18). Man kann zwischen zwei Ansichten **umschalten**:
 
 | | HTML (Standard) | PDF |
 |---|---|---|
@@ -128,8 +127,8 @@ Umsetzung (Schritt 7):
 
 ### 4.6 Tabs und Fenster
 
-- Mehrere Fountain-Dateien können **gleichzeitig in Tabs** geöffnet sein. Jeder Tab hat seinen eigenen Editor
-  und seine eigene Vorschau.
+- Mehrere Fountain-Dateien können **gleichzeitig in Tabs** geöffnet sein. Jeder Tab hat seinen eigenen Editor;
+  die Vorschau des Fensters zeigt den Tab im Vordergrund (4.18).
 - Tabs lassen sich **abdocken** und in ein **eigenes Fenster** ziehen (und wieder zurück in ein anderes Fenster).
 - Schließen eines Fensters schließt seine Tabs ohne Rückfrage.
 - Ziehen am Tab-Titel: Auf die Tab-Leiste eines Fensters (desselben oder eines anderen) fallen gelassen, kommt
@@ -529,9 +528,80 @@ Umsetzung (Schritt 13):
 - Einstellungen > Allgemein: „Beim Anlegen eines Skripts nach Titelseite und Optionen fragen“
   (`editor.askPropertiesOnNew`).
 
+### 4.18 Andockbare Bereiche
+
+Die Teile eines Fensters lassen sich frei anordnen, wie die Werkzeugfenster in IntelliJ. Den Anfang macht die
+Vorschau; weitere Bereiche wie die Notizen (4.19) kommen genauso dazu.
+
+- **Standard:** links der Editor, rechts die Vorschau, wie bisher.
+- Der **Editor ist der Fixpunkt**: Er bleibt in der Mitte, alle anderen Bereiche liegen um ihn herum.
+- Ein Bereich lässt sich **links, rechts, oben oder unten** an den Editor andocken.
+- Auf einer Seite lassen sich mehrere Bereiche **stapeln**, z. B. rechts vom Editor oben die Vorschau und darunter
+  die Notizen.
+- **Vorrang der Seiten:** Oben und unten gehen über die ganze Breite des Fensters; links, Editor und rechts liegen
+  dazwischen.
+
+      +---------------------------------+
+      |              oben               |
+      +-------+-------------+-----------+
+      | links |   Editor    | Vorschau  |
+      |       |             +-----------+
+      |       |             | Notizen   |
+      +-------+-------------+-----------+
+      |              unten              |
+      +---------------------------------+
+
+- Ein Bereich lässt sich **abdocken**: Er bekommt ein eigenes Fenster und lässt sich von dort wieder andocken.
+- **Bedienung am Bereich:** Jeder Bereich hat eine Kopfzeile mit
+  - einer Schaltfläche zum **Abdocken** (abgedockt: zum Wieder-Andocken an die Seite, an der er zuletzt war),
+  - einer kleinen **Auswahlliste**, in der man wählt, wo er angedockt wird: links, rechts, oben, unten.
+- **Mit der Maus:** Zusätzlich lässt sich ein Bereich an seiner Kopfzeile an eine Seite des Fensters ziehen; außerhalb
+  des Fensters losgelassen, wird er abgedockt.
+- Ein Bereich lässt sich ein- und ausblenden.
+- **Je Programmfenster:** Jedes Fenster (4.6) hat seine eigene Anordnung; das Fenster bestimmt sie, nicht der Tab.
+  Ein Tab, der in ein anderes Fenster wandert, zeigt sich in dessen Anordnung. Ein neues Fenster bekommt den
+  Standard, auch wenn ein Tab herausgezogen wurde.
+- Die Anordnung jedes Fensters bleibt über einen Neustart erhalten (mit der Sitzung, 4.8).
+- **Bereiche zeigen den Tab im Vordergrund:** Ein Fenster hat eine Vorschau, nicht mehr eine je Tab. Wechselt
+  man den Tab, zeigt sie dessen Skript; das gilt auch angedockt an einer anderen Seite oder abgedockt.
+
+Umsetzung (Schritt 14):
+
+- `DockLayout` hält die Anordnung eines Fensters: je Bereich Seite, Platz in der Seite, abgedockt, sichtbar und
+  wo sein Fenster zuletzt war; je Seite ihr Anteil am Fenster (Standard: links und rechts die Hälfte, oben und unten
+  30 %). `DockArea` legt Editor und Bereiche danach mit Trennern aus, die sich verschieben lassen; die Anteile
+  bleiben dabei erhalten.
+- Kopfzeile (`DockablePane`): Titel, HTML/PDF (nur die Vorschau), die Auswahlliste der Seite (zeigt die Seite oder
+  „Abgedockt“), „Abdocken“/„Andocken“ und „ד zum Ausblenden. Wieder einblenden: **Ansicht > Vorschau**.
+  **Ansicht > Anordnung zurücksetzen** stellt den Standard her.
+- Abgedockt: ein eigenes Fenster, das zum Hauptfenster gehört (Titel „Vorschau – <Skript> – Fountainizer Editor“).
+  Beim ersten Abdocken liegt es genau dort, wo der Bereich war, danach dort, wo es zuletzt war. Schließen dockt
+  den Bereich wieder an.
+- Ziehen an der Kopfzeile: Über dem Fenster zeigt eine Markierung die Seite, die dem Mauszeiger am nächsten ist;
+  dort wird der Bereich angedockt, bei mehreren Bereichen an einer Seite zwischen ihnen. Außerhalb des Fensters
+  losgelassen, wird er abgedockt, an diese Stelle.
+- HTML oder PDF gilt für das Fenster: Ein Tab, der nach vorne kommt oder ins Fenster wandert, zeigt dieselbe
+  Ansicht.
+- In der Sitzung (`session.properties`) je Fenster als `window.<n>.pane.preview.*` und `window.<n>.side.*`; eine
+  Sitzung ohne diese Angaben bekommt den Standard.
+
+### 4.19 Notizen – geplant
+
+Eine Liste aller **Notizen** (`[[ … ]]`) des Skripts, als Bereich nach 4.18.
+
+- Die Notizen stehen in der Reihenfolge im Skript, nummeriert von 1 bis n, mit ihrem Text.
+- Ein **Klick** auf eine Notiz setzt den Cursor im Skript genau dorthin, wo sie beginnt (vor das `[[`), und
+  scrollt sie in den Blick. Wie der Sprung im Einzelnen aussieht, wird noch festgelegt (5).
+- Die Liste folgt dem Text: Sie wird nach jedem Parsen aktualisiert.
+- **Nur Notizen:** Der Boneyard (`/* … */`) kommt nicht in die Liste. Er ist zum Wegräumen da, und im Editor ist er
+  ohnehin sichtbar (grau) und mit der Suche zu finden.
+- **Nicht auf der Titelseite:** Notizen dort werden nicht gesammelt; auf der Titelseite wird nicht kommentiert.
+- Notizen und Positionen kommen vom Parser (6.7), nicht aus einer eigenen Suche im Editor.
+
 ## 5. Offene Fragen
 
-Derzeit keine.
+- **Notizen (4.19):** Wie genau springt man (Klick, Doppelklick, Tastatur), und wird die Notiz dabei markiert?
+  Wird festgelegt, wenn die andockbaren Bereiche (4.18) stehen.
 
 ## 6. Nötige Änderungen am Core
 
@@ -607,3 +677,26 @@ Für 4.17:
   - die hervorgehobene Figur (`customCharacterScript()`, `getCustomCharacter()`) rot wie im PDF.
   Take-Nummern sind in den Standard-Optionen an: Das HTML zeigt sie dann wie das PDF, auch beim HTML-Export von
   simplegui.
+
+### 6.7 Notizen in den MetaData (`fountainizer-api`, `fountainizer-parser-fountain`) – geplant
+
+Für 4.19 muss der Parser die Notizen mit ihrer Position herausgeben. Bisher legt der `CommentParser` für jede Notiz
+und jeden Boneyard ein `CommentInfo` an, das nur den Text kennt: weder die Art noch die Stelle. Die Kommentare
+liegen intern in `ParserContent` und sind von außen nicht zu erreichen.
+
+- **Art:** `CommentInfo` bekommt die Art, Notiz oder Boneyard. Der `CommentParser` erkennt sie an der Gruppe im
+  Muster, die getroffen hat.
+- **Position:** Der `CommentParser` bestimmt aus `m.start()` und `m.end()` Zeile und Spalte von Anfang und Ende.
+  Die Zeile zählt wie `Line.getLineNr()` (4.3), auch mit den Leerzeilen am Anfang, die `PreProcessing` abschneidet.
+  Die Spalte zählt Zeichen wie der Editor, ab 0. Damit setzt der Editor den Cursor direkt dorthin, ohne selbst zu
+  suchen.
+- **Ablage:** Die Kommentare ziehen von `ParserContent` nach `ParserMetaData` um; Notizen sind Wissen über das
+  Skript, wie die Figuren.
+- **API:** neues Interface `Note` mit `getText()`, `getLine()`, `getColumn()`, `getEndLine()`, `getEndColumn()`.
+  `MetaData` bekommt `default List<? extends Note> getNotes()` (Standard: leer), damit andere Implementierungen
+  nicht brechen.
+- **Nur Notizen im Text:** `getNotes()` gibt nur Notizen zurück, die im Text nach der Titelseite stehen, in ihrer
+  Reihenfolge. Der Boneyard bleibt intern.
+- Bekannte Ausnahme, bewusst nicht behandelt: Steht eine Notiz eingerückt in der allerersten Zeile eines Skripts
+  ohne Titelseite, ist ihre Spalte um die Einrückung verschoben (`PreProcessing` schneidet sie mit `trim()` ab).
+- Druck und Ausgabe ändern sich nicht.
