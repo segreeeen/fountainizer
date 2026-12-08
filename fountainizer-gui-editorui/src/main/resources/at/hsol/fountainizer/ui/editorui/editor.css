@@ -434,3 +434,24 @@
 .empty-hint-button {
     -fx-padding: 0.4em 1.2em;
 }
+
+/* search and replace (spec, 4.30): the places found, the current one stronger */
+.script-editor .find-match {
+    -rtfx-background-color: rgba(255, 196, 0, 0.35);
+}
+
+.script-editor .find-current {
+    -rtfx-background-color: rgba(255, 140, 0, 0.85);
+}
+
+.find-dialog .find-status {
+    -fx-text-fill: derive(-fx-text-base-color, 30%);
+}
+
+.find-dialog .find-status:none {
+    -fx-text-fill: #c0392b;
+}
+
+.find-dialog .find-elements-label {
+    -fx-text-fill: derive(-fx-text-base-color, 30%);
+}

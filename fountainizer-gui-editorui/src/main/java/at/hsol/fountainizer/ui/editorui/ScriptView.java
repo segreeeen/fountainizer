@@ -113,6 +113,11 @@ final class ScriptView {
         editor.replace(edit.start(), edit.end(), edit.replacement(), caretToEnd);
     }
 
+    /** The editor of the text, for the search (spec, 4.30). */
+    ScriptEditor editor() {
+        return editor;
+    }
+
     /** The current text, parsed. */
     ParserResult parsed() {
         return latest.parsed();
