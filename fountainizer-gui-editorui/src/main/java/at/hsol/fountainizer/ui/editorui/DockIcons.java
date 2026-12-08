@@ -2,6 +2,9 @@ package at.hsol.fountainizer.ui.editorui;
 
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.ArcType;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.Shape;
@@ -36,6 +39,20 @@ final class DockIcons {
     /** A window in front of another: in a window of its own. */
     static Node floating() {
         return icon(shape(new Rectangle(1.5, 5.5, 9, 8), FRAME), shape(new Rectangle(5.5, 2.5, 9, 7), ACCENT));
+    }
+
+    /** A clapperboard: the scenes (spec, 4.25). */
+    static Node scenes() {
+        return icon(shape(new Rectangle(1.5, 6.5, 13, 8), FRAME), shape(new Rectangle(1.5, 2.5, 13, 3), ACCENT),
+                shape(new Line(5, 2.5, 4, 5.5), LINE), shape(new Line(9, 2.5, 8, 5.5), LINE),
+                shape(new Line(13, 2.5, 12, 5.5), LINE));
+    }
+
+    /** A person: the characters (spec, 4.26). */
+    static Node characters() {
+        Arc body = new Arc(8, 15, 5.5, 6, 0, 180);
+        body.setType(ArcType.OPEN);
+        return icon(shape(new Circle(8, 5, 3), ACCENT), shape(body, FRAME));
     }
 
     /** A page with lines: the notes (spec, 4.19). */

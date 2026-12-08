@@ -24,26 +24,28 @@ class DockLayoutTest {
     }
 
     @Test
-    void byDefaultTheScriptDetailsAreCollapsedLeftOfTheEditorWithTheNotes() {
+    void byDefaultTheScriptDetailsAreOpenLeftOfTheEditorWithTheScenes() {
         DockLayout layout = DockLayout.defaults();
         assertEquals(List.of(DockLayout.DETAILS), layout.docked(DockLayout.Side.LEFT));
         DockLayout.Placement details = layout.placement(DockLayout.DETAILS);
-        assertTrue(details.collapsedDocked());
-        assertEquals(DockLayout.NOTES_VIEW, details.view());
+        assertFalse(details.collapsedDocked());
+        assertEquals(DockLayout.SCENES_VIEW, details.view());
         assertEquals(Optional.empty(), layout.size(DockLayout.Side.LEFT));
     }
 
     @Test
     void showingAViewOpensThePane() {
-        DockLayout layout = DockLayout.defaults().showing(DockLayout.DETAILS, "scenes");
+        DockLayout layout = DockLayout.defaults().collapsed(DockLayout.DETAILS, true)
+                .showing(DockLayout.DETAILS, DockLayout.NOTES_VIEW);
         assertFalse(layout.placement(DockLayout.DETAILS).collapsed());
-        assertEquals("scenes", layout.placement(DockLayout.DETAILS).view());
+        assertEquals(DockLayout.NOTES_VIEW, layout.placement(DockLayout.DETAILS).view());
         assertTrue(layout.collapsed(DockLayout.DETAILS, true).placement(DockLayout.DETAILS).collapsed());
     }
 
     @Test
     void aFloatingPaneIsNeverCollapsedToItsBar() {
-        DockLayout layout = DockLayout.defaults().floating(DockLayout.DETAILS, null);
+        DockLayout layout = DockLayout.defaults().collapsed(DockLayout.DETAILS, true)
+                .floating(DockLayout.DETAILS, null);
         assertTrue(layout.placement(DockLayout.DETAILS).collapsed()); // kept for when it is docked again
         assertFalse(layout.placement(DockLayout.DETAILS).collapsedDocked());
     }
@@ -120,5 +122,17 @@ class DockLayoutTest {
         properties.setProperty("pane.preview.bounds", "1,2,three,4");
         properties.setProperty("side.right", "wide");
         assertEquals(DockLayout.defaults(), DockLayout.read(properties, ""));
+    }
+
+    @Test
+    void theOrderOfTheCharactersIsKeptWithTheSessionByTakesByDefault() {
+        assertEquals(ScriptOutline.CharacterSort.TAKES, DockLayout.defaults().characterSort());
+        DockLayout byName = DockLayout.defaults().withCharacterSort(ScriptOutline.CharacterSort.NAME)
+                .shown(DockLayout.PREVIEW, false);
+        assertEquals(ScriptOutline.CharacterSort.NAME, byName.characterSort()); // kept by other changes
+        java.util.Properties properties = new java.util.Properties();
+        byName.write(properties, "window.0.");
+        assertEquals("name", properties.getProperty("window.0.pane.details.characters.sort"));
+        assertEquals(ScriptOutline.CharacterSort.NAME, DockLayout.read(properties, "window.0.").characterSort());
     }
 }
