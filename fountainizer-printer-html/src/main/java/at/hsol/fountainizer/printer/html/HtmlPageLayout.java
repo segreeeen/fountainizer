@@ -12,7 +12,9 @@ import java.util.Map;
  */
 final class HtmlPageLayout {
 
-    private static final double PX_PER_POINT = 96.0 / 72.0;
+    private static final double PX_PER_POINT = HtmlPages.PX_PER_POINT;
+    /** The bottom of the page number, in pt below the end of the text: a line of 12 pt and a little. */
+    private static final float PAGE_NUMBER_BELOW_TEXT = 12 * 1.2F + 3;
     private static final Map<LineType, String> SELECTORS = Map.of(
             LineType.HEADING, "p.heading",
             LineType.ACTION, "p.action",
@@ -36,6 +38,10 @@ final class HtmlPageLayout {
         css.append(String.format(Locale.ROOT, ".page { width: %s; height: %s; padding: %s %s %s %s; }%n",
                 px(layout.paper().width()), px(layout.paper().height()),
                 px(margins.top()), px(margins.right()), px(margins.bottom()), px(margins.left())));
+        // the page number centered in the bottom margin, a line below the text, as in the PDF
+        css.append(String.format(Locale.ROOT, ".page-number { position: absolute; left: 0; right: 0; bottom: %s; "
+                + "text-align: center; font-size: 12pt; line-height: 1; }%n",
+                px(Math.max(0, margins.bottom() - PAGE_NUMBER_BELOW_TEXT))));
         // the title page (spec, 6.8): the title at a third of the page
         css.append(String.format(Locale.ROOT, ".page.titlepage .titlepage_main { margin-top: %s; }%n",
                 px(Math.max(0, layout.paper().height() / 3 - margins.top()))));

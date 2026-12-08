@@ -12,8 +12,8 @@ body {
           gap: 40px;
         }
 
-        /* size and padding of .page, and the spacing of the elements, come from the page layout of the options
-           (HtmlPrinter.layoutCss) */
+        /* size and padding of .page, the spacing of the elements and where the page number is come from the page
+           layout of the options (HtmlPageLayout) */
         .page {
           background: #fff;
           box-shadow: 0 0 18px rgba(0, 0, 0, 0.25);
@@ -35,6 +35,13 @@ body {
           white-space: pre-wrap;
           font-size: 12pt;
           line-height: 1.3;
+        }
+
+        /* the lines of the script are wrapped by the printer, which also sets the pages (HtmlPages): the browser
+           must not wrap them again; every element, also an empty line, is at least one line high */
+        .page > p {
+          white-space: pre;
+          min-height: 1.3em;
         }
 
         /* Fountain enum mapping; margins and alignment come from the page layout */
@@ -76,13 +83,14 @@ body {
         .characterpage { font-size: 12pt; }
         .characterpage h1.characterpage_heading {
           font-size: 12pt; font-weight: bold; text-transform: uppercase; text-align: center; margin: 0 0 2.6em 0;
+          line-height: 1.3;
         }
         .characterpage table.characterpage_table { border-collapse: collapse; font-size: 12pt; width: 100%; }
         .characterpage table.characterpage_table th {
-          font-style: italic; font-weight: normal; text-align: left; border-bottom: 0.5px solid #000;
+          font-style: italic; font-weight: normal; text-align: left; border-bottom: 0.5px solid #000; line-height: 1.3;
           padding: 0 0 0.2em 0;
         }
-        .characterpage table.characterpage_table td { padding: 0; line-height: 1.3; }
+        .characterpage table.characterpage_table td { padding: 0; line-height: 1.3; white-space: pre; }
         .characterpage table.characterpage_table tbody tr:first-child td { padding-top: 0.4em; }
         .characterpage table.characterpage_table th + th,
         .characterpage table.characterpage_table td + td { width: 7em; text-align: right; white-space: nowrap; }

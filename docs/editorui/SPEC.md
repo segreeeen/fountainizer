@@ -1067,3 +1067,26 @@ Rändern des Seitenlayouts (4.14). Parser und API bleiben, wie sie sind.
 Umsetzung (Schritt 23): `CharacterPager` (PDF) und `HtmlPrinter.createCharacterPage` setzen die Seite; die Sprache
 kommt aus `Locale.getDefault()` (Deutsch, sonst Englisch). `AbstractPager.nextPage()` nummeriert nur noch die Seiten
 des Skripts.
+
+### 6.10 HTML-Seiten in Java gesetzt (`fountainizer-printer-html`)
+
+Bisher teilte ein Skript in der HTML-Seite (`script.js`) die Elemente im Browser auf Seiten auf: es maß jedes
+Element und füllte die Seiten, nach dem Laden und bei jeder Änderung der Fenstergröße neu. In der Vorschau lief das auf
+dem Thread, der das Fenster zeichnet: bei einem langen Skript eine Viertelsekunde, in der das ganze Fenster schwarz
+wurde (z. B. beim Entmaximieren).
+
+Jetzt setzt `HtmlPrinter` die Seiten selbst; die HTML-Seite enthält fertige Seiten und kein Skript mehr:
+
+- **Zeilenumbruch in Java:** Text 12 pt in Festbreitenschrift, jedes Zeichen 0,6 em breit, jede Zeile 1,3 em hoch.
+  Umbrochen wird zwischen Wörtern, ein zu langes Wort wird geteilt; die Zeilen werden mit `<br>` getrennt, der
+  Browser bricht nicht noch einmal um (`white-space: pre`). Überschriften und Übergänge werden in Großbuchstaben
+  umbrochen.
+- **Seiten füllen wie bisher:** ein Dialog (Figur mit Dialog, Regieanweisung und gesungenen Lyrics) bleibt zusammen,
+  jedes andere Element ist ein Block für sich; passt ein Block nicht mehr, beginnt er die nächste Seite. Ränder
+  benachbarter Elemente fallen zusammen wie in CSS. Ein Seitenumbruch (===) beendet seine Seite.
+- **Leerzeilen** sind ein leeres Element von einer Zeile Höhe (statt `<br>`).
+- **Figurenseiten:** Zeilen, die nicht mehr passen, gehen auf die nächste Seite, unter den wiederholten Kopf.
+- **Seitenzahlen** stehen wie im PDF zentriert im unteren Rand (vorher ohne Stil unter dem Text).
+
+Umsetzung: `HtmlPages` (Umbruch, Seiten), `HtmlPrinter.createPages`; `script.js` entfällt. Die Vorschau des Editors
+braucht ihren eigenen Handler für die Fenstergröße nicht mehr (`preview.js`).

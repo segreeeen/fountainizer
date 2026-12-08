@@ -9,6 +9,7 @@ import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.printer.FilePrinter;
 import at.hsol.fountainizer.core.api.printer.StringPrinter;
 import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.types.PageLayout;
 import j2html.tags.DomContent;
 import j2html.tags.specialized.DivTag;
 import j2html.tags.specialized.PTag;
@@ -68,7 +69,6 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
 
     private HtmlTag createHtml(ParserResult result) {
         String css = readCssFromResources();
-        String js = readJsFromResources();
 
         return html(
                 head(
@@ -77,13 +77,53 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                         style(HtmlPageLayout.css(options.pageLayout()))
                 ),
                 body(
-                        // script.js numbers the pages unless this says false
-                        div().withId("document").withClass("document")
-                                .attr("data-page-numbers", options.printPageNumber()),
-                        createScriptContent(result),
-                        script(js)
+                        createPages(result)
                 )
         );
+    }
+
+    /**
+     * The pages, set here (spec, 6.10): title page, character pages and the script on pages, in the order of the
+     * PDF; the browser only shows them, no script runs in the page.
+     */
+    private DomContent createPages(ParserResult result) {
+        Content content = result.content();
+        List<? extends CharacterInfo> characters = result.metaData() == null ? List.of()
+                : result.metaData().getCharacters();
+        DivTag document = div().withId("document").withClass("document")
+                .attr("data-page-numbers", options.printPageNumber());
+        if (options.printTitlePage() && !content.getTitlepageLines().isEmpty()) {
+            document.with(div(createTitlePage(content.getTitlepageLines())).withClass("page titlepage"));
+        }
+        if (options.printCharacterPage() && !characters.isEmpty()) {
+            createCharacterPages(characters).forEach(document::with);
+        }
+        int number = 1;
+        for (List<DomContent> page : HtmlPages.fill(scriptElements(content), contentHeight())) {
+            DivTag pageTag = div().withClass("page").with(page);
+            if (options.printPageNumber()) {
+                pageTag.with(div(Integer.toString(number)).withClass("page-number"));
+            }
+            number++;
+            document.with(pageTag);
+        }
+        return document;
+    }
+
+    /** Height of the content of a page in px: the paper without the top and bottom margin. */
+    private double contentHeight() {
+        PageLayout layout = options.pageLayout();
+        return px(layout.paper().height() - layout.margins().top() - layout.margins().bottom());
+    }
+
+    /** Width of the content of a page in px: the paper without the left and right margin. */
+    private double contentWidth() {
+        PageLayout layout = options.pageLayout();
+        return px(layout.paper().width() - layout.margins().left() - layout.margins().right());
+    }
+
+    private static double px(float points) {
+        return points * HtmlPages.PX_PER_POINT;
     }
 
     /**
@@ -108,43 +148,198 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
 
     /** The character page as in the PDF (spec, 6.9): the heading, then name and takes of every character. */
     static DomContent createCharacterPage(List<? extends CharacterInfo> characters) {
+        return characterBox(true, characters.stream().map(c -> characterRow(c, List.of(text(c.getDisplayName()))))
+                .toList());
+    }
+
+    /**
+     * The character pages (spec, 6.9): rows that do not fit continue on the next page, under the repeated column
+     * heads, as in the PDF. A name too long for its column is wrapped.
+     */
+    private List<DomContent> createCharacterPages(List<? extends CharacterInfo> characters) {
+        double available = contentHeight();
+        double heading = HtmlPages.LINE_HEIGHT + 2.6 * HtmlPages.FONT_SIZE; // margin-bottom: 2.6em
+        double heads = HtmlPages.LINE_HEIGHT + 0.2 * HtmlPages.FONT_SIZE + 1; // padding 0.2em, the line under them
+        double firstRowSpace = 0.4 * HtmlPages.FONT_SIZE; // padding-top of the first row: 0.4em
+        int nameWidth = HtmlPages.charactersIn(contentWidth() - 7 * HtmlPages.FONT_SIZE); // takes: 7em
+        List<DomContent> pages = new ArrayList<>();
+        List<DomContent> rows = new ArrayList<>();
+        boolean withHeading = true;
+        double used = heading + heads;
+        for (CharacterInfo character : characters) {
+            Wrapped name = wrapped(List.of(new PlainPart(character.getDisplayName())), nameWidth, false);
+            double height = name.lines() * HtmlPages.LINE_HEIGHT + (rows.isEmpty() ? firstRowSpace : 0);
+            if (!rows.isEmpty() && used + height > available) {
+                pages.add(characterPage(withHeading, rows));
+                withHeading = false;
+                rows = new ArrayList<>();
+                used = heads;
+                height = name.lines() * HtmlPages.LINE_HEIGHT + firstRowSpace;
+            }
+            rows.add(characterRow(character, name.parts()));
+            used += height;
+        }
+        pages.add(characterPage(withHeading, rows));
+        return pages;
+    }
+
+    private static DomContent characterPage(boolean withHeading, List<DomContent> rows) {
+        return div(characterBox(withHeading, rows)).withClass("page characterpage");
+    }
+
+    private static DomContent characterBox(boolean withHeading, List<DomContent> rows) {
         boolean german = Locale.getDefault().getLanguage().equals(Locale.GERMAN.getLanguage());
         return div(
-                h1(german ? "Figuren" : "Characters").withClass("characterpage_heading"),
+                iff(withHeading, h1(german ? "Figuren" : "Characters").withClass("characterpage_heading")),
                 table(
                         thead(tr(th("Name"), th("Takes"))),
-                        tbody(each(characters, c -> tr(td(c.getDisplayName()), td(Integer.toString(c.getTakes())))))
+                        tbody(each(rows, row -> row))
                 ).withClass("characterpage_table")
         ).withClass("characterpage");
     }
 
-    private List<DomContent> createScript(Content content) {Line current = content.getFirst();
-        List<DomContent> scripts = new ArrayList<>();
+    private static DomContent characterRow(CharacterInfo character, List<DomContent> name) {
+        return tr(td(each(name, part -> part)), td(Integer.toString(character.getTakes())));
+    }
 
-        while (current != null) {
-            DomContent domLine = switch (current.getLineType()) {
-                case EMPTY -> br();
-                case ACTION -> withLineNr(p(attrs(".action")).with(formattedText(current)), current);
-                case CHARACTER -> withLineNr(character(current), current);
-                case DIALOGUE -> withLineNr(p(attrs(".dialogue")).with(formattedText(current)), current);
-                case TRANSITION -> withLineNr(p(attrs(".transition")).with(formattedText(current)), current);
-                case HEADING -> withLineNr(p(attrs(".heading")).with(formattedText(current)), current);
-                case PARENTHETICAL -> withLineNr(p(attrs(".parenthetical")).with(formattedText(current)), current);
-                case LYRICS -> withLineNr(p().with(formattedText(current)).withClass(lyricsClasses(current)), current);
-                case CENTERED -> withLineNr(p(attrs(".centered")).with(formattedText(current)), current);
-                // empty; script.js starts a new page after it
-                case PAGEBREAK -> div().withClass("pagebreak").attr(LINE_NR_ATTRIBUTE, current.getLineNr());
+    private List<DomContent> createScript(Content content) {
+        return scriptElements(content).stream().map(HtmlPages.Element::tag).toList();
+    }
+
+    /**
+     * The elements of the script with their heights and margins, for {@link HtmlPages}. The lines are wrapped here,
+     * so the browser does not wrap them again ({@code white-space: pre} in style.css).
+     */
+    private List<HtmlPages.Element> scriptElements(Content content) {
+        List<HtmlPages.Element> elements = new ArrayList<>();
+        for (Line current = content.getFirst(); current != null; current = current.getNext()) {
+            HtmlPages.Element element = switch (current.getLineType()) {
+                case EMPTY -> new HtmlPages.Element(p().withClass("empty"), HtmlPages.Role.SINGLE,
+                        HtmlPages.LINE_HEIGHT, 0, 0);
+                case CHARACTER -> textElement(current, character(current), LineType.CHARACTER,
+                        HtmlPages.Role.DIALOGUE_START);
+                case DIALOGUE -> textElement(current, p(attrs(".dialogue")), LineType.DIALOGUE,
+                        HtmlPages.Role.IN_DIALOGUE);
+                case PARENTHETICAL -> textElement(current, p(attrs(".parenthetical")), LineType.PARENTHETICAL,
+                        HtmlPages.Role.IN_DIALOGUE);
+                case ACTION -> textElement(current, p(attrs(".action")), LineType.ACTION, HtmlPages.Role.SINGLE);
+                case TRANSITION -> textElement(current, p(attrs(".transition")), LineType.TRANSITION,
+                        HtmlPages.Role.SINGLE);
+                case HEADING -> textElement(current, p(attrs(".heading")), LineType.HEADING, HtmlPages.Role.SINGLE);
+                case CENTERED -> textElement(current, p(attrs(".centered")), LineType.CENTERED,
+                        HtmlPages.Role.SINGLE);
+                case LYRICS -> isInDialogueBlock(current)
+                        ? textElement(current, p().withClass(lyricsClasses(current)), LineType.DIALOGUE,
+                                HtmlPages.Role.IN_DIALOGUE)
+                        : textElement(current, p().withClass(lyricsClasses(current)), LineType.LYRICS,
+                                HtmlPages.Role.SINGLE);
+                // empty: what follows starts a new page
+                case PAGEBREAK -> new HtmlPages.Element(
+                        div().withClass("pagebreak").attr(LINE_NR_ATTRIBUTE, current.getLineNr()),
+                        HtmlPages.Role.PAGE_BREAK, 0, 0, 0);
                 default -> null;
             };
-
-            if (domLine != null) {
-                scripts.add(domLine);
+            if (element != null) {
+                elements.add(element);
             }
+        }
+        return elements;
+    }
 
-            current = current.getNext();
+    /**
+     * A line of text: {@code tag} with the wrapped text of the line, in the column of {@code column} (its margins
+     * from the page layout, as in HtmlPageLayout).
+     */
+    private HtmlPages.Element textElement(Line line, PTag tag, LineType column, HtmlPages.Role role) {
+        PageLayout.Spacing spacing = options.pageLayout().spacing(column);
+        int width = HtmlPages.charactersIn(contentWidth() - px(spacing.left()) - px(spacing.right()));
+        // headings and transitions are printed in capitals (CSS text-transform): wrapped as such
+        boolean capitals = line.getLineType() == LineType.HEADING || line.getLineType() == LineType.TRANSITION;
+        Wrapped text = wrapped(textParts(line), width, capitals);
+        double marginTop = px(spacing.before());
+        double marginBottom = px(spacing.after());
+        if (line.getLineType() == LineType.LYRICS) {
+            Line next = nextSkippingComments(line);
+            if (next != null && next.getLineType() == LineType.LYRICS) {
+                marginBottom = 0; // p.lyrics.song-continues
+            }
+            Line before = prevSkippingComments(line);
+            if (before != null && before.getLineType() == LineType.LYRICS) {
+                marginTop = 0; // p.lyrics.song-continues + p.lyrics
+            }
+        }
+        return new HtmlPages.Element(withLineNr(tag.with(text.parts()), line), role,
+                text.lines() * HtmlPages.LINE_HEIGHT, marginTop, marginBottom);
+    }
+
+    /** A piece of text and how it is emphasized. */
+    private interface TextPart {
+        String text();
+
+        default DomContent emphasized(String text) {
+            return j2html.TagCreator.text(text);
+        }
+    }
+
+    private record PlainPart(String text) implements TextPart {
+    }
+
+    private record StylizedPart(StylizedTextPart part) implements TextPart {
+        @Override
+        public String text() {
+            return part.getText();
         }
 
-        return scripts;
+        @Override
+        public DomContent emphasized(String text) {
+            return HtmlPrinter.emphasized(part, text);
+        }
+    }
+
+    private static List<TextPart> textParts(Line line) {
+        List<TextPart> parts = new ArrayList<>();
+        for (StylizedTextPart part : line.getRichString().getStylizedTextParts()) {
+            if (!part.isComment()) {
+                parts.add(new StylizedPart(part));
+            }
+        }
+        return parts;
+    }
+
+    /** Text wrapped into lines: its HTML, the lines separated by {@code <br>}, and how many lines. */
+    private record Wrapped(List<DomContent> parts, int lines) {
+    }
+
+    /**
+     * {@code parts} wrapped into lines of at most {@code width} characters ({@link HtmlPages#wrap}); in capitals
+     * if {@code capitals}. A break within an emphasized part splits it in two.
+     */
+    private static Wrapped wrapped(List<? extends TextPart> parts, int width, boolean capitals) {
+        List<String> texts = parts.stream()
+                .map(part -> capitals ? part.text().toUpperCase(Locale.ROOT) : part.text())
+                .toList();
+        List<Integer> breaks = HtmlPages.wrap(String.join("", texts), width);
+        List<DomContent> html = new ArrayList<>();
+        int offset = 0;
+        int next = 0;
+        for (int i = 0; i < parts.size(); i++) {
+            String text = texts.get(i);
+            int from = 0;
+            while (next < breaks.size() && breaks.get(next) < offset + text.length()) {
+                int cut = breaks.get(next) - offset;
+                if (cut > from) {
+                    html.add(parts.get(i).emphasized(text.substring(from, cut)));
+                }
+                html.add(br());
+                from = cut;
+                next++;
+            }
+            if (from < text.length()) {
+                html.add(parts.get(i).emphasized(text.substring(from)));
+            }
+            offset += text.length();
+        }
+        return new Wrapped(html, breaks.size() + 1);
     }
 
     /**
@@ -163,7 +358,11 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     private static DomContent emphasized(StylizedTextPart part) {
-        DomContent content = text(part.getText());
+        return emphasized(part, part.getText());
+    }
+
+    private static DomContent emphasized(StylizedTextPart part, String text) {
+        DomContent content = text(text);
         if (part.isUnderline()) {
             content = u(content);
         }
@@ -183,7 +382,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     static final String LINE_NR_ATTRIBUTE = "data-line";
 
     /**
-     * A character line, as the PDF prints it: with its take number in front if {@link Options#printTakeNumber()},
+     * A character line without its text, as the PDF prints it: with its take number in front if {@link Options#printTakeNumber()},
      * and marked {@code highlighted} if it is the character chosen in {@link Options#getCustomCharacter()}.
      */
     private PTag character(Line line) {
@@ -193,7 +392,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         if (options.printTakeNumber()) {
             tag.with(span(String.valueOf(line.getLineTypeNumber())).withClass("take-number"));
         }
-        return tag.with(formattedText(line));
+        return tag; // the text follows, wrapped (textElement)
     }
 
     /**
@@ -296,15 +495,6 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 part.with(entry);
             }
             entry.with(withLineNr(p().withClass(cssClass).with(formattedText(line)), line));
-        }
-    }
-
-    private String readJsFromResources() {
-        try (InputStream in = HtmlPrinter.class.getResourceAsStream("/at/hsol/fountainizer/printer/html/script.js")) {
-            if (in == null) throw new IllegalStateException("Resource not found");
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
         }
     }
 
