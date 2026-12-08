@@ -642,6 +642,35 @@ Umsetzung (Schritt 15):
 - **Ansicht > Skript-Details** blendet den Bereich ein und aus. In der Sitzung als `pane.details.collapsed` und
   `pane.details.view`.
 
+### 4.21 Zoom im Editor
+
+Die Schrift im Editor lässt sich vergrößern und verkleinern. Nur im Editor: Vorschau, Export und die übrige
+Oberfläche bleiben, wie sie sind.
+
+- **Für alle Editoren:** Eine Größe gilt für alle Tabs und Fenster. Sie wird in den Einstellungen gespeichert
+  (`editor.zoom` in `settings.properties`, in Prozent) und gilt beim nächsten Start wieder.
+- **Stufen:** 50, 67, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300 %; 100 % ist die bisherige Größe (Courier
+  Prime 15 px).
+- **Alles wächst mit,** wie bei einer Lupe: Text, Zeilennummern, die Einrückungen und Abstände des Drehbuch-Layouts
+  (4.11) und die Zeilen unter dem Cursor (4.15). Die Zeilennummern bleiben auf der Höhe ihrer Zeile.
+- **Bedienung:**
+  - **Strg + Plus / Minus / 0:** eine Stufe größer, eine kleiner, zurück auf 100 %. Die Kürzel stehen in den
+    Einstellungen in der Gruppe „Editor“ und lassen sich ändern (4.13). Plus, Minus und 0 des Ziffernblocks gehen
+    mit Strg immer.
+  - **Strg + Mausrad** über dem Editor: nach oben größer, nach unten kleiner; ein Touchpad zoomt nicht bei jeder
+    kleinen Bewegung, sondern etwa je Raste eines Mausrads.
+  - **In der Werkzeugleiste:** Rechts über dem Editor stehen „−“, die Größe („100 %“) und „+“. Ein Klick auf die
+    Größe öffnet die Liste der Stufen zum Auswählen; „−“ und „+“ gehen eine Stufe weiter und sind an der kleinsten
+    und größten Stufe ausgegraut.
+- Wo der Cursor steht, bleibt beim Zoomen im Blick.
+
+Umsetzung (Schritt 17): `EditorZoom` kennt die Stufen und liest und schreibt `editor.zoom`; `Theme.editorZoomProperty()`
+gilt für alle Editoren, `Workspace` speichert jede Änderung. `ScriptEditor` setzt Schrift- und Zeilennummerngröße in
+seinem eigenen Stylesheet (`ScriptLayout.fontCss`) und misst Zeichenbreite und Zeilenhöhe mit der gezoomten Schrift;
+der Abstand über Szenenüberschriften ist in Zeichen angegeben und wächst mit. Die Zoom-Knöpfe stehen in einer eigenen
+kleinen Leiste rechts neben der Werkzeugleiste, damit sie nie im »-Menü verschwindet. Aktionen `ZOOM_IN`,
+`ZOOM_OUT`, `ZOOM_RESET` in der Gruppe „Editor“.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.

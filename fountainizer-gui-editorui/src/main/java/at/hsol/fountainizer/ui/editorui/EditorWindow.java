@@ -63,7 +63,7 @@ final class EditorWindow {
     private ScriptView.PreviewMode previewMode = ScriptView.PreviewMode.HTML;
     /** The entries of the File menu, to give them the current shortcuts. */
     private final Map<EditorAction, MenuItem> menuItems = new EnumMap<>(EditorAction.class);
-    /** The shortcuts of the toolbar actions, as put into the scene; replaced when the shortcuts change. */
+    /** The shortcuts of the toolbar actions and the zoom, as put into the scene; replaced when they change. */
     private final Map<KeyCombination, Runnable> scriptAccelerators = new HashMap<>();
     /** Held here: the shortcuts know it only weakly, so a closed window can go. */
     private final ChangeListener<Shortcuts> shortcutsChanged = (observable, oldShortcuts, shortcuts) ->
@@ -347,6 +347,16 @@ final class EditorWindow {
      * Gives the menu entries and the toolbar actions their shortcuts (spec, 4.13). Completing a name asks
      * {@link Shortcuts#current()} itself ({@link NameCompletion}).
      */
+    /** What a zoom action does (spec, 4.21); null for other actions. */
+    private static Runnable zoom(EditorAction action) {
+        return switch (action) {
+            case ZOOM_IN -> () -> Theme.useEditorZoom(EditorZoom.larger(Theme.editorZoomProperty().get()));
+            case ZOOM_OUT -> () -> Theme.useEditorZoom(EditorZoom.smaller(Theme.editorZoomProperty().get()));
+            case ZOOM_RESET -> () -> Theme.useEditorZoom(EditorZoom.DEFAULT);
+            default -> null;
+        };
+    }
+
     private void useShortcuts(Shortcuts shortcuts) {
         menuItems.forEach((action, item) -> item.setAccelerator(shortcuts.of(action)));
         Map<KeyCombination, Runnable> accelerators = stage.getScene().getAccelerators();
@@ -356,8 +366,11 @@ final class EditorWindow {
             KeyCombination shortcut = shortcuts.of(action);
             if (action.onScript() && shortcut != null) {
                 scriptAccelerators.put(shortcut, withSelected(document -> document.run(action)));
+            } else if (zoom(action) != null && shortcut != null) {
+                scriptAccelerators.put(shortcut, zoom(action));
             }
         }
+        EditorAction.KEYPAD_ZOOM.forEach((keys, action) -> scriptAccelerators.putIfAbsent(keys, zoom(action)));
         accelerators.putAll(scriptAccelerators);
     }
 }

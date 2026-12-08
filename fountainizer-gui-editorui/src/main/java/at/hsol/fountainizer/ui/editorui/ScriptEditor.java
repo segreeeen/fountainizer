@@ -49,8 +49,13 @@ import java.util.function.Supplier;
 final class ScriptEditor {
 
     private static final String STYLE_CLASS = "script-editor";
-    /** Must match the font of {@code .script-editor .text} in editor.css. */
-    private static final Font FONT = Font.font("Courier Prime", 15);
+    /** Must match the font of {@code .script-editor .text} in editor.css; its size at 100 % (spec, 4.21). */
+    private static final String FONT_FAMILY = "Courier Prime";
+    private static final double FONT_SIZE = 15;
+    /** The size RichTextFX gives the line numbers, at 100 %. */
+    private static final double LINE_NUMBER_SIZE = 13;
+    /** One notch of a mouse wheel; a touchpad sends many small scrolls, summed up to that before zooming. */
+    private static final double WHEEL_NOTCH = 40;
     private static final String MEASURED = "0123456789";
     private static final Duration MEASURE_DELAY = Duration.millis(100);
     /** Lines above and below the screen that get their paragraph styles too, so scrolling a little shows them. */
@@ -92,6 +97,10 @@ final class ScriptEditor {
     private final ChangeListener<PageSetup> pageSwitch = (observable, oldSetup, setup) -> updateLayoutStylesheet();
     /** Held here like {@link #layoutSwitch}: the line of the cursor in the color of the palette. */
     private final ChangeListener<Palette> paletteSwitch = (observable, oldPalette, palette) -> showCurrentLine(palette);
+    /** Held here like {@link #layoutSwitch}: everything grows with the text (spec, 4.21). */
+    private final ChangeListener<Number> zoomSwitch = (observable, oldZoom, zoom) -> zoomed();
+    /** Scrolled with the shortcut key down, not yet a notch of the wheel. */
+    private double zoomScroll;
 
     ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
@@ -108,6 +117,8 @@ final class ScriptEditor {
         codeArea.heightProperty().addListener((observable, oldHeight, newHeight) -> scrolled());
         Theme.screenplayLayoutProperty().addListener(new WeakChangeListener<>(layoutSwitch));
         Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
+        Theme.editorZoomProperty().addListener(new WeakChangeListener<>(zoomSwitch));
+        updateLayoutStylesheet(); // the size of the text, before the editor is shown
 
         codeArea.heightProperty().addListener((observable, oldHeight, height) -> {
             endSpace.set(Math.max(0, height.doubleValue() - lineHeight()));
@@ -121,6 +132,7 @@ final class ScriptEditor {
         });
         node.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> keepLinesBelowCursor = false); // also the scroll bar
         node.addEventFilter(ScrollEvent.SCROLL, event -> keepLinesBelowCursor = false);
+        node.addEventFilter(ScrollEvent.SCROLL, this::zoomWithWheel);
         codeArea.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> keepLinesLater());
         codeArea.sceneProperty().addListener((observable, oldScene, scene) -> {
             if (oldScene != null) {
@@ -298,9 +310,44 @@ final class ScriptEditor {
                 .orElse(cursorHeight);
     }
 
+    /**
+     * Shortcut key and mouse wheel: up larger, down smaller, a step per notch (spec, 4.21). The editor does not
+     * scroll meanwhile.
+     */
+    private void zoomWithWheel(ScrollEvent event) {
+        if (!event.isShortcutDown()) {
+            zoomScroll = 0;
+            return;
+        }
+        event.consume();
+        zoomScroll += event.getDeltaY();
+        if (Math.abs(zoomScroll) >= WHEEL_NOTCH) {
+            int zoom = Theme.editorZoomProperty().get();
+            Theme.useEditorZoom(zoomScroll > 0 ? EditorZoom.larger(zoom) : EditorZoom.smaller(zoom));
+            zoomScroll = 0;
+        }
+    }
+
+    /** Another size of the text: the layout, the space below the text and the line numbers follow it. */
+    private void zoomed() {
+        endSpace.set(Math.max(0, codeArea.getHeight() - lineHeight()));
+        updateLayoutStylesheet();
+        measureLater.playFromStart(); // the line numbers are wider or narrower once laid out
+        Platform.runLater(codeArea::showCaretLine); // where the cursor is stays in sight
+    }
+
+    /** The font of the text at the current zoom. */
+    private static Font font() {
+        return Font.font(FONT_FAMILY, FONT_SIZE * zoom());
+    }
+
+    private static double zoom() {
+        return Theme.editorZoomProperty().get() / 100.0;
+    }
+
     private static double lineHeight() {
         Text text = new Text(MEASURED);
-        text.setFont(FONT);
+        text.setFont(font());
         return text.getLayoutBounds().getHeight();
     }
 
@@ -376,6 +423,7 @@ final class ScriptEditor {
             css = ScriptLayout.css(Theme.pageLayout(), characterWidth(), codeArea.getWidth() - numbers,
                     endSpace.get());
         }
+        css = ScriptLayout.fontCss(FONT_SIZE * zoom(), LINE_NUMBER_SIZE * zoom()) + css;
         String stylesheet = "data:text/css;base64,"
                 + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
         if (Objects.equals(stylesheet, layoutStylesheet)) {
@@ -392,7 +440,7 @@ final class ScriptEditor {
 
     private static double characterWidth() {
         Text text = new Text(MEASURED);
-        text.setFont(FONT);
+        text.setFont(font());
         return text.getLayoutBounds().getWidth() / MEASURED.length();
     }
 
