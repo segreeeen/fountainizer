@@ -5,19 +5,34 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
- * The view "Szenen" of the script details (spec, 4.25): the scenes of the script in front, numbered, with their
+ * The view "Szenen" of the script details (spec, 4.25, 4.28): the scenes of the script in front, numbered, with their
  * heading and line, one line each. Choosing a scene puts the cursor at the start of its heading ({@link DetailsList}).
- * It does not follow the cursor. The list follows the text: it changes whenever the script has been parsed.
+ * The arrow before a scene opens it: below, who speaks in it, with their takes there; a click on one of them shows
+ * it in the view "Figuren" ({@link #onCharacter}). It does not follow the cursor.
+ * The list follows the text: it changes whenever the script has been parsed.
  */
 final class ScenesView {
 
     private final DetailsList<ScriptOutline.Scene> list = new DetailsList<>("scenes-list",
             Messages.get("scenes.none"), SceneEntry::new, this::goTo,
-            (scene, query) -> DetailsList.numbered(scene.number(), scene.heading(), query));
+            (scene, query) -> DetailsList.numbered(scene.number(), scene.heading(), query)
+                    || scene.characters().stream().anyMatch(c -> DetailsList.contains(c.name(), query)));
+    /** The numbers of the scenes opened. */
+    private final Set<Integer> open = new HashSet<>();
+    private Consumer<String> characterChosen = key -> { };
     private final ChangeListener<ScriptOutline> outlineChanged =
             (observable, old, outline) -> list.show(outline.scenes());
     private ScriptDocument document;
@@ -30,6 +45,9 @@ final class ScenesView {
     void follow(ScriptDocument shown) {
         if (document != null) {
             document.outlineProperty().removeListener(outlineChanged);
+        }
+        if (document != shown) {
+            open.clear(); // another script: its scenes are closed
         }
         document = shown;
         if (document != null) {
@@ -46,9 +64,30 @@ final class ScenesView {
         }
     }
 
-    /** Number, heading (with "…" when too long; whole in the tooltip), line. */
-    private static final class SceneEntry implements DetailsList.Entry<ScriptOutline.Scene> {
+    /** Who speaks in a scene: "EDWARD (3), WILL (1)". */
+    static String speakers(ScriptOutline.Scene scene) {
+        if (scene.characters().isEmpty()) {
+            return Messages.get("scenes.nobody");
+        }
+        return scene.characters().stream().map(ScenesView::speaker).collect(Collectors.joining(", "));
+    }
 
+    private static String speaker(ScriptOutline.SceneCharacter character) {
+        return character.name() + " (" + character.takes() + ")";
+    }
+
+    /** {@code chosen} gets the key of a character clicked in an open scene. */
+    void onCharacter(Consumer<String> chosen) {
+        characterChosen = chosen;
+    }
+
+    /** Arrow, number, heading (with "…" when too long; whole in the tooltip), line; when open, who speaks below. */
+    private final class SceneEntry implements DetailsList.Entry<ScriptOutline.Scene> {
+
+        private final Label arrow = new Label();
+        private final FlowPane speakers = new FlowPane();
+        private final VBox entry;
+        private ScriptOutline.Scene scene;
         private final Label number = new Label();
         private final Label heading = new Label();
         private final Label line = new Label();
@@ -65,18 +104,68 @@ final class ScenesView {
             HBox.setHgrow(heading, Priority.ALWAYS);
             line.getStyleClass().add("details-line");
             line.setMinWidth(Label.USE_PREF_SIZE);
-            box = new HBox(number, heading, line);
+            arrow.getStyleClass().add("scene-arrow");
+            arrow.setMinWidth(Label.USE_PREF_SIZE);
+            arrow.setOnMouseClicked(event -> { // opens or closes the scene; does not go there
+                if (event.getButton() == MouseButton.PRIMARY && scene != null) {
+                    if (!open.remove(scene.number())) {
+                        open.add(scene.number());
+                    }
+                    list.refresh();
+                }
+                event.consume();
+            });
+            box = new HBox(arrow, number, heading, line);
             box.setAlignment(Pos.BASELINE_LEFT);
             box.getStyleClass().add("scene-entry");
+            speakers.getStyleClass().add("scene-speakers");
+            speakers.setMinHeight(Region.USE_PREF_SIZE);
+            speakers.setMinWidth(0); // never wider than the entry: the names wrap
+            speakers.setPrefWidth(0);
+            speakers.setPrefWrapLength(0);
+            entry = new VBox(box);
+            entry.setMinWidth(0);
         }
 
         @Override
         public Node node() {
-            return box;
+            return entry;
+        }
+
+        /** One link per character, a comma after all but the last. */
+        private void showSpeakers(ScriptOutline.Scene scene) {
+            speakers.getChildren().clear();
+            if (scene.characters().isEmpty()) {
+                speakers.getChildren().add(new Label(Messages.get("scenes.nobody")));
+                return;
+            }
+            for (ScriptOutline.SceneCharacter character : scene.characters()) {
+                boolean last = character == scene.characters().getLast();
+                Label link = new Label(speaker(character) + (last ? "" : ","));
+                link.getStyleClass().add("scene-speaker");
+                link.setOnMouseClicked(event -> {
+                    if (event.getButton() == MouseButton.PRIMARY) {
+                        characterChosen.accept(character.key());
+                    }
+                    event.consume(); // not to the heading of the scene
+                });
+                speakers.getChildren().add(link);
+            }
         }
 
         @Override
         public void show(ScriptOutline.Scene scene, int index) {
+            this.scene = scene;
+            boolean opened = open.contains(scene.number());
+            arrow.setText(opened ? "▾" : "▸");
+            if (opened) {
+                showSpeakers(scene);
+                if (!entry.getChildren().contains(speakers)) {
+                    entry.getChildren().add(speakers);
+                }
+            } else {
+                entry.getChildren().remove(speakers);
+            }
             number.setText(Integer.toString(scene.number()));
             heading.setText(scene.heading());
             tooltip.setText(scene.heading());

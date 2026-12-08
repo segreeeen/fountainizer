@@ -7,6 +7,7 @@ import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -28,9 +29,25 @@ record ScriptOutline(List<Scene> scenes, List<Character> characters) {
      *
      * @param number  1 to n, in the order of the script
      * @param line    of its heading, from 0
-     * @param heading as written, without the dot of a forced heading
+     * @param heading    as written, without the dot of a forced heading
+     * @param characters who speaks in it, in the order they first speak
      */
-    record Scene(int number, int line, String heading) {
+    record Scene(int number, int line, String heading, List<SceneCharacter> characters) {
+    }
+
+    /**
+     * A character that speaks in a scene.
+     *
+     * @param key       the parser's name of it, as {@link Character#key()}
+     * @param name      as first written in the script
+     * @param takeLines the lines of its takes in the scene, from 0, in their order
+     */
+    record SceneCharacter(String key, String name, List<Integer> takeLines) {
+
+        /** How many takes it has in the scene. */
+        int takes() {
+            return takeLines.size();
+        }
     }
 
     /**
@@ -61,20 +78,30 @@ record ScriptOutline(List<Scene> scenes, List<Character> characters) {
     }
 
     static ScriptOutline of(ParserResult parsed) {
+        Map<String, String> names = new HashMap<>();
+        for (CharacterInfo info : parsed.metaData().getCharacters()) {
+            names.put(info.getName(), info.getDisplayName());
+        }
         List<Scene> scenes = new ArrayList<>();
         Map<String, List<Integer>> takeLines = new LinkedHashMap<>();
+        Line heading = null;
+        Map<String, List<Integer>> inScene = new LinkedHashMap<>(); // lines of the takes in the scene so far
         for (Line line : parsed.content()) {
             if (line.getLineType() == LineType.HEADING) {
-                scenes.add(new Scene(scenes.size() + 1, line.getLineNr(), heading(line.getText())));
+                addScene(scenes, heading, inScene, names);
+                heading = line;
+                inScene.clear();
             } else if (line.getLineType() == LineType.CHARACTER) {
                 for (String speaker : line.getText().split("\\+")) { // "ALICE + BOB": a take of both
                     String key = parsed.metaData().resolveCharacterAbbreviation(withoutExtension(speaker));
                     if (key != null) {
                         takeLines.computeIfAbsent(key, k -> new ArrayList<>()).add(line.getLineNr());
+                        inScene.computeIfAbsent(key, k -> new ArrayList<>()).add(line.getLineNr());
                     }
                 }
             }
         }
+        addScene(scenes, heading, inScene, names);
         List<Character> characters = new ArrayList<>();
         for (CharacterInfo info : parsed.metaData().getCharacters()) {
             characters.add(new Character(info.getName(), info.getDisplayName(), info.getTakes(),
@@ -83,6 +110,19 @@ record ScriptOutline(List<Scene> scenes, List<Character> characters) {
                     List.copyOf(takeLines.getOrDefault(info.getName(), List.of()))));
         }
         return new ScriptOutline(List.copyOf(scenes), List.copyOf(characters));
+    }
+
+    /** Adds the scene of {@code heading} with who speaks in it; nothing before the first heading. */
+    private static void addScene(List<Scene> scenes, Line heading, Map<String, List<Integer>> inScene,
+                                 Map<String, String> names) {
+        if (heading == null) {
+            return;
+        }
+        List<SceneCharacter> characters = new ArrayList<>();
+        inScene.forEach((key, lines) -> characters.add(
+                new SceneCharacter(key, names.getOrDefault(key, key), List.copyOf(lines))));
+        scenes.add(new Scene(scenes.size() + 1, heading.getLineNr(), heading(heading.getText()),
+                List.copyOf(characters)));
     }
 
     private static String heading(String text) {

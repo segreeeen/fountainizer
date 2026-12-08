@@ -47,8 +47,20 @@ final class ScriptDetailsPane {
             .withTabs(this::bar);
     private DockArea dock;
 
+    ScriptDetailsPane() {
+        scenes.onCharacter(this::showCharacter);
+    }
+
     DockablePane pane() {
         return pane;
+    }
+
+    /** A character clicked in a scene: the view "Figuren" with its entry chosen (spec, 4.28). */
+    private void showCharacter(String key) {
+        if (dock != null) {
+            dock.change(layout -> layout.showing(DockLayout.DETAILS, DockLayout.CHARACTERS_VIEW));
+        }
+        characters.select(key);
     }
 
     /** The views show what there is to know about {@code document}, the script in front; nothing for null. */

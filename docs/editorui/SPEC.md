@@ -782,6 +782,24 @@ Enter, Drücken ändert nichts, graue Markierung). Die Sortierung der Figuren ge
 
 Umsetzung (Schritt 24): das Feld gehört zu `DetailsList`; jede Ansicht gibt an, wann ein Eintrag passt.
 
+### 4.28 Szenen aufklappen
+
+In der Ansicht „Szenen“ (4.25) steht vor jeder Szene ein kleiner Pfeil (▸). Ein Klick darauf **klappt die Szene auf**
+(▾): darunter steht, wer in ihr spricht, in der Reihenfolge des ersten Auftritts, mit der Zahl seiner Takes in dieser
+Szene, z. B. „EDWARD (3), WILL (1)“. Ohne Takes: „Niemand spricht.“ Ein zweiter Klick klappt sie wieder zu.
+
+- Der Klick auf den Pfeil springt nicht zur Szene; der Klick auf den Rest des Eintrags schon, wie bisher.
+- **Zur Figur springen:** Die Namen sind Links (beim Darüberfahren unterstrichen). Ein Klick wechselt in die Ansicht
+  „Figuren“ (4.26) und wählt dort den Eintrag der Figur aus, in die Liste gescrollt; der Cursor bleibt, wo er ist.
+  Versteckt der Filter der Figuren den Eintrag, wird er geleert.
+- Abkürzungen und Gruppen („ANNA + BOB“) zählen für jede Figur, wie auf der Figurenseite. Was vor der ersten
+  Überschrift gesprochen wird, gehört zu keiner Szene.
+- Der **Filter** (4.27) findet Szenen auch nach den Figuren, die darin sprechen: „jenny“ zeigt alle Szenen mit Jenny.
+- Aufgeklappte Szenen bleiben offen, solange man im selben Skript schreibt; beim Wechsel des Skripts sind alle zu.
+
+Umsetzung (Schritt 25): `ScriptOutline.Scene` hat die Figuren der Szene mit den Zeilen ihrer Takes dort (`SceneCharacter`); `ScenesView` merkt sich die
+offenen Szenen nach ihrer Nummer.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.

@@ -103,6 +103,11 @@ final class CharactersView {
         list.show(characters.stream().sorted(sort.comparator()).toList());
     }
 
+    /** Chooses the entry of the character with that key and scrolls to it (spec, 4.28). */
+    void select(String key) {
+        list.select(character -> character.key().equals(key));
+    }
+
     private void goToNextTake(ScriptOutline.Character character) {
         if (document == null || character.takeLines().isEmpty()) {
             return;

@@ -19,8 +19,28 @@ class ScriptOutlineTest {
 
     @Test
     void theScenesAreNumberedWithTheirLinesAndHeadings() {
-        assertEquals(List.of(new ScriptOutline.Scene(1, 0, "INT. HAUS - TAG"),
-                new ScriptOutline.Scene(2, 8, "DER GARTEN")), outline(SCRIPT).scenes());
+        List<ScriptOutline.Scene> scenes = outline(SCRIPT).scenes();
+        assertEquals(List.of(1, 2), scenes.stream().map(ScriptOutline.Scene::number).toList());
+        assertEquals(List.of(0, 8), scenes.stream().map(ScriptOutline.Scene::line).toList());
+        assertEquals(List.of("INT. HAUS - TAG", "DER GARTEN"), scenes.stream().map(ScriptOutline.Scene::heading).toList());
+    }
+
+    @Test
+    void everySceneKnowsWhoSpeaksInItWithTheirTakesThere() {
+        List<ScriptOutline.Scene> scenes = outline(SCRIPT).scenes();
+        assertEquals(List.of(new ScriptOutline.SceneCharacter("robert", "ROBERT", List.of(2)),
+                new ScriptOutline.SceneCharacter("anna", "ANNA", List.of(5))), scenes.get(0).characters());
+        assertEquals(List.of(new ScriptOutline.SceneCharacter("robert", "ROBERT", List.of(10, 13)),
+                        new ScriptOutline.SceneCharacter("anna", "ANNA", List.of(13, 16))), scenes.get(1).characters(),
+                "abbreviations and groups count for the character");
+        assertEquals("ROBERT (1), ANNA (1)", ScenesView.speakers(scenes.get(0)));
+    }
+
+    @Test
+    void whatComesBeforeTheFirstHeadingIsInNoScene() {
+        List<ScriptOutline.Scene> scenes = outline("ANNA\nHallo.\n\nINT. HAUS - TAG\n\nBOB\nJa.").scenes();
+        assertEquals(1, scenes.size());
+        assertEquals(List.of(new ScriptOutline.SceneCharacter("bob", "BOB", List.of(5))), scenes.getFirst().characters());
     }
 
     @Test
