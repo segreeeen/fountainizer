@@ -2,6 +2,7 @@ package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.types.LineType;
 
+import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -14,7 +15,9 @@ import java.util.regex.Pattern;
  * The title page is a block of {@code Key: value} pairs at the very start of the script, ending at the first
  * empty line. Keys are case-insensitive. A value can also be written on the following lines (in Fountain they are
  * indented, but {@link Internalizer} already trims all lines, so every line inside the block that does not start
- * with a key continues the value of the previous key). Every value line becomes its own title page line.
+ * with a key continues the value of the previous key). Every value line becomes its own title page line; the lines
+ * of one key share their {@link ParserLine#getLineTypeNumber() line type number}, which counts the keys printed at the
+ * same place (1, 2, …), so printers can keep the entries apart.
  * <p>
  * Title page lines stay in the content (line numbers are used to navigate between lines), but the body starts
  * after them via {@link ParserContent#setTitleOffset(int)}.
@@ -36,8 +39,9 @@ public class TitleParser extends Pass<ParserObject> {
             Map.entry("author", Optional.of(LineType.TITLEPAGE_CENTERED)),
             Map.entry("authors", Optional.of(LineType.TITLEPAGE_CENTERED)),
             Map.entry("source", Optional.of(LineType.TITLEPAGE_CENTERED)),
-            Map.entry("draft date", Optional.of(LineType.TITLEPAGE_LEFT)),
-            Map.entry("date", Optional.of(LineType.TITLEPAGE_LEFT)),
+            // the draft at the bottom right, contact, notes and copyright at the bottom left (as screenplays have it)
+            Map.entry("draft date", Optional.of(LineType.TITLEPAGE_RIGHT)),
+            Map.entry("date", Optional.of(LineType.TITLEPAGE_RIGHT)),
             Map.entry("contact", Optional.of(LineType.TITLEPAGE_LEFT)),
             Map.entry("notes", Optional.of(LineType.TITLEPAGE_LEFT)),
             Map.entry("copyright", Optional.of(LineType.TITLEPAGE_LEFT)),
@@ -62,6 +66,7 @@ public class TitleParser extends Pass<ParserObject> {
 
         int titleLines = 0;
         LineType currentType = null; // where values of the current key go; null = not printed
+        Map<LineType, Integer> entries = new EnumMap<>(LineType.class); // keys so far, per place
         ParserLine line = start;
 
         // Comment-only lines neither end the title page nor become part of it.
@@ -78,12 +83,18 @@ public class TitleParser extends Pass<ParserObject> {
             if (m.matches()) {
                 currentType = typeOfKey(m.group(1));
                 value = m.group(2).trim();
+                if (currentType != null) {
+                    entries.merge(currentType, 1, Integer::sum);
+                }
             } else {
                 value = text; // continuation of the previous key's value
             }
 
             line.setType(currentType == null ? LineType.TITLEPAGE : currentType);
             line.setText(value);
+            if (currentType != null) {
+                line.setLineTypeNumber(entries.get(currentType));
+            }
             if (currentType != null && !value.isEmpty()) {
                 content.addTitlePageLine(currentType, line);
             }

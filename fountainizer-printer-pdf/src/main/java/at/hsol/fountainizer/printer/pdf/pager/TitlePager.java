@@ -5,130 +5,137 @@ import at.hsol.fountainizer.core.api.parser.StylizedText;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.printer.pdf.content.Paragraph;
-import at.hsol.fountainizer.printer.pdf.content.PdfTitlePageWrapper;
-import at.hsol.fountainizer.printer.pdf.pager.AbstractPager;
-import at.hsol.fountainizer.printer.pdf.pager.PagerController;
-import at.hsol.fountainizer.printer.pdf.pager.PagerUtils;
+import at.hsol.fountainizer.printer.pdf.content.PdfLineWrapper;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public class TitlePager
-		extends AbstractPager<Map<LineType, List<Line>>> {
-	private static final int TITLE_SIZE = 18;
-	private float titleY;
-	private float rightY;
-	private float centeredY;
-	private float leftY;
+/**
+ * Prints the title page as screenplays have it (spec, 6.8): the title centered at a third of the page, in capitals
+ * and bold; credit, author(s) and source centered below it, an empty line between them; contact, notes and copyright
+ * at the bottom left, draft date at the bottom right, both ending at the bottom margin. Everything keeps to the
+ * margins of the page layout. The lines of one entry (one key with its value lines) share their
+ * {@link Line#getLineTypeNumber()}; entries are kept apart by an empty line.
+ */
+public class TitlePager extends AbstractPager<Map<LineType, List<Line>>> {
+
+	/** The title starts at a third of the page, from the top. */
+	private static final float TITLE_POSITION = 1.0f / 3.0f;
 
 	TitlePager(PagerController controller, Class<? extends AbstractPager<?>> type) throws IOException {
 		super(controller);
 		this.type = type;
 		this.fontSize = null;
-		this.titleY = this.getPageHeight() - this.getPageHeight() / 5.0f;
-		this.rightY = this.getPageHeight() - this.getPageHeight() / 4.0f * 3.0f;
-		this.centeredY = this.getPageHeight() - this.getPageHeight() / 4.0f;
-		this.leftY = this.getPageHeight() - this.getPageHeight() / 4.0f * 3.5f;
 	}
 
 	@Override
 	public void printContent(Map<LineType, List<Line>> page) throws IOException {
-		List<Paragraph> paragraphs;
-		PdfTitlePageWrapper pdfPage = new PdfTitlePageWrapper(page);
-		if (pdfPage.contains(LineType.TITLEPAGE_CENTERED)) {
-			paragraphs = pdfPage.getParagraphForPDF(LineType.TITLEPAGE_CENTERED);
-			this.printParagraphs(paragraphs, LineType.TITLEPAGE_CENTERED);
+		float y = getPageHeight() * (1 - TITLE_POSITION);
+		List<List<StylizedText>> title = entries(page.get(LineType.TITLEPAGE_TITLE), true);
+		for (List<StylizedText> entry : title) {
+			y = printCentered(entry, y, true);
 		}
-		if (pdfPage.contains(LineType.TITLEPAGE_LEFT)) {
-			paragraphs = pdfPage.getParagraphForPDF(LineType.TITLEPAGE_LEFT);
-			this.printParagraphs(paragraphs, LineType.TITLEPAGE_LEFT);
+		List<List<StylizedText>> centered = entries(page.get(LineType.TITLEPAGE_CENTERED), false);
+		for (List<StylizedText> entry : centered) {
+			if (!title.isEmpty() || entry != centered.getFirst()) {
+				y -= getLineHeight(); // an empty line before it
+			}
+			y = printCentered(entry, y, false);
 		}
-		if (pdfPage.contains(LineType.TITLEPAGE_RIGHT)) {
-			paragraphs = pdfPage.getParagraphForPDF(LineType.TITLEPAGE_RIGHT);
-			this.printParagraphs(paragraphs, LineType.TITLEPAGE_RIGHT);
+		printAtBottom(lines(entries(page.get(LineType.TITLEPAGE_LEFT), false)), false);
+		printAtBottom(lines(entries(page.get(LineType.TITLEPAGE_RIGHT), false)), true);
+	}
+
+	/**
+	 * The entries of one place, each as its lines (wrapped to the width between the margins); the lines of the
+	 * title in capitals.
+	 */
+	private List<List<StylizedText>> entries(List<Line> lines, boolean capitals) throws IOException {
+		List<List<StylizedText>> entries = new ArrayList<>();
+		if (lines == null) {
+			return entries;
 		}
-		if (pdfPage.contains(LineType.TITLEPAGE_TITLE)) {
-			paragraphs = pdfPage.getParagraphForPDF(LineType.TITLEPAGE_TITLE);
-			this.printParagraphs(paragraphs, LineType.TITLEPAGE_TITLE);
+		Integer entryNumber = null;
+		for (Line line : lines) {
+			if (entryNumber == null || line.getLineTypeNumber() != entryNumber) {
+				entries.add(new ArrayList<>());
+				entryNumber = line.getLineTypeNumber();
+			}
+			for (Paragraph paragraph : new PdfLineWrapper(line).getParagraphForPDF()) {
+				paragraph.setMargin(0, 0, 0, 0); // the whole width between the margins of the page
+				paragraph.setUppercase(capitals);
+				paragraph.initForPager(this);
+				entries.getLast().addAll(paragraph.getLines());
+			}
+		}
+		return entries;
+	}
+
+	/** All lines of the entries, with an empty line (null) between two entries. */
+	private static List<StylizedText> lines(List<List<StylizedText>> entries) {
+		List<StylizedText> lines = new ArrayList<>();
+		for (List<StylizedText> entry : entries) {
+			if (!lines.isEmpty()) {
+				lines.add(null);
+			}
+			lines.addAll(entry);
+		}
+		return lines;
+	}
+
+	/** Prints the lines centered between the margins, the first at {@code y}; gives where the next line goes. */
+	private float printCentered(List<StylizedText> lines, float y, boolean bold) throws IOException {
+		float center = getMarginLeft() + getPageWidth() / 2.0f;
+		for (StylizedText line : lines) {
+			print(line, center - width(line, bold) / 2.0f, y, bold);
+			y -= getLineHeight();
+		}
+		return y;
+	}
+
+	/** Prints the lines at the left or the right margin, the last one on the bottom margin; null is an empty line. */
+	private void printAtBottom(List<StylizedText> lines, boolean right) throws IOException {
+		float y = getMarginBottom() + (lines.size() - 1) * getLineHeight();
+		for (StylizedText line : lines) {
+			if (line != null) {
+				float x = right ? getMarginLeft() + getPageWidth() - width(line, false) : getMarginLeft();
+				print(line, x, y, false);
+			}
+			y -= getLineHeight();
 		}
 	}
 
-	private void printParagraphs(List<Paragraph> paragraphs, LineType t) throws IOException {
-		for (Paragraph p : paragraphs) {
-			if (t == LineType.TITLEPAGE_CENTERED) {
-				this.printCentered(p);
-				this.centeredY -= p.getMarginBottom();
-				continue;
+	private void print(StylizedText line, float x, float y, boolean bold) throws IOException {
+		for (StylizedTextPart part : line.getStylizedTextParts()) {
+			float width = width(part, bold);
+			printString(part.getText(), x, y, font(part, bold), getFontSize(), PagerController.STANDARD_TEXT_COLOR);
+			if (part.isUnderline()) {
+				underline(x, y + getUnderLineDifference(), x + width, y + getUnderLineDifference());
 			}
-			if (t == LineType.TITLEPAGE_LEFT) {
-				this.printLeft(p);
-				continue;
-			}
-			if (t == LineType.TITLEPAGE_RIGHT) {
-				this.printRight(p);
-				continue;
-			}
-			if (t != LineType.TITLEPAGE_TITLE) continue;
-			this.fontSize = 18;
-			this.printTitle(p);
-			this.centeredY -= this.getLineHeight();
-			this.fontSize = null;
+			x += width;
 		}
 	}
 
-	private void printTitle(Paragraph p) throws IOException {
-		p.initForPager(this);
-		List<StylizedText> sList = p.getLines();
-		for (StylizedText s : sList) {
-			float currentLineWidth = 0.0f;
-			float x = super.getAbsoluteWidth() / 2.0f - PagerUtils.stringWidth(this, s) / 2.0f - p.getMarginLeft();
-			for (StylizedTextPart f : s.getStylizedTextParts()) {
-				this.printString(f.getText(), currentLineWidth + x, this.titleY, this.getFont(), this.getFontSize(), PagerController.STANDARD_TEXT_COLOR);
-				currentLineWidth += PagerUtils.formatWidth(this, f);
-			}
-			this.titleY -= this.getLineHeight();
-			this.centeredY -= this.getLineHeight();
+	private float width(StylizedText line, boolean bold) throws IOException {
+		float width = 0;
+		for (StylizedTextPart part : line.getStylizedTextParts()) {
+			width += width(part, bold);
 		}
+		return width;
 	}
 
-	private void printRight(Paragraph p) throws IOException {
-		p.initForPager(this);
-		List<StylizedText> sList = p.getLines();
-		for (StylizedText s : sList) {
-			float currentLineWidth = 0.0f;
-			for (StylizedTextPart f : s.getStylizedTextParts()) {
-				this.printString(f.getText(), this.xPos + p.getMarginLeft() + currentLineWidth, this.rightY, this.getFont(), this.getFontSize(), PagerController.STANDARD_TEXT_COLOR);
-				currentLineWidth += PagerUtils.formatWidth(this, f);
-			}
-			this.rightY -= this.getLineHeight();
-		}
+	private float width(StylizedTextPart part, boolean bold) throws IOException {
+		return font(part, bold).getStringWidth(part.getText()) / 1000 * getFontSize();
 	}
 
-	private void printLeft(Paragraph p) throws IOException {
-		p.initForPager(this);
-		List<StylizedText> sList = p.getLines();
-		for (StylizedText s : sList) {
-			float currentLineWidth = 0.0f;
-			for (StylizedTextPart f : s.getStylizedTextParts()) {
-				this.printString(f.getText(), this.xPos + currentLineWidth, this.leftY, this.getFont(), this.getFontSize(), PagerController.STANDARD_TEXT_COLOR);
-				currentLineWidth += PagerUtils.formatWidth(this, f);
-			}
-			this.leftY -= this.getLineHeight();
+	/** The font of the part; bold if {@code bold} (the title), whatever the part says. */
+	private PDFont font(StylizedTextPart part, boolean bold) {
+		if (!bold) {
+			return PagerUtils.selectFont(this, part);
 		}
-	}
-
-	private void printCentered(Paragraph p) throws IOException {
-		p.initForPager(this);
-		List<StylizedText> sList = p.getLines();
-		for (StylizedText s : sList) {
-			float currentLineWidth = 0.0f;
-			float x = super.getAbsoluteWidth() / 2.0f - PagerUtils.stringWidth(this, s) / 2.0f - p.getMarginLeft();
-			for (StylizedTextPart f : s.getStylizedTextParts()) {
-				this.printString(f.getText(), currentLineWidth + x, this.centeredY, this.getFont(), this.getFontSize(), PagerController.STANDARD_TEXT_COLOR);
-				currentLineWidth += PagerUtils.formatWidth(this, f);
-			}
-			this.centeredY -= this.getLineHeight();
-		}
+		return part.isItalic() ? getBoldItalicFont() : getBoldFont();
 	}
 }
-

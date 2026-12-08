@@ -18,6 +18,10 @@ public interface Line {
 
     boolean isDualDialogue();
 
+    /**
+     * A number for the line's type: for character lines the number of their take; for title page lines the number
+     * of the entry (key) they belong to, counted per place on the page (the lines of one key share it).
+     */
     int getLineTypeNumber();
 
     String getText();

@@ -114,4 +114,24 @@ class HtmlLineNrTest {
         assertTrue(html.contains("<p class=\"titlepage_title\" data-line=\"0\">Big Fish</p>"), html);
         assertTrue(html.contains("<p class=\"titlepage_center\" data-line=\"1\">John August</p>"), html);
     }
+
+    @Test
+    void theTitlePageHasTheTitleBlockAndTheContactAtTheBottomLeftTheDateAtTheBottomRight() {
+        List<StubLine> titleLines = new ArrayList<>();
+        titleLines.add(new StubLine(LineType.TITLEPAGE_TITLE, 0, "Big Fish", titleLines));
+        titleLines.add(new StubLine(LineType.TITLEPAGE_RIGHT, 1, "1/20/2003", titleLines));
+        titleLines.add(new StubLine(LineType.TITLEPAGE_LEFT, 2, "john@example.com", titleLines));
+
+        String html = print(new StubContent(List.of(), Map.of(
+                LineType.TITLEPAGE_TITLE, List.of(titleLines.get(0)),
+                LineType.TITLEPAGE_RIGHT, List.of(titleLines.get(1)),
+                LineType.TITLEPAGE_LEFT, List.of(titleLines.get(2)))));
+
+        assertTrue(html.contains("<div class=\"titlepage_main\"><div class=\"titlepage_entry\">"
+                + "<p class=\"titlepage_title\" data-line=\"0\">Big Fish</p></div></div>"), html);
+        assertTrue(html.contains("<div class=\"titlepage_bottom_left\"><div class=\"titlepage_entry\">"
+                + "<p class=\"titlepage_left\" data-line=\"2\">john@example.com</p></div></div>"), html);
+        assertTrue(html.contains("<div class=\"titlepage_bottom_right\"><div class=\"titlepage_entry\">"
+                + "<p class=\"titlepage_right\" data-line=\"1\">1/20/2003</p></div></div>"), html);
+    }
 }

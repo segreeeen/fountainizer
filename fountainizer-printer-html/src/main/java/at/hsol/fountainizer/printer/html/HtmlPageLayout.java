@@ -36,6 +36,9 @@ final class HtmlPageLayout {
         css.append(String.format(Locale.ROOT, ".page { width: %s; height: %s; padding: %s %s %s %s; }%n",
                 px(layout.paper().width()), px(layout.paper().height()),
                 px(margins.top()), px(margins.right()), px(margins.bottom()), px(margins.left())));
+        // the title page (spec, 6.8): the title at a third of the page
+        css.append(String.format(Locale.ROOT, ".page.titlepage .titlepage_main { margin-top: %s; }%n",
+                px(Math.max(0, layout.paper().height() / 3 - margins.top()))));
         for (LineType type : PageLayout.ELEMENTS) {
             css.append(rule(SELECTORS.get(type), layout.spacing(type)));
         }

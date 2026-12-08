@@ -7,19 +7,19 @@
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":11,"text":"and omitted scenes"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":12,"text":"(c) 2003 Columbia Pictures"}
 {"kind":"titlepage","type":"TITLEPAGE_TITLE","nr":1,"text":"Big Fish"}
-{"kind":"line","nr":0,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":0,"dual":false,"prev":null,"next":1,"text":"","parts":[]}
-{"kind":"line","nr":1,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":0,"dual":false,"prev":0,"next":2,"text":"Big Fish","parts":[{"text":"Big Fish","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":2,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":1,"next":3,"text":"","parts":[]}
-{"kind":"line","nr":3,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":2,"next":4,"text":"written by","parts":[{"text":"written by","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":4,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":3,"next":5,"text":"","parts":[]}
-{"kind":"line","nr":5,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":4,"next":6,"text":"John August","parts":[{"text":"John August","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":6,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":5,"next":7,"text":"","parts":[]}
-{"kind":"line","nr":7,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":6,"next":8,"text":"based on the novel by Daniel Wallace","parts":[{"text":"based on the novel by Daniel Wallace","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":8,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":7,"next":9,"text":"","parts":[]}
-{"kind":"line","nr":9,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":"FINAL PRODUCTION DRAFT","parts":[{"text":"FINAL PRODUCTION DRAFT","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":10,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":9,"next":11,"text":"includes post-production dialogue","parts":[{"text":"includes post-production dialogue","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":11,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":"and omitted scenes","parts":[{"text":"and omitted scenes","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":12,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":11,"next":13,"text":"(c) 2003 Columbia Pictures","parts":[{"text":"(c) 2003 Columbia Pictures","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":0,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":1,"dual":false,"prev":null,"next":1,"text":"","parts":[]}
+{"kind":"line","nr":1,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":1,"dual":false,"prev":0,"next":2,"text":"Big Fish","parts":[{"text":"Big Fish","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":2,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":1,"dual":false,"prev":1,"next":3,"text":"","parts":[]}
+{"kind":"line","nr":3,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":1,"dual":false,"prev":2,"next":4,"text":"written by","parts":[{"text":"written by","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":4,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":2,"dual":false,"prev":3,"next":5,"text":"","parts":[]}
+{"kind":"line","nr":5,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":2,"dual":false,"prev":4,"next":6,"text":"John August","parts":[{"text":"John August","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":6,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":3,"dual":false,"prev":5,"next":7,"text":"","parts":[]}
+{"kind":"line","nr":7,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":3,"dual":false,"prev":6,"next":8,"text":"based on the novel by Daniel Wallace","parts":[{"text":"based on the novel by Daniel Wallace","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":8,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":7,"next":9,"text":"","parts":[]}
+{"kind":"line","nr":9,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":8,"next":10,"text":"FINAL PRODUCTION DRAFT","parts":[{"text":"FINAL PRODUCTION DRAFT","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":10,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":9,"next":11,"text":"includes post-production dialogue","parts":[{"text":"includes post-production dialogue","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":11,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":10,"next":12,"text":"and omitted scenes","parts":[{"text":"and omitted scenes","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":12,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":2,"dual":false,"prev":11,"next":13,"text":"(c) 2003 Columbia Pictures","parts":[{"text":"(c) 2003 Columbia Pictures","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":13,"body":null,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":null,"parts":[]}
 {"kind":"line","nr":14,"body":0,"type":"ACTION","heading":null,"take":0,"dual":false,"prev":13,"next":15,"text":"This is a Southern story, full of lies and fabrications, but truer for their inclusion.","parts":[{"text":"This is a Southern story, full of lies and fabrications, but truer for their inclusion.","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":15,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":14,"next":16,"text":null,"parts":[]}

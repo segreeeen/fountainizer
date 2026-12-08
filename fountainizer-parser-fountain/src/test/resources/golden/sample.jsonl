@@ -2,23 +2,23 @@
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":3,"text":"Written by"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":4,"text":"Stu Maschwitz"}
 {"kind":"titlepage","type":"TITLEPAGE_CENTERED","nr":5,"text":"Story by KTM"}
-{"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":6,"text":"1/20/2012"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":8,"text":"Next Level Productions"}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":9,"text":"1588 Mission Dr."}
 {"kind":"titlepage","type":"TITLEPAGE_LEFT","nr":10,"text":"Solvang, CA 93463"}
+{"kind":"titlepage","type":"TITLEPAGE_RIGHT","nr":6,"text":"1/20/2012"}
 {"kind":"titlepage","type":"TITLEPAGE_TITLE","nr":1,"text":"BRICK & STEEL"}
 {"kind":"titlepage","type":"TITLEPAGE_TITLE","nr":2,"text":"FULL RETIRED"}
-{"kind":"line","nr":0,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":0,"dual":false,"prev":null,"next":1,"text":"","parts":[]}
-{"kind":"line","nr":1,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":0,"dual":false,"prev":0,"next":2,"text":"BRICK & STEEL","parts":[{"text":"BRICK & STEEL","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":2,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":0,"dual":false,"prev":1,"next":3,"text":"FULL RETIRED","parts":[{"text":"FULL RETIRED","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":3,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":2,"next":4,"text":"Written by","parts":[{"text":"Written by","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":4,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":3,"next":5,"text":"Stu Maschwitz","parts":[{"text":"Stu Maschwitz","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":5,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":0,"dual":false,"prev":4,"next":6,"text":"Story by KTM","parts":[{"text":"Story by KTM","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":6,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":5,"next":7,"text":"1/20/2012","parts":[{"text":"1/20/2012","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":7,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":6,"next":8,"text":"","parts":[]}
-{"kind":"line","nr":8,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":7,"next":9,"text":"Next Level Productions","parts":[{"text":"Next Level Productions","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":9,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":8,"next":10,"text":"1588 Mission Dr.","parts":[{"text":"1588 Mission Dr.","bold":false,"italic":false,"underline":false,"comment":false}]}
-{"kind":"line","nr":10,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":0,"dual":false,"prev":9,"next":11,"text":"Solvang, CA 93463","parts":[{"text":"Solvang, CA 93463","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":0,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":1,"dual":false,"prev":null,"next":1,"text":"","parts":[]}
+{"kind":"line","nr":1,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":1,"dual":false,"prev":0,"next":2,"text":"BRICK & STEEL","parts":[{"text":"BRICK & STEEL","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":2,"body":null,"type":"TITLEPAGE_TITLE","heading":null,"take":1,"dual":false,"prev":1,"next":3,"text":"FULL RETIRED","parts":[{"text":"FULL RETIRED","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":3,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":1,"dual":false,"prev":2,"next":4,"text":"Written by","parts":[{"text":"Written by","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":4,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":2,"dual":false,"prev":3,"next":5,"text":"Stu Maschwitz","parts":[{"text":"Stu Maschwitz","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":5,"body":null,"type":"TITLEPAGE_CENTERED","heading":null,"take":3,"dual":false,"prev":4,"next":6,"text":"Story by KTM","parts":[{"text":"Story by KTM","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":6,"body":null,"type":"TITLEPAGE_RIGHT","heading":null,"take":1,"dual":false,"prev":5,"next":7,"text":"1/20/2012","parts":[{"text":"1/20/2012","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":7,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":6,"next":8,"text":"","parts":[]}
+{"kind":"line","nr":8,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":7,"next":9,"text":"Next Level Productions","parts":[{"text":"Next Level Productions","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":9,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":8,"next":10,"text":"1588 Mission Dr.","parts":[{"text":"1588 Mission Dr.","bold":false,"italic":false,"underline":false,"comment":false}]}
+{"kind":"line","nr":10,"body":null,"type":"TITLEPAGE_LEFT","heading":null,"take":1,"dual":false,"prev":9,"next":11,"text":"Solvang, CA 93463","parts":[{"text":"Solvang, CA 93463","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":11,"body":null,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":10,"next":12,"text":null,"parts":[]}
 {"kind":"line","nr":12,"body":0,"type":"HEADING","heading":"EXT","take":0,"dual":false,"prev":11,"next":13,"text":"EXT. BRICK'S PATIO - DAY","parts":[{"text":"EXT. BRICK'S PATIO - DAY","bold":false,"italic":false,"underline":false,"comment":false}]}
 {"kind":"line","nr":13,"body":1,"type":"EMPTY","heading":null,"take":0,"dual":false,"prev":12,"next":14,"text":null,"parts":[]}

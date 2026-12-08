@@ -49,21 +49,27 @@ body {
         p.lyrics.song-continues + p.lyrics { margin-top: 0; }
         p.empty { margin: 0; }
 
-        /* Title page layout — no height override */
+        /* Title page (spec, 6.8): the title and what belongs to it centered, from a third of the page down
+           (HtmlPageLayout); contact, notes and copyright at the bottom left, the draft date at the bottom right.
+           One font size, entries an empty line apart. */
         .titlepage {
           display: flex;
           flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          text-align: center;
-          font-size: 14pt;
+          font-size: 12pt; /* as the lines: an empty line is 1.3em */
         }
-
-        /* On its page the title page fills the whole height: the free space is shared above the first line and
-           above the first left line, so the title block sits in the middle and contact and date at the bottom left. */
-        .page.titlepage > .titlepage { flex: 1; align-self: stretch; }
-        .page.titlepage > .titlepage > p:first-child { margin-top: auto; }
-        .page.titlepage > .titlepage > :not(.titlepage_left) + p.titlepage_left { margin-top: auto; }
+        .page.titlepage > .titlepage { flex: 1; align-self: stretch; height: 100%; }
+        .titlepage_main { text-align: center; }
+        .titlepage_entry + .titlepage_entry { margin-top: 1.3em; }
+        .titlepage_bottom {
+          margin-top: auto;
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          gap: 2em;
+        }
+        .titlepage_bottom_left { text-align: left; }
+        .titlepage_bottom_right { text-align: right; margin-left: auto; }
+        p.titlepage_title { font-weight: bold; text-transform: uppercase; }
 
         /* Character index: own page after the title page */
         .characterpage h1.characterpage_heading { font-size: 18pt; font-weight: normal; margin: 0 0 30px 0; }
@@ -72,17 +78,3 @@ body {
         .characterpage table.characterpage_table th + th,
         .characterpage table.characterpage_table td + td { width: 80px; text-align: right; }
 
-        p.titlepage_title { font-size: 24pt; font-weight: bold; margin-bottom: 40px; }
-        p.titlepage_center { margin-bottom: 20px; }
-        p.titlepage_left {
-          align-self: flex-start;
-          margin-top: 0;
-          margin-left: 80px;
-          font-size: 11pt;
-        }
-        p.titlepage_right {
-          align-self: flex-end;
-          margin-top: -15px;
-          margin-right: 40px;
-          font-size: 11pt;
-        }
