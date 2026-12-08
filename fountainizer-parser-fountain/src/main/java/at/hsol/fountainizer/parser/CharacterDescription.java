@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.parser.CharacterInfo;
+import at.hsol.fountainizer.core.api.types.CharacterDetails;
 
 import java.util.HashSet;
 
@@ -19,6 +20,8 @@ class CharacterDescription implements CharacterInfo {
 	private int gender = G_UNKNOWN;
 	private Integer firstTake = null;
 	private Integer lastTake = null;
+	/** From the script's block of characters, or null. */
+	private CharacterDetails details;
 
 	CharacterDescription(String name, String displayName) {
 		this.name = name;
@@ -63,6 +66,29 @@ class CharacterDescription implements CharacterInfo {
 	@Override
 	public Integer getLastTake() {
 		return lastTake;
+	}
+
+	@Override
+	public String getGenderText() {
+		return details == null ? "" : details.gender();
+	}
+
+	@Override
+	public String getTraits() {
+		return details == null ? "" : details.traits();
+	}
+
+	@Override
+	public String getBackground() {
+		return details == null ? "" : details.background();
+	}
+
+	/** What the script's block of characters notes about this one (spec, 6.11); the gender follows from it. */
+	void setDetails(CharacterDetails details) {
+		this.details = details;
+		String noted = details.gender().toLowerCase(java.util.Locale.ROOT);
+		this.gender = noted.equals(CharacterDetails.MALE) ? G_MALE
+				: noted.equals(CharacterDetails.FEMALE) ? G_FEMALE : G_UNKNOWN;
 	}
 
 	void setGender(int gender) {

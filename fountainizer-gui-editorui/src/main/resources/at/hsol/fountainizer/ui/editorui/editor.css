@@ -519,3 +519,30 @@
     -fx-padding: 1 6;
     -fx-font-size: 0.9em;
 }
+
+/* characters: open one with its arrow to edit it, choose several to merge them (spec, 4.35, 4.36) */
+.characters-list .character-arrow {
+    -fx-padding: 0 0.4em 0 0;
+    -fx-cursor: hand;
+}
+
+.characters-list .character-form {
+    -fx-padding: 0.5em 0 0.3em 1.1em;
+}
+
+.characters-list .character-form-label {
+    -fx-text-fill: derive(-fx-text-base-color, 25%);
+}
+
+.characters-top {
+    -fx-spacing: 0.4em;
+}
+
+.characters-top .characters-merge {
+    -fx-padding: 0.15em 0.5em;
+}
+
+/* Strg over a scene heading or a character line: a link to it in the script details (spec, 4.37) */
+.script-editor .link-hover {
+    -fx-underline: true;
+}

@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.parser;
 
+import at.hsol.fountainizer.core.api.types.CharacterDetails;
+import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.MetaData;
 import at.hsol.fountainizer.core.api.types.LineType;
@@ -123,6 +125,22 @@ class ParserMetaData implements MetaData {
             this.empty++;
         } else {
             this.action++;
+        }
+    }
+
+    /** Gives every character what the script's block of characters notes about it, found by its name (spec, 6.11). */
+    void applyCharacterDetails(Map<String, CharacterDetails> details) {
+        if (details.isEmpty()) {
+            return;
+        }
+        for (CharacterDescription character : charRegister.values()) {
+            CharacterDetails noted = details.get(CharacterDetailsBlock.key(character.getDisplayName()));
+            if (noted == null) {
+                noted = details.get(CharacterDetailsBlock.key(character.getName()));
+            }
+            if (noted != null) {
+                character.setDetails(noted);
+            }
         }
     }
 

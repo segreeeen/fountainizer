@@ -153,6 +153,12 @@ final class TextSearch {
      * also {@code find-current}. The spans are cut where a match starts or ends; they must cover the whole text.
      */
     static List<StyledSpan> marked(List<StyledSpan> spans, List<Match> matches, int current) {
+        return marked(spans, matches, current, "find-match", "find-current");
+    }
+
+    /** As {@link #marked(List, List, int)}, with other style classes for the places and the current one. */
+    static List<StyledSpan> marked(List<StyledSpan> spans, List<Match> matches, int current, String styleClass,
+                                   String currentClass) {
         if (matches.isEmpty()) {
             return spans;
         }
@@ -175,9 +181,9 @@ final class TextSearch {
                 } else {
                     pieceEnd = Math.min(next.end(), spanEnd);
                     styles = new ArrayList<>(styles);
-                    styles.add("find-match");
+                    styles.add(styleClass);
                     if (match == current) {
-                        styles.add("find-current");
+                        styles.add(currentClass);
                     }
                     styles = List.copyOf(styles);
                 }

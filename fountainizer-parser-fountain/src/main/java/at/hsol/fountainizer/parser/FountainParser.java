@@ -5,6 +5,7 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.core.api.parser.*;
 
 import java.util.Objects;
@@ -32,7 +33,8 @@ class FountainParser implements Parser {
                 .add(new TitleParser())
                 .add(new BodyParser())
                 .apply(new ParserObject(fountainText, new ParserContent(options), new ParserMetaData(options)));
-
+        // the block at the end stays a boneyard for the passes above; its details go to the characters (spec, 6.11)
+        pObj.metaData().applyCharacterDetails(CharacterDetailsBlock.split(fountainText).details());
         return pObj;
     }
 

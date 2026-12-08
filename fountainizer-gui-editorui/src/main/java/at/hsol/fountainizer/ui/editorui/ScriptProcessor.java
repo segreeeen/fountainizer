@@ -25,9 +25,17 @@ final class ScriptProcessor {
 
     /** Parsed with the options of the script (spec, 4.17): they decide how the characters are sorted. */
     ProcessedScript process(String text) {
+        return process(text, text);
+    }
+
+    /**
+     * {@code text} as the editor shows it, parsed as {@code file}: the text with what the editor keeps apart, the
+     * block of characters at its end (spec, 6.11). The highlighting is of {@code text}.
+     */
+    ProcessedScript process(String text, String file) {
         ScriptOptions options = ScriptOptions.of(text);
         Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions(options));
-        ParserResult parsed = parser.parse(text);
+        ParserResult parsed = parser.parse(file);
         return new ProcessedScript(highlighter.highlight(text, parsed.content()), parsed, options);
     }
 }

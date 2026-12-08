@@ -1,18 +1,40 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.types.CharacterDetails;
+import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -20,15 +42,23 @@ import java.util.function.Consumer;
  * page prints them (name, takes, first and last take), sorted by takes or by name. Clicking a character goes through
  * its takes: to the first, and on each further click to the next ({@link #nextTake}). The list follows the text: it
  * changes whenever the script has been parsed.
+ * <p>
+ * The arrow before a character opens it (spec, 4.35): fields for its name, gender, traits and background. A new name
+ * renames it in the character lines of the script. Ctrl+click chooses several characters; "Zusammenführen…" merges
+ * them into one of them (4.36).
  */
 final class CharactersView {
 
+    /** The genders to choose, as they are kept in the script (6.11); shown in the language of the editor. */
+    private static final List<String> GENDERS = List.of(CharacterDetails.MALE, CharacterDetails.FEMALE,
+            CharacterDetails.DIVERSE, CharacterDetails.UNKNOWN);
+
     private final DetailsList<ScriptOutline.Character> list = new DetailsList<>("characters-list",
-            Messages.get("characters.none"), CharacterEntry::new, this::goToNextTake,
-            (character, query) -> DetailsList.contains(character.name(), query));
+            Messages.get("characters.none"), CharacterEntry::new, this::goToNextTake, this::matches);
     private final ToggleGroup sortGroup = new ToggleGroup();
     private final ToggleButton byTakes = sortButton(ScriptOutline.CharacterSort.TAKES, "characters.sort.takes");
     private final ToggleButton byName = sortButton(ScriptOutline.CharacterSort.NAME, "characters.sort.name");
+    private final Button merge = new Button(Messages.get("characters.merge"));
     private final BorderPane node;
     private final ChangeListener<ScriptOutline> outlineChanged = (observable, old, outline) -> {
         stepping = null; // written on: the place in the takes is gone
@@ -39,6 +69,8 @@ final class CharactersView {
     private Consumer<ScriptOutline.CharacterSort> sortChosen = chosen -> { };
     /** The character whose takes were gone through last, and which of them it is at; null for none. */
     private Step stepping;
+    /** The names (as {@link CharacterDetailsBlock#key}) of the characters opened. */
+    private final Set<String> open = new HashSet<>();
 
     /** Where in the takes of a character the cursor was put last. */
     private record Step(String key, int take) {
@@ -46,10 +78,22 @@ final class CharactersView {
 
     CharactersView() {
         byTakes.setSelected(true);
-        HBox sortBar = new HBox(byTakes, byName);
-        sortBar.getStyleClass().add("characters-sort");
-        sortBar.setAlignment(Pos.CENTER_RIGHT);
-        node = new BorderPane(list.node(), sortBar, null, null, null);
+        list.chooseSeveral();
+        list.identifiedBy(ScriptOutline.Character::key);
+        merge.setFocusTraversable(false);
+        merge.getStyleClass().add("characters-merge");
+        merge.setOnAction(event -> askMerge());
+        merge.setVisible(false);
+        list.chosen().addListener((ListChangeListener<ScriptOutline.Character>) change ->
+                merge.setVisible(list.chosen().size() >= 2));
+        Region space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+        HBox sortButtons = new HBox(byTakes, byName);
+        sortButtons.getStyleClass().add("characters-sort");
+        HBox top = new HBox(merge, space, sortButtons);
+        top.setAlignment(Pos.CENTER_LEFT);
+        top.getStyleClass().add("characters-top");
+        node = new BorderPane(list.node(), top, null, null, null);
     }
 
     private ToggleButton sortButton(ScriptOutline.CharacterSort value, String key) {
@@ -89,6 +133,9 @@ final class CharactersView {
         if (document != null) {
             document.outlineProperty().removeListener(outlineChanged);
         }
+        if (shown != document) {
+            open.clear(); // another script: its characters are closed
+        }
         document = shown;
         stepping = null;
         if (document != null) {
@@ -103,9 +150,26 @@ final class CharactersView {
         list.show(characters.stream().sorted(sort.comparator()).toList());
     }
 
+    /** By name, and by the traits noted (spec, 4.35). */
+    private boolean matches(ScriptOutline.Character character, String query) {
+        return DetailsList.contains(character.name(), query)
+                || document != null && DetailsList.contains(document.characterDetails(character.name()).traits(),
+                query);
+    }
+
     /** Chooses the entry of the character with that key and scrolls to it (spec, 4.28). */
     void select(String key) {
         list.select(character -> character.key().equals(key));
+    }
+
+    /** Chooses the character with that key, opens it and scrolls to it (spec, 4.37). */
+    void selectAndOpen(String key) {
+        if (document != null) {
+            document.outlineProperty().get().characters().stream().filter(c -> c.key().equals(key)).findFirst()
+                    .ifPresent(character -> open.add(CharacterDetailsBlock.key(character.name())));
+        }
+        select(key);
+        list.refresh();
     }
 
     private void goToNextTake(ScriptOutline.Character character) {
@@ -138,15 +202,131 @@ final class CharactersView {
         return count + " · " + range;
     }
 
-    /** Name and takes; below, while going through its takes, which one it is at. */
+    /** A gender as kept in the script, as the editor shows it: "male" is "männlich"; own words as they are. */
+    static String shownGender(String kept) {
+        return GENDERS.contains(kept) ? Messages.get("characters.gender." + kept) : kept;
+    }
+
+    /** A gender as chosen or typed, as kept in the script: "männlich" is "male"; own words as they are. */
+    static String keptGender(String shown) {
+        String typed = shown == null ? "" : shown.strip();
+        for (String gender : GENDERS) {
+            if (typed.equalsIgnoreCase(Messages.get("characters.gender." + gender)) || typed.equalsIgnoreCase(gender)) {
+                return gender;
+            }
+        }
+        return typed;
+    }
+
+    /**
+     * A new name for {@code character} (spec, 4.35): in capitals, in its character lines. Empty: not taken. The
+     * name of another character: merged into it, if the user agrees. Gives whether the name was taken.
+     */
+    private boolean rename(ScriptOutline.Character character, String typed) {
+        String name = CharacterRenaming.cleaned(typed);
+        if (document == null || name.isEmpty() || name.equals(character.name())) {
+            return false;
+        }
+        Optional<ScriptOutline.Character> other = document.outlineProperty().get().characters().stream()
+                .filter(c -> c != character && CharacterDetailsBlock.key(c.name()).equals(CharacterDetailsBlock.key(name)))
+                .findFirst();
+        if (other.isPresent()) {
+            if (!askMergeInto(other.get())) {
+                return false;
+            }
+            merge(List.of(character), other.get());
+            return true;
+        }
+        if (open.remove(CharacterDetailsBlock.key(character.name()))) {
+            open.add(CharacterDetailsBlock.key(name));
+        }
+        document.renameCharacters(List.of(character.name()), name);
+        return true;
+    }
+
+    /** "EDWARD gibt es schon. Zusammenführen?" */
+    private boolean askMergeInto(ScriptOutline.Character existing) {
+        ButtonType yes = new ButtonType(Messages.get("characters.merge.do"), ButtonBar.ButtonData.OK_DONE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, Messages.get("characters.rename.exists.text"), yes,
+                ButtonType.CANCEL);
+        alert.initOwner(node.getScene().getWindow());
+        alert.setTitle(Messages.get("characters.merge.title"));
+        alert.setHeaderText(Messages.get("characters.rename.exists", existing.name()));
+        return alert.showAndWait().filter(yes::equals).isPresent();
+    }
+
+    /** "Zu welcher Figur zusammenführen?" for the characters chosen (spec, 4.36). */
+    private void askMerge() {
+        List<ScriptOutline.Character> chosen = List.copyOf(list.chosen());
+        if (document == null || chosen.size() < 2) {
+            return;
+        }
+        ToggleGroup targets = new ToggleGroup();
+        VBox choices = new VBox(6);
+        ScriptOutline.Character most = chosen.stream()
+                .max(Comparator.comparingInt(ScriptOutline.Character::takes)).orElseThrow();
+        Map<RadioButton, ScriptOutline.Character> byButton = new LinkedHashMap<>();
+        for (ScriptOutline.Character character : chosen) {
+            RadioButton button = new RadioButton(character.name() + "  (" + takes(character) + ")");
+            button.setToggleGroup(targets);
+            button.setSelected(character == most);
+            byButton.put(button, character);
+            choices.getChildren().add(button);
+        }
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.initOwner(node.getScene().getWindow());
+        dialog.setTitle(Messages.get("characters.merge.title"));
+        dialog.setHeaderText(Messages.get("characters.merge.question"));
+        ButtonType doMerge = new ButtonType(Messages.get("characters.merge.do"), ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().setAll(doMerge, ButtonType.CANCEL);
+        dialog.getDialogPane().setContent(choices);
+        if (dialog.showAndWait().filter(doMerge::equals).isEmpty()) {
+            return;
+        }
+        ScriptOutline.Character target = byButton.get((RadioButton) targets.getSelectedToggle());
+        merge(chosen.stream().filter(character -> character != target).toList(), target);
+    }
+
+    /** The character lines of {@code others} get the name of {@code target}; their details go into its (4.36). */
+    private void merge(List<ScriptOutline.Character> others, ScriptOutline.Character target) {
+        for (ScriptOutline.Character other : others) {
+            open.remove(CharacterDetailsBlock.key(other.name()));
+        }
+        document.renameCharacters(others.stream().map(ScriptOutline.Character::name).toList(), target.name());
+        select(target.key());
+    }
+
+    /**
+     * Arrow, name and takes; below, while going through its takes, which one it is at; when open, the fields of the
+     * character (spec, 4.35).
+     */
     private final class CharacterEntry implements DetailsList.Entry<ScriptOutline.Character> {
 
+        private final Label arrow = new Label();
         private final Label name = new Label();
         private final Label takes = new Label();
         private final Label step = new Label();
+        private final TextField nameField = new TextField();
+        private final ComboBox<String> genderField = new ComboBox<>();
+        private final TextField traitsField = new TextField();
+        private final TextArea backgroundField = new TextArea();
+        private final GridPane form = new GridPane();
         private final VBox box;
+        private ScriptOutline.Character character;
 
         CharacterEntry() {
+            arrow.getStyleClass().add("character-arrow");
+            arrow.setMinWidth(Label.USE_PREF_SIZE);
+            arrow.setOnMouseClicked(event -> { // opens or closes the character; does not go there
+                if (character != null) {
+                    String key = CharacterDetailsBlock.key(character.name());
+                    if (!open.remove(key)) {
+                        open.add(key);
+                    }
+                    list.refresh();
+                }
+                event.consume();
+            });
             name.getStyleClass().add("character-name");
             name.setMinWidth(0);
             takes.getStyleClass().add("details-line");
@@ -154,10 +334,111 @@ final class CharactersView {
             step.getStyleClass().add("character-step");
             Region space = new Region();
             HBox.setHgrow(space, Priority.ALWAYS);
-            HBox top = new HBox(name, space, takes);
+            HBox top = new HBox(arrow, name, space, takes);
             top.setAlignment(Pos.BASELINE_LEFT);
+            buildForm();
             box = new VBox(top);
             box.getStyleClass().add("character-entry");
+        }
+
+        private void buildForm() {
+            genderField.setEditable(true);
+            GENDERS.forEach(gender -> genderField.getItems().add(shownGender(gender)));
+            genderField.setMaxWidth(Double.MAX_VALUE);
+            backgroundField.setWrapText(true);
+            backgroundField.setPrefRowCount(4);
+            form.getStyleClass().add(DetailsList.FORM);
+            form.getStyleClass().add("character-form");
+            form.setHgap(8);
+            form.setVgap(6);
+            ColumnConstraints labels = new ColumnConstraints();
+            labels.setMinWidth(Region.USE_PREF_SIZE);
+            ColumnConstraints fields = new ColumnConstraints();
+            fields.setHgrow(Priority.ALWAYS);
+            fields.setMinWidth(0);
+            form.getColumnConstraints().setAll(labels, fields);
+            form.addRow(0, formLabel("characters.field.name"), nameField);
+            form.addRow(1, formLabel("characters.field.gender"), genderField);
+            form.addRow(2, formLabel("characters.field.traits"), traitsField);
+            form.add(formLabel("characters.field.background"), 0, 3, 2, 1);
+            form.add(backgroundField, 0, 4, 2, 1);
+            // clicks into the fields neither go to the character nor choose it
+            form.setOnMouseClicked(event -> event.consume());
+
+            committedOnEnterOrLeave(nameField, () -> {
+                if (character != null && !rename(character, nameField.getText())) {
+                    nameField.setText(character.name());
+                }
+            }, () -> character == null ? "" : character.name());
+            committedOnEnterOrLeave(traitsField, () -> note(details().withTraits(traitsField.getText())),
+                    () -> details().traits());
+            committedOnEnterOrLeave(genderField.getEditor(),
+                    () -> note(details().withGender(keptGender(genderField.getEditor().getText()))),
+                    () -> shownGender(details().gender()));
+            genderField.setOnAction(event -> {
+                String chosen = genderField.getValue();
+                if (chosen != null && character != null) {
+                    note(details().withGender(keptGender(chosen)));
+                }
+            });
+            // several lines: Enter is a new line; leaving the field takes it, Escape gives back what it was
+            backgroundField.focusedProperty().addListener((observable, was, focused) -> {
+                if (!focused && character != null) {
+                    note(details().withBackground(backgroundField.getText()));
+                }
+            });
+            backgroundField.setOnKeyPressed(event -> {
+                if (event.getCode() == KeyCode.ESCAPE && character != null) {
+                    backgroundField.setText(details().background());
+                    event.consume();
+                }
+            });
+        }
+
+        /** Enter and leaving the field take what is typed ({@code commit}); Escape gives back {@code before}. */
+        private void committedOnEnterOrLeave(TextInputControl field, Runnable commit,
+                                             java.util.function.Supplier<String> before) {
+            boolean[] committing = {false}; // a question while taking it moves the focus: no second commit
+            Runnable once = () -> {
+                if (!committing[0]) {
+                    committing[0] = true;
+                    try {
+                        commit.run();
+                    } finally {
+                        committing[0] = false;
+                    }
+                }
+            };
+            field.setOnKeyPressed(event -> {
+                if (event.getCode() == KeyCode.ENTER) {
+                    once.run();
+                    event.consume();
+                } else if (event.getCode() == KeyCode.ESCAPE) {
+                    field.setText(before.get());
+                    event.consume();
+                }
+            });
+            field.focusedProperty().addListener((observable, was, focused) -> {
+                if (!focused && character != null && !field.getText().equals(before.get())) {
+                    once.run();
+                }
+            });
+        }
+
+        private Label formLabel(String key) {
+            Label label = new Label(Messages.get(key));
+            label.getStyleClass().add("character-form-label");
+            return label;
+        }
+
+        private CharacterDetails details() {
+            return document.characterDetails(character.name());
+        }
+
+        private void note(CharacterDetails details) {
+            if (document != null && character != null) {
+                document.noteCharacterDetails(details);
+            }
         }
 
         @Override
@@ -166,17 +447,33 @@ final class CharactersView {
         }
 
         @Override
-        public void show(ScriptOutline.Character character, int index) {
-            name.setText(character.name());
-            takes.setText(CharactersView.takes(character));
-            boolean here = stepping != null && stepping.key().equals(character.key());
+        public void show(ScriptOutline.Character shown, int index) {
+            boolean same = character != null && character.key().equals(shown.key());
+            character = shown;
+            name.setText(shown.name());
+            takes.setText(CharactersView.takes(shown));
+            boolean here = stepping != null && stepping.key().equals(shown.key());
+            box.getChildren().removeAll(step, form);
             if (here) {
-                step.setText(Messages.get("characters.step", stepping.take() + 1, character.takeLines().size()));
-                if (!box.getChildren().contains(step)) {
-                    box.getChildren().add(step);
-                }
-            } else {
-                box.getChildren().remove(step);
+                step.setText(Messages.get("characters.step", stepping.take() + 1, shown.takeLines().size()));
+                box.getChildren().add(step);
+            }
+            boolean opened = document != null && open.contains(CharacterDetailsBlock.key(shown.name()));
+            arrow.setText(opened ? "▾" : "▸");
+            if (opened) {
+                // a field being typed in keeps what is typed, as long as it is the same character
+                CharacterDetails details = details();
+                fill(nameField, shown.name(), same);
+                fill(genderField.getEditor(), shownGender(details.gender()), same);
+                fill(traitsField, details.traits(), same);
+                fill(backgroundField, details.background(), same);
+                box.getChildren().add(form);
+            }
+        }
+
+        private static void fill(TextInputControl field, String text, boolean same) {
+            if (!(same && field.isFocused())) {
+                field.setText(text);
             }
         }
     }
