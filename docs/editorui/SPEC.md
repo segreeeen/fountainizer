@@ -800,6 +800,12 @@ Szene, z. B. „EDWARD (3), WILL (1)“. Ohne Takes: „Niemand spricht.“ Ein 
 Umsetzung (Schritt 25): `ScriptOutline.Scene` hat die Figuren der Szene mit den Zeilen ihrer Takes dort (`SceneCharacter`); `ScenesView` merkt sich die
 offenen Szenen nach ihrer Nummer.
 
+### 4.29 Hinweis, wenn kein Skript offen ist
+
+Ist kein Tab offen, steht mitten im Editor-Bereich ein Hinweis: „Kein Skript offen“, darunter „Leg ein neues Skript
+an, oder öffne eines über Datei > Öffnen…“ und ein Knopf **Neues Skript**. Er tut dasselbe wie das „+“
+(4.16): zuerst die Skript-Eigenschaften (4.17), dann der neue Tab. Sobald ein Tab offen ist, verschwindet der Hinweis.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.
