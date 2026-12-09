@@ -109,15 +109,15 @@ final class Theme {
         return LINES_BELOW_CURSOR.getReadOnlyProperty();
     }
 
-    private static final javafx.beans.property.ReadOnlyBooleanWrapper SCROLL_TOGETHER =
-            new javafx.beans.property.ReadOnlyBooleanWrapper(true);
+    private static final ReadOnlyBooleanWrapper SCROLL_TOGETHER =
+            new ReadOnlyBooleanWrapper(true);
 
     /** Whether editors and HTML previews scroll together (spec, 4.42). Call on the JavaFX thread. */
     static void useScrollTogether(boolean together) {
         SCROLL_TOGETHER.set(together);
     }
 
-    static javafx.beans.property.ReadOnlyBooleanProperty scrollTogetherProperty() {
+    static ReadOnlyBooleanProperty scrollTogetherProperty() {
         return SCROLL_TOGETHER.getReadOnlyProperty();
     }
 

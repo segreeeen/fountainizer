@@ -1,5 +1,4 @@
 package at.hsol.fountainizer.ui.editorui;
-
 import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import javafx.beans.value.ChangeListener;
@@ -39,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * The view "Figuren" of the script details (spec, 4.26): the characters of the script in front, as the character
@@ -54,6 +54,8 @@ import java.util.function.Consumer;
 final class CharactersView {
 
     /** The genders to choose, as they are kept in the script (6.11); shown in the language of the editor. */
+    /** How many lines the field for the background shows before it scrolls. */
+    private static final int BACKGROUND_ROWS = 4;
     private static final List<String> GENDERS = List.of(CharacterDetails.MALE, CharacterDetails.FEMALE,
             CharacterDetails.DIVERSE, CharacterDetails.UNKNOWN);
 
@@ -267,7 +269,7 @@ final class CharactersView {
             return;
         }
         ToggleGroup targets = new ToggleGroup();
-        VBox choices = new VBox(6);
+        VBox choices = new VBox(DialogParts.SMALL_GAP);
         ScriptOutline.Character most = chosen.stream()
                 .max(Comparator.comparingInt(ScriptOutline.Character::takes)).orElseThrow();
         Map<RadioButton, ScriptOutline.Character> byButton = new LinkedHashMap<>();
@@ -406,11 +408,11 @@ final class CharactersView {
             GENDERS.forEach(gender -> genderField.getItems().add(shownGender(gender)));
             genderField.setMaxWidth(Double.MAX_VALUE);
             backgroundField.setWrapText(true);
-            backgroundField.setPrefRowCount(4);
+            backgroundField.setPrefRowCount(BACKGROUND_ROWS);
             form.getStyleClass().add(DetailsList.FORM);
             form.getStyleClass().add("character-form");
-            form.setHgap(8);
-            form.setVgap(6);
+            form.setHgap(DialogParts.GAP);
+            form.setVgap(DialogParts.SMALL_GAP);
             ColumnConstraints labels = new ColumnConstraints();
             labels.setMinWidth(Region.USE_PREF_SIZE);
             ColumnConstraints fields = new ColumnConstraints();
@@ -462,7 +464,7 @@ final class CharactersView {
 
         /** Enter and leaving the field take what is typed ({@code commit}); Escape gives back {@code before}. */
         private void committedOnEnterOrLeave(TextInputControl field, Runnable commit,
-                                             java.util.function.Supplier<String> before) {
+                                             Supplier<String> before) {
             boolean[] committing = {false}; // a question while taking it moves the focus: no second commit
             Runnable once = () -> {
                 if (!committing[0]) {

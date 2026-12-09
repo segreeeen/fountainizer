@@ -1,13 +1,14 @@
 package at.hsol.fountainizer.ui.editorui;
-
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
@@ -16,11 +17,14 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
@@ -60,7 +64,7 @@ final class DetailsList<T> {
     /** Where Shift+click chooses a range from. */
     private int anchor = -1;
     /** What stays the same of an entry when the list is shown anew, to keep it chosen. */
-    private java.util.function.Function<T, Object> identity = item -> item;
+    private Function<T, Object> identity = item -> item;
     /** Around the list, to keep presses on its entries from it. */
     private final StackPane listPane = new StackPane(list);
     private final TextField filter = new TextField();
@@ -132,16 +136,16 @@ final class DetailsList<T> {
      */
     void chooseSeveral() {
         several = true;
-        list.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
+        list.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
     }
 
     /** The entries chosen, in the order of the list. */
-    javafx.collections.ObservableList<T> chosen() {
+    ObservableList<T> chosen() {
         return list.getSelectionModel().getSelectedItems();
     }
 
     /** What of an entry stays when the list is shown anew (e.g. a key), so a chosen entry stays chosen. */
-    void identifiedBy(java.util.function.Function<T, Object> identity) {
+    void identifiedBy(Function<T, Object> identity) {
         this.identity = identity;
     }
 
@@ -155,7 +159,7 @@ final class DetailsList<T> {
         String query = filter.getText().strip().toLowerCase(Locale.ROOT);
         List<T> shown = all.stream().filter(item -> query.isEmpty() || matches.test(item, query)).toList();
         list.setPlaceholder(all.isEmpty() ? none : noMatch);
-        java.util.Set<Object> selected = new java.util.HashSet<>();
+        Set<Object> selected = new HashSet<>();
         list.getSelectionModel().getSelectedItems().forEach(item -> selected.add(identity.apply(item)));
         list.getItems().setAll(shown);
         IntStream.range(0, shown.size()).filter(i -> selected.contains(identity.apply(shown.get(i))))

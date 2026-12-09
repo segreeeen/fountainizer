@@ -1,5 +1,4 @@
 package at.hsol.fountainizer.ui.editorui;
-
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.types.LineType;
 import javafx.animation.PauseTransition;
@@ -14,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.text.Font;
@@ -22,25 +22,23 @@ import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
-import org.fxmisc.richtext.model.StyleSpans;
-import org.fxmisc.richtext.model.StyleSpansBuilder;
 import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
-import java.util.stream.StreamSupport;
 
 /**
  * Text editor for one Fountain script, with line numbers.
@@ -69,18 +67,9 @@ final class ScriptEditor {
     private static final int STYLED_AROUND = 100;
 
     private final ScriptArea codeArea = new ScriptArea();
-    /**
-     * What else to do when a change of the text is undone or done again, by the change as the undo manager keeps
-     * it: the details of the characters go with renaming and merging (spec, 4.36). Same object, not equal ones.
-     */
-    private final Map<Object, UndoHook> undoHooks = new java.util.IdentityHashMap<>();
-    /** The changes next to undo and to redo when the undo manager began an action. */
-    private Object undoBefore;
-    private Object redoBefore;
-
-    /** What to do besides the text when a change is undone, and when it is done again. */
-    record UndoHook(Runnable undone, Runnable redone) {
-    }
+    private final UndoHooks undoHooks = new UndoHooks(codeArea.getUndoManager());
+    /** Strg over a scene heading or a character line: it is a link (spec, 4.37). */
+    private final LinkHover linkHover = new LinkHover(codeArea, this::showHighlightingAgain);
     /** The highlighting last shown, without the places found ({@link #showMatches}). */
     private List<StyledSpan> highlighting = List.of();
     /** The places found by the search (spec, 4.30), marked over the highlighting; the current one, or -1. */
@@ -122,7 +111,7 @@ final class ScriptEditor {
     /** Until when scrolling is not told: it came from {@link #scrollToLine}. */
     private long ignoreScrollUntil;
     /** Where the editor's place goes when it scrolls (spec, 4.42). */
-    private java.util.function.DoubleConsumer scrolledTo = line -> { };
+    private DoubleConsumer scrolledTo = line -> { };
     /** Checks the lines below the cursor once per frame, after the layout ({@link #keepLinesLater()}). */
     private final Runnable afterLayout = () -> {
         if (keepLinesPending) {
@@ -138,7 +127,7 @@ final class ScriptEditor {
     };
 
     /** {@code listener} gets the line (with a fraction) at the top whenever the editor has scrolled. */
-    void onScrolled(java.util.function.DoubleConsumer listener) {
+    void onScrolled(DoubleConsumer listener) {
         scrolledTo = listener;
     }
 
@@ -194,8 +183,6 @@ final class ScriptEditor {
 
     ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
-        codeArea.getUndoManager().performingActionProperty().addListener((observable, was, performing) ->
-                undoActionPerformed(performing));
         codeArea.setParagraphGraphicFactory(takeNumbers.graphics(LineNumberFactory.get(codeArea)));
         // a margin for the take numbers makes the lines narrower: the layout is fitted again
         takeNumbers.marginWidthProperty().addListener((observable, oldWidth, width) -> updateLayoutStylesheet());
@@ -228,17 +215,6 @@ final class ScriptEditor {
         node.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> keepLinesBelowCursor = false); // also the scroll bar
         node.addEventFilter(ScrollEvent.SCROLL, event -> keepLinesBelowCursor = false);
         node.addEventFilter(ScrollEvent.SCROLL, this::zoomWithWheel);
-        // Strg over a scene heading or a character line: it is a link (spec, 4.37)
-        codeArea.addEventFilter(MouseEvent.MOUSE_MOVED, event -> {
-            mouse = new javafx.geometry.Point2D(event.getX(), event.getY());
-            showLink(event.isShortcutDown());
-        });
-        codeArea.addEventFilter(MouseEvent.MOUSE_EXITED, event -> {
-            mouse = null;
-            showLink(false);
-        });
-        codeArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> showLink(event.isShortcutDown()));
-        codeArea.addEventFilter(KeyEvent.KEY_RELEASED, event -> showLink(event.isShortcutDown()));
         codeArea.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> keepLinesLater());
         codeArea.sceneProperty().addListener((observable, oldScene, scene) -> {
             if (oldScene != null) {
@@ -614,30 +590,7 @@ final class ScriptEditor {
         codeArea.replaceText(text);
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
-        codeArea.getUndoManager().forgetHistory();
-        undoHooks.clear();
-    }
-
-    /**
-     * Before an undo or redo, notes what is next to undo and to redo; after it, runs the hook of the change that was
-     * undone or done again. Later, so the undo manager has moved on.
-     */
-    private void undoActionPerformed(boolean performing) {
-        var undoManager = codeArea.getUndoManager();
-        if (performing) {
-            undoBefore = undoManager.getNextUndo();
-            redoBefore = undoManager.getNextRedo();
-            return;
-        }
-        Object undone = undoBefore;
-        Object redone = redoBefore;
-        Platform.runLater(() -> {
-            if (redone != null && undoManager.getNextUndo() == redone && undoHooks.containsKey(redone)) {
-                undoHooks.get(redone).redone().run();
-            } else if (undone != null && undoManager.getNextRedo() == undone && undoHooks.containsKey(undone)) {
-                undoHooks.get(undone).undone().run();
-            }
-        });
+        undoHooks.forgetHistory();
     }
 
     /**
@@ -704,18 +657,13 @@ final class ScriptEditor {
         change.commit();
     }
 
-    /** Makes {@code edits} (in the order of the text, not overlapping) as one change that can be undone. */
-    void edit(List<CharacterRenaming.Edit> edits) {
-        edit(edits, null);
-    }
-
     /**
-     * Makes {@code edits} as one change that can be undone; undoing it and doing it again also runs {@code hook},
-     * if given. Gives whether there was a change.
+     * Makes {@code edits} (in the order of the text, not overlapping) as one change that can be undone; undoing it
+     * and doing it again also runs {@code hook}.
      */
-    boolean edit(List<CharacterRenaming.Edit> edits, UndoHook hook) {
+    void edit(List<CharacterRenaming.Edit> edits, UndoHooks.Hook hook) {
         if (edits.isEmpty()) {
-            return false;
+            return;
         }
         var undoManager = codeArea.getUndoManager();
         undoManager.preventMerge(); // a change of its own: the hook belongs to it alone
@@ -725,11 +673,7 @@ final class ScriptEditor {
         }
         change.commit();
         undoManager.preventMerge();
-        Object done = undoManager.getNextUndo();
-        if (hook != null && done != null) {
-            undoHooks.put(done, hook);
-        }
-        return true;
+        undoHooks.forLastChange(hook);
     }
 
     /** Replaces the whole text as one change that can be undone. */
@@ -854,60 +798,26 @@ final class ScriptEditor {
         codeArea.paste();
     }
 
-    /** The lines a click with Strg leads from (spec, 4.37): scene headings and character lines. */
-    private java.util.Set<Integer> linkLines = java.util.Set.of();
-    /** The line under the mouse while Strg is held, underlined; null for none. */
-    private TextSearch.Match link;
-    /** Where the mouse was last over the text; null when it is outside. */
-    private javafx.geometry.Point2D mouse;
-
     /** The lines from which a click with Strg leads somewhere; they show it under the mouse with Strg held. */
-    void useLinkLines(java.util.Set<Integer> lines) {
-        linkLines = java.util.Set.copyOf(lines);
-        showLink(false);
-    }
-
-    /** With Strg held, the line under the mouse is underlined and the mouse pointer a hand, if it leads somewhere. */
-    private void showLink(boolean shortcutDown) {
-        TextSearch.Match wanted = null;
-        if (shortcutDown && mouse != null) {
-            int position = codeArea.hit(mouse.getX(), mouse.getY()).getInsertionIndex();
-            int line = codeArea.offsetToPosition(position, org.fxmisc.richtext.model.TwoDimensional.Bias.Forward)
-                    .getMajor();
-            if (linkLines.contains(line)) {
-                String text = codeArea.getParagraph(line).getText();
-                int start = text.length() - text.stripLeading().length();
-                int end = text.stripTrailing().length();
-                if (end > start) {
-                    int lineStart = codeArea.getAbsolutePosition(line, 0);
-                    wanted = new TextSearch.Match(lineStart + start, lineStart + end);
-                }
-            }
-        }
-        codeArea.setCursor(wanted == null ? null : javafx.scene.Cursor.HAND);
-        if (!java.util.Objects.equals(wanted, link)) {
-            link = wanted;
-            if (!highlighting.isEmpty()) {
-                showHighlighting(highlighting);
-            }
-        }
+    void useLinkLines(Set<Integer> lines) {
+        linkHover.useLinkLines(lines);
     }
 
     /**
      * {@code listener} gets line and column (from 0) of a click with the shortcut key (Strg) held, and of the cursor
      * on {@link EditorAction#SHOW_IN_DETAILS} (spec, 4.37).
      */
-    void onShortcutClick(java.util.function.BiConsumer<Integer, Integer> listener) {
+    void onShortcutClick(BiConsumer<Integer, Integer> listener) {
         showInDetails = listener;
         codeArea.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
-            if (event.isShortcutDown() && event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+            if (event.isShortcutDown() && event.getButton() == MouseButton.PRIMARY) {
                 listener.accept(codeArea.getCurrentParagraph(), codeArea.getCaretColumn());
             }
         });
     }
 
     /** Where {@link EditorAction#SHOW_IN_DETAILS} goes. */
-    private java.util.function.BiConsumer<Integer, Integer> showInDetails = (line, column) -> { };
+    private BiConsumer<Integer, Integer> showInDetails = (line, column) -> { };
 
     /**
      * The keys that work on lines: the actions of {@link EditorAction#IN_EDITOR}, line breaks (spec, 4.38, 4.45)
@@ -1002,93 +912,35 @@ final class ScriptEditor {
      */
     void showHighlighting(List<StyledSpan> spans) {
         highlighting = spans;
-        int length = spans.stream().mapToInt(StyledSpan::length).sum();
-        if (!matches.isEmpty() && length == codeArea.getLength()) {
-            spans = TextSearch.marked(spans, matches, currentMatch);
-        }
-        if (link != null && length == codeArea.getLength() && link.end() <= length) {
-            spans = TextSearch.marked(spans, List.of(link), -1, "link-hover", "link-hover");
-        }
-        Optional<List<List<StyledSpan>>> byLine = byLine(spans);
-        if (byLine.isEmpty()) {
-            codeArea.setStyleSpans(0, toStyleSpans(spans));
-            return;
-        }
-        List<List<StyledSpan>> lines = byLine.orElseThrow();
+        boolean wholeText = spans.stream().mapToInt(StyledSpan::length).sum() == codeArea.getLength();
+        List<StyledSpan> shown = wholeText ? withMarks(spans) : spans;
+        List<Integer> lineLengths = codeArea.getParagraphs().stream().map(paragraph -> paragraph.length()).toList();
+        StyleSpanLines.byLine(shown, lineLengths).ifPresentOrElse(this::showByLine,
+                () -> codeArea.setStyleSpans(0, StyleSpanLines.toStyleSpans(shown)));
+    }
+
+    /** The highlighting with the places found and the link under the mouse marked over it. */
+    private List<StyledSpan> withMarks(List<StyledSpan> spans) {
+        List<StyledSpan> found = matches.isEmpty() ? spans : TextSearch.marked(spans, matches, currentMatch);
+        return linkHover.link().filter(link -> link.end() <= codeArea.getLength())
+                .map(link -> TextSearch.marked(found, List.of(link), -1, "link-hover", "link-hover"))
+                .orElse(found);
+    }
+
+    /** Sets the styles of the lines that show others. */
+    private void showByLine(List<List<StyledSpan>> lines) {
         for (int line = 0; line < lines.size(); line++) { // by line of the text
             List<StyledSpan> wanted = lines.get(line);
-            if (!sameStyles(codeArea.getParagraph(line).getStyleSpans(), wanted)) {
-                codeArea.setStyleSpans(line, 0, toStyleSpans(wanted));
+            if (!StyleSpanLines.sameStyles(codeArea.getParagraph(line).getStyleSpans(), wanted)) {
+                codeArea.setStyleSpans(line, 0, StyleSpanLines.toStyleSpans(wanted));
             }
         }
     }
 
-    /**
-     * The spans split into the lines of the editor, without the line breaks; none if they do not fit the lines
-     * (the highlighting never has spans across a line break, so then the text is not the one they were made for).
-     */
-    private Optional<List<List<StyledSpan>>> byLine(List<StyledSpan> spans) {
-        int lineCount = codeArea.getParagraphs().size();
-        List<List<StyledSpan>> lines = new ArrayList<>(lineCount);
-        int span = 0;
-        for (int line = 0; line < lineCount; line++) { // by line of the text
-            List<StyledSpan> spansOfLine = new ArrayList<>();
-            int left = codeArea.getParagraph(line).length();
-            while (left > 0) { // by line of the text
-                if (span >= spans.size() || spans.get(span).length() > left) {
-                    return Optional.empty();
-                }
-                StyledSpan piece = spans.get(span++);
-                spansOfLine.add(piece);
-                left -= piece.length();
-            }
-            while (span < spans.size() && spans.get(span).length() == 0) { // by line of the text
-                span++;
-            }
-            if (line < lineCount - 1) {
-                if (span >= spans.size() || spans.get(span).length() != 1) {
-                    return Optional.empty();
-                }
-                span++; // the line break
-            }
-            lines.add(spansOfLine);
+    /** The highlighting last shown, with the places found and the link as they are now. */
+    private void showHighlightingAgain() {
+        if (!highlighting.isEmpty()) {
+            showHighlighting(highlighting);
         }
-        return span == spans.size() ? Optional.of(lines) : Optional.empty();
-    }
-
-    /** Whether a line shows these styles already: equal styles side by side count as one span. */
-    private static boolean sameStyles(StyleSpans<Collection<String>> shown, List<StyledSpan> wanted) {
-        return merged(shownSpans(shown)).equals(merged(wanted));
-    }
-
-    private static List<StyledSpan> shownSpans(StyleSpans<Collection<String>> shown) {
-        return StreamSupport.stream(shown.spliterator(), false)
-                .map(span -> new StyledSpan(span.getLength(), List.copyOf(span.getStyle())))
-                .toList();
-    }
-
-    private static List<StyledSpan> merged(List<StyledSpan> spans) {
-        List<StyledSpan> merged = new ArrayList<>(spans.size());
-        for (StyledSpan span : spans) { // a loop: each span may join the one before
-            if (span.length() == 0) {
-                continue;
-            }
-            StyledSpan last = merged.isEmpty() ? null : merged.getLast();
-            if (last != null && last.styles().equals(span.styles())) {
-                merged.set(merged.size() - 1, new StyledSpan(last.length() + span.length(), last.styles()));
-            } else {
-                merged.add(span);
-            }
-        }
-        return merged;
-    }
-
-    private static StyleSpans<Collection<String>> toStyleSpans(List<StyledSpan> spans) {
-        StyleSpansBuilder<Collection<String>> builder = new StyleSpansBuilder<>();
-        if (spans.isEmpty()) {
-            builder.add(List.of(), 0); // the builder needs at least one span, also for an empty text
-        }
-        spans.forEach(span -> builder.add(span.styles(), span.length()));
-        return builder.create();
     }
 }

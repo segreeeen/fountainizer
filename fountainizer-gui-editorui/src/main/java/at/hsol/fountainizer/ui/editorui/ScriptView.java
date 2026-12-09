@@ -1,8 +1,8 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
-import at.hsol.fountainizer.core.api.parser.ParserResult;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;

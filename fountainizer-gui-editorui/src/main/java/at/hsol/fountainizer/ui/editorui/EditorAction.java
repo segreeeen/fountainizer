@@ -1,11 +1,12 @@
 package at.hsol.fountainizer.ui.editorui;
-
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Everything the user can do with a shortcut (spec, 4.13): the File menu, the toolbar over the editor (spec, 4.12),
@@ -70,7 +71,7 @@ enum EditorAction {
     RESET_LAYOUT(Group.VIEW, null);
 
     /** Actions on the text of the editor, run by the editor itself ({@code ScriptEditor}). */
-    static final java.util.Set<EditorAction> IN_EDITOR = java.util.EnumSet.of(NEW_ELEMENT, NEW_LINE, MOVE_UP,
+    static final Set<EditorAction> IN_EDITOR = EnumSet.of(NEW_ELEMENT, NEW_LINE, MOVE_UP,
             MOVE_DOWN, SCROLL_UP, SCROLL_DOWN, SHOW_IN_DETAILS);
 
     /** Plus, minus and 0 of the keypad zoom with the shortcut key, whatever the shortcuts are. */

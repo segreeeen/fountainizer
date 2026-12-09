@@ -83,6 +83,8 @@ final class BackupStore {
     }
 
     private static final String FILE_PREFIX = "f-";
+    /** How much of the hash of its path names the folder of a file: 12 bytes, 24 hex digits, unique enough. */
+    private static final int KEY_BYTES = 12;
     private static final String UNNAMED_PREFIX = "u-";
     private static final String INFO = "info.properties";
     private static final String PATH = "path";
@@ -106,7 +108,7 @@ final class BackupStore {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(
                     file.toAbsolutePath().normalize().toString().getBytes(StandardCharsets.UTF_8));
-            return FILE_PREFIX + HexFormat.of().formatHex(hash, 0, 12);
+            return FILE_PREFIX + HexFormat.of().formatHex(hash, 0, KEY_BYTES);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Every Java has SHA-256", e);
         }

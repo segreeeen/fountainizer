@@ -1,10 +1,10 @@
 package at.hsol.fountainizer.ui.editorui;
-
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -52,7 +52,7 @@ final class CharacterRenaming {
 
     /** Whether a character of that name needs an {@code @} to be seen as one: with a small letter or no letter. */
     static boolean needsAt(String name) {
-        return !name.equals(name.toUpperCase(java.util.Locale.ROOT))
+        return !name.equals(name.toUpperCase(Locale.ROOT))
                 || name.codePoints().noneMatch(Character::isLetter);
     }
 

@@ -204,6 +204,7 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
         return (lighter + 0.05) / (darker + 0.05);
     }
 
+    /** Relative luminance as WCAG defines it; the numbers are those of its formula. */
     private static double luminance(Color color) {
         return 0.2126 * linear(color.getRed()) + 0.7152 * linear(color.getGreen())
                 + 0.0722 * linear(color.getBlue());

@@ -14,6 +14,8 @@ final class DialogParts {
 
     /** Between fields, and around a form. */
     static final double GAP = 8;
+    /** Between the rows of a form, and between the controls of a bar. */
+    static final double SMALL_GAP = 6;
     /** Above a section title that follows another section. */
     static final double SECTION_GAP = 16;
     /** Before options that belong to the one above them. */

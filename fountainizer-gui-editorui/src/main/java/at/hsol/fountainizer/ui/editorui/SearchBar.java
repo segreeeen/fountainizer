@@ -51,7 +51,7 @@ final class SearchBar implements DockBars.Bar {
         down.setOnAction(event -> finder.step(true));
         matchCase.setTooltip(new Tooltip(Messages.get("find.caseSensitive")));
         Stream.of(up, down, matchCase).forEach(control -> control.setFocusTraversable(false));
-        node = new HBox(6, field, status, up, down, matchCase);
+        node = new HBox(DialogParts.SMALL_GAP, field, status, up, down, matchCase);
         node.setAlignment(Pos.CENTER_LEFT);
         node.getStyleClass().add("search-bar");
 

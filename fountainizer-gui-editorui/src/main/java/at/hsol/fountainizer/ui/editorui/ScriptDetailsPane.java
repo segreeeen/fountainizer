@@ -1,5 +1,4 @@
 package at.hsol.fountainizer.ui.editorui;
-
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.ToggleButton;
@@ -10,6 +9,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 /**
@@ -90,8 +90,8 @@ final class ScriptDetailsPane {
     static ScriptOutline.Character speakerAt(List<ScriptOutline.Character> speaking, String text, int column) {
         int start = text.lastIndexOf('+', Math.max(0, Math.min(column, text.length()) - 1)) + 1;
         int end = text.indexOf('+', Math.min(column, text.length()));
-        String part = text.substring(start, end < 0 ? text.length() : end).toUpperCase(java.util.Locale.ROOT);
-        return speaking.stream().filter(character -> part.contains(character.name().toUpperCase(java.util.Locale.ROOT)))
+        String part = text.substring(start, end < 0 ? text.length() : end).toUpperCase(Locale.ROOT);
+        return speaking.stream().filter(character -> part.contains(character.name().toUpperCase(Locale.ROOT)))
                 .findFirst().orElse(speaking.getFirst());
     }
 

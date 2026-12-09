@@ -1,5 +1,4 @@
 package at.hsol.fountainizer.ui.editorui;
-
 import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.Note;
@@ -17,10 +16,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 /**
@@ -76,7 +78,7 @@ final class ScriptDocument {
             updateName();
             notes.set(List.copyOf(view.parsed().metaData().getNotes()));
             outline.set(ScriptOutline.of(view.parsed()));
-            java.util.Set<Integer> links = new java.util.HashSet<>(); // where Strg+click leads (spec, 4.37)
+            Set<Integer> links = new HashSet<>(); // where Strg+click leads (spec, 4.37)
             outline.get().scenes().forEach(scene -> links.add(scene.line()));
             outline.get().characters().forEach(character -> links.addAll(character.takeLines()));
             view.editor().useLinkLines(links);
@@ -180,7 +182,7 @@ final class ScriptDocument {
      * running text keeps the names.
      */
     void renameCharacters(List<String> names, String to) {
-        java.util.Set<String> keys = new java.util.HashSet<>();
+        Set<String> keys = new HashSet<>();
         names.forEach(name -> keys.add(CharacterDetailsBlock.key(name)));
         Map<String, CharacterDetails> before = new LinkedHashMap<>(characterDetails);
         Map<String, CharacterDetails> after = before;
@@ -189,7 +191,7 @@ final class ScriptDocument {
         }
         Map<String, CharacterDetails> moved = after;
         view.editor().edit(CharacterRenaming.edits(editorText(), lineTypes(), keys, to),
-                new ScriptEditor.UndoHook(() -> useDetails(before), () -> useDetails(moved)));
+                new UndoHooks.Hook(() -> useDetails(before), () -> useDetails(moved)));
         useDetails(moved);
     }
 
@@ -353,10 +355,10 @@ final class ScriptDocument {
     }
 
     /** What a click with Strg in the text shows (spec, 4.37); set by the window the script is in front of. */
-    private java.util.function.BiConsumer<Integer, Integer> shortcutClick = (line, column) -> { };
+    private BiConsumer<Integer, Integer> shortcutClick = (line, column) -> { };
 
     /** A click with Strg at line and column (from 0) goes to {@code shown} from now on. */
-    void onShortcutClick(java.util.function.BiConsumer<Integer, Integer> shown) {
+    void onShortcutClick(BiConsumer<Integer, Integer> shown) {
         shortcutClick = shown;
     }
 

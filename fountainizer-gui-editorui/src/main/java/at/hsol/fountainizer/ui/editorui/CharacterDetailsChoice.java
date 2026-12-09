@@ -1,6 +1,6 @@
 package at.hsol.fountainizer.ui.editorui;
-
 import at.hsol.fountainizer.core.api.types.CharacterPageDetail;
+import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -31,7 +31,7 @@ final class CharacterDetailsChoice {
         node = new HBox(gap, new Label(Messages.get("export.characterDetails")));
         Stream.of(CharacterPageDetail.values()).forEach(detail -> {
             CheckBox box = new CheckBox(Messages.get("characters.field." + detail.name().toLowerCase(Locale.ROOT)));
-            box.disableProperty().bind(javafx.beans.binding.Bindings.not(characterPage));
+            box.disableProperty().bind(Bindings.not(characterPage));
             boxes.put(detail, box);
             node.getChildren().add(box);
         });

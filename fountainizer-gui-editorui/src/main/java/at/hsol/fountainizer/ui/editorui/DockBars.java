@@ -58,6 +58,8 @@ final class DockBars {
     private static final String MARKER_STYLE_CLASS = "dock-drop-marker";
     /** How far from the window a floating bar first is, if it never floated. */
     private static final double FLOATING_OFFSET = 60;
+    /** How far the mouse must move with the button held to drag a bar, not click it. */
+    private static final double DRAG_DISTANCE = 4;
     /** The strip the marker shows for a bar: this thick. */
     private static final double MARKER_THICKNESS = 44;
 
@@ -298,7 +300,7 @@ final class DockBars {
             }
             if (entry.window != null) {
                 rememberWindow(entry.id, entry.window);
-            } else if (pressed.distance(event.getScreenX(), event.getScreenY()) > 4) { // dragged, not clicked
+            } else if (pressed.distance(event.getScreenX(), event.getScreenY()) > DRAG_DISTANCE) {
                 sideAt(entry, event.getScreenX(), event.getScreenY()).ifPresentOrElse(side -> {
                     if (side != placement(entry.id).side()) {
                         place(entry.id, placement(entry.id).at(side));
