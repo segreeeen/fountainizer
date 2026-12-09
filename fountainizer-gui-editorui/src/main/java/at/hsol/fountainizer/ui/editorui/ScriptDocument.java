@@ -349,7 +349,7 @@ final class ScriptDocument {
 
     /** Line types by line, from the newest parse (it may be of the text before the last change). */
     Map<Integer, LineType> lineTypes() {
-        return TextSearch.lineTypes(view.parsed().content());
+        return LineTypes.of(view.parsed().content());
     }
 
     /** What a click with Strg in the text shows (spec, 4.37); set by the window the script is in front of. */

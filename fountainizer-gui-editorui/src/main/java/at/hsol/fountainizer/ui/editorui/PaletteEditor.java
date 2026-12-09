@@ -36,6 +36,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static at.hsol.fountainizer.ui.editorui.DialogParts.GAP;
+
 /**
  * Chooses and changes the color palette (spec, 4.10), in the settings: a color picker and a hex field for every
  * role, and a preview of a few script lines. Built-in palettes stay as they are: changing one makes an own copy.
@@ -49,7 +51,6 @@ final class PaletteEditor {
     record Changes(List<Palette> saved, Set<String> deleted, Palette selected) {
     }
 
-    private static final double GAP = 8;
     private static final double SECTION_GAP = 12;
     private static final int HEX_COLUMNS = 7;
     private static final double CHOOSER_WIDTH = 240;
@@ -199,9 +200,7 @@ final class PaletteEditor {
     private Node layout() {
         HBox top = new HBox(GAP, new Label(Messages.get("palette.label")), chooser, copy, rename, delete, reset);
         top.setAlignment(Pos.CENTER_LEFT);
-        Label note = new Label(Messages.get("palette.note"));
-        note.getStyleClass().add("settings-note");
-        note.setWrapText(true);
+        Label note = DialogParts.note("palette.note");
 
         GridPane colors = new GridPane();
         colors.setHgap(GAP);
@@ -213,8 +212,7 @@ final class PaletteEditor {
                 column = 3; // the line types beside interface and editor
                 row = 0;
             }
-            Label title = new Label(Messages.get(section.messageKey()));
-            title.getStyleClass().add("settings-section");
+            Label title = DialogParts.section(section.messageKey());
             GridPane.setMargin(title, new Insets(row > 0 ? SECTION_GAP : 0, 0, 0, column > 0 ? 2 * GAP : 0));
             colors.add(title, column, row++, 3, 1);
             for (PaletteRole role : PaletteRole.values()) {
@@ -232,7 +230,7 @@ final class PaletteEditor {
 
         preview.setPrefWidth(PREVIEW_WIDTH);
         preview.setMinWidth(PREVIEW_WIDTH);
-        VBox previewBox = new VBox(GAP / 2, section("palette.preview"), preview);
+        VBox previewBox = new VBox(GAP / 2, DialogParts.section("palette.preview"), preview);
         HBox main = new HBox(2 * GAP, colors, previewBox);
 
         VBox box = new VBox(GAP, top, note, main);
@@ -269,11 +267,6 @@ final class PaletteEditor {
         return field;
     }
 
-    private static Label section(String key) {
-        Label label = new Label(Messages.get(key));
-        label.getStyleClass().add("settings-section");
-        return label;
-    }
 
     // ---- Preview ----
 

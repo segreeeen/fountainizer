@@ -6,7 +6,6 @@ import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -35,12 +34,10 @@ import javafx.scene.text.TextFlow;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -76,8 +73,8 @@ final class CharactersView {
     private Consumer<ScriptOutline.CharacterSort> sortChosen = chosen -> { };
     /** The character whose takes were gone through last, and which of them it is at; null for none. */
     private Step stepping;
-    /** The names (as {@link CharacterDetailsBlock#key}) of the characters opened. */
-    private final Set<String> open = new HashSet<>();
+    /** The characters opened, by their names (as {@link CharacterDetailsBlock#key}). */
+    private final OpenEntries<String> open = new OpenEntries<>(list::refresh);
     /** The characters that are probably typos, by {@link ScriptOutline.Character#key()} (spec, 4.44). */
     private Map<String, CharacterTypos.Typo> typos = Map.of();
 
@@ -143,7 +140,7 @@ final class CharactersView {
             document.outlineProperty().removeListener(outlineChanged);
         }
         if (shown != document) {
-            open.clear(); // another script: its characters are closed
+            open.closeAll(); // another script: its characters are closed
         }
         document = shown;
         stepping = null;
@@ -177,7 +174,7 @@ final class CharactersView {
     void selectAndOpen(String key) {
         if (document != null) {
             document.outlineProperty().get().characters().stream().filter(c -> c.key().equals(key)).findFirst()
-                    .ifPresent(character -> open.add(CharacterDetailsBlock.key(character.name())));
+                    .ifPresent(character -> open.open(CharacterDetailsBlock.key(character.name())));
         }
         select(key);
         list.refresh();
@@ -248,22 +245,18 @@ final class CharactersView {
             merge(List.of(character), other.get());
             return true;
         }
-        if (open.remove(CharacterDetailsBlock.key(character.name()))) {
-            open.add(CharacterDetailsBlock.key(name));
-        }
+        open.rename(CharacterDetailsBlock.key(character.name()), CharacterDetailsBlock.key(name));
         document.renameCharacters(List.of(character.name()), name);
         return true;
     }
 
     /** "EDWARD gibt es schon. Zusammenführen?" */
     private boolean askMergeInto(ScriptOutline.Character existing) {
-        ButtonType yes = new ButtonType(Messages.get("characters.merge.do"), ButtonBar.ButtonData.OK_DONE);
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, Messages.get("characters.rename.exists.text"), yes,
-                ButtonType.CANCEL);
-        alert.initOwner(node.getScene().getWindow());
-        alert.setTitle(Messages.get("characters.merge.title"));
-        alert.setHeaderText(Messages.get("characters.rename.exists", existing.name()));
-        return alert.showAndWait().filter(yes::equals).isPresent();
+        return Question.of(node.getScene().getWindow(), Messages.get("characters.rename.exists", existing.name()),
+                        Messages.get("characters.rename.exists.text"))
+                .titled(Messages.get("characters.merge.title"))
+                .yes(Messages.get("characters.merge.do"))
+                .ask();
     }
 
     /** "Zu welcher Figur zusammenführen?" for the characters chosen (spec, 4.36). */
@@ -301,7 +294,7 @@ final class CharactersView {
     /** The character lines of {@code others} get the name of {@code target}; their details go into its (4.36). */
     private void merge(List<ScriptOutline.Character> others, ScriptOutline.Character target) {
         for (ScriptOutline.Character other : others) {
-            open.remove(CharacterDetailsBlock.key(other.name()));
+            open.close(CharacterDetailsBlock.key(other.name()));
         }
         document.renameCharacters(others.stream().map(ScriptOutline.Character::name).toList(), target.name());
         select(target.key());
@@ -338,7 +331,8 @@ final class CharactersView {
      */
     private final class CharacterEntry implements DetailsList.Entry<ScriptOutline.Character> {
 
-        private final Label arrow = new Label();
+        private final Label arrow = open.arrow("character-arrow",
+                () -> Optional.ofNullable(this.character).map(shown -> CharacterDetailsBlock.key(shown.name())));
         private final Label name = new Label();
         private final Label takes = new Label();
         private final Label step = new Label();
@@ -360,18 +354,6 @@ final class CharactersView {
         private ScriptOutline.Character character;
 
         CharacterEntry() {
-            arrow.getStyleClass().add("character-arrow");
-            arrow.setMinWidth(Label.USE_PREF_SIZE);
-            arrow.setOnMouseClicked(event -> { // opens or closes the character; does not go there
-                if (character != null) {
-                    String key = CharacterDetailsBlock.key(character.name());
-                    if (!open.remove(key)) {
-                        open.add(key);
-                    }
-                    list.refresh();
-                }
-                event.consume();
-            });
             name.getStyleClass().add("character-name");
             name.setMinWidth(0);
             takes.getStyleClass().add("details-line");
@@ -551,8 +533,9 @@ final class CharactersView {
                 step.setText(Messages.get("characters.step", stepping.take() + 1, shown.takeLines().size()));
                 box.getChildren().add(step);
             }
-            boolean opened = document != null && open.contains(CharacterDetailsBlock.key(shown.name()));
-            arrow.setText(Symbols.arrow(opened));
+            String key = CharacterDetailsBlock.key(shown.name());
+            open.show(arrow, key);
+            boolean opened = document != null && open.isOpen(key);
             if (opened) {
                 // a field being typed in keeps what is typed, as long as it is the same character
                 CharacterDetails details = details();

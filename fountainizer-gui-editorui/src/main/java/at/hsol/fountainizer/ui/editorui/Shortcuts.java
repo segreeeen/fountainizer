@@ -80,6 +80,13 @@ final class Shortcuts {
         return shortcut == null ? "" : shortcut.getDisplayText();
     }
 
+    /** The tooltip of the button of {@code action}, with its shortcut: "Fett (Strg+B)". */
+    String tooltip(EditorAction action) {
+        String tip = Messages.get(action.messageKey() + ".tip");
+        String shortcut = displayText(action);
+        return shortcut.isEmpty() ? tip : tip + " (" + shortcut + ")";
+    }
+
     boolean isDefault(EditorAction action) {
         KeyCombination shortcut = of(action);
         KeyCombination standard = action.defaultShortcut();

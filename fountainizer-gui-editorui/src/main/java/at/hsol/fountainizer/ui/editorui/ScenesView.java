@@ -12,8 +12,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -30,8 +29,8 @@ final class ScenesView {
             Messages.get("scenes.none"), SceneEntry::new, this::goTo,
             (scene, query) -> DetailsList.numbered(scene.number(), scene.heading(), query)
                     || scene.characters().stream().anyMatch(c -> DetailsList.contains(c.name(), query)));
-    /** The numbers of the scenes opened. */
-    private final Set<Integer> open = new HashSet<>();
+    /** The scenes opened, by their numbers. */
+    private final OpenEntries<Integer> open = new OpenEntries<>(list::refresh);
     private Consumer<String> characterChosen = key -> { };
     private final ChangeListener<ScriptOutline> outlineChanged =
             (observable, old, outline) -> list.show(outline.scenes());
@@ -47,7 +46,7 @@ final class ScenesView {
             document.outlineProperty().removeListener(outlineChanged);
         }
         if (document != shown) {
-            open.clear(); // another script: its scenes are closed
+            open.closeAll(); // another script: its scenes are closed
         }
         document = shown;
         if (document != null) {
@@ -60,7 +59,7 @@ final class ScenesView {
 
     /** Chooses the scene with that number, opens it and scrolls to it (spec, 4.37). */
     void selectAndOpen(int number) {
-        open.add(number);
+        open.open(number);
         list.select(scene -> scene.number() == number);
         list.refresh();
     }
@@ -91,7 +90,8 @@ final class ScenesView {
     /** Arrow, number, heading (with "…" when too long; whole in the tooltip), line; when open, who speaks below. */
     private final class SceneEntry implements DetailsList.Entry<ScriptOutline.Scene> {
 
-        private final Label arrow = new Label();
+        private final Label arrow = open.arrow("scene-arrow",
+                () -> Optional.ofNullable(this.scene).map(ScriptOutline.Scene::number));
         private final FlowPane speakers = new FlowPane();
         private final VBox entry;
         private ScriptOutline.Scene scene;
@@ -111,17 +111,6 @@ final class ScenesView {
             HBox.setHgrow(heading, Priority.ALWAYS);
             line.getStyleClass().add("details-line");
             line.setMinWidth(Label.USE_PREF_SIZE);
-            arrow.getStyleClass().add("scene-arrow");
-            arrow.setMinWidth(Label.USE_PREF_SIZE);
-            arrow.setOnMouseClicked(event -> { // opens or closes the scene; does not go there
-                if (event.getButton() == MouseButton.PRIMARY && scene != null) {
-                    if (!open.remove(scene.number())) {
-                        open.add(scene.number());
-                    }
-                    list.refresh();
-                }
-                event.consume();
-            });
             box = new HBox(arrow, number, heading, line);
             box.setAlignment(Pos.BASELINE_LEFT);
             box.getStyleClass().add("scene-entry");
@@ -163,9 +152,8 @@ final class ScenesView {
         @Override
         public void show(ScriptOutline.Scene scene, int index) {
             this.scene = scene;
-            boolean opened = open.contains(scene.number());
-            arrow.setText(Symbols.arrow(opened));
-            if (opened) {
+            open.show(arrow, scene.number());
+            if (open.isOpen(scene.number())) {
                 showSpeakers(scene);
                 if (!entry.getChildren().contains(speakers)) {
                     entry.getChildren().add(speakers);

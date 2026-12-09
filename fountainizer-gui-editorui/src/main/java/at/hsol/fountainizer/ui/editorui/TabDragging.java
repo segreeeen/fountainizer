@@ -3,15 +3,11 @@ package at.hsol.fountainizer.ui.editorui;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
-import javafx.scene.SnapshotParameters;
 import javafx.scene.control.TabPane;
-import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.DataFormat;
 import javafx.scene.input.DragEvent;
-import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.Region;
-import javafx.scene.paint.Color;
 
 import java.util.Comparator;
 import java.util.List;
@@ -40,13 +36,7 @@ final class TabDragging {
     static void makeDraggable(ScriptDocument document, Workspace workspace) {
         Node handle = document.tabTitle();
         handle.setOnDragDetected(event -> {
-            Dragboard dragboard = handle.startDragAndDrop(TransferMode.MOVE);
-            ClipboardContent content = new ClipboardContent();
-            content.put(TAB, "");
-            dragboard.setContent(content);
-            SnapshotParameters parameters = new SnapshotParameters();
-            parameters.setFill(Color.TRANSPARENT);
-            dragboard.setDragView(handle.snapshot(parameters, null));
+            DragStart.from(handle, TAB, "");
             dragged = document;
             event.consume();
         });

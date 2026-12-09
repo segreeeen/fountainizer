@@ -58,6 +58,13 @@ record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean char
         return pdf || html;
     }
 
+    /** The settings of an export: its formats, the options of the script, and whether to open the files. */
+    static ExportSettings of(boolean pdf, boolean html, ScriptOptions options, boolean openAfterwards) {
+        return new ExportSettings(pdf, html, options.titlePage(), options.characterPage(), options.sort(),
+                options.takeNumbers(), options.pageNumbers(), options.highlight(), openAfterwards,
+                options.characterDetails());
+    }
+
     /** The same settings, highlighting {@code character} ("" for none). */
     ExportSettings withHighlightCharacter(String character) {
         return new ExportSettings(pdf, html, titlePage, characterPage, sort, takeNumbers, pageNumbers, character,

@@ -104,12 +104,7 @@ final class SearchBar implements DockBars.Bar {
     void focus(ScriptDocument shown) {
         shown(true, shown);
         finder.follow(shown);
-        if (shown != null) {
-            String selected = shown.editor().selectedText();
-            if (!selected.isEmpty() && !selected.contains("\n")) {
-                field.setText(selected);
-            }
-        }
+        Finder.selectionToSearch(shown).ifPresent(field::setText);
         field.requestFocus();
         field.selectAll();
         finder.search(true);

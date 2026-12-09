@@ -101,10 +101,6 @@ final class EditorStatusBar {
 
     /** The tooltips name the current shortcuts (spec, 4.13). */
     private void showShortcuts(Shortcuts shortcuts) {
-        tooltips.forEach((action, tooltip) -> {
-            String tip = Messages.get(action.messageKey() + ".tip");
-            String shortcut = shortcuts.displayText(action);
-            tooltip.setText(shortcut.isEmpty() ? tip : tip + " (" + shortcut + ")");
-        });
+        tooltips.forEach((action, tooltip) -> tooltip.setText(shortcuts.tooltip(action)));
     }
 }

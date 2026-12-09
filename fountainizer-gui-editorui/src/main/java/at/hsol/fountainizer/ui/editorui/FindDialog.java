@@ -24,6 +24,8 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
+import static at.hsol.fountainizer.ui.editorui.DialogParts.GAP;
+
 /**
  * Search and replace (spec, 4.30): a window of its own beside the editor window, for the script in front. What is
  * found is marked in the text as it is typed, the current place stronger and selected; "3 von 293" says where it is.
@@ -32,7 +34,6 @@ import java.util.Set;
  */
 final class FindDialog {
 
-    private static final double GAP = 8;
     private static final PseudoClass NOTHING_FOUND = PseudoClass.getPseudoClass("none");
 
     private final Stage stage = new Stage();
@@ -128,12 +129,7 @@ final class FindDialog {
      */
     void open(ScriptDocument shown) {
         finder.follow(shown);
-        if (shown != null) {
-            String selected = shown.editor().selectedText();
-            if (!selected.isEmpty() && !selected.contains("\n")) {
-                search.setText(selected);
-            }
-        }
+        Finder.selectionToSearch(shown).ifPresent(search::setText);
         stage.show();
         stage.toFront();
         search.requestFocus();

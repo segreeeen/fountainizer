@@ -2,8 +2,6 @@ package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.parser.Parser;
 import at.hsol.fountainizer.parser.FountainParserFactory;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
 import javafx.stage.Stage;
 
 import java.util.function.Consumer;
@@ -44,10 +42,7 @@ final class UnsavedScriptsDialog {
         String question = script.file() == null
                 ? Messages.get("unsaved.discard.deleted", name(script))
                 : Messages.get("unsaved.discard.kept", name(script));
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, question, ButtonType.OK, ButtonType.CANCEL);
-        confirm.setHeaderText(Messages.get("unsaved.discard.header"));
-        confirm.initOwner(dialog.stage());
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+        if (Question.of(dialog.stage(), Messages.get("unsaved.discard.header"), question).ask()) {
             backups.discard(script, this::refresh);
         }
     }

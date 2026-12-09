@@ -19,6 +19,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
+import static at.hsol.fountainizer.ui.editorui.DialogParts.GAP;
+
 /**
  * The tab "Page" of the settings (spec, 4.14): paper, template, and every margin and spacing in mm.
  * <ul>
@@ -29,8 +31,6 @@ import java.util.function.Function;
  */
 final class PageEditor {
 
-    private static final double GAP = 8;
-    private static final double SECTION_GAP = 16;
     private static final double FIELD_WIDTH = 85;
     private static final double MAX_MM = 300;
     private static final double STEP_MM = 0.5;
@@ -83,8 +83,7 @@ final class PageEditor {
         node.add(new Label(Messages.get("page.template")), 0, row);
         node.add(template, 1, row++, 3, 1);
 
-        Label marginSection = section("page.margins");
-        GridPane.setMargin(marginSection, new Insets(SECTION_GAP, 0, 0, 0));
+        Label marginSection = DialogParts.spacedAbove(DialogParts.section("page.margins"));
         node.add(marginSection, 0, row++, 6, 1);
         int column = 1;
         for (Side side : SIDES) {
@@ -95,8 +94,7 @@ final class PageEditor {
         }
         row += 2;
 
-        Label elementSection = section("page.elements");
-        GridPane.setMargin(elementSection, new Insets(SECTION_GAP, 0, 0, 0));
+        Label elementSection = DialogParts.spacedAbove(DialogParts.section("page.elements"));
         node.add(elementSection, 0, row++, 6, 1);
         column = 1;
         for (String heading : List.of("left", "right", "before", "after", "align")) {
@@ -117,11 +115,7 @@ final class PageEditor {
             node.add(fields.after(), 4, row);
             node.add(alignment, 5, row++);
         }
-        Label note = new Label(Messages.get("page.note"));
-        note.getStyleClass().add("settings-note");
-        note.setWrapText(true);
-        GridPane.setMargin(note, new Insets(SECTION_GAP, 0, 0, 0));
-        node.add(note, 0, row, 6, 1);
+        node.add(DialogParts.spacedAbove(DialogParts.note("page.note")), 0, row, 6, 1);
 
         fill();
         paper.valueProperty().addListener((observable, oldPaper, newPaper) -> {
@@ -228,11 +222,6 @@ final class PageEditor {
         return PageSetup.toPoints(field.getValue());
     }
 
-    private static Label section(String key) {
-        Label label = new Label(Messages.get(key));
-        label.getStyleClass().add("settings-section");
-        return label;
-    }
 
     private static <T> StringConverter<T> names(Function<T, String> key) {
         return new StringConverter<>() {

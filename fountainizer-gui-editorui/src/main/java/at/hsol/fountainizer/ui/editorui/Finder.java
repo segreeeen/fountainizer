@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
@@ -150,5 +151,11 @@ final class Finder {
     /** Whether something is searched for and nothing is found. */
     boolean nothingFound() {
         return !query.get().text().isEmpty() && matches.isEmpty();
+    }
+
+    /** The text selected in {@code shown}, to search for it: only within one line; none without a script. */
+    static Optional<String> selectionToSearch(ScriptDocument shown) {
+        return Optional.ofNullable(shown).map(document -> document.editor().selectedText())
+                .filter(selected -> !selected.isEmpty() && !selected.contains("\n"));
     }
 }

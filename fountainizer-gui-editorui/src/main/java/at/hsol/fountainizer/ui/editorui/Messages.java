@@ -19,4 +19,9 @@ final class Messages {
         String text = BUNDLE.getString(key);
         return arguments.length == 0 ? text : MessageFormat.format(text, arguments);
     }
+
+    /** The text of {@code key} without "…": a menu entry "Speichern unter…" as the title of its dialog. */
+    static String withoutEllipsis(String key) {
+        return get(key).replace("…", "");
+    }
 }

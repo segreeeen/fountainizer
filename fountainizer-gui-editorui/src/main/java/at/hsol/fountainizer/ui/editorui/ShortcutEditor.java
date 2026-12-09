@@ -2,10 +2,7 @@ package at.hsol.fountainizer.ui.editorui;
 
 import javafx.geometry.Insets;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
@@ -20,6 +17,8 @@ import javafx.scene.layout.VBox;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
+
+import static at.hsol.fountainizer.ui.editorui.DialogParts.GAP;
 
 /**
  * The tab "Shortcuts" of the settings (spec, 4.13): every action with its shortcut, grouped like the menu and the
@@ -36,8 +35,6 @@ import java.util.Optional;
  */
 final class ShortcutEditor {
 
-    private static final double GAP = 8;
-    private static final double SECTION_GAP = 16;
     private static final double FIELD_WIDTH = 180;
     private static final double LIST_HEIGHT = 420;
     private static final String RECORDING = "recording";
@@ -61,10 +58,9 @@ final class ShortcutEditor {
         for (EditorAction action : EditorAction.values()) {
             if (action.group() != group) {
                 group = action.group();
-                Label section = new Label(Messages.get(group.messageKey()));
-                section.getStyleClass().add("settings-section");
+                Label section = DialogParts.section(group.messageKey());
                 if (row > 0) {
-                    GridPane.setMargin(section, new Insets(SECTION_GAP, 0, 0, 0));
+                    DialogParts.spacedAbove(section);
                 }
                 list.add(section, 0, row++, 3, 1);
             }
@@ -82,11 +78,8 @@ final class ShortcutEditor {
             shortcuts = Shortcuts.defaults();
             showAll();
         });
-        Label hint = new Label(Messages.get("shortcuts.hint"));
-        hint.getStyleClass().add("settings-note");
-        hint.setWrapText(true);
-        message.getStyleClass().add("settings-note");
-        message.setWrapText(true);
+        Label hint = DialogParts.note("shortcuts.hint");
+        DialogParts.note(message);
         HBox buttons = new HBox(GAP, allDefaults);
         VBox bottom = new VBox(GAP, message, buttons);
         bottom.setPadding(new Insets(GAP));
@@ -110,7 +103,7 @@ final class ShortcutEditor {
 
     /** The name of the action, as in the menu but without "…". */
     private static String name(EditorAction action) {
-        return Messages.get(action.messageKey()).replace("…", "");
+        return Messages.withoutEllipsis(action.messageKey());
     }
 
     private Button field(EditorAction action) {
@@ -220,13 +213,11 @@ final class ShortcutEditor {
     }
 
     private boolean moveAsked(KeyCombination shortcut, EditorAction other, EditorAction action) {
-        ButtonType move = new ButtonType(Messages.get("shortcuts.taken.move"), ButtonBar.ButtonData.OK_DONE);
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
-                Messages.get("shortcuts.taken.text", name(other), name(action)), move, ButtonType.CANCEL);
-        alert.initOwner(node.getScene().getWindow());
-        alert.setTitle(Messages.get("settings.title"));
-        alert.setHeaderText(Messages.get("shortcuts.taken", shortcut.getDisplayText()));
-        return alert.showAndWait().filter(move::equals).isPresent();
+        return Question.of(node.getScene().getWindow(), Messages.get("shortcuts.taken", shortcut.getDisplayText()),
+                        Messages.get("shortcuts.taken.text", name(other), name(action)))
+                .titled(Messages.get("settings.title"))
+                .yes(Messages.get("shortcuts.taken.move"))
+                .ask();
     }
 
     private void change(EditorAction action, KeyCombination shortcut) {

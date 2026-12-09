@@ -1,12 +1,9 @@
 package at.hsol.fountainizer.ui.editorui;
 
-import at.hsol.fountainizer.core.api.parser.Content;
-import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -69,17 +66,6 @@ final class TextSearch {
 
     /** A place found: from {@code start} to {@code end} (exclusive) in the text. */
     record Match(int start, int end) {
-    }
-
-    /** Line types by line of the text, from 0 ({@link Line#getLineNr()}). */
-    static Map<Integer, LineType> lineTypes(Content parsed) {
-        Map<Integer, LineType> types = new HashMap<>();
-        for (Line line : parsed) {
-            if (line.getLineType() != null) {
-                types.put(line.getLineNr(), line.getLineType());
-            }
-        }
-        return types;
     }
 
     /** All places of {@code query} in {@code text}, in their order; {@code lineTypes} for the elements. */

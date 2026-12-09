@@ -938,12 +938,12 @@ final class ScriptEditor {
     private void runInEditor(EditorAction action, Supplier<ParserResult> script) {
         switch (action) {
             case NEW_ELEMENT, NEW_LINE -> {
-                Map<Integer, LineType> types = TextSearch.lineTypes(script.get().content());
+                Map<Integer, LineType> types = LineTypes.of(script.get().content());
                 apply(LineEdits.enter(codeArea.getText(), codeArea.getSelection().getStart(),
                         codeArea.getSelection().getEnd(), types, action == EditorAction.NEW_LINE), false);
             }
             case MOVE_UP, MOVE_DOWN -> {
-                Map<Integer, LineType> types = TextSearch.lineTypes(script.get().content());
+                Map<Integer, LineType> types = LineTypes.of(script.get().content());
                 apply(LineEdits.move(codeArea.getText(), codeArea.getSelection().getStart(),
                         codeArea.getSelection().getEnd(), action == EditorAction.MOVE_UP, types), true);
             }

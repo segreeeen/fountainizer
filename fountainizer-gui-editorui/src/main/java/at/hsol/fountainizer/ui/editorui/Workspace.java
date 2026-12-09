@@ -2,7 +2,6 @@ package at.hsol.fountainizer.ui.editorui;
 
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
@@ -183,13 +182,12 @@ final class Workspace {
         if (existing.isEmpty()) {
             return true;
         }
-        Alert question = new Alert(Alert.AlertType.CONFIRMATION, Messages.get("export.overwrite",
-                existing.stream().map(path -> path.getFileName().toString())
-                        .collect(Collectors.joining(Messages.get("export.files.and")))),
-                ButtonType.YES, ButtonType.CANCEL);
-        question.setHeaderText(Messages.get("export.overwrite.header"));
-        question.initOwner(window.stage());
-        return question.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.YES;
+        String names = existing.stream().map(path -> path.getFileName().toString())
+                .collect(Collectors.joining(Messages.get("export.files.and")));
+        return Question.of(window.stage(), Messages.get("export.overwrite.header"),
+                        Messages.get("export.overwrite", names))
+                .yes(ButtonType.YES)
+                .ask();
     }
 
     /** Where file choosers and new exports start: the folder used last, else the home folder. */
@@ -434,14 +432,13 @@ final class Workspace {
     private void offerNewerChanges(EditorWindow window, NewerChanges newerChanges) {
         ScriptDocument document = newerChanges.document();
         BackupStore.UnsavedChanges newer = newerChanges.changes();
-        ButtonType load = new ButtonType(Messages.get("newerChanges.load"), ButtonBar.ButtonData.YES);
-        ButtonType keep = new ButtonType(Messages.get("newerChanges.keep"), ButtonBar.ButtonData.NO);
-        Alert question = new Alert(Alert.AlertType.CONFIRMATION, Messages.get("newerChanges.text",
-                VersionsDialog.TIME.format(newer.lastEdited())), load, keep);
-        question.setHeaderText(Messages.get("newerChanges.header", document.nameProperty().get()));
-        question.initOwner(window.stage());
+        Question question = Question.of(window.stage(),
+                        Messages.get("newerChanges.header", document.nameProperty().get()),
+                        Messages.get("newerChanges.text", VersionsDialog.TIME.format(newer.lastEdited())))
+                .yes(Messages.get("newerChanges.load"))
+                .no(Messages.get("newerChanges.keep"));
         window.select(document);
-        if (question.showAndWait().orElse(keep) == load) {
+        if (question.ask()) {
             document.replaceText(newer.text());
         }
     }
@@ -578,7 +575,7 @@ final class Workspace {
 
     private FileChooser fileChooser(String titleKey) {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle(Messages.get(titleKey).replace("…", ""));
+        chooser.setTitle(Messages.withoutEllipsis(titleKey));
         chooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter(Messages.get("filter.fountain"), "*.fountain", "*.txt"),
                 new FileChooser.ExtensionFilter(Messages.get("filter.all"), "*"));

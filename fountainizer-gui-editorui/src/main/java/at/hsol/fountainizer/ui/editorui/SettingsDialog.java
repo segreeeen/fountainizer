@@ -33,11 +33,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import static at.hsol.fountainizer.ui.editorui.DialogParts.GAP;
+
 /**
  * The settings of the editor, on three tabs: "General" with backups and what happens at the start (spec, 4.7 and
  * 4.8), "Colors" with the palette (spec, 4.10), "Shortcuts" (spec, 4.13).
  */
 final class SettingsDialog {
+
+    /** Where notes wrap: the dialog keeps its width. */
+    private static final double NOTE_WIDTH = 520;
 
     /** The settings confirmed: the general ones, what changed in the palettes, and the shortcuts. */
     record Result(EditorSettings settings, PaletteEditor.Changes palettes, Shortcuts shortcuts, PageSetup page) {
@@ -50,8 +55,6 @@ final class SettingsDialog {
     /** Shown when one switches from "for ever" to days. */
     private static final int SUGGESTED_KEEP_DAYS = 30;
     private static final double LINES_FIELD_WIDTH = 80;
-    private static final double GAP = 8;
-    private static final double SECTION_GAP = 16;
     private static final double FOLDER_FIELD_WIDTH = 360;
 
     private final Dialog<Result> dialog = new Dialog<>();
@@ -150,7 +153,7 @@ final class SettingsDialog {
         form.setVgap(GAP);
         form.setPadding(new Insets(GAP));
         int row = 0;
-        form.add(section("settings.editor"), 0, row++, 3, 1);
+        form.add(DialogParts.section("settings.editor"), 0, row++, 3, 1);
         form.add(screenplayLayout, 0, row++, 3, 1);
         form.add(note("settings.screenplayLayout.note"), 0, row++, 3, 1);
         form.add(new Label(Messages.get("settings.linesBelowCursor")), 0, row);
@@ -159,8 +162,7 @@ final class SettingsDialog {
         form.add(scrollTogether, 0, row++, 3, 1);
         form.add(note("settings.scrollTogether.note"), 0, row++, 3, 1);
         form.add(askPropertiesOnNew, 0, row++, 3, 1);
-        Label backups = section("settings.backups");
-        GridPane.setMargin(backups, new Insets(SECTION_GAP, 0, 0, 0));
+        Label backups = DialogParts.spacedAbove(DialogParts.section("settings.backups"));
         form.add(backups, 0, row++, 3, 1);
         form.add(autosave, 0, row++, 3, 1);
         form.add(new Label(Messages.get("settings.editsPerVersion")), 0, row);
@@ -174,8 +176,7 @@ final class SettingsDialog {
         form.add(backupDirectory, 1, row);
         form.add(choose, 2, row++);
         form.add(note("settings.backupDirectory.note"), 1, row++, 2, 1);
-        Label start = section("settings.start");
-        GridPane.setMargin(start, new Insets(SECTION_GAP, 0, 0, 0));
+        Label start = DialogParts.spacedAbove(DialogParts.section("settings.start"));
         form.add(start, 0, row++, 3, 1);
         form.add(new Label(Messages.get("settings.restoreSession")), 0, row);
         form.add(restoreSession, 1, row, 2, 1);
@@ -229,22 +230,8 @@ final class SettingsDialog {
         return box;
     }
 
-    private static Label section(String key) {
-        Label label = new Label(Messages.get(key));
-        label.getStyleClass().add("settings-section");
-        return label;
-    }
 
     private static Label note(String key) {
-        Label label = new Label(Messages.get(key));
-        label.getStyleClass().add("settings-note");
-        label.setWrapText(true);
-        // a wrapped label asks for the width of its whole text: the dialog opened far too wide, and too low for the
-        // lines once wrapped. It is wrapped at a fixed width and as high as its lines.
-        label.setPrefWidth(NOTE_WIDTH);
-        label.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-        return label;
+        return DialogParts.note(key, NOTE_WIDTH);
     }
-
-    private static final double NOTE_WIDTH = 520;
 }

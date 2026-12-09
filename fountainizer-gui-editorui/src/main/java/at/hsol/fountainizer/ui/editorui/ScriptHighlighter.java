@@ -1,12 +1,10 @@
 package at.hsol.fountainizer.ui.editorui;
 
 import at.hsol.fountainizer.core.api.parser.Content;
-import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,7 +39,7 @@ final class ScriptHighlighter {
      * @param parsed the parser's result for exactly this text
      */
     List<StyledSpan> highlight(String text, Content parsed) {
-        Map<Integer, LineType> lineTypes = lineTypesByLineNr(parsed);
+        Map<Integer, LineType> lineTypes = LineTypes.of(parsed);
         boolean[] inComment = commentCharacters(text);
 
         List<StyledSpan> spans = new ArrayList<>();
@@ -63,17 +61,6 @@ final class ScriptHighlighter {
     /** CSS style class of a line type: {@code HEADING} gives {@code "line-heading"}. */
     static String styleClassOf(LineType type) {
         return "line-" + type.name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-
-    /** Line types by line number in the text ({@link Line#getLineNr()}, counted from 0). */
-    private static Map<Integer, LineType> lineTypesByLineNr(Content parsed) {
-        Map<Integer, LineType> types = new HashMap<>();
-        for (Line line : parsed) {
-            if (line.getLineType() != null) {
-                types.put(line.getLineNr(), line.getLineType());
-            }
-        }
-        return types;
     }
 
     private static boolean[] commentCharacters(String text) {

@@ -18,7 +18,7 @@ class TextSearchTest {
     private static List<TextSearch.Match> find(String text, boolean caseSensitive, boolean wholeWords,
                                                Set<TextSearch.Element> elements) {
         ScriptProcessor.ProcessedScript processed = new ScriptProcessor().process(SCRIPT);
-        Map<Integer, LineType> types = TextSearch.lineTypes(processed.parsed().content());
+        Map<Integer, LineType> types = LineTypes.of(processed.parsed().content());
         return TextSearch.find(SCRIPT, new TextSearch.Query(text, caseSensitive, wholeWords, elements), types);
     }
 
