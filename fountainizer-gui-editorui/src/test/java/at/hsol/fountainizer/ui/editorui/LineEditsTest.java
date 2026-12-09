@@ -4,9 +4,9 @@ import at.hsol.fountainizer.core.api.types.LineType;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** Enter starts a new element (spec, 4.38); lines and takes move (4.39). */
 class LineEditsTest {
@@ -38,14 +38,14 @@ class LineEditsTest {
     @Test
     void aLineMoves() {
         String text = "a\nb\nc";
-        ScriptEdits.Edit up = LineEdits.move(text, 3, 3, true, Map.of());
+        ScriptEdits.Edit up = LineEdits.move(text, 3, 3, true, Map.of()).orElseThrow();
         assertEquals("b\na\nc", apply(text, up));
         assertEquals(1, up.selectionStart(), "the cursor goes along");
-        ScriptEdits.Edit down = LineEdits.move(text, 2, 3, false, Map.of());
+        ScriptEdits.Edit down = LineEdits.move(text, 2, 3, false, Map.of()).orElseThrow();
         assertEquals("a\nc\nb", apply(text, down));
         assertEquals(4, down.selectionStart());
         assertEquals(5, down.selectionEnd());
-        assertNull(LineEdits.move(text, 0, 0, true, Map.of()), "nothing above the first line");
+        assertEquals(Optional.empty(), LineEdits.move(text, 0, 0, true, Map.of()), "nothing above the first line");
     }
 
     @Test
@@ -53,11 +53,11 @@ class LineEditsTest {
         String text = "JIM\nHi.\n\nANNA\n(leise)\nHo.\n\nShe leaves.";
         Map<Integer, LineType> types = Map.of(0, LineType.CHARACTER, 3, LineType.CHARACTER);
 
-        ScriptEdits.Edit up = LineEdits.move(text, 10, 10, true, types); // in "ANNA"
+        ScriptEdits.Edit up = LineEdits.move(text, 10, 10, true, types).orElseThrow(); // in "ANNA"
         assertEquals("ANNA\n(leise)\nHo.\n\nJIM\nHi.\n\nShe leaves.", apply(text, up));
         assertEquals(1, up.selectionStart());
 
-        ScriptEdits.Edit down = LineEdits.move(text, 10, 10, false, types);
+        ScriptEdits.Edit down = LineEdits.move(text, 10, 10, false, types).orElseThrow();
         assertEquals("JIM\nHi.\n\nShe leaves.\n\nANNA\n(leise)\nHo.", apply(text, down));
         assertEquals(23, down.selectionStart(), "still after the A of ANNA");
     }

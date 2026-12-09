@@ -23,7 +23,8 @@ import java.util.Objects;
 /**
  * Gives every window of the editor, dialogs included, the chosen {@link Palette} (spec, 4.10), the flat look of the
  * controls (flat.css, spec 4.23) and the editor's stylesheet. The palette is a stylesheet of its own, made from its
- * colors; changing the palette swaps it in all windows at once. Popups (menus, lists) take the styles of the window they open from.
+ * colors; changing the palette swaps it in all windows at once. Popups (menus, lists) take the styles of the window
+ * they open from.
  */
 final class Theme {
 
@@ -35,7 +36,8 @@ final class Theme {
 
     private static final ReadOnlyObjectWrapper<Palette> PALETTE = new ReadOnlyObjectWrapper<>();
     private static final ReadOnlyBooleanWrapper SCREENPLAY_LAYOUT = new ReadOnlyBooleanWrapper(true);
-    private static final ReadOnlyObjectWrapper<PageSetup> PAGE_SETUP = new ReadOnlyObjectWrapper<>(PageSetup.defaults());
+    private static final ReadOnlyObjectWrapper<PageSetup> PAGE_SETUP =
+            new ReadOnlyObjectWrapper<>(PageSetup.defaults());
     /** The layout of {@link #PAGE_SETUP}, for the threads that print (the preview parses in the background). */
     private static volatile PageLayout pageLayout = PageSetup.defaults().layout();
     private static final ReadOnlyIntegerWrapper EDITOR_ZOOM = new ReadOnlyIntegerWrapper(EditorZoom.DEFAULT);

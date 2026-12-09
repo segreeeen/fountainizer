@@ -143,10 +143,11 @@ final class BackupStore {
      */
     Version keepVersion(String key, String text, Instant time, Kind kind) {
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        Optional<Version> sameText = versions(key).stream().filter(version -> hasText(version, bytes)).findFirst();
-        if (sameText.isPresent()) {
-            return sameText.get();
-        }
+        return versions(key).stream().filter(version -> hasText(version, bytes)).findFirst()
+                .orElseGet(() -> newVersion(key, text, time, kind));
+    }
+
+    private Version newVersion(String key, String text, Instant time, Kind kind) {
         try {
             Path versions = Files.createDirectories(directory.resolve(key).resolve(VERSIONS));
             Path file = versions.resolve(VERSION_NAME.format(time) + kind.suffix + EXTENSION);

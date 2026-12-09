@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
@@ -216,11 +217,9 @@ final class DockArea {
                 .filter(id -> !layout.placement(id).shown() || !layout.placement(id).floating())
                 .forEach(this::closeFloatingWindow);
 
-        Node middle = withEdges(split(Orientation.HORIZONTAL, side(DockLayout.Side.LEFT), center,
-                        side(DockLayout.Side.RIGHT), DockLayout.Side.LEFT, DockLayout.Side.RIGHT),
+        Node middle = withEdges(split(center, DockLayout.Side.LEFT, DockLayout.Side.RIGHT),
                 DockLayout.Side.LEFT, DockLayout.Side.RIGHT);
-        Node all = withEdges(split(Orientation.VERTICAL, side(DockLayout.Side.TOP), middle,
-                        side(DockLayout.Side.BOTTOM), DockLayout.Side.TOP, DockLayout.Side.BOTTOM),
+        Node all = withEdges(split(middle, DockLayout.Side.TOP, DockLayout.Side.BOTTOM),
                 DockLayout.Side.TOP, DockLayout.Side.BOTTOM);
         root.getChildren().setAll(all, dropMarker);
 
@@ -233,19 +232,16 @@ final class DockArea {
         });
     }
 
-    /** The open panes docked at a side, stacked; null if there are none. */
-    private Node side(DockLayout.Side side) {
+    /** The open panes docked at a side, stacked; none if there are none. */
+    private Optional<Node> side(DockLayout.Side side) {
         List<Node> nodes = docked(side, false);
-        if (nodes.isEmpty()) {
-            return null;
-        }
-        if (nodes.size() == 1) {
-            return nodes.getFirst();
+        if (nodes.size() <= 1) {
+            return nodes.stream().findFirst();
         }
         SplitPane stack = new SplitPane(nodes.toArray(Node[]::new));
         stack.setOrientation(side.horizontal() ? Orientation.HORIZONTAL : Orientation.VERTICAL);
         splits.add(stack);
-        return stack;
+        return Optional.of(stack);
     }
 
     /** The panes docked at a side that are collapsed, or those that are open. */
@@ -258,75 +254,65 @@ final class DockArea {
 
     /** {@code inner} with the bars of the collapsed panes of the two sides at its edges. */
     private Node withEdges(Node inner, DockLayout.Side first, DockLayout.Side last) {
-        Node firstBars = bars(first);
-        Node lastBars = bars(last);
-        if (firstBars == null && lastBars == null) {
+        Optional<Node> firstBars = bars(first);
+        Optional<Node> lastBars = bars(last);
+        if (firstBars.isEmpty() && lastBars.isEmpty()) {
             return inner;
         }
         BorderPane edge = new BorderPane(inner);
         if (first.horizontal()) {
-            edge.setTop(firstBars);
-            edge.setBottom(lastBars);
+            firstBars.ifPresent(edge::setTop);
+            lastBars.ifPresent(edge::setBottom);
         } else {
-            edge.setLeft(firstBars);
-            edge.setRight(lastBars);
+            firstBars.ifPresent(edge::setLeft);
+            lastBars.ifPresent(edge::setRight);
         }
         edges.add(edge);
         return edge;
     }
 
-    /** The bars of the collapsed panes of a side, side by side; null if there are none. */
-    private Node bars(DockLayout.Side side) {
+    /** The bars of the collapsed panes of a side, side by side; none if there are none. */
+    private Optional<Node> bars(DockLayout.Side side) {
         List<Node> nodes = docked(side, true);
         if (nodes.isEmpty()) {
-            return null;
+            return Optional.empty();
         }
         Pane row = side.horizontal() ? new VBox() : new HBox();
         row.getChildren().setAll(nodes);
         bars.add(row);
-        return row;
+        return Optional.of(row);
     }
 
     /**
-     * {@code first}, {@code middle} and {@code last} in a row; without first and last just the middle. The borders
-     * keep the sizes of the sides in the layout, and moving them changes those.
+     * The open panes of {@code firstSide}, {@code middle} and those of {@code lastSide} in a row; without panes at
+     * the sides just the middle. The borders keep the sizes of the sides in the layout, and moving them changes those.
      */
-    private Node split(Orientation orientation, Node first, Node middle, Node last,
-                       DockLayout.Side firstSide, DockLayout.Side lastSide) {
-        if (first == null && last == null) {
+    private Node split(Node middle, DockLayout.Side firstSide, DockLayout.Side lastSide) {
+        Optional<Node> first = side(firstSide);
+        Optional<Node> last = side(lastSide);
+        if (first.isEmpty() && last.isEmpty()) {
             return middle;
         }
         SplitPane split = new SplitPane();
-        split.setOrientation(orientation);
-        if (first != null) {
-            split.getItems().add(first);
-        }
+        split.setOrientation(firstSide.horizontal() ? Orientation.VERTICAL : Orientation.HORIZONTAL);
+        first.ifPresent(split.getItems()::add);
         split.getItems().add(middle);
-        if (last != null) {
-            split.getItems().add(last);
-        }
+        last.ifPresent(split.getItems()::add);
         splits.add(split);
         int lastDivider = split.getItems().size() - 2;
-        if (first != null) {
-            split.setDividerPosition(0, size(firstSide));
-        }
-        if (last != null) {
-            split.setDividerPosition(lastDivider, 1 - size(lastSide));
-        }
-        if (first != null) {
-            split.getDividers().getFirst().positionProperty().addListener((observable, oldPosition, position) ->
-                    layout = layout.withSize(firstSide, position.doubleValue()));
-        }
-        if (last != null) {
-            split.getDividers().get(lastDivider).positionProperty().addListener((observable, oldPosition, position) ->
-                    layout = layout.withSize(lastSide, 1 - position.doubleValue()));
-        }
+        // all positions first, then the listeners: placing one divider may move the other
+        first.ifPresent(node -> split.setDividerPosition(0, size(firstSide)));
+        last.ifPresent(node -> split.setDividerPosition(lastDivider, 1 - size(lastSide)));
+        first.ifPresent(node -> split.getDividers().getFirst().positionProperty().addListener(
+                (observable, oldPosition, position) -> layout = layout.withSize(firstSide, position.doubleValue())));
+        last.ifPresent(node -> split.getDividers().get(lastDivider).positionProperty().addListener(
+                (observable, oldPosition, position) -> layout = layout.withSize(lastSide, 1 - position.doubleValue())));
         return split;
     }
 
     /**
-     * How much of the window a side takes: as set by moving its border, else by default; the script details alone at the left
-     * or right as wide as a list needs.
+     * How much of the window a side takes: as set by moving its border, else by default; the script details alone at
+     * the left or right as wide as a list needs.
      */
     private double size(DockLayout.Side side) {
         return layout.size(side).orElseGet(() -> {

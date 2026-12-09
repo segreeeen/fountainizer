@@ -4,10 +4,10 @@ import at.hsol.fountainizer.ui.editorui.EmphasisScanner.Kind;
 import at.hsol.fountainizer.ui.editorui.ScriptEdits.LineMark;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
 import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** The toolbar's changes on the whole text (spec, 4.12). « and » mark the selection, | the cursor. */
 class ScriptEditsTest {
@@ -30,7 +30,7 @@ class ScriptEditsTest {
     }
 
     private static String emphasis(String marked, Kind kind) {
-        return run(marked, (text, s) -> ScriptEdits.toggleEmphasis(text, s[0], s[1], kind));
+        return run(marked, (text, s) -> ScriptEdits.toggleEmphasis(text, s[0], s[1], kind).orElseThrow());
     }
 
     private static String around(String marked, String open, String close) {
@@ -57,7 +57,7 @@ class ScriptEditsTest {
 
     @Test
     void onlyBlanksSelectedChangesNothing() {
-        assertNull(ScriptEdits.toggleEmphasis("a   b", 1, 4, Kind.BOLD));
+        assertEquals(Optional.empty(), ScriptEdits.toggleEmphasis("a   b", 1, 4, Kind.BOLD));
     }
 
     @Test

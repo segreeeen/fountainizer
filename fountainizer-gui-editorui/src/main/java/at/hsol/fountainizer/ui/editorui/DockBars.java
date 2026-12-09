@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -188,22 +189,24 @@ final class DockBars {
             }
         }
         // the toolbar is the outermost: first at the top and left, last at the bottom and right
-        around.setTop(stack(docked.get(DockLayout.Side.TOP), false, false));
-        around.setBottom(stack(docked.get(DockLayout.Side.BOTTOM), false, true));
-        around.setLeft(stack(docked.get(DockLayout.Side.LEFT), true, false));
-        around.setRight(stack(docked.get(DockLayout.Side.RIGHT), true, true));
+        // null clears a side of the BorderPane
+        around.setTop(stack(docked.get(DockLayout.Side.TOP), false, false).orElse(null));
+        around.setBottom(stack(docked.get(DockLayout.Side.BOTTOM), false, true).orElse(null));
+        around.setLeft(stack(docked.get(DockLayout.Side.LEFT), true, false).orElse(null));
+        around.setRight(stack(docked.get(DockLayout.Side.RIGHT), true, true).orElse(null));
     }
 
-    /** The bars of a side, the first one outermost; null if there are none. */
-    private static Node stack(List<Node> holders, boolean sideBySide, boolean reversed) {
+    /** The bars of a side, the first one outermost; none if there are none. */
+    private static Optional<Node> stack(List<Node> holders, boolean sideBySide, boolean reversed) {
         if (holders == null || holders.isEmpty()) {
-            return null;
+            return Optional.empty();
         }
         List<Node> ordered = new ArrayList<>(holders);
         if (reversed) {
             Collections.reverse(ordered);
         }
-        return sideBySide ? new HBox(ordered.toArray(Node[]::new)) : new VBox(ordered.toArray(Node[]::new));
+        Node[] nodes = ordered.toArray(Node[]::new);
+        return Optional.of(sideBySide ? new HBox(nodes) : new VBox(nodes));
     }
 
     private void showWindow(Entry entry) {
@@ -282,8 +285,8 @@ final class DockBars {
                 entry.window.setX(event.getScreenX() - pressed.getX());
                 entry.window.setY(event.getScreenY() - pressed.getY());
             } else {
-                DockLayout.Side side = sideAt(entry, event.getScreenX(), event.getScreenY());
-                showMarker(side);
+                sideAt(entry, event.getScreenX(), event.getScreenY())
+                        .ifPresentOrElse(this::showMarker, () -> marker.setVisible(false));
             }
             event.consume();
         });
@@ -296,26 +299,27 @@ final class DockBars {
             if (entry.window != null) {
                 rememberWindow(entry.id, entry.window);
             } else if (pressed.distance(event.getScreenX(), event.getScreenY()) > 4) { // dragged, not clicked
-                DockLayout.Side side = sideAt(entry, event.getScreenX(), event.getScreenY());
-                if (side == null) { // outside the window: it floats there
+                sideAt(entry, event.getScreenX(), event.getScreenY()).ifPresentOrElse(side -> {
+                    if (side != placement(entry.id).side()) {
+                        place(entry.id, placement(entry.id).at(side));
+                    }
+                }, () -> { // outside the window: it floats there
                     dock.keep(layout -> layout.withBar(entry.id, layout.bar(entry.id).bounds(
                             new DockLayout.Bounds(event.getScreenX(), event.getScreenY(), 1, 1))));
                     place(entry.id, placement(entry.id).floating(true));
-                } else if (side != placement(entry.id).side()) {
-                    place(entry.id, placement(entry.id).at(side));
-                }
+                });
             }
             event.consume();
         });
     }
 
-    /** The allowed side of the window nearest to a point on the screen; null outside the window. */
-    private DockLayout.Side sideAt(Entry entry, double screenX, double screenY) {
+    /** The allowed side of the window nearest to a point on the screen; none outside the window. */
+    private Optional<DockLayout.Side> sideAt(Entry entry, double screenX, double screenY) {
         Point2D local = root.screenToLocal(screenX, screenY);
         double width = root.getWidth();
         double height = root.getHeight();
         if (local == null || local.getX() < 0 || local.getY() < 0 || local.getX() > width || local.getY() > height) {
-            return null;
+            return Optional.empty();
         }
         Map<DockLayout.Side, Double> distance = new HashMap<>();
         distance.put(DockLayout.Side.LEFT, local.getX() / width);
@@ -323,15 +327,11 @@ final class DockBars {
         distance.put(DockLayout.Side.TOP, local.getY() / height);
         distance.put(DockLayout.Side.BOTTOM, 1 - local.getY() / height);
         return distance.entrySet().stream().filter(side -> entry.sides.contains(side.getKey()))
-                .min(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+                .min(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
     }
 
-    /** A strip along the side where the bar would go; none outside the window (it would float). */
+    /** A strip along the side where the bar would go. */
     private void showMarker(DockLayout.Side side) {
-        if (side == null) {
-            marker.setVisible(false);
-            return;
-        }
         double width = root.getWidth();
         double height = root.getHeight();
         switch (side) {

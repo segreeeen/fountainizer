@@ -181,10 +181,10 @@ final class DetailsList<T> {
      * if it hides the entry.
      */
     void select(Predicate<T> which) {
-        T item = all.stream().filter(which).findFirst().orElse(null);
-        if (item == null) {
-            return;
-        }
+        all.stream().filter(which).findFirst().ifPresent(this::chooseAndScrollTo);
+    }
+
+    private void chooseAndScrollTo(T item) {
         if (!list.getItems().contains(item)) {
             filter.clear();
         }

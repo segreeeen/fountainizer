@@ -6,7 +6,6 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.stage.Popup;
@@ -80,8 +79,7 @@ final class NameCompletion {
     }
 
     private void keyPressed(KeyEvent event) {
-        KeyCombination complete = Shortcuts.current().of(EditorAction.COMPLETE_NAME);
-        if (complete != null && complete.match(event)) {
+        if (Shortcuts.current().matches(EditorAction.COMPLETE_NAME, event)) {
             completeOrOpen();
             event.consume();
             return;
@@ -188,9 +186,8 @@ final class NameCompletion {
 
     private void takeSelected() {
         String name = list.getSelectionModel().getSelectedItem();
-        Optional<TypedName> typed = typedName();
-        if (name != null && typed.isPresent()) {
-            take(typed.get(), name);
+        if (name != null) {
+            typedName().ifPresent(typed -> take(typed, name));
         }
         popup.hide();
     }

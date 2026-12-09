@@ -37,6 +37,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import java.util.stream.StreamSupport;
@@ -793,28 +794,23 @@ final class ScriptEditor {
         String text = codeArea.getText();
         int start = codeArea.getSelection().getStart();
         int end = codeArea.getSelection().getEnd();
-        ScriptEdits.Edit edit = switch (action) {
+        Function<ScriptEdits.LineMark, Optional<ScriptEdits.Edit>> lineMark =
+                mark -> Optional.of(ScriptEdits.toggleLineMark(text, start, end, mark));
+        Optional<ScriptEdits.Edit> edit = switch (action) {
             case BOLD -> ScriptEdits.toggleEmphasis(text, start, end, EmphasisScanner.Kind.BOLD);
             case ITALIC -> ScriptEdits.toggleEmphasis(text, start, end, EmphasisScanner.Kind.ITALIC);
             case UNDERLINE -> ScriptEdits.toggleEmphasis(text, start, end, EmphasisScanner.Kind.UNDERLINE);
-            case NOTE -> ScriptEdits.toggleAround(text, start, end, "[[", "]]");
-            case BONEYARD -> ScriptEdits.toggleAround(text, start, end, "/*", "*/");
-            case HEADING -> ScriptEdits.toggleLineMark(text, start, end, ScriptEdits.LineMark.HEADING);
-            case CHARACTER -> ScriptEdits.toggleLineMark(text, start, end, ScriptEdits.LineMark.CHARACTER);
-            case TRANSITION -> ScriptEdits.toggleLineMark(text, start, end, ScriptEdits.LineMark.TRANSITION);
-            case CENTERED -> ScriptEdits.toggleLineMark(text, start, end, ScriptEdits.LineMark.CENTERED);
-            case LYRICS -> ScriptEdits.toggleLineMark(text, start, end, ScriptEdits.LineMark.LYRICS);
-            case PAGE_BREAK -> ScriptEdits.togglePageBreak(text, codeArea.getCaretPosition());
+            case NOTE -> Optional.of(ScriptEdits.toggleAround(text, start, end, "[[", "]]"));
+            case BONEYARD -> Optional.of(ScriptEdits.toggleAround(text, start, end, "/*", "*/"));
+            case HEADING -> lineMark.apply(ScriptEdits.LineMark.HEADING);
+            case CHARACTER -> lineMark.apply(ScriptEdits.LineMark.CHARACTER);
+            case TRANSITION -> lineMark.apply(ScriptEdits.LineMark.TRANSITION);
+            case CENTERED -> lineMark.apply(ScriptEdits.LineMark.CENTERED);
+            case LYRICS -> lineMark.apply(ScriptEdits.LineMark.LYRICS);
+            case PAGE_BREAK -> Optional.of(ScriptEdits.togglePageBreak(text, codeArea.getCaretPosition()));
             default -> throw new IllegalArgumentException("Not an action on the script: " + action);
         };
-        if (edit != null) {
-            // its own step: not merged with what was typed before or after
-            codeArea.getUndoManager().preventMerge();
-            codeArea.replaceText(edit.from(), edit.to(), edit.replacement());
-            codeArea.getUndoManager().preventMerge();
-            codeArea.selectRange(edit.selectionStart(), edit.selectionEnd());
-            codeArea.requestFollowCaret();
-        }
+        edit.ifPresent(change -> apply(change, true)); // its own step: not merged with what was typed before or after
         codeArea.requestFocus();
     }
 
@@ -924,7 +920,7 @@ final class ScriptEditor {
         }
         Shortcuts shortcuts = Shortcuts.current();
         EditorAction.IN_EDITOR.stream()
-                .filter(action -> shortcuts.of(action) != null && shortcuts.of(action).match(event))
+                .filter(action -> shortcuts.matches(action, event))
                 .findFirst()
                 .ifPresent(action -> {
                     event.consume();
@@ -941,8 +937,9 @@ final class ScriptEditor {
             }
             case MOVE_UP, MOVE_DOWN -> {
                 Map<Integer, LineType> types = LineTypes.of(script.get().content());
-                apply(LineEdits.move(codeArea.getText(), codeArea.getSelection().getStart(),
-                        codeArea.getSelection().getEnd(), action == EditorAction.MOVE_UP, types), true);
+                LineEdits.move(codeArea.getText(), codeArea.getSelection().getStart(),
+                        codeArea.getSelection().getEnd(), action == EditorAction.MOVE_UP, types)
+                        .ifPresent(edit -> apply(edit, true));
             }
             case SCROLL_UP -> scrollOneLine(-1);
             case SCROLL_DOWN -> scrollOneLine(1);
@@ -953,9 +950,6 @@ final class ScriptEditor {
 
     /** Makes the edit (nothing for null); {@code ownStep}: not merged with what is typed before or after. */
     private void apply(ScriptEdits.Edit edit, boolean ownStep) {
-        if (edit == null) {
-            return;
-        }
         if (ownStep) {
             codeArea.getUndoManager().preventMerge();
         }
@@ -1015,11 +1009,12 @@ final class ScriptEditor {
         if (link != null && length == codeArea.getLength() && link.end() <= length) {
             spans = TextSearch.marked(spans, List.of(link), -1, "link-hover", "link-hover");
         }
-        List<List<StyledSpan>> lines = byLine(spans);
-        if (lines == null) {
+        Optional<List<List<StyledSpan>>> byLine = byLine(spans);
+        if (byLine.isEmpty()) {
             codeArea.setStyleSpans(0, toStyleSpans(spans));
             return;
         }
+        List<List<StyledSpan>> lines = byLine.orElseThrow();
         for (int line = 0; line < lines.size(); line++) { // by line of the text
             List<StyledSpan> wanted = lines.get(line);
             if (!sameStyles(codeArea.getParagraph(line).getStyleSpans(), wanted)) {
@@ -1029,10 +1024,10 @@ final class ScriptEditor {
     }
 
     /**
-     * The spans split into the lines of the editor, without the line breaks; null if they do not fit the lines
+     * The spans split into the lines of the editor, without the line breaks; none if they do not fit the lines
      * (the highlighting never has spans across a line break, so then the text is not the one they were made for).
      */
-    private List<List<StyledSpan>> byLine(List<StyledSpan> spans) {
+    private Optional<List<List<StyledSpan>>> byLine(List<StyledSpan> spans) {
         int lineCount = codeArea.getParagraphs().size();
         List<List<StyledSpan>> lines = new ArrayList<>(lineCount);
         int span = 0;
@@ -1041,7 +1036,7 @@ final class ScriptEditor {
             int left = codeArea.getParagraph(line).length();
             while (left > 0) { // by line of the text
                 if (span >= spans.size() || spans.get(span).length() > left) {
-                    return null;
+                    return Optional.empty();
                 }
                 StyledSpan piece = spans.get(span++);
                 spansOfLine.add(piece);
@@ -1052,13 +1047,13 @@ final class ScriptEditor {
             }
             if (line < lineCount - 1) {
                 if (span >= spans.size() || spans.get(span).length() != 1) {
-                    return null;
+                    return Optional.empty();
                 }
                 span++; // the line break
             }
             lines.add(spansOfLine);
         }
-        return span == spans.size() ? lines : null;
+        return span == spans.size() ? Optional.of(lines) : Optional.empty();
     }
 
     /** Whether a line shows these styles already: equal styles side by side count as one span. */

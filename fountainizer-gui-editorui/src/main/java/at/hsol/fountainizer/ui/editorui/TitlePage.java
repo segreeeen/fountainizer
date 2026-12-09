@@ -113,9 +113,9 @@ record TitlePage(List<Entry> entries, int start, int end) {
         return !entries.isEmpty();
     }
 
-    /** The value of the first entry with one of {@code keys} (compared without case); null if there is none. */
-    String value(String... keys) {
-        return entries.stream().filter(entry -> entry.hasKey(keys)).findFirst().map(Entry::value).orElse(null);
+    /** The value of the first entry with one of {@code keys} (compared without case); none if there is none. */
+    Optional<String> value(String... keys) {
+        return entries.stream().filter(entry -> entry.hasKey(keys)).findFirst().map(Entry::value);
     }
 
     /**

@@ -536,11 +536,11 @@ final class EditorWindow {
     }
 
     private void useShortcuts(Shortcuts shortcuts) {
-        menuItems.forEach((action, item) -> item.setAccelerator(shortcuts.of(action)));
+        menuItems.forEach((action, item) -> item.setAccelerator(shortcuts.of(action).orElse(null))); // null: none
         Map<KeyCombination, Runnable> accelerators = stage.getScene().getAccelerators();
         scriptAccelerators.forEach(accelerators::remove);
         scriptAccelerators.clear();
-        Stream.of(EditorAction.values()).forEach(action -> Optional.ofNullable(shortcuts.of(action))
+        Stream.of(EditorAction.values()).forEach(action -> shortcuts.of(action)
                 .ifPresent(shortcut -> byAccelerator(action).ifPresent(run -> scriptAccelerators.put(shortcut, run))));
         EditorAction.KEYPAD_ZOOM.forEach((keys, action) ->
                 scriptAccelerators.putIfAbsent(keys, zoom(action).orElseThrow()));

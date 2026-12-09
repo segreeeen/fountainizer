@@ -9,10 +9,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,7 +31,7 @@ class PalettesTest {
         assertEquals(List.of("paper", "solarized-light", "github-light", "catppuccin-latte", "one-dark",
                 "solarized-dark", "dracula", "catppuccin-mocha", "nord", "gruvbox-dark", "tokyo-night"), ids);
         assertEquals(Palettes.DEFAULT, ids.getFirst());
-        assertEquals("Nord", Palettes.builtIn("nord").name());
+        assertEquals("Nord", Palettes.builtIn("nord").orElseThrow().name());
         for (Palette palette : Palettes.builtIn()) {
             assertTrue(palette.builtIn());
             assertEquals(palette.id().matches("paper|.*-light|.*-latte"), !palette.isDark(), palette.id());
@@ -58,7 +58,7 @@ class PalettesTest {
 
     @Test
     void stylesheetHasEveryRoleAndTheControlColors() {
-        String css = Palettes.builtIn("nord").css();
+        String css = Palettes.builtIn("nord").orElseThrow().css();
         for (PaletteRole role : PaletteRole.values()) {
             assertTrue(css.contains(role.cssName() + ": #"), role.cssName());
         }
@@ -69,25 +69,25 @@ class PalettesTest {
         assertTrue(css.contains("-fx-mid-text-color: #333333;")); // … but dark on the brightest ones
         assertTrue(css.contains("-fx-default-button: #88c0d0;"));
         assertTrue(css.contains(".button:default {\n    -fx-text-fill: #2e3440;")); // Nord's dark on its blue
-        assertTrue(Palettes.builtIn("paper").css().contains("-fx-dark-text-color: #1f1f1f;"));
+        assertTrue(Palettes.builtIn("paper").orElseThrow().css().contains("-fx-dark-text-color: #1f1f1f;"));
     }
 
     @Test
     void hexColorsAreReadWithOrWithoutHash() {
-        assertEquals(Color.web("#1f4e8c"), Palette.parseHex(" #1F4E8C "));
-        assertEquals(Color.web("#1f4e8c"), Palette.parseHex("1f4e8c"));
-        assertNull(Palette.parseHex("#1f4e8"));
-        assertNull(Palette.parseHex("red"));
+        assertEquals(Optional.of(Color.web("#1f4e8c")), Palette.parseHex(" #1F4E8C "));
+        assertEquals(Optional.of(Color.web("#1f4e8c")), Palette.parseHex("1f4e8c"));
+        assertEquals(Optional.empty(), Palette.parseHex("#1f4e8"));
+        assertEquals(Optional.empty(), Palette.parseHex("red"));
         assertEquals("#1f4e8c", Palette.hex(Color.web("#1F4E8C")));
     }
 
     @Test
     void ownPalettesAreSavedReadAndDeleted() {
         Palettes store = new Palettes(directory.resolve("palettes"));
-        Palette own = Palettes.builtIn("nord").copy(Palettes.newId(), "Mein Nord")
+        Palette own = Palettes.builtIn("nord").orElseThrow().copy(Palettes.newId(), "Mein Nord")
                 .with(PaletteRole.HEADING, Color.web("#ff0000"));
         store.save(own);
-        Palette other = Palettes.builtIn("paper").copy(Palettes.newId(), "anders");
+        Palette other = Palettes.builtIn("paper").orElseThrow().copy(Palettes.newId(), "anders");
         store.save(other);
 
         List<Palette> read = store.custom();
@@ -112,13 +112,13 @@ class PalettesTest {
         Palette half = read.getFirst();
         assertEquals("Halb", half.name());
         assertEquals(Color.web("#123456"), half.color(PaletteRole.HEADING));
-        assertEquals(Palettes.builtIn("dracula").color(PaletteRole.DIALOGUE), half.color(PaletteRole.DIALOGUE));
+        assertEquals(Palettes.builtIn("dracula").orElseThrow().color(PaletteRole.DIALOGUE), half.color(PaletteRole.DIALOGUE));
     }
 
     @Test
     void builtInPalettesAndForeignIdsAreNotWritten() {
         Palettes store = new Palettes(directory);
-        assertThrows(IllegalArgumentException.class, () -> store.save(Palettes.builtIn("nord")));
+        assertThrows(IllegalArgumentException.class, () -> store.save(Palettes.builtIn("nord").orElseThrow()));
         assertThrows(IllegalArgumentException.class, () -> store.delete("custom-../settings"));
         assertThrows(IllegalArgumentException.class, () -> store.delete("nord"));
     }
@@ -140,13 +140,13 @@ class PalettesTest {
 
     @Test
     void aCopyKeepsTheTemplateOfItsBuiltInPalette() {
-        Palette copy = Palettes.builtIn("gruvbox-dark").copy("custom-a", "A");
+        Palette copy = Palettes.builtIn("gruvbox-dark").orElseThrow().copy("custom-a", "A");
         Palette copyOfCopy = copy.copy("custom-b", "B");
         assertEquals("gruvbox-dark", copy.template());
         assertEquals("gruvbox-dark", copyOfCopy.template());
         Palette changed = copy.with(PaletteRole.ACCENT, Color.WHITE);
-        assertEquals(Palettes.builtIn("gruvbox-dark").colors(),
-                changed.withColorsOf(Palettes.builtIn("gruvbox-dark")).colors());
+        assertEquals(Palettes.builtIn("gruvbox-dark").orElseThrow().colors(),
+                changed.withColorsOf(Palettes.builtIn("gruvbox-dark").orElseThrow()).colors());
     }
 
     private static double contrast(Color a, Color b) {

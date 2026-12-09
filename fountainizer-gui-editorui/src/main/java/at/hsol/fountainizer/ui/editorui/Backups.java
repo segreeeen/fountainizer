@@ -114,27 +114,26 @@ final class Backups {
     }
 
     private RestoredTab restoredTab(Session.Tab tab) {
-        String fileText = tab.file() == null ? null : readOrNull(tab.file());
-        if (fileText == null) {
-            return new RestoredTab(null, store.current(tab.backupKey()).orElse(null));
-        }
-        return new RestoredTab(fileText, store.textToRestore(tab.backupKey(), fileText, lastModified(tab.file())));
+        return Optional.ofNullable(tab.file()).flatMap(Backups::fileText)
+                .map(fileText -> new RestoredTab(fileText,
+                        store.textToRestore(tab.backupKey(), fileText, lastModified(tab.file()))))
+                .orElseGet(() -> new RestoredTab(null, store.current(tab.backupKey()).orElse(null)));
     }
 
-    /** The text of the file; null if it cannot be read (it may be gone): its backup is shown then. */
-    private static String readOrNull(Path file) {
+    /** The text of a script's file; none if it cannot be read (it may be gone): its backup is shown then. */
+    private static Optional<String> fileText(Path file) {
         try {
-            return ScriptFiles.read(file);
+            return Optional.of(ScriptFiles.read(file));
         } catch (UncheckedIOException e) {
             LOG.log(System.Logger.Level.WARNING, "Cannot read " + file + ", its backup is shown", e);
-            return null;
+            return Optional.empty();
         }
     }
 
     /** Opens an unsaved script again: its text is the newest backup, its file is read too if it has one. */
     void reopen(BackupStore.UnsavedScript script, Consumer<RestoredTab> result) {
         supply("Reopening " + script.key(), () -> new RestoredTab(
-                script.file() == null ? null : readOrNull(script.file()), script.text()), result);
+                Optional.ofNullable(script.file()).flatMap(Backups::fileText).orElse(null), script.text()), result);
     }
 
     /** The scripts with changes in no file, except the open ones; {@code result} gets them on the FX thread. */
@@ -238,10 +237,9 @@ final class Backups {
                 store.keepVersion(key, text, now, BackupStore.Kind.EDITS);
             }
         });
-        if (settings.autosave() && file.isPresent() && !text.equals(document.savedText())) {
-            run("Saving " + file.get(), () -> ScriptFiles.write(file.get(), text))
-                    .thenRunAsync(() -> document.saved(file.get(), text), Platform::runLater);
-        }
+        file.filter(path -> settings.autosave() && !text.equals(document.savedText()))
+                .ifPresent(path -> run("Saving " + path, () -> ScriptFiles.write(path, text))
+                        .thenRunAsync(() -> document.saved(path, text), Platform::runLater));
     }
 
     private CompletableFuture<Void> run(String what, Runnable task) {

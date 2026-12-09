@@ -233,19 +233,22 @@ final class CharactersView {
         if (document == null || name.isEmpty() || name.equals(character.name())) {
             return false;
         }
-        Optional<ScriptOutline.Character> other = document.outlineProperty().get().characters().stream()
-                .filter(c -> c != character && CharacterDetailsBlock.key(c.name()).equals(CharacterDetailsBlock.key(name)))
-                .findFirst();
-        if (other.isPresent()) {
-            if (!askMergeInto(other.get())) {
-                return false;
-            }
-            merge(List.of(character), other.get());
-            return true;
-        }
-        open.rename(CharacterDetailsBlock.key(character.name()), CharacterDetailsBlock.key(name));
-        document.renameCharacters(List.of(character.name()), name);
-        return true;
+        return document.outlineProperty().get().characters().stream()
+                .filter(c -> c != character
+                        && CharacterDetailsBlock.key(c.name()).equals(CharacterDetailsBlock.key(name)))
+                .findFirst()
+                .map(other -> {
+                    boolean merging = askMergeInto(other);
+                    if (merging) {
+                        merge(List.of(character), other);
+                    }
+                    return merging;
+                })
+                .orElseGet(() -> {
+                    open.rename(CharacterDetailsBlock.key(character.name()), CharacterDetailsBlock.key(name));
+                    document.renameCharacters(List.of(character.name()), name);
+                    return true;
+                });
     }
 
     /** "EDWARD gibt es schon. Zusammenführen?" */

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -88,7 +89,7 @@ final class LineEdits {
      * up to the next empty line), past the block before or after it; else the lines of the selection, past one line.
      * The selection goes along.
      */
-    static ScriptEdits.Edit move(String text, int start, int end, boolean up, Map<Integer, LineType> types) {
+    static Optional<ScriptEdits.Edit> move(String text, int start, int end, boolean up, Map<Integer, LineType> types) {
         List<String> lines = lines(text);
         List<Integer> starts = starts(lines);
         int first = lineOf(text, start);
@@ -115,7 +116,7 @@ final class LineEdits {
                 }
             }
             if (other < 0) {
-                return null;
+                return Optional.empty();
             }
             int otherStart = other;
             while (take && otherStart > 0 && !lines.get(otherStart - 1).isBlank()) { // positions in the lines
@@ -135,7 +136,7 @@ final class LineEdits {
                 }
             }
             if (other >= lines.size()) {
-                return null;
+                return Optional.empty();
             }
             int otherEnd = other;
             // positions in the lines
@@ -154,7 +155,7 @@ final class LineEdits {
         String joined = String.join("\n", replacement);
         int shift = fromOffset + String.join("\n", replacement.subList(0, newStart)).length()
                 + (newStart > 0 ? 1 : 0) - starts.get(first);
-        return new ScriptEdits.Edit(fromOffset, toOffset, joined, start + shift, end + shift);
+        return Optional.of(new ScriptEdits.Edit(fromOffset, toOffset, joined, start + shift, end + shift));
     }
 
     private static List<String> lines(String text) {

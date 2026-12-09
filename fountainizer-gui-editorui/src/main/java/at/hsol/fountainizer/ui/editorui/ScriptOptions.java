@@ -65,12 +65,17 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
 
     /** The options of a script: those on its title page, else the defaults. */
     static ScriptOptions of(String text) {
-        return parse(TitlePage.of(text).value(KEY));
+        return of(TitlePage.of(text));
+    }
+
+    /** The options on a title page; the defaults if it has none. */
+    static ScriptOptions of(TitlePage page) {
+        return page.value(KEY).map(ScriptOptions::parse).orElse(DEFAULTS);
     }
 
     /** The value of the entry; null or empty: the defaults. */
     static ScriptOptions parse(String value) {
-        if (value == null || value.isBlank()) {
+        if (value.isBlank()) {
             return DEFAULTS;
         }
         boolean titlePage = true;

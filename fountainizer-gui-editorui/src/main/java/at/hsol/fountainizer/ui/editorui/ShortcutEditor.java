@@ -203,13 +203,10 @@ final class ShortcutEditor {
             return;
         }
         Optional<EditorAction> other = shortcuts.actionWith(shortcut, action);
-        if (other.isPresent()) {
-            if (!moveAsked(shortcut, other.get(), action)) {
-                return;
-            }
-            shortcuts = shortcuts.with(other.get(), null);
+        if (other.map(taken -> moveAsked(shortcut, taken, action)).orElse(true)) {
+            other.ifPresent(taken -> shortcuts = shortcuts.with(taken, null));
+            change(action, shortcut);
         }
-        change(action, shortcut);
     }
 
     private boolean moveAsked(KeyCombination shortcut, EditorAction other, EditorAction action) {

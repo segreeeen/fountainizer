@@ -34,6 +34,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -93,13 +94,14 @@ final class PaletteEditor {
                 uniqueName(Messages.get("palette.copyName", chooser.getValue().name())))));
         rename.setOnAction(event -> rename());
         delete.setOnAction(event -> delete());
-        reset.setOnAction(event -> replace(chooser.getValue().withColorsOf(
-                Palettes.builtIn(chooser.getValue().template()))));
+        reset.setOnAction(event -> template(chooser.getValue())
+                .ifPresent(template -> replace(chooser.getValue().withColorsOf(template))));
         rename.disableProperty().bind(Bindings.createBooleanBinding(
                 () -> chooser.getValue() == null || chooser.getValue().builtIn(), chooser.valueProperty()));
         delete.disableProperty().bind(rename.disableProperty());
-        reset.disableProperty().bind(Bindings.createBooleanBinding(() -> template(chooser.getValue()) == null
-                || template(chooser.getValue()).colors().equals(chooser.getValue().colors()), chooser.valueProperty()));
+        reset.disableProperty().bind(Bindings.createBooleanBinding(() -> template(chooser.getValue())
+                .map(template -> template.colors().equals(chooser.getValue().colors())).orElse(true),
+                chooser.valueProperty()));
         node = layout();
         chooser.setValue(palettes.stream().filter(palette -> palette.id().equals(selected.id())).findFirst()
                 .orElse(palettes.getFirst()));
@@ -155,16 +157,17 @@ final class PaletteEditor {
 
     private void delete() {
         Palette palette = chooser.getValue();
-        Palette template = template(palette);
+        Palette template = template(palette).orElseGet(Palettes::standard);
         palettes.remove(palette);
         changed.remove(palette.id());
         deleted.add(palette.id());
-        chooser.setValue(template != null ? template : Palettes.builtIn(Palettes.DEFAULT));
+        chooser.setValue(template);
     }
 
-    private static Palette template(Palette palette) {
-        return palette == null || palette.builtIn() || palette.template() == null
-                ? null : Palettes.builtIn(palette.template());
+    /** The built-in palette an own palette was made from; none for a built-in one. */
+    private static Optional<Palette> template(Palette palette) {
+        return Optional.ofNullable(palette).filter(own -> !own.builtIn())
+                .flatMap(own -> Optional.ofNullable(own.template())).flatMap(Palettes::builtIn);
     }
 
     /** {@code name}, or with a number behind it if a palette has that name already: "Nord – eigene 2". */
@@ -247,10 +250,7 @@ final class PaletteEditor {
         field.setPrefColumnCount(HEX_COLUMNS);
         field.getStyleClass().add("palette-hex");
         Runnable take = () -> {
-            Color color = Palette.parseHex(field.getText());
-            if (color != null) {
-                change(role, color);
-            }
+            Palette.parseHex(field.getText()).ifPresent(color -> change(role, color));
             field.setText(Palette.hex(chooser.getValue().color(role))); // also undoes what is not a color
         };
         field.setOnAction(event -> take.run());

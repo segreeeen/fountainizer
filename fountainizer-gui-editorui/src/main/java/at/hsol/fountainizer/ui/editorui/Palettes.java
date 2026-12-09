@@ -46,8 +46,14 @@ final class Palettes {
         return BUILT_IN;
     }
 
-    static Palette builtIn(String id) {
-        return BUILT_IN.stream().filter(palette -> palette.id().equals(id)).findFirst().orElse(null);
+    /** The built-in palette with that id; none if there is none. */
+    static Optional<Palette> builtIn(String id) {
+        return BUILT_IN.stream().filter(palette -> palette.id().equals(id)).findFirst();
+    }
+
+    /** The palette the editor starts with. */
+    static Palette standard() {
+        return builtIn(DEFAULT).orElseThrow();
     }
 
     private static List<Palette> readBuiltIn() {
@@ -95,9 +101,8 @@ final class Palettes {
             LOG.log(System.Logger.Level.WARNING, "The palette " + file + " could not be read", e);
             return Optional.empty();
         }
-        Palette template = builtIn(properties.getProperty("template", DEFAULT));
-        return Optional.of(Palette.fromProperties(id, properties, "", false,
-                template != null ? template : builtIn(DEFAULT), id));
+        Palette template = builtIn(properties.getProperty("template", DEFAULT)).orElseGet(Palettes::standard);
+        return Optional.of(Palette.fromProperties(id, properties, "", false, template, id));
     }
 
     /** Writes an own palette; replaces the file as a whole. */
@@ -143,7 +148,7 @@ final class Palettes {
         }
         String wanted = id;
         return all.stream().filter(palette -> palette.id().equals(wanted)).findFirst()
-                .orElseGet(() -> builtIn(DEFAULT));
+                .orElseGet(Palettes::standard);
     }
 
     static void select(Path settings, String id) {

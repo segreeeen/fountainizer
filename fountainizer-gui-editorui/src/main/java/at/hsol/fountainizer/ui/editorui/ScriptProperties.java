@@ -55,8 +55,8 @@ record ScriptProperties(Map<Field, String> titlePage, ScriptOptions options) {
         TitlePage page = TitlePage.of(text);
         Map<Field, String> values = new EnumMap<>(Field.class);
         Stream.of(Field.values()).forEach(field ->
-                Optional.ofNullable(page.value(field.keys)).ifPresent(value -> values.put(field, value)));
-        return new ScriptProperties(values, ScriptOptions.parse(page.value(ScriptOptions.KEY)));
+                page.value(field.keys).ifPresent(value -> values.put(field, value)));
+        return new ScriptProperties(values, ScriptOptions.of(page));
     }
 
     ScriptProperties withOptions(ScriptOptions newOptions) {

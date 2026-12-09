@@ -52,7 +52,8 @@ final class CharacterRenaming {
 
     /** Whether a character of that name needs an {@code @} to be seen as one: with a small letter or no letter. */
     static boolean needsAt(String name) {
-        return !name.equals(name.toUpperCase(java.util.Locale.ROOT)) || name.codePoints().noneMatch(Character::isLetter);
+        return !name.equals(name.toUpperCase(java.util.Locale.ROOT))
+                || name.codePoints().noneMatch(Character::isLetter);
     }
 
     /**
@@ -91,7 +92,10 @@ final class CharacterRenaming {
         return places;
     }
 
-    /** The names in a character line: of every speaker of a group, before an extension; of a short name line the first. */
+    /**
+     * The names in a character line: of every speaker of a group, before an extension; of a short name line the
+     * first.
+     */
     private static void characterLine(String content, int offset, Set<String> names, List<Place> places) {
         int end = content.indexOf('=');
         if (end < 0) {

@@ -378,17 +378,14 @@ final class ScriptDocument {
 
     /** The name of a script that was never saved, see {@link PlaceholderName}. */
     static String placeholderName(ParserResult script, String text) {
-        String placeholder = PlaceholderName.of(title(script), text);
+        String placeholder = PlaceholderName.of(title(script).orElse(""), text);
         return placeholder.isEmpty() ? Messages.get("document.untitled") : placeholder;
     }
 
-    /** The title of the title page without markup, or null if there is none. */
-    private static String title(ParserResult script) {
-        List<Line> titleLines = script.content().getTitlepageLines().get(LineType.TITLEPAGE_TITLE);
-        if (titleLines == null) {
-            return null;
-        }
-        return titleLines.stream().map(ScriptDocument::withoutMarkup).collect(Collectors.joining(" "));
+    /** The title of the title page without markup; none if there is none. */
+    private static Optional<String> title(ParserResult script) {
+        return Optional.ofNullable(script.content().getTitlepageLines().get(LineType.TITLEPAGE_TITLE))
+                .map(lines -> lines.stream().map(ScriptDocument::withoutMarkup).collect(Collectors.joining(" ")));
     }
 
     private static String withoutMarkup(Line line) {

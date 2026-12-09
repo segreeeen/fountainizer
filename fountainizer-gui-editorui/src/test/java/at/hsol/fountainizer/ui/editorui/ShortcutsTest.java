@@ -9,15 +9,14 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.ResourceBundle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Shortcuts of the actions (spec, 4.13): defaults, changes, the settings file. */
@@ -33,10 +32,10 @@ class ShortcutsTest {
     @Test
     void defaultsAreTheShortcutsOfTheActions() {
         Shortcuts defaults = Shortcuts.defaults();
-        assertTrue(Shortcuts.same(keys("Shortcut+S"), defaults.of(EditorAction.SAVE)));
-        assertTrue(Shortcuts.same(keys("Shortcut+B"), defaults.of(EditorAction.BOLD)));
-        assertTrue(Shortcuts.same(keys("Ctrl+Space"), defaults.of(EditorAction.COMPLETE_NAME)));
-        assertNull(defaults.of(EditorAction.PAGE_BREAK));
+        assertTrue(Shortcuts.same(keys("Shortcut+S"), defaults.of(EditorAction.SAVE).orElseThrow()));
+        assertTrue(Shortcuts.same(keys("Shortcut+B"), defaults.of(EditorAction.BOLD).orElseThrow()));
+        assertTrue(Shortcuts.same(keys("Ctrl+Space"), defaults.of(EditorAction.COMPLETE_NAME).orElseThrow()));
+        assertEquals(Optional.empty(), defaults.of(EditorAction.PAGE_BREAK));
         for (EditorAction action : EditorAction.values()) {
             assertTrue(defaults.isDefault(action), action.name());
         }
@@ -46,11 +45,10 @@ class ShortcutsTest {
     void noTwoActionsShareADefault() {
         Shortcuts defaults = Shortcuts.defaults();
         for (EditorAction action : EditorAction.values()) {
-            KeyCombination shortcut = defaults.of(action);
-            if (shortcut != null) {
+            defaults.of(action).ifPresent(shortcut -> {
                 assertEquals(Optional.empty(), defaults.actionWith(shortcut, action), action.name());
                 assertFalse(Shortcuts.isReserved(shortcut), action.name());
-            }
+            });
         }
     }
 
@@ -59,12 +57,12 @@ class ShortcutsTest {
         Shortcuts changed = Shortcuts.defaults()
                 .with(EditorAction.PAGE_BREAK, keys("Shortcut+Enter"))
                 .with(EditorAction.BOLD, null);
-        assertTrue(Shortcuts.same(keys("Shortcut+Enter"), changed.of(EditorAction.PAGE_BREAK)));
-        assertNull(changed.of(EditorAction.BOLD));
+        assertTrue(Shortcuts.same(keys("Shortcut+Enter"), changed.of(EditorAction.PAGE_BREAK).orElseThrow()));
+        assertEquals(Optional.empty(), changed.of(EditorAction.BOLD));
         assertFalse(changed.isDefault(EditorAction.PAGE_BREAK));
         assertFalse(changed.isDefault(EditorAction.BOLD));
         assertTrue(changed.withDefault(EditorAction.BOLD).isDefault(EditorAction.BOLD));
-        assertNull(changed.withDefault(EditorAction.PAGE_BREAK).of(EditorAction.PAGE_BREAK));
+        assertEquals(Optional.empty(), changed.withDefault(EditorAction.PAGE_BREAK).of(EditorAction.PAGE_BREAK));
     }
 
     @Test
@@ -101,8 +99,8 @@ class ShortcutsTest {
                 shortcut.italic=no such keys+++
                 """);
         Shortcuts loaded = Shortcuts.load(file);
-        assertTrue(Shortcuts.same(keys("Shortcut+Enter"), loaded.of(EditorAction.PAGE_BREAK)));
-        assertNull(loaded.of(EditorAction.BOLD));
+        assertTrue(Shortcuts.same(keys("Shortcut+Enter"), loaded.of(EditorAction.PAGE_BREAK).orElseThrow()));
+        assertEquals(Optional.empty(), loaded.of(EditorAction.BOLD));
         assertTrue(loaded.isDefault(EditorAction.ITALIC)); // not readable: the default
         assertTrue(loaded.isDefault(EditorAction.SAVE));
     }
@@ -117,10 +115,10 @@ class ShortcutsTest {
 
         Shortcuts loaded = Shortcuts.load(file);
         for (EditorAction action : EditorAction.values()) {
-            KeyCombination expected = changed.of(action);
-            KeyCombination actual = loaded.of(action);
-            assertTrue(expected == null ? actual == null : actual != null && Shortcuts.same(expected, actual),
-                    action.name());
+            Optional<KeyCombination> expected = changed.of(action);
+            Optional<KeyCombination> actual = loaded.of(action);
+            assertTrue(expected.isEmpty() ? actual.isEmpty()
+                    : actual.filter(keys -> Shortcuts.same(expected.get(), keys)).isPresent(), action.name());
         }
         Properties properties = SettingsFile.read(file);
         assertEquals("false", properties.getProperty("editor.screenplayLayout")); // other settings stay
@@ -135,11 +133,11 @@ class ShortcutsTest {
     void lineBreaksAreEnterAndShiftEnter() {
         Shortcuts defaults = Shortcuts.defaults();
 
-        assertTrue(defaults.of(EditorAction.NEW_ELEMENT).match(pressed(KeyCode.ENTER, false, false)));
-        assertFalse(defaults.of(EditorAction.NEW_ELEMENT).match(pressed(KeyCode.ENTER, true, false)));
-        assertTrue(defaults.of(EditorAction.NEW_LINE).match(pressed(KeyCode.ENTER, true, false)));
-        assertFalse(defaults.of(EditorAction.NEW_LINE).match(pressed(KeyCode.ENTER, false, false)));
-        assertFalse(defaults.of(EditorAction.NEW_ELEMENT).match(pressed(KeyCode.ENTER, false, true)),
+        assertTrue(defaults.of(EditorAction.NEW_ELEMENT).orElseThrow().match(pressed(KeyCode.ENTER, false, false)));
+        assertFalse(defaults.of(EditorAction.NEW_ELEMENT).orElseThrow().match(pressed(KeyCode.ENTER, true, false)));
+        assertTrue(defaults.of(EditorAction.NEW_LINE).orElseThrow().match(pressed(KeyCode.ENTER, true, false)));
+        assertFalse(defaults.of(EditorAction.NEW_LINE).orElseThrow().match(pressed(KeyCode.ENTER, false, false)));
+        assertFalse(defaults.of(EditorAction.NEW_ELEMENT).orElseThrow().match(pressed(KeyCode.ENTER, false, true)),
                 "Ctrl+Enter is another action");
     }
 

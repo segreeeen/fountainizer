@@ -5,6 +5,7 @@ import at.hsol.fountainizer.ui.editorui.EmphasisToggle.Action;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -38,16 +39,17 @@ final class ScriptEdits {
 
     /**
      * Bold, italic or underline for the selection, line by line (Fountain emphasizes only within a line): removed
-     * if all of the selection has it, else added. Without a selection see {@link EmphasisToggle#atCursor}.
+     * if all of the selection has it, else added. Without a selection see {@link EmphasisToggle#atCursor}. None if
+     * only blanks are selected: there is nothing to emphasize.
      */
-    static Edit toggleEmphasis(String text, int start, int end, Kind kind) {
+    static Optional<Edit> toggleEmphasis(String text, int start, int end, Kind kind) {
         Lines lines = Lines.of(text, start, end);
         if (start == end) {
             String line = lines.text(0);
             int column = start - lines.start(0);
             EmphasisToggle.Result result = EmphasisToggle.atCursor(line, column, kind);
-            return lines.replaceWith(List.of(result.line()), lines.start(0) + result.selectionStart(),
-                    lines.start(0) + result.selectionEnd());
+            return Optional.of(lines.replaceWith(List.of(result.line()), lines.start(0) + result.selectionStart(),
+                    lines.start(0) + result.selectionEnd()));
         }
         boolean all = true;
         boolean any = false;
@@ -78,9 +80,9 @@ final class ScriptEdits {
             offset += line.length() + 1;
         }
         if (selectionStart < 0) {
-            return null; // only blanks selected: nothing to emphasize
+            return Optional.empty();
         }
-        return lines.replaceWith(changed, selectionStart, selectionEnd);
+        return Optional.of(lines.replaceWith(changed, selectionStart, selectionEnd));
     }
 
     // ---- Around the selection ----
@@ -125,25 +127,11 @@ final class ScriptEdits {
      */
     static Edit toggleLineMark(String text, int start, int end, LineMark mark) {
         Lines lines = Lines.of(text, start, end);
-        boolean all = true;
-        boolean any = false;
-        for (int i = 0; i < lines.count(); i++) { // positions in the lines
-            String line = lines.text(i);
-            if (!line.isBlank()) {
-                any = true;
-                all &= markOf(line) == mark;
-            }
-        }
-        List<String> changed = new ArrayList<>();
-        for (int i = 0; i < lines.count(); i++) { // positions in the lines
-            String line = lines.text(i);
-            if (line.isBlank()) {
-                changed.add(line);
-                continue;
-            }
-            String plain = withoutMark(line);
-            changed.add(any && all ? plain : withMark(plain, mark));
-        }
+        List<String> filled = lines.lines().stream().filter(line -> !line.isBlank()).toList();
+        boolean remove = !filled.isEmpty() && filled.stream().allMatch(line -> markOf(line).equals(Optional.of(mark)));
+        List<String> changed = lines.lines().stream()
+                .map(line -> line.isBlank() ? line : remove ? withoutMark(line) : withMark(withoutMark(line), mark))
+                .toList();
         // the cursor or selection keeps its place in the text of the line
         int first = lines.start(0);
         int newStart = first + shifted(lines.text(0), changed.getFirst(), start - first);
@@ -156,32 +144,32 @@ final class ScriptEdits {
         return lines.replaceWith(changed, newStart, Math.max(newStart, newEnd));
     }
 
-    /** The forced element of a line, or null. */
-    static LineMark markOf(String line) {
+    /** The forced element of a line; none if it has none. */
+    static Optional<LineMark> markOf(String line) {
         String stripped = line.strip();
         if (stripped.startsWith(">") && stripped.endsWith(CENTERED_END) && stripped.length() > 1) {
-            return LineMark.CENTERED;
+            return Optional.of(LineMark.CENTERED);
         }
         if (stripped.startsWith(">")) {
-            return LineMark.TRANSITION;
+            return Optional.of(LineMark.TRANSITION);
         }
         if (stripped.startsWith(".") && !stripped.startsWith("..")) {
-            return LineMark.HEADING;
+            return Optional.of(LineMark.HEADING);
         }
         if (stripped.startsWith("@")) {
-            return LineMark.CHARACTER;
+            return Optional.of(LineMark.CHARACTER);
         }
         if (stripped.startsWith("~")) {
-            return LineMark.LYRICS;
+            return Optional.of(LineMark.LYRICS);
         }
-        return null;
+        return Optional.empty();
     }
 
     private static String withoutMark(String line) {
-        LineMark mark = markOf(line);
-        if (mark == null) {
-            return line;
-        }
+        return markOf(line).map(mark -> withoutMark(line, mark)).orElse(line);
+    }
+
+    private static String withoutMark(String line, LineMark mark) {
         String text = line.strip().substring(1);
         if (mark == LineMark.CENTERED) {
             text = text.substring(0, text.length() - CENTERED_END.length());

@@ -402,13 +402,14 @@ final class Workspace {
         Path normalized = file.toAbsolutePath().normalize();
         // by the key of its backups, not by its file: a tab of the last session gets its file only once it is read
         String key = BackupStore.keyFor(normalized);
-        Optional<ScriptDocument> open = documents().stream()
+        documents().stream()
                 .filter(document -> document.backupKey().equals(key))
-                .findFirst();
-        if (open.isPresent()) {
-            show(open.get());
-            return;
-        }
+                .findFirst()
+                .ifPresentOrElse(this::show, () -> read(window, normalized, onNewerChanges));
+    }
+
+    /** Opens a file that is not open yet in a new tab, in the background. */
+    private void read(EditorWindow window, Path normalized, Consumer<NewerChanges> onNewerChanges) {
         CompletableFuture.supplyAsync(() -> ScriptFiles.read(normalized))
                 .thenAcceptAsync(text -> {
                     ScriptDocument document = newDocument();
@@ -444,12 +445,7 @@ final class Workspace {
     }
 
     void save(EditorWindow window, ScriptDocument document) {
-        Optional<Path> file = document.file();
-        if (file.isPresent()) {
-            write(window, document, file.get());
-        } else {
-            saveAs(window, document);
-        }
+        document.file().ifPresentOrElse(file -> write(window, document, file), () -> saveAs(window, document));
     }
 
     void saveAs(EditorWindow window, ScriptDocument document) {

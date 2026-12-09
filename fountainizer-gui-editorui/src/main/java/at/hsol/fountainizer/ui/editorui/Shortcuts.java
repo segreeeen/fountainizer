@@ -68,15 +68,19 @@ final class Shortcuts {
 
     // ---- Questions ----
 
-    /** The shortcut of {@code action}; null if it has none. */
-    KeyCombination of(EditorAction action) {
-        return shortcuts.get(action);
+    /** The shortcut of {@code action}; none if it has none. */
+    Optional<KeyCombination> of(EditorAction action) {
+        return Optional.ofNullable(shortcuts.get(action));
+    }
+
+    /** Whether {@code event} is the shortcut of {@code action}. */
+    boolean matches(EditorAction action, KeyEvent event) {
+        return of(action).filter(shortcut -> shortcut.match(event)).isPresent();
     }
 
     /** "Ctrl+B" as shown on this platform; empty if the action has no shortcut. */
     String displayText(EditorAction action) {
-        KeyCombination shortcut = of(action);
-        return shortcut == null ? "" : shortcut.getDisplayText();
+        return of(action).map(KeyCombination::getDisplayText).orElse("");
     }
 
     /** The tooltip of the button of {@code action}, with its shortcut: "Fett (Strg+B)". */
@@ -87,15 +91,14 @@ final class Shortcuts {
     }
 
     boolean isDefault(EditorAction action) {
-        KeyCombination shortcut = of(action);
         KeyCombination standard = action.defaultShortcut();
-        return shortcut == null ? standard == null : standard != null && same(shortcut, standard);
+        return of(action).map(shortcut -> standard != null && same(shortcut, standard)).orElse(standard == null);
     }
 
     /** The other action that has {@code shortcut} already, if one has. */
     Optional<EditorAction> actionWith(KeyCombination shortcut, EditorAction except) {
         return Stream.of(EditorAction.values())
-                .filter(action -> action != except && of(action) != null && same(of(action), shortcut))
+                .filter(action -> action != except && of(action).filter(own -> same(own, shortcut)).isPresent())
                 .findFirst();
     }
 

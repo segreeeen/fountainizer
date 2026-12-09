@@ -9,7 +9,8 @@ import java.util.Map;
 
 /**
  * Everything the user can do with a shortcut (spec, 4.13): the File menu, the toolbar over the editor (spec, 4.12),
- * completing a name, the keys on lines, and the View menu (4.45). Each action has a default shortcut, or none; the current ones are in {@link Shortcuts}.
+ * completing a name, the keys on lines, and the View menu (4.45). Each action has a default shortcut, or none; the
+ * current ones are in {@link Shortcuts}.
  */
 enum EditorAction {
 

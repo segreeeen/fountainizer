@@ -7,6 +7,7 @@ import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -227,13 +228,10 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
         return (int) Math.round(value * 255);
     }
 
-    /** {@code #1f4e8c} or {@code 1f4e8c}, case ignored; null if it is not a color in this form. */
-    static Color parseHex(String text) {
-        String hex = text.strip();
-        if (!hex.matches("#?\\p{XDigit}{6}")) {
-            return null;
-        }
-        return Color.web(hex.startsWith("#") ? hex : "#" + hex);
+    /** {@code #1f4e8c} or {@code 1f4e8c}, case ignored; none if it is not a color in this form. */
+    static Optional<Color> parseHex(String text) {
+        return Optional.of(text.strip()).filter(hex -> hex.matches("#?\\p{XDigit}{6}"))
+                .map(hex -> Color.web(hex.startsWith("#") ? hex : "#" + hex));
     }
 
     /** The palette as written to a file; the id is the file name. */
@@ -256,11 +254,9 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
     static Palette fromProperties(String id, Properties properties, String prefix, boolean builtIn,
                                   Palette fallback, String defaultName) {
         EnumMap<PaletteRole, Color> colors = new EnumMap<>(PaletteRole.class);
-        Stream.of(PaletteRole.values()).forEach(role -> {
-            Color color = parseHex(properties.getProperty(prefix + role.key(), ""));
-            colors.put(role, color != null ? color : Objects.requireNonNull(fallback,
-                    () -> "No color for " + role.key() + " in " + id).color(role));
-        });
+        Stream.of(PaletteRole.values()).forEach(role -> colors.put(role,
+                parseHex(properties.getProperty(prefix + role.key(), "")).orElseGet(() -> Objects.requireNonNull(
+                        fallback, () -> "No color for " + role.key() + " in " + id).color(role))));
         String name = properties.getProperty(prefix + NAME, defaultName);
         return new Palette(id, name, builtIn, properties.getProperty(prefix + TEMPLATE), colors);
     }

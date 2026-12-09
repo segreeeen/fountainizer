@@ -10,7 +10,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -70,12 +69,14 @@ final class ScriptDetailsPane {
      */
     void reveal(ScriptDocument document, int line, int column) {
         ScriptOutline outline = document.outlineProperty().get();
-        Optional<ScriptOutline.Scene> scene = outline.scenes().stream().filter(s -> s.line() == line).findFirst();
-        if (scene.isPresent()) {
+        outline.scenes().stream().filter(s -> s.line() == line).findFirst().ifPresentOrElse(scene -> {
             showView(DockLayout.SCENES_VIEW);
-            scenes.selectAndOpen(scene.get().number());
-            return;
-        }
+            scenes.selectAndOpen(scene.number());
+        }, () -> revealSpeaker(document, outline, line, column));
+    }
+
+    /** On a character line the character clicked on, in the view "Figuren"; elsewhere nothing. */
+    private void revealSpeaker(ScriptDocument document, ScriptOutline outline, int line, int column) {
         List<ScriptOutline.Character> speaking = outline.characters().stream()
                 .filter(character -> character.takeLines().contains(line)).toList();
         if (speaking.isEmpty()) {
