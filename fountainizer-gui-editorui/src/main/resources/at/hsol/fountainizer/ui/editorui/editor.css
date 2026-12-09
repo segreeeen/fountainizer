@@ -542,6 +542,34 @@
     -fx-padding: 0.15em 0.5em;
 }
 
+/* a character whose name is probably a typo of another (spec, 4.44) */
+.characters-list .character-typo {
+    -fx-padding: 0.15em 0 0 1.1em;
+    -fx-spacing: 0.3em;
+}
+
+.characters-list .character-typo-text {
+    -fx-font-size: 0.85em;
+    -fx-fill: derive(-fx-text-base-color, 35%);
+}
+
+.characters-list .character-typo .hyperlink {
+    -fx-font-size: 0.85em;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.characters-list .character-typo .button {
+    -fx-padding: 0.05em 0.2em;
+    -fx-background-color: transparent;
+}
+
+.characters-list .character-typo .button:hover,
+.characters-list .character-typo .button:focused {
+    -fx-background-color: -fx-shadow-highlight-color, -fx-outer-border, -fx-inner-border, -fx-body-color;
+}
+
 /* Strg over a scene heading or a character line: a link to it in the script details (spec, 4.37) */
 .script-editor .link-hover {
     -fx-underline: true;

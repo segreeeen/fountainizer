@@ -90,4 +90,56 @@ class CharacterDetailsBlockTest {
         assertEquals("charming, old", merged.traits());
         assertEquals("Lives in Ashton.", merged.background());
     }
+
+    @Test
+    void readsAndWritesTheNamesItIsNotATypoOf() {
+        String block = """
+                /* Fountainizer: Characters
+
+                MARIE
+                Gender: female
+                Not a typo of: MARIA, MARIO
+                */
+                """;
+
+        CharacterDetails marie = CharacterDetailsBlock.split(block).details().get("MARIE");
+
+        assertEquals(List.of("MARIA", "MARIO"), marie.notTypoOf());
+        assertEquals(List.of(), marie.other(), "not an unknown line");
+        assertEquals(block, CharacterDetailsBlock.write(List.of(marie)));
+    }
+
+    @Test
+    void aCharacterWithOnlyNamesItIsNotATypoOfIsWritten() {
+        CharacterDetails marie = CharacterDetails.empty("MARIE").withNotTypoOf(List.of("MARIA"));
+
+        assertEquals("/* Fountainizer: Characters\n\nMARIE\nNot a typo of: MARIA\n*/\n",
+                CharacterDetailsBlock.write(List.of(marie)));
+    }
+
+    @Test
+    void namesItIsNotATypoOfLeaveOutEmptyOnesDuplicatesAndItself() {
+        CharacterDetails marie = CharacterDetails.empty("MARIE")
+                .withNotTypoOf(List.of(" MARIA ", "", "maria", "Marie", "MARIO"));
+
+        assertEquals(List.of("MARIA", "MARIO"), marie.notTypoOf());
+        assertTrue(marie.isNotTypoOf("Maria"));
+    }
+
+    @Test
+    void mergingJoinsTheNamesItIsNotATypoOf() {
+        CharacterDetails edward = CharacterDetails.empty("EDWARD").withNotTypoOf(List.of("EDWINA"));
+        CharacterDetails edwrad = CharacterDetails.empty("EDWRAD").withNotTypoOf(List.of("EDWARD", "EDGAR"));
+
+        assertEquals(List.of("EDWINA", "EDGAR"), edward.mergedWith(edwrad).notTypoOf());
+    }
+
+    @Test
+    void renamingANameItIsNotATypoOf() {
+        CharacterDetails marie = CharacterDetails.empty("MARIE").withNotTypoOf(List.of("MARIA", "MARIO"));
+
+        assertEquals(List.of("MARIEKE", "MARIO"), marie.withNotTypoOfRenamed("maria", "MARIEKE").notTypoOf());
+        assertEquals(List.of("MARIO"), marie.withNotTypoOfRenamed("MARIA", "MARIE").notTypoOf(),
+                "a name that then means the character itself is left out");
+    }
 }

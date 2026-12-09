@@ -12,6 +12,7 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextArea;
@@ -19,6 +20,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
@@ -27,7 +29,11 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -45,7 +51,8 @@ import java.util.function.Consumer;
  * <p>
  * The arrow before a character opens it (spec, 4.35): fields for its name, gender, traits and background. A new name
  * renames it in the character lines of the script. Ctrl+click chooses several characters; "Zusammenführen…" merges
- * them into one of them (4.36).
+ * them into one of them (4.36). A character whose name is probably a typo of a more frequent one says so, with
+ * actions to merge it into that one or to leave it (4.44).
  */
 final class CharactersView {
 
@@ -71,6 +78,8 @@ final class CharactersView {
     private Step stepping;
     /** The names (as {@link CharacterDetailsBlock#key}) of the characters opened. */
     private final Set<String> open = new HashSet<>();
+    /** The characters that are probably typos, by {@link ScriptOutline.Character#key()} (spec, 4.44). */
+    private Map<String, CharacterTypos.Typo> typos = Map.of();
 
     /** Where in the takes of a character the cursor was put last. */
     private record Step(String key, int take) {
@@ -147,6 +156,8 @@ final class CharactersView {
     private void showCharacters() {
         List<ScriptOutline.Character> characters = document == null ? List.of()
                 : document.outlineProperty().get().characters();
+        ScriptDocument shown = document;
+        typos = shown == null ? Map.of() : CharacterTypos.find(characters, shown::characterDetails);
         list.show(characters.stream().sorted(sort.comparator()).toList());
     }
 
@@ -296,6 +307,31 @@ final class CharactersView {
         select(target.key());
     }
 
+    /** Selects {@code character} and goes to its first take, as a click on its entry does (spec, 4.44). */
+    private void goToFirstTake(ScriptOutline.Character character) {
+        if (document == null || character.takeLines().isEmpty()) {
+            return;
+        }
+        select(character.key());
+        stepping = new Step(character.key(), 0);
+        list.refresh();
+        document.goTo(character.takeLines().get(0), 0);
+    }
+
+    /** {@code character} is not a typo of {@code other}: noted with it, the hint goes (spec, 4.44, 6.12). */
+    private void ignoreTypo(ScriptOutline.Character character, ScriptOutline.Character other) {
+        CharacterDetails details = document.characterDetails(character.name());
+        List<String> names = new ArrayList<>(details.notTypoOf());
+        names.add(other.name());
+        document.noteCharacterDetails(details.withNotTypoOf(names));
+        showCharacters(); // the outline stays the same: the hints are found again here
+    }
+
+    /** The names typed into "Kein Tippfehler von", separated by commas. */
+    static List<String> typedNames(String typed) {
+        return Arrays.stream(typed.split(",")).map(String::strip).filter(name -> !name.isEmpty()).toList();
+    }
+
     /**
      * Arrow, name and takes; below, while going through its takes, which one it is at; when open, the fields of the
      * character (spec, 4.35).
@@ -310,6 +346,15 @@ final class CharactersView {
         private final ComboBox<String> genderField = new ComboBox<>();
         private final TextField traitsField = new TextField();
         private final TextArea backgroundField = new TextArea();
+        private final Label notTypoOfLabel = new Label(Messages.get("characters.field.notTypoOf"));
+        private final TextField notTypoOfField = new TextField();
+        private final Text typoBefore = new Text();
+        private final Hyperlink typoName = new Hyperlink();
+        private final Text typoAfter = new Text();
+        private final Button typoMerge = new Button();
+        private final Button typoIgnore = new Button();
+        private final HBox typo;
+        private CharacterTypos.Typo shownTypo;
         private final GridPane form = new GridPane();
         private final VBox box;
         private ScriptOutline.Character character;
@@ -336,9 +381,43 @@ final class CharactersView {
             HBox.setHgrow(space, Priority.ALWAYS);
             HBox top = new HBox(arrow, name, space, takes);
             top.setAlignment(Pos.BASELINE_LEFT);
+            typo = buildTypo();
             buildForm();
             box = new VBox(top);
             box.getStyleClass().add("character-entry");
+        }
+
+        /** "Ähnlichkeit zu EDWARD gefunden. Zusammenführen?" with the actions merge and leave it (spec, 4.44). */
+        private HBox buildTypo() {
+            typoBefore.getStyleClass().add("character-typo-text");
+            typoAfter.getStyleClass().add("character-typo-text");
+            typoName.setOnAction(event -> {
+                if (shownTypo != null) {
+                    goToFirstTake(shownTypo.of());
+                }
+            });
+            TextFlow sentence = new TextFlow(typoBefore, typoName, typoAfter);
+            sentence.setMinWidth(0);
+            HBox.setHgrow(sentence, Priority.SOMETIMES);
+            typoMerge.setGraphic(DockIcons.merge());
+            typoMerge.setOnAction(event -> {
+                if (document != null && character != null && shownTypo != null) {
+                    merge(List.of(character), shownTypo.of());
+                }
+            });
+            typoIgnore.setGraphic(DockIcons.dismiss());
+            typoIgnore.setTooltip(new Tooltip(Messages.get("characters.typo.ignore")));
+            typoIgnore.setOnAction(event -> {
+                if (document != null && character != null && shownTypo != null) {
+                    ignoreTypo(character, shownTypo.of());
+                }
+            });
+            HBox hint = new HBox(sentence, typoMerge, typoIgnore);
+            hint.setAlignment(Pos.CENTER_LEFT);
+            hint.getStyleClass().addAll(DetailsList.FORM, "character-typo");
+            // clicks on the hint neither go to the character nor choose it
+            hint.setOnMouseClicked(event -> event.consume());
+            return hint;
         }
 
         private void buildForm() {
@@ -362,6 +441,7 @@ final class CharactersView {
             form.addRow(2, formLabel("characters.field.traits"), traitsField);
             form.add(formLabel("characters.field.background"), 0, 3, 2, 1);
             form.add(backgroundField, 0, 4, 2, 1);
+            form.addRow(5, notTypoOfLabel, notTypoOfField);
             // clicks into the fields neither go to the character nor choose it
             form.setOnMouseClicked(event -> event.consume());
 
@@ -370,6 +450,10 @@ final class CharactersView {
                     nameField.setText(character.name());
                 }
             }, () -> character == null ? "" : character.name());
+            committedOnEnterOrLeave(notTypoOfField, () -> {
+                note(details().withNotTypoOf(typedNames(notTypoOfField.getText())));
+                showCharacters(); // a name taken out: the hint comes back
+            }, () -> String.join(", ", details().notTypoOf()));
             committedOnEnterOrLeave(traitsField, () -> note(details().withTraits(traitsField.getText())),
                     () -> details().traits());
             committedOnEnterOrLeave(genderField.getEditor(),
@@ -453,7 +537,16 @@ final class CharactersView {
             name.setText(shown.name());
             takes.setText(CharactersView.takes(shown));
             boolean here = stepping != null && stepping.key().equals(shown.key());
-            box.getChildren().removeAll(step, form);
+            box.getChildren().removeAll(typo, step, form);
+            shownTypo = typos.get(shown.key());
+            if (shownTypo != null) {
+                String[] sentence = Messages.get("characters.typo", "\u0000").split("\u0000", 2);
+                typoBefore.setText(sentence[0]);
+                typoName.setText(shownTypo.of().name());
+                typoAfter.setText(sentence.length > 1 ? sentence[1] : "");
+                typoMerge.setTooltip(new Tooltip(Messages.get("characters.typo.merge", shownTypo.of().name())));
+                box.getChildren().add(typo);
+            }
             if (here) {
                 step.setText(Messages.get("characters.step", stepping.take() + 1, shown.takeLines().size()));
                 box.getChildren().add(step);
@@ -467,6 +560,12 @@ final class CharactersView {
                 fill(genderField.getEditor(), shownGender(details.gender()), same);
                 fill(traitsField, details.traits(), same);
                 fill(backgroundField, details.background(), same);
+                fill(notTypoOfField, String.join(", ", details.notTypoOf()), same);
+                boolean anyIgnored = !details.notTypoOf().isEmpty() || same && notTypoOfField.isFocused();
+                notTypoOfLabel.setVisible(anyIgnored);
+                notTypoOfLabel.setManaged(anyIgnored);
+                notTypoOfField.setVisible(anyIgnored);
+                notTypoOfField.setManaged(anyIgnored);
                 box.getChildren().add(form);
             }
         }

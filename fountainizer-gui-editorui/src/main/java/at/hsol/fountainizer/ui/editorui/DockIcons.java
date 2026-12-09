@@ -10,7 +10,8 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.Shape;
 
 /**
- * The symbols in the header of a dockable pane ({@link DockablePane}), 16 px, drawn as shapes so they do not depend
+ * The symbols in the header of a dockable pane ({@link DockablePane}) and of the actions in the lists of the script
+ * details, 16 px, drawn as shapes so they do not depend
  * on a font. Colored by editor.css: the frames in the color of the text, what they point out in the accent of the
  * palette.
  */
@@ -53,6 +54,18 @@ final class DockIcons {
         Arc body = new Arc(8, 15, 5.5, 6, 0, 180);
         body.setType(ArcType.OPEN);
         return icon(shape(new Circle(8, 5, 3), ACCENT), shape(body, FRAME));
+    }
+
+    /** Two lines running into one arrow: merge (a probable typo into its character; spec, 4.44). */
+    static Node merge() {
+        return icon(shape(new Line(2, 3, 7.5, 8), LINE), shape(new Line(2, 13, 7.5, 8), LINE),
+                shape(new Line(7.5, 8, 14, 8), LINE), shape(new Line(11, 5, 14, 8), LINE),
+                shape(new Line(11, 11, 14, 8), LINE));
+    }
+
+    /** A cross: leave it, do not ask again (spec, 4.44). */
+    static Node dismiss() {
+        return icon(shape(new Line(4, 4, 12, 12), LINE), shape(new Line(12, 4, 4, 12), LINE));
     }
 
     /** A page with lines: the notes (spec, 4.19). */

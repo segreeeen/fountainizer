@@ -70,6 +70,18 @@ final class ScriptEditor {
     private static final int STYLED_AROUND = 100;
 
     private final ScriptArea codeArea = new ScriptArea();
+    /**
+     * What else to do when a change of the text is undone or done again, by the change as the undo manager keeps
+     * it: the details of the characters go with renaming and merging (spec, 4.36). Same object, not equal ones.
+     */
+    private final Map<Object, UndoHook> undoHooks = new java.util.IdentityHashMap<>();
+    /** The changes next to undo and to redo when the undo manager began an action. */
+    private Object undoBefore;
+    private Object redoBefore;
+
+    /** What to do besides the text when a change is undone, and when it is done again. */
+    record UndoHook(Runnable undone, Runnable redone) {
+    }
     /** The highlighting last shown, without the places found ({@link #showMatches}). */
     private List<StyledSpan> highlighting = List.of();
     /** The places found by the search (spec, 4.30), marked over the highlighting; the current one, or -1. */
@@ -183,6 +195,8 @@ final class ScriptEditor {
 
     ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
+        codeArea.getUndoManager().performingActionProperty().addListener((observable, was, performing) ->
+                undoActionPerformed(performing));
         codeArea.setParagraphGraphicFactory(takeNumbers.graphics(LineNumberFactory.get(codeArea)));
         // a margin for the take numbers makes the lines narrower: the layout is fitted again
         takeNumbers.marginWidthProperty().addListener((observable, oldWidth, width) -> updateLayoutStylesheet());
@@ -602,6 +616,29 @@ final class ScriptEditor {
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
         codeArea.getUndoManager().forgetHistory();
+        undoHooks.clear();
+    }
+
+    /**
+     * Before an undo or redo, notes what is next to undo and to redo; after it, runs the hook of the change that was
+     * undone or done again. Later, so the undo manager has moved on.
+     */
+    private void undoActionPerformed(boolean performing) {
+        var undoManager = codeArea.getUndoManager();
+        if (performing) {
+            undoBefore = undoManager.getNextUndo();
+            redoBefore = undoManager.getNextRedo();
+            return;
+        }
+        Object undone = undoBefore;
+        Object redone = redoBefore;
+        Platform.runLater(() -> {
+            if (redone != null && undoManager.getNextUndo() == redone && undoHooks.containsKey(redone)) {
+                undoHooks.get(redone).redone().run();
+            } else if (undone != null && undoManager.getNextRedo() == undone && undoHooks.containsKey(undone)) {
+                undoHooks.get(undone).undone().run();
+            }
+        });
     }
 
     /**
@@ -670,14 +707,30 @@ final class ScriptEditor {
 
     /** Makes {@code edits} (in the order of the text, not overlapping) as one change that can be undone. */
     void edit(List<CharacterRenaming.Edit> edits) {
+        edit(edits, null);
+    }
+
+    /**
+     * Makes {@code edits} as one change that can be undone; undoing it and doing it again also runs {@code hook},
+     * if given. Gives whether there was a change.
+     */
+    boolean edit(List<CharacterRenaming.Edit> edits, UndoHook hook) {
         if (edits.isEmpty()) {
-            return;
+            return false;
         }
+        var undoManager = codeArea.getUndoManager();
+        undoManager.preventMerge(); // a change of its own: the hook belongs to it alone
         var change = codeArea.createMultiChange(edits.size());
         for (int i = edits.size() - 1; i >= 0; i--) { // from the end: the places before keep their positions
             change.replaceText(edits.get(i).start(), edits.get(i).end(), edits.get(i).replacement());
         }
         change.commit();
+        undoManager.preventMerge();
+        Object done = undoManager.getNextUndo();
+        if (hook != null && done != null) {
+            undoHooks.put(done, hook);
+        }
+        return true;
     }
 
     /** Replaces the whole text as one change that can be undone. */

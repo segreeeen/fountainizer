@@ -155,30 +155,52 @@ final class ScriptDocument {
         characterDetailsChanged();
     }
 
-    /** The details of {@code from} go to {@code to}, merged into those it has (renaming, merging; spec, 4.36). */
-    void moveCharacterDetails(String from, String to) {
-        CharacterDetails moved = characterDetails.remove(CharacterDetailsBlock.key(from));
-        if (moved == null) {
-            return;
+    /**
+     * {@code details} with those of {@code from} moved to {@code to}, merged into those it has (renaming, merging;
+     * spec, 4.36), and {@code from} replaced by {@code to} where a character is noted as not a typo of it (4.44).
+     */
+    private static Map<String, CharacterDetails> movedDetails(Map<String, CharacterDetails> details, String from,
+                                                             String to) {
+        Map<String, CharacterDetails> moved = new LinkedHashMap<>(details);
+        CharacterDetails taken = moved.remove(CharacterDetailsBlock.key(from));
+        if (taken != null) {
+            String key = CharacterDetailsBlock.key(to);
+            CharacterDetails existing = moved.get(key);
+            moved.put(key, existing == null ? taken.withName(to) : existing.mergedWith(taken));
         }
-        String key = CharacterDetailsBlock.key(to);
-        CharacterDetails existing = characterDetails.get(key);
-        characterDetails.put(key, existing == null ? moved.withName(to) : existing.mergedWith(moved));
-        characterDetailsChanged();
+        moved.replaceAll((key, character) -> character.withNotTypoOfRenamed(from, to));
+        moved.values().removeIf(CharacterDetails::isEmpty);
+        return moved;
     }
 
     /**
      * Gives the characters {@code names} the name {@code to} in the character lines of the script, as one change
      * that can be undone, and moves their details to it: renaming one (spec, 4.35) or merging several into one
-     * (4.36). The running text keeps the names.
+     * (4.36). Undoing the change also gives back the details as they were; doing it again moves them again. The
+     * running text keeps the names.
      */
     void renameCharacters(List<String> names, String to) {
         java.util.Set<String> keys = new java.util.HashSet<>();
         names.forEach(name -> keys.add(CharacterDetailsBlock.key(name)));
-        view.editor().edit(CharacterRenaming.edits(editorText(), lineTypes(), keys, to));
+        Map<String, CharacterDetails> before = new LinkedHashMap<>(characterDetails);
+        Map<String, CharacterDetails> after = before;
         for (String name : names) {
-            moveCharacterDetails(name, to);
+            after = movedDetails(after, name, to);
         }
+        Map<String, CharacterDetails> moved = after;
+        view.editor().edit(CharacterRenaming.edits(editorText(), lineTypes(), keys, to),
+                new ScriptEditor.UndoHook(() -> useDetails(before), () -> useDetails(moved)));
+        useDetails(moved);
+    }
+
+    /** Puts these details in place of those noted; the script counts as changed if they differ. */
+    private void useDetails(Map<String, CharacterDetails> details) {
+        if (details.equals(characterDetails)) {
+            return;
+        }
+        characterDetails.clear();
+        characterDetails.putAll(details);
+        characterDetailsChanged();
     }
 
     private void characterDetailsChanged() {

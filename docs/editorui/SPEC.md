@@ -975,6 +975,11 @@ Wer dieselbe Figur unter zwei Namen geschrieben hat („ED“ und „EDWARD“, 
   (4.35). Ihre Angaben gehen in die gewählte Figur auf: ihr Geschlecht bleibt, ist es leer, kommt das erste
   vorhandene dazu; Eigenschaften und Hintergrund werden angehängt (durch eine Leerzeile getrennt). Die Einträge der
   anderen verschwinden aus dem Block. Alles zusammen ist ein Schritt zum Rückgängigmachen.
+- **Rückgängig heißt ganz:** Strg+Z nach dem Zusammenführen (und ebenso nach dem Umbenennen, 4.35) stellt nicht nur
+  den Text wieder her, sondern auch die Angaben aller beteiligten Figuren, genau wie vorher; Wiederholen führt
+  wieder zusammen. Das ist die Ausnahme von „Strg+Z macht Änderungen der Angaben nicht rückgängig“ (4.35): Die
+  Angaben gehen hier mit dem Text, also auch mit seinem Rückgängigmachen. (Bis Schritt 31 stellte Strg+Z nur den
+  Text wieder her; die Angaben blieben bei der Zielfigur.)
 - Danach ist die gewählte Figur ausgewählt; ihre Takes zählen alle zusammen.
 
 ### 4.37 Mit Strg+Klick zu Szene oder Figur
@@ -1066,6 +1071,68 @@ Element stammt, scrollt den Editor dorthin und gibt ihm den Fokus, sodass man so
 - Ein Klick auf Titel- oder Figurenseite springt nicht.
 - Zieht man mit der Maus (z. B. um Text zu markieren), springt nichts.
 - Die Vorschau scrollt dabei nicht weg: Die angeklickte Stelle bleibt, wo sie ist.
+
+### 4.44 Tippfehler in Figurennamen
+
+Steht eine Figur unter einem Namen, der fast genauso heißt wie eine häufigere Figur („EDWRAD“ neben „EDWARD“), ist
+das meist ein Tippfehler. Die Figurenliste (4.26) weist darauf hin und bietet an, die beiden zusammenzuführen.
+
+**Wann zwei Namen ähnlich sind:**
+
+- Verglichen werden die Namen, wie die Liste sie zeigt: ohne `@`, ohne Zusatz („(V.O.)“), ohne auf Groß- und
+  Kleinschreibung zu achten. In Gruppen („ROBERT + ALICE“) zählt jeder Name für sich. Ein Kurzname (`ROBERT = ROB`)
+  gehört schon zu seiner Figur (4.26) und wird nicht verglichen.
+- Maß ist die **Damerau-Levenshtein-Distanz**: wie viele Buchstaben man ändern, einfügen, löschen oder mit dem
+  Nachbarn vertauschen muss, damit aus dem einen Namen der andere wird. Ähnlich sind Namen mit einer Distanz von
+  höchstens **1** bei bis zu 7 Buchstaben, höchstens **2** ab 8 Buchstaben (gezählt beim kürzeren Namen). Leerzeichen
+  zählen als Buchstaben.
+- **Umlaute:** Ä, Ö, Ü gelten auch ausgeschrieben als AE, OE, UE (ß ist in Großbuchstaben ohnehin SS). Die Namen werden
+  so ein zweites Mal verglichen, es zählt die kleinere Distanz: KÖNIG und KOENIG sind derselbe Name (Distanz 0),
+  MÜLLER und MUELER eine Änderung auseinander.
+- **Nummern:** Unterscheiden sich die Namen in einer Ziffer („POLIZIST 1“, „POLIZIST 2“, „MANN“ und „MANN 2“), sind sie
+  nie ähnlich: Es sind verschiedene Figuren.
+- **Kurze Namen** (bis 4 Buchstaben) sind ähnlich nur, wenn zusätzlich der seltenere höchstens **2 Takes** hat und der
+  häufigere mindestens **dreimal so viele**. Bei kurzen Namen ist ein Buchstabe oft eine andere Figur (TOM und TIM);
+  ein Tippfehler dagegen passiert selten.
+- Den Hinweis bekommt die Figur mit **weniger Takes**; die häufigere gilt als richtig geschrieben. Haben beide gleich
+  viele Takes, gibt es keinen Hinweis (zusammenführen kann man dann von Hand, 4.36).
+- Passt eine Figur zu mehreren, nennt der Hinweis nur eine: die mit der kleinsten Distanz, dann die mit den meisten
+  Takes, dann die zuerst im Skript.
+- **Ignoriert** ist ein Paar, wenn eine der beiden Figuren die andere unter „Kein Tippfehler von“ nennt (unten, 6.12);
+  dann gibt es dafür keinen Hinweis, und ein anderer passender Name kann an seine Stelle treten.
+
+**Hinweis in der Liste:** Unter „84 Takes · 1–312“ steht eine weitere Zeile in der gedämpften Farbe der Palette (4.10):
+
+> Ähnlichkeit zu **EDWARD** gefunden. Zusammenführen? [Symbol Zusammenführen] [Symbol Ignorieren]
+
+(englisch: „Similar to **EDWARD**. Merge?“). Der Hinweis folgt dem Text wie die Liste: Er wird nach jedem Parsen neu
+berechnet. Der Filter (4.27) sieht ihn nicht.
+
+- **Name im Hinweis:** Ein Klick wählt diese Figur in der Liste aus und springt zu ihrem ersten Take, wie ein Klick auf
+  ihren Eintrag (4.26).
+- **Zusammenführen** (Symbol: zwei Pfeile, die zu einem zusammenlaufen; Tooltip „In EDWARD zusammenführen“): führt die
+  Figur sofort in die genannte zusammen, nach den Regeln von 4.36, ohne Dialog. Alles zusammen ist ein Schritt zum
+  Rückgängigmachen, auch für die Angaben der Figuren (4.36). Danach ist die genannte Figur ausgewählt.
+- **Ignorieren** (Symbol: ×; Tooltip „Kein Tippfehler – nicht mehr fragen“): trägt die genannte Figur bei dieser unter
+  „Kein Tippfehler von“ ein (6.12). Der Hinweis verschwindet; das Skript gilt als geändert. Wie alle Angaben der
+  Figuren macht Strg+Z es nicht rückgängig (4.35); dafür gibt es das Feld unten.
+- Beide Symbole erreicht man mit Tab und löst sie mit Enter oder Leertaste aus. Sie sind gezeichnet wie die übrigen
+  Symbole (`DockIcons`), in der Farbe des Textes.
+
+**Feld „Kein Tippfehler von“:** Die aufgeklappte Figur (4.35) bekommt unter „Hintergrund“ ein einzeiliges Feld mit den
+ignorierten Namen, durch Komma getrennt. Es erscheint nur, wenn etwas eingetragen ist. Wer einen Namen dort löscht,
+bekommt den Hinweis wieder. Übernommen wird wie bei den anderen Feldern beim Verlassen oder mit Enter.
+
+**Umbenennen und Zusammenführen** (4.35, 4.36) ändern die Namen auch in diesen Listen: Heißt MARIA jetzt MARIEKE,
+steht bei MARIE „Kein Tippfehler von: MARIEKE“. Beim Zusammenführen werden die Listen vereinigt; ein Name, der danach
+die Figur selbst meint, fällt heraus.
+
+Umsetzung (Schritt 31): `CharacterTypos` rechnet aus dem `ScriptOutline` und den Angaben der Figuren die Hinweise
+(Distanz mit `DamerauLevenshteinDistance` aus Apache Commons Text); `CharactersView` zeigt sie und führt die
+Aktionen aus, das Zusammenführen über denselben Weg wie 4.36. `ScriptDocument.renameCharacters` merkt sich die
+Angaben vor und nach der Änderung zusammen mit dem Schritt im Text; wird dieser Schritt rückgängig gemacht oder
+wiederholt, setzt es die passenden Angaben ein (gilt damit für 4.35, 4.36 und 4.44). Neue Abhängigkeit nur in editorUI:
+`org.apache.commons:commons-text:1.15.0`, in `module-info` `requires org.apache.commons.text;`.
 
 ## 5. Offene Fragen
 
@@ -1306,3 +1373,29 @@ später als Spalten zeigen (6.9).
 
 **Freigabe:** Änderung im Core (öffentliche Schnittstelle `CharacterInfo`, neue Klassen in der API, Verhalten des
 Parsers), zugestimmt am 2026-12-08.
+
+### 6.12 Ignorierte Tippfehler im Block der Figuren (`fountainizer-api`)
+
+Der Block der Figuren (6.11) bekommt einen weiteren Schlüssel für die ignorierten Hinweise auf Tippfehler (4.44):
+
+```
+MARIE
+Gender: female
+Not a typo of: MARIA, MARIO
+```
+
+- `Not a typo of:` steht nach `Background`, die Namen durch Komma und Leerzeichen getrennt, in einer Zeile, wie sie
+  über den Dialogen stehen (ohne `@` und Zusatz). Ohne Eintrag fehlt die Zeile.
+- Eine Figur, die nur diese Angabe hat, steht trotzdem im Block; ist die Liste leer und sonst nichts angegeben,
+  fällt die Figur heraus (wie in 4.35).
+- Ältere Blöcke ohne den Schlüssel bleiben gültig. Ältere Versionen von Fountainizer behalten die Zeile als
+  unbekannte Zeile (6.11).
+
+**API:** `CharacterDetails` bekommt die Komponente `notTypoOf` (`List<String>`, nie `null`, unveränderlich), dazu
+`withNotTypoOf(List<String>)`. `isEmpty()` berücksichtigt sie, `mergedWith` vereinigt die Listen (ohne Doppelte und
+ohne den eigenen Namen). `CharacterDetailsBlock` liest und schreibt den Schlüssel. Da `CharacterDetails` ein Record
+ist, ändert sich sein Konstruktor; die Aufrufer im Projekt werden angepasst.
+
+**Parser und Druck:** unverändert. Der Parser reicht die Angabe nicht weiter; `CharacterInfo` bleibt, wie es ist.
+
+**Freigabe:** Änderung im Core (öffentlicher Record `CharacterDetails`, Format des Blocks), zugestimmt am 2026-12-09.
