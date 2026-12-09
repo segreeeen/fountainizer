@@ -135,11 +135,12 @@ final class Shortcuts {
     }
 
     /**
-     * The shortcut that a key press makes, while one is recorded in the settings. Nothing for a modifier alone
-     * (the user is still pressing the combination), nor for a key without Ctrl, Alt or Meta, except F1 to F24:
-     * pressing it while typing would run the action.
+     * The shortcut that a key press makes, while one is recorded in the settings for {@code action}. Nothing for a
+     * modifier alone (the user is still pressing the combination), nor for a key without Ctrl, Alt or Meta, except
+     * F1 to F24: pressing it while typing would run the action. Enter is typing for the actions of line breaks
+     * ({@link EditorAction#takesPlainEnter()}): they may have it alone, or with Shift (spec, 4.45).
      */
-    static Optional<KeyCombination> recorded(KeyEvent event) {
+    static Optional<KeyCombination> recorded(KeyEvent event, EditorAction action) {
         KeyCode code = event.getCode();
         if (code == null || code == KeyCode.UNDEFINED || code.isModifierKey()) {
             return Optional.empty();
@@ -158,7 +159,7 @@ final class Shortcuts {
         if (event.isAltDown()) {
             modifiers.add(KeyCombination.ALT_DOWN);
         }
-        if (modifiers.isEmpty() && !code.isFunctionKey()) {
+        if (modifiers.isEmpty() && !code.isFunctionKey() && !(code == KeyCode.ENTER && action.takesPlainEnter())) {
             return Optional.empty();
         }
         if (event.isShiftDown()) {

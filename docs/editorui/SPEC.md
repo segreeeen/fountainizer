@@ -404,10 +404,11 @@ Umsetzung (Schritt 10a):
 
 Umsetzung (Schritt 10b):
 
-- Die Aktionen stehen im Reiter in vier Gruppen: Datei (das Datei-Menü), Hervorhebung (B/I/U, Notiz, Boneyard),
-  Fountain-Elemente (Szene bis Seitenumbruch) und Editor (Figurennamen vervollständigen, Standard Strg+Leertaste).
+- Die Aktionen stehen im Reiter in Gruppen: Datei (das Datei-Menü), Hervorhebung (B/I/U, Notiz, Boneyard),
+  Fountain-Elemente (Szene bis Seitenumbruch), Editor (Figurennamen vervollständigen, Standard Strg+Leertaste) und,
+  seit 4.45, Ansicht.
 - Ein Kürzel braucht Strg, Alt oder Meta; ohne sie gehen nur F1 bis F24, eine einfache Taste würde beim Tippen
-  auslösen. Strg+Z, Y, Umschalt+Z, X, C, V und A gehören dem Editor und können nicht vergeben werden. Bei einer
+  auslösen. Ausnahme: „Neues Element“ und „Neue Zeile“ (4.45) nehmen auch Enter und Umschalt+Enter allein. Strg+Z, Y, Umschalt+Z, X, C, V und A gehören dem Editor und können nicht vergeben werden. Bei einer
   nicht erlaubten Kombination sagt der Reiter warum und wartet weiter auf Tasten.
 - Gespeichert als `shortcut.<aktion>` in `settings.properties` (`none`: kein Kürzel). „Strg“ wird als
   `Shortcut` gespeichert, also auf dem Mac als Cmd.
@@ -1039,7 +1040,7 @@ erkennt es am letzten Parse oder, frisch getippt, an der Form (Großbuchstaben n
 aus dem Bild laufen. Die nächste Bewegung des Cursors holt ihn zurück ins Bild. Die Kürzel sind einstellbar (4.13).
 
 Alle neuen Tastenkürzel (4.37, 4.39, 4.40) stehen in Einstellungen > Tastenkürzel, Gruppe Editor, und lassen sich
-dort ändern oder entfernen. Enter und Umschalt+Enter sind Tippen und bleiben fest.
+dort ändern oder entfernen. Seit 4.45 auch Enter und Umschalt+Enter.
 
 ### 4.41 Abstand auch zum oberen Rand
 
@@ -1133,6 +1134,40 @@ Aktionen aus, das Zusammenführen über denselben Weg wie 4.36. `ScriptDocument.
 Angaben vor und nach der Änderung zusammen mit dem Schritt im Text; wird dieser Schritt rückgängig gemacht oder
 wiederholt, setzt es die passenden Angaben ein (gilt damit für 4.35, 4.36 und 4.44). Neue Abhängigkeit nur in editorUI:
 `org.apache.commons:commons-text:1.15.0`, in `module-info` `requires org.apache.commons.text;`.
+
+### 4.45 Zeilenumbrüche und Ansicht über Tastenkürzel
+
+**Zeilenumbrüche:** Was Enter und Umschalt+Enter tun (4.38), sind zwei Aktionen in Einstellungen > Tastenkürzel,
+Gruppe Editor:
+
+| Aktion | Standard | tut |
+|---|---|---|
+| **Neues Element** | Enter | zwei Zeilenumbrüche, bzw. einer, wo das nächste Element direkt darunter gehört (4.38) |
+| **Neue Zeile** | Umschalt+Enter | genau einen Zeilenumbruch |
+
+- Beim Aufnehmen nehmen diese beiden Aktionen auch **Enter und Umschalt+Enter allein**, außerdem jede Kombination
+  mit Strg, Alt oder Meta wie die übrigen Aktionen. Andere Aktionen bekommen Enter weiterhin nur mit Strg, Alt oder
+  Meta (sonst löste die Aktion beim Tippen aus).
+- Man kann die beiden **tauschen** (Enter für „Neue Zeile“, Umschalt+Enter für „Neues Element“); ist eine Taste schon
+  vergeben, fragt der Reiter wie immer, ob sie umgehängt werden soll.
+- **Ohne Kürzel:** Hat „Neues Element“ keines, macht Enter einen gewöhnlichen Zeilenumbruch, wie jeder Texteditor;
+  so lässt sich der doppelte Umbruch abschalten. Ebenso Umschalt+Enter ohne „Neue Zeile“.
+- Das Autocomplete (4.9) behält Enter: Ist seine Liste offen, übernimmt Enter den Namen, welche Aktion auch immer
+  auf Enter liegt.
+
+**Ansicht:** Die Einträge des Menüs **Ansicht** bekommen Kürzel, in einer neuen Gruppe „Ansicht“, alle ohne Standard:
+Toolbar, Suchleiste, Vorschau, Skript-Details (je ein- und ausblenden, wie der Haken im Menü) und Anordnung
+zurücksetzen. Das Menü zeigt das Kürzel.
+
+**Bleiben fest** (nicht einstellbar): Strg+Z, Y, Umschalt+Z, X, C, V, A (4.13); Strg mit +, − und 0 des Ziffernblocks
+als zweiter Weg zum Zoomen (4.21); die Tasten in Feldern, Listen und kleinen Dialogen (Suchleiste, Suchen/Ersetzen,
+Filter, Autocomplete-Liste, Felder der Figuren: Enter, Umschalt+Enter, Esc, Pfeile, Tab), wie man sie dort überall
+erwartet; Strg+Klick und Strg+Mausrad.
+
+Umsetzung (Schritt 32): `EditorAction.NEW_ELEMENT` und `NEW_LINE` gehören zu `IN_EDITOR`; `ScriptEditor.lineKeys`
+fragt nach ihren Kürzeln statt fest nach Enter. `Shortcuts.recorded` nimmt für sie Enter ohne Strg, Alt oder Meta.
+Die Gruppe `VIEW` mit `TOOLBAR`, `SEARCH`, `PREVIEW`, `DETAILS`, `RESET_LAYOUT`; ihre Namen sind die des Menüs
+(`menu.view.*`), `EditorWindow` gibt den Menüeinträgen die Kürzel.
 
 ## 5. Offene Fragen
 

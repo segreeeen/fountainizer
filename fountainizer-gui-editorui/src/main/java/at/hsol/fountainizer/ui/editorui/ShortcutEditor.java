@@ -188,7 +188,7 @@ final class ShortcutEditor {
                 return;
             }
         }
-        Optional<KeyCombination> pressed = Shortcuts.recorded(event);
+        Optional<KeyCombination> pressed = Shortcuts.recorded(event, action);
         if (pressed.isEmpty()) {
             if (!event.getCode().isModifierKey()) {
                 message.setText(Messages.get("shortcuts.needsModifier"));
