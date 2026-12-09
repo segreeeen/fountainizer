@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Title page and options of a script, as the dialog of the script properties shows them (spec, 4.17), and the
@@ -53,12 +54,8 @@ record ScriptProperties(Map<Field, String> titlePage, ScriptOptions options) {
     static ScriptProperties of(String text) {
         TitlePage page = TitlePage.of(text);
         Map<Field, String> values = new EnumMap<>(Field.class);
-        for (Field field : Field.values()) {
-            String value = page.value(field.keys);
-            if (value != null) {
-                values.put(field, value);
-            }
-        }
+        Stream.of(Field.values()).forEach(field ->
+                Optional.ofNullable(page.value(field.keys)).ifPresent(value -> values.put(field, value)));
         return new ScriptProperties(values, ScriptOptions.parse(page.value(ScriptOptions.KEY)));
     }
 
@@ -78,7 +75,7 @@ record ScriptProperties(Map<Field, String> titlePage, ScriptOptions options) {
         TitlePage page = TitlePage.of(text);
         ScriptProperties before = of(text);
         TitlePage changed = page;
-        for (Field field : Field.values()) {
+        for (Field field : Field.values()) { // a loop: each change builds on the page before it
             if (!value(field).equals(before.value(field))) { // unchanged entries stay as written, all of them
                 changed = changed.with(value(field), field.keys);
             }

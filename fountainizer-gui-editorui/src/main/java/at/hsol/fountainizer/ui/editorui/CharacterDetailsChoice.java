@@ -14,6 +14,8 @@ import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * "mit: ☐ Geschlecht ☐ Eigenschaften ☐ Hintergrund": what the character page prints of each character besides name
@@ -27,12 +29,12 @@ final class CharacterDetailsChoice {
 
     CharacterDetailsChoice(double gap, double indent, ObservableBooleanValue characterPage) {
         node = new HBox(gap, new Label(Messages.get("export.characterDetails")));
-        for (CharacterPageDetail detail : CharacterPageDetail.values()) {
+        Stream.of(CharacterPageDetail.values()).forEach(detail -> {
             CheckBox box = new CheckBox(Messages.get("characters.field." + detail.name().toLowerCase(Locale.ROOT)));
             box.disableProperty().bind(javafx.beans.binding.Bindings.not(characterPage));
             boxes.put(detail, box);
             node.getChildren().add(box);
-        }
+        });
         node.setAlignment(Pos.CENTER_LEFT);
         node.setPadding(new Insets(0, 0, 0, indent));
     }
@@ -46,12 +48,7 @@ final class CharacterDetailsChoice {
     }
 
     Set<CharacterPageDetail> selected() {
-        Set<CharacterPageDetail> details = EnumSet.noneOf(CharacterPageDetail.class);
-        boxes.forEach((detail, box) -> {
-            if (box.isSelected()) {
-                details.add(detail);
-            }
-        });
-        return details;
+        return boxes.entrySet().stream().filter(entry -> entry.getValue().isSelected()).map(Map.Entry::getKey)
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(CharacterPageDetail.class)));
     }
 }

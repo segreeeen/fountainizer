@@ -9,6 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Where the panes of a window are (spec, 4.18): the editor is in the middle, the panes around it, docked at a side
@@ -170,9 +173,7 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
 
     DockLayout {
         Map<String, Placement> allPanes = new LinkedHashMap<>(panes);
-        for (String pane : PANES) {
-            allPanes.putIfAbsent(pane, defaultPlacement(pane));
-        }
+        PANES.forEach(pane -> allPanes.putIfAbsent(pane, defaultPlacement(pane)));
         panes = Map.copyOf(allPanes);
         Map<Side, Double> setSizes = new EnumMap<>(Side.class);
         sizes.forEach((side, size) -> {
@@ -185,9 +186,7 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
             characterSort = ScriptOutline.CharacterSort.TAKES;
         }
         Map<String, BarPlacement> allBars = new LinkedHashMap<>(bars == null ? Map.of() : bars);
-        for (String bar : BARS) {
-            allBars.putIfAbsent(bar, defaultBar(bar));
-        }
+        BARS.forEach(bar -> allBars.putIfAbsent(bar, defaultBar(bar)));
         bars = Map.copyOf(allBars);
     }
 
@@ -250,7 +249,7 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
         others.remove(pane);
         others.add(Math.clamp(index, 0, others.size()), pane);
         Map<String, Placement> changed = new LinkedHashMap<>(panes);
-        for (int order = 0; order < others.size(); order++) {
+        for (int order = 0; order < others.size(); order++) { // the place in the list is the order
             String name = others.get(order);
             Placement placed = placement(name).at(side, order);
             changed.put(name, name.equals(pane) ? placed.floating(false).shown(true) : placed);
@@ -326,57 +325,42 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
      * </pre>
      */
     void write(Properties properties, String prefix) {
-        for (String pane : PANES) {
-            Placement placement = placement(pane);
-            String key = prefix + "pane." + pane + ".";
-            properties.setProperty(key + "side", placement.side().name().toLowerCase(Locale.ROOT));
-            properties.setProperty(key + "order", Integer.toString(placement.order()));
-            properties.setProperty(key + "floating", Boolean.toString(placement.floating()));
-            properties.setProperty(key + "shown", Boolean.toString(placement.shown()));
-            properties.setProperty(key + "collapsed", Boolean.toString(placement.collapsed()));
-            if (placement.view() != null) {
-                properties.setProperty(key + "view", placement.view());
-            }
-            if (placement.bounds() != null) {
-                properties.setProperty(key + "bounds", placement.bounds().format());
-            }
-        }
+        PANES.forEach(pane -> writePane(properties, prefix + "pane." + pane + ".", placement(pane)));
         properties.setProperty(prefix + "pane." + DETAILS + ".characters.sort",
                 characterSort.name().toLowerCase(Locale.ROOT));
         sizes.forEach((side, size) ->
                 properties.setProperty(prefix + "side." + side.name().toLowerCase(Locale.ROOT), Double.toString(size)));
-        bars.forEach((bar, placement) -> {
-            String key = prefix + bar + ".";
-            properties.setProperty(key + "side", placement.side().name().toLowerCase(Locale.ROOT));
-            properties.setProperty(key + "floating", Boolean.toString(placement.floating()));
-            properties.setProperty(key + "shown", Boolean.toString(placement.shown()));
-            if (placement.bounds() != null) {
-                properties.setProperty(key + "bounds", placement.bounds().format());
-            }
-        });
+        bars.forEach((bar, placement) -> writeBar(properties, prefix + bar + ".", placement));
+    }
+
+    private static void writePane(Properties properties, String key, Placement placement) {
+        properties.setProperty(key + "side", placement.side().name().toLowerCase(Locale.ROOT));
+        properties.setProperty(key + "order", Integer.toString(placement.order()));
+        properties.setProperty(key + "floating", Boolean.toString(placement.floating()));
+        properties.setProperty(key + "shown", Boolean.toString(placement.shown()));
+        properties.setProperty(key + "collapsed", Boolean.toString(placement.collapsed()));
+        Optional.ofNullable(placement.view()).ifPresent(view -> properties.setProperty(key + "view", view));
+        Optional.ofNullable(placement.bounds())
+                .ifPresent(bounds -> properties.setProperty(key + "bounds", bounds.format()));
+    }
+
+    private static void writeBar(Properties properties, String key, BarPlacement placement) {
+        properties.setProperty(key + "side", placement.side().name().toLowerCase(Locale.ROOT));
+        properties.setProperty(key + "floating", Boolean.toString(placement.floating()));
+        properties.setProperty(key + "shown", Boolean.toString(placement.shown()));
+        Optional.ofNullable(placement.bounds())
+                .ifPresent(bounds -> properties.setProperty(key + "bounds", bounds.format()));
     }
 
     /** The layout written by {@link #write}; what is missing or cannot be read is as by default. */
     static DockLayout read(Properties properties, String prefix) {
-        Map<String, Placement> panes = new LinkedHashMap<>();
-        for (String pane : PANES) {
-            String key = prefix + "pane." + pane + ".";
-            Placement fallback = defaultPlacement(pane);
-            panes.put(pane, new Placement(
-                    side(properties.getProperty(key + "side")).orElse(fallback.side()),
-                    number(properties.getProperty(key + "order")).map(Double::intValue).orElse(fallback.order()),
-                    flag(properties.getProperty(key + "floating"), fallback.floating()),
-                    flag(properties.getProperty(key + "shown"), fallback.shown()),
-                    flag(properties.getProperty(key + "collapsed"), fallback.collapsed()),
-                    Optional.ofNullable(properties.getProperty(key + "view")).map(String::strip)
-                            .filter(view -> !view.isEmpty()).orElse(fallback.view()),
-                    Bounds.parse(properties.getProperty(key + "bounds")).orElse(null)));
-        }
+        Map<String, Placement> panes = PANES.stream().collect(Collectors.toMap(Function.identity(),
+                pane -> readPane(properties, prefix + "pane." + pane + ".", defaultPlacement(pane)),
+                (first, second) -> first, LinkedHashMap::new));
         Map<Side, Double> sizes = new EnumMap<>(Side.class);
-        for (Side side : Side.values()) {
-            number(properties.getProperty(prefix + "side." + side.name().toLowerCase(Locale.ROOT)))
-                    .ifPresent(size -> sizes.put(side, size));
-        }
+        Stream.of(Side.values()).forEach(side ->
+                number(properties.getProperty(prefix + "side." + side.name().toLowerCase(Locale.ROOT)))
+                        .ifPresent(size -> sizes.put(side, size)));
         ScriptOutline.CharacterSort sort = ScriptOutline.CharacterSort.TAKES;
         String sortValue = properties.getProperty(prefix + "pane." + DETAILS + ".characters.sort");
         if (sortValue != null) {
@@ -386,17 +370,30 @@ record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes, ScriptO
                 // as by default
             }
         }
-        Map<String, BarPlacement> bars = new LinkedHashMap<>();
-        for (String bar : BARS) {
-            String key = prefix + bar + ".";
-            BarPlacement fallback = defaultBar(bar);
-            bars.put(bar, new BarPlacement(
-                    side(properties.getProperty(key + "side")).orElse(fallback.side()),
-                    flag(properties.getProperty(key + "floating"), fallback.floating()),
-                    flag(properties.getProperty(key + "shown"), fallback.shown()),
-                    Bounds.parse(properties.getProperty(key + "bounds")).orElse(null)));
-        }
+        Map<String, BarPlacement> bars = BARS.stream().collect(Collectors.toMap(Function.identity(),
+                bar -> readBar(properties, prefix + bar + ".", defaultBar(bar)),
+                (first, second) -> first, LinkedHashMap::new));
         return new DockLayout(panes, sizes, sort, bars);
+    }
+
+    private static Placement readPane(Properties properties, String key, Placement fallback) {
+        return new Placement(
+                side(properties.getProperty(key + "side")).orElse(fallback.side()),
+                number(properties.getProperty(key + "order")).map(Double::intValue).orElse(fallback.order()),
+                flag(properties.getProperty(key + "floating"), fallback.floating()),
+                flag(properties.getProperty(key + "shown"), fallback.shown()),
+                flag(properties.getProperty(key + "collapsed"), fallback.collapsed()),
+                Optional.ofNullable(properties.getProperty(key + "view")).map(String::strip)
+                        .filter(view -> !view.isEmpty()).orElse(fallback.view()),
+                Bounds.parse(properties.getProperty(key + "bounds")).orElse(null));
+    }
+
+    private static BarPlacement readBar(Properties properties, String key, BarPlacement fallback) {
+        return new BarPlacement(
+                side(properties.getProperty(key + "side")).orElse(fallback.side()),
+                flag(properties.getProperty(key + "floating"), fallback.floating()),
+                flag(properties.getProperty(key + "shown"), fallback.shown()),
+                Bounds.parse(properties.getProperty(key + "bounds")).orElse(null));
     }
 
     private static Optional<Side> side(String value) {

@@ -31,11 +31,11 @@ final class RecentFiles {
         List<Path> paths = new ArrayList<>();
         try {
             if (Files.exists(store)) {
-                for (String line : Files.readAllLines(store, StandardCharsets.UTF_8)) {
-                    if (!line.isBlank() && paths.size() < MAX) {
-                        paths.add(Path.of(line));
-                    }
-                }
+                Files.readAllLines(store, StandardCharsets.UTF_8).stream()
+                        .filter(line -> !line.isBlank())
+                        .limit(MAX)
+                        .map(Path::of)
+                        .forEach(paths::add);
             }
         } catch (IOException | InvalidPathException e) {
             LOG.log(System.Logger.Level.WARNING, "The recent files could not be read from " + store, e);

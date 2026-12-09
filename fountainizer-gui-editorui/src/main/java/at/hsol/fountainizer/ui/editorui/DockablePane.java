@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * A pane that can be docked at a side of the editor or float in a window of its own (spec, 4.18), with its header:
@@ -67,12 +68,12 @@ final class DockablePane {
         this.title.getStyleClass().add("dock-title");
 
         ToggleGroup sides = new ToggleGroup();
-        for (DockLayout.Side side : DockLayout.Side.values()) {
+        Stream.of(DockLayout.Side.values()).forEach(side -> {
             RadioMenuItem item = new RadioMenuItem(Messages.get(side.messageKey()), Icon.docked(side).node());
             item.setToggleGroup(sides);
             sideItems.put(side, item);
             sideChoice.getItems().add(item);
-        }
+        });
         sideChoice.setFocusTraversable(false);
         floatButton.setFocusTraversable(false);
         hideButton.setFocusTraversable(false);

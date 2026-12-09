@@ -50,7 +50,7 @@ final class LineEdits {
         if (!TITLE_PAGE_KEY.matcher(lines.getFirst().replace("﻿", "")).matches()) {
             return false;
         }
-        for (int i = 0; i <= line; i++) {
+        for (int i = 0; i <= line; i++) { // positions in the lines
             if (lines.get(i).isBlank()) {
                 return false;
             }
@@ -98,7 +98,7 @@ final class LineEdits {
         }
         boolean take = first == last && (types.get(first) == LineType.CHARACTER || looksLikeCharacter(lines, first));
         if (take) {
-            while (last + 1 < lines.size() && !lines.get(last + 1).isBlank()) {
+            while (last + 1 < lines.size() && !lines.get(last + 1).isBlank()) { // positions in the lines
                 last++;
             }
         }
@@ -110,7 +110,7 @@ final class LineEdits {
         if (up) {
             int other = first - 1;
             if (take) {
-                while (other >= 0 && lines.get(other).isBlank()) {
+                while (other >= 0 && lines.get(other).isBlank()) { // positions in the lines
                     other--;
                 }
             }
@@ -118,7 +118,7 @@ final class LineEdits {
                 return null;
             }
             int otherStart = other;
-            while (take && otherStart > 0 && !lines.get(otherStart - 1).isBlank()) {
+            while (take && otherStart > 0 && !lines.get(otherStart - 1).isBlank()) { // positions in the lines
                 otherStart--;
             }
             from = otherStart;
@@ -130,7 +130,7 @@ final class LineEdits {
         } else {
             int other = last + 1;
             if (take) {
-                while (other < lines.size() && lines.get(other).isBlank()) {
+                while (other < lines.size() && lines.get(other).isBlank()) { // positions in the lines
                     other++;
                 }
             }
@@ -138,6 +138,7 @@ final class LineEdits {
                 return null;
             }
             int otherEnd = other;
+            // positions in the lines
             while (take && otherEnd + 1 < lines.size() && !lines.get(otherEnd + 1).isBlank()) {
                 otherEnd++;
             }
@@ -163,7 +164,7 @@ final class LineEdits {
     private static List<Integer> starts(List<String> lines) {
         List<Integer> starts = new ArrayList<>(lines.size());
         int offset = 0;
-        for (String line : lines) {
+        for (String line : lines) { // positions in the text
             starts.add(offset);
             offset += line.length() + 1;
         }
@@ -172,7 +173,7 @@ final class LineEdits {
 
     private static int lineOf(String text, int offset) {
         int line = 0;
-        for (int i = 0; i < offset && i < text.length(); i++) {
+        for (int i = 0; i < offset && i < text.length(); i++) { // positions in the lines
             if (text.charAt(i) == '\n') {
                 line++;
             }

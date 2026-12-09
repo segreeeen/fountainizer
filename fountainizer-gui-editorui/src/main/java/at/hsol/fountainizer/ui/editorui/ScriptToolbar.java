@@ -66,11 +66,10 @@ final class ScriptToolbar implements DockBars.Bar {
     @Override
     public void orient(boolean upright) {
         toolBar.setOrientation(upright ? Orientation.VERTICAL : Orientation.HORIZONTAL);
-        for (Node item : toolBar.getItems()) {
-            if (item instanceof Region region && !(item instanceof Separator)) {
-                region.setMaxWidth(upright ? Double.MAX_VALUE : Region.USE_PREF_SIZE);
-            }
-        }
+        toolBar.getItems().stream()
+                .filter(item -> item instanceof Region && !(item instanceof Separator))
+                .map(Region.class::cast)
+                .forEach(region -> region.setMaxWidth(upright ? Double.MAX_VALUE : Region.USE_PREF_SIZE));
         toolBar.setMinWidth(upright ? Region.USE_PREF_SIZE : 0);
         toolBar.setMinHeight(upright ? 0 : Region.USE_PREF_SIZE);
     }

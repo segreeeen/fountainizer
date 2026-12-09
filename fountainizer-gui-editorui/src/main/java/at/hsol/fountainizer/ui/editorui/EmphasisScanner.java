@@ -2,7 +2,6 @@ package at.hsol.fountainizer.ui.editorui;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -36,22 +35,19 @@ final class EmphasisScanner {
         StringBuilder unusedStars = new StringBuilder(line);
 
         // longest delimiter first: "***x***" is bold italic, not bold around "*x*"
-        for (Matcher m = BOLD_ITALIC.matcher(unusedStars); m.find(); ) {
-            found.add(new Emphasis(Kind.BOLD, m.start(), m.end()));
-            found.add(new Emphasis(Kind.ITALIC, m.start(), m.end()));
-        }
+        BOLD_ITALIC.matcher(unusedStars).results().forEach(match -> {
+            found.add(new Emphasis(Kind.BOLD, match.start(), match.end()));
+            found.add(new Emphasis(Kind.ITALIC, match.start(), match.end()));
+        });
         markDelimitersAsUsed(unusedStars, found);
-        for (Matcher m = BOLD.matcher(unusedStars); m.find(); ) {
-            found.add(new Emphasis(Kind.BOLD, m.start(), m.end()));
-        }
+        BOLD.matcher(unusedStars).results()
+                .map(match -> new Emphasis(Kind.BOLD, match.start(), match.end())).forEach(found::add);
         markDelimitersAsUsed(unusedStars, found);
-        for (Matcher m = ITALIC.matcher(unusedStars); m.find(); ) {
-            found.add(new Emphasis(Kind.ITALIC, m.start(), m.end()));
-        }
+        ITALIC.matcher(unusedStars).results()
+                .map(match -> new Emphasis(Kind.ITALIC, match.start(), match.end())).forEach(found::add);
 
-        for (Matcher m = UNDERLINE.matcher(line); m.find(); ) {
-            found.add(new Emphasis(Kind.UNDERLINE, m.start(), m.end()));
-        }
+        UNDERLINE.matcher(line).results()
+                .map(match -> new Emphasis(Kind.UNDERLINE, match.start(), match.end())).forEach(found::add);
         return found;
     }
 
@@ -69,13 +65,14 @@ final class EmphasisScanner {
 
     /** Hides the stars at both ends of every found range from the scans with shorter delimiters. */
     private static void markDelimitersAsUsed(StringBuilder text, List<Emphasis> found) {
-        for (Emphasis emphasis : found) {
+        found.forEach(emphasis -> {
             hideStars(text, emphasis.start(), +1);
             hideStars(text, emphasis.end() - 1, -1);
-        }
+        });
     }
 
     private static void hideStars(StringBuilder text, int from, int direction) {
+        // positions in the text
         for (int i = from; i >= 0 && i < text.length() && text.charAt(i) == '*'; i += direction) {
             text.setCharAt(i, USED_STAR);
         }

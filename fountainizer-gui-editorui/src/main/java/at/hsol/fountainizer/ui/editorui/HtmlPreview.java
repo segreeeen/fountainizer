@@ -1,9 +1,9 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import javafx.animation.PauseTransition;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.concurrent.Worker;
-import javafx.animation.PauseTransition;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollBar;
@@ -14,6 +14,8 @@ import javafx.scene.web.WebView;
 import javafx.util.Duration;
 
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Shows the HTML preview of a script ({@link PreviewDocument}) and marks the line of the editor's cursor in it.
@@ -160,15 +162,13 @@ final class HtmlPreview {
 
     /** How wide a vertical scroll bar of the window is (Palette: the padding of its buttons). */
     private double windowScrollBarWidth() {
-        if (holder.getScene() != null) {
-            for (Node node : holder.getScene().getRoot().lookupAll(".scroll-bar")) {
-                if (node instanceof ScrollBar bar && bar.getOrientation() == Orientation.VERTICAL
-                        && bar.getWidth() > 0) {
-                    return bar.getWidth();
-                }
-            }
-        }
-        return DEFAULT_SCROLL_BAR_WIDTH;
+        return Optional.ofNullable(holder.getScene())
+                .flatMap(scene -> scene.getRoot().lookupAll(".scroll-bar").stream()
+                        .filter(node -> node instanceof ScrollBar bar && bar.getOrientation() == Orientation.VERTICAL
+                                && bar.getWidth() > 0)
+                        .map(bar -> ((ScrollBar) bar).getWidth())
+                        .findFirst())
+                .orElse(DEFAULT_SCROLL_BAR_WIDTH);
     }
 
     private static String cssPx(double px) {

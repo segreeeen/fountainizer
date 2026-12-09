@@ -86,7 +86,7 @@ final class PageEditor {
         Label marginSection = DialogParts.spacedAbove(DialogParts.section("page.margins"));
         node.add(marginSection, 0, row++, 6, 1);
         int column = 1;
-        for (Side side : SIDES) {
+        for (Side side : SIDES) { // it places rows and columns
             node.add(new Label(Messages.get("page.margin." + side.name().toLowerCase(Locale.ROOT))), column, row);
             Spinner<Double> field = field();
             margins.put(side, field);
@@ -97,11 +97,11 @@ final class PageEditor {
         Label elementSection = DialogParts.spacedAbove(DialogParts.section("page.elements"));
         node.add(elementSection, 0, row++, 6, 1);
         column = 1;
-        for (String heading : List.of("left", "right", "before", "after", "align")) {
+        for (String heading : List.of("left", "right", "before", "after", "align")) { // it places rows and columns
             node.add(new Label(Messages.get("page.column." + heading)), column++, row);
         }
         row++;
-        for (LineType type : ORDER) {
+        for (LineType type : ORDER) { // it places rows and columns
             ChoiceBox<PageLayout.Alignment> alignment =
                     new ChoiceBox<>(FXCollections.observableArrayList(PageLayout.Alignment.values()));
             alignment.setConverter(names(value -> "page.align." + value.name().toLowerCase(Locale.ROOT)));
@@ -177,7 +177,7 @@ final class PageEditor {
         }
         PageLayout layout = setup.layout().withMargins(new PageLayout.Margins(points(margins.get(Side.TOP)),
                 points(margins.get(Side.RIGHT)), points(margins.get(Side.BOTTOM)), points(margins.get(Side.LEFT))));
-        for (Map.Entry<LineType, ElementFields> entry : elements.entrySet()) {
+        for (Map.Entry<LineType, ElementFields> entry : elements.entrySet()) { // each step builds on the layout before
             ElementFields f = entry.getValue();
             layout = layout.withSpacing(entry.getKey(), new PageLayout.Spacing(points(f.left()), points(f.right()),
                     points(f.before()), points(f.after()), f.alignment().getValue()));

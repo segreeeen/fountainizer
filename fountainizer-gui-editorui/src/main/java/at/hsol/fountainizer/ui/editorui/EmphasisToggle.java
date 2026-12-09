@@ -41,7 +41,7 @@ final class EmphasisToggle {
         int from = model.contentIndexAt(start);
         int to = model.contentIndexAt(end);
         boolean any = false;
-        for (int c = from; c < to; c++) {
+        for (int c = from; c < to; c++) { // positions in the line
             if (!Character.isWhitespace(model.content(c))) {
                 if (!model.styles.get(c).contains(kind)) {
                     return false;
@@ -55,7 +55,7 @@ final class EmphasisToggle {
     /** Whether the range has content that is not blank: only then there is something to emphasize. */
     static boolean hasText(String line, int start, int end) {
         Model model = Model.of(line);
-        for (int c = model.contentIndexAt(start); c < model.contentIndexAt(end); c++) {
+        for (int c = model.contentIndexAt(start); c < model.contentIndexAt(end); c++) { // positions in the line
             if (!Character.isWhitespace(model.content(c))) {
                 return true;
             }
@@ -77,7 +77,7 @@ final class EmphasisToggle {
         }
         EnumSet<Kind> kinds = EnumSet.allOf(Kind.class);
         boolean any = false;
-        for (int c = from; c < to; c++) {
+        for (int c = from; c < to; c++) { // positions in the line
             if (!Character.isWhitespace(model.content(c))) {
                 kinds.retainAll(model.styles.get(c));
                 any = true;
@@ -95,10 +95,10 @@ final class EmphasisToggle {
         int to = model.contentIndexAt(end);
         int first = from;
         int last = to;
-        while (first < last && Character.isWhitespace(model.content(first))) {
+        while (first < last && Character.isWhitespace(model.content(first))) { // positions in the line
             first++;
         }
-        while (last > first && Character.isWhitespace(model.content(last - 1))) {
+        while (last > first && Character.isWhitespace(model.content(last - 1))) { // positions in the line
             last--;
         }
         // afterwards the text that changed is selected, without the blanks
@@ -123,10 +123,10 @@ final class EmphasisToggle {
         }
         int first = inside;
         int last = inside + 1;
-        while (first > 0 && model.styles.get(first - 1).contains(kind)) {
+        while (first > 0 && model.styles.get(first - 1).contains(kind)) { // positions in the line
             first--;
         }
-        while (last < model.length() && model.styles.get(last).contains(kind)) {
+        while (last < model.length() && model.styles.get(last).contains(kind)) { // positions in the line
             last++;
         }
         return change(model, kind, first, last, Action.REMOVE, c, c);
@@ -135,7 +135,7 @@ final class EmphasisToggle {
     private static Result change(Model model, Kind kind, int first, int last, Action action, int selectionFrom,
                                  int selectionTo) {
         boolean[] wanted = new boolean[model.length()];
-        for (int c = 0; c < model.length(); c++) {
+        for (int c = 0; c < model.length(); c++) { // positions in the line
             boolean target = c >= first && c < last;
             wanted[c] = target ? action == Action.ADD : model.styles.get(c).contains(kind);
         }
@@ -144,7 +144,7 @@ final class EmphasisToggle {
         }
         noBlankEnds(model, wanted);
         List<EnumSet<Kind>> intended = new ArrayList<>();
-        for (int c = 0; c < model.length(); c++) {
+        for (int c = 0; c < model.length(); c++) { // positions in the line
             EnumSet<Kind> kinds = EnumSet.copyOf(model.withAll(c));
             if (wanted[c]) {
                 kinds.add(kind);
@@ -169,9 +169,10 @@ final class EmphasisToggle {
      * right before and after the added range; the rest of the line stays as written.
      */
     private static void joinNeighbors(Model model, boolean[] wanted, int first, int last) {
-        for (int c = first - 1; c >= 0 && Character.isWhitespace(model.content(c)); c--) {
+        for (int c = first - 1; c >= 0 && Character.isWhitespace(model.content(c)); c--) { // positions in the line
             wanted[c] = true; // noBlankEnds takes it back if no emphasis comes before
         }
+        // positions in the line
         for (int c = last; c < wanted.length && Character.isWhitespace(model.content(c)); c++) {
             wanted[c] = true;
         }
@@ -179,14 +180,14 @@ final class EmphasisToggle {
 
     /** An emphasis must not start or end with a blank: a blank keeps it only between two that have it. */
     private static void noBlankEnds(Model model, boolean[] wanted) {
-        for (int c = 0; c < wanted.length; c++) {
+        for (int c = 0; c < wanted.length; c++) { // positions in the line
             if (wanted[c] && Character.isWhitespace(model.content(c))) {
                 int before = c - 1;
-                while (before >= 0 && Character.isWhitespace(model.content(before))) {
+                while (before >= 0 && Character.isWhitespace(model.content(before))) { // positions in the line
                     before--;
                 }
                 int after = c + 1;
-                while (after < wanted.length && Character.isWhitespace(model.content(after))) {
+                while (after < wanted.length && Character.isWhitespace(model.content(after))) { // positions in the line
                     after++;
                 }
                 wanted[c] = before >= 0 && after < wanted.length && wanted[before] && wanted[after];
@@ -219,20 +220,19 @@ final class EmphasisToggle {
 
         private Model(String line) {
             this.line = line;
-            for (EmphasisScanner.Emphasis emphasis : EmphasisScanner.scan(line)) {
-                ranges.computeIfAbsent(List.of(emphasis.start(), emphasis.end()), key -> EnumSet.noneOf(Kind.class))
-                        .add(emphasis.kind());
-            }
+            EmphasisScanner.scan(line).forEach(emphasis ->
+                    ranges.computeIfAbsent(List.of(emphasis.start(), emphasis.end()), key -> EnumSet.noneOf(Kind.class))
+                            .add(emphasis.kind()));
             boolean[] markup = new boolean[line.length()];
             ranges.forEach((range, kinds) -> {
                 int width = markupWidth(kinds);
-                for (int i = 0; i < width; i++) {
+                for (int i = 0; i < width; i++) { // positions in the line
                     markup[range.get(0) + i] = true;
                     markup[range.get(1) - 1 - i] = true;
                 }
             });
             List<Integer> positions = new ArrayList<>();
-            for (int position = 0; position < line.length(); position++) {
+            for (int position = 0; position < line.length(); position++) { // positions in the line
                 if (!markup[position]) {
                     positions.add(position);
                     EnumSet<Kind> kinds = EnumSet.noneOf(Kind.class);
@@ -267,7 +267,7 @@ final class EmphasisToggle {
         /** How many content characters lie before {@code position}. */
         int contentIndexAt(int position) {
             int count = 0;
-            while (count < contentPositions.length && contentPositions[count] < position) {
+            while (count < contentPositions.length && contentPositions[count] < position) { // positions in the line
                 count++;
             }
             return count;
@@ -286,7 +286,7 @@ final class EmphasisToggle {
             ranges.forEach((range, kinds) -> {
                 if (kinds.contains(kind)) {
                     int width = kind == Kind.UNDERLINE ? 1 : delimiter(kind).length();
-                    for (int i = 0; i < width; i++) {
+                    for (int i = 0; i < width; i++) { // positions in the line
                         markup[range.get(0) + i] = true;
                         markup[range.get(1) - 1 - i] = true;
                     }
@@ -302,7 +302,7 @@ final class EmphasisToggle {
             StringBuilder out = new StringBuilder();
             int[] positions = new int[length()];
             int c = 0;
-            for (int position = 0; position < line.length(); position++) {
+            for (int position = 0; position < line.length(); position++) { // positions in the line
                 if (c < length() && contentPositions[c] == position) {
                     if (wanted[c] && (c == 0 || !wanted[c - 1])) {
                         out.append(delimiter);
@@ -327,7 +327,7 @@ final class EmphasisToggle {
         Written writtenPlain(List<EnumSet<Kind>> intended) {
             int[] stars = new int[length()];
             boolean[] underlined = new boolean[length()];
-            for (int c = 0; c < length(); c++) {
+            for (int c = 0; c < length(); c++) { // positions in the line
                 EnumSet<Kind> kinds = intended.get(c);
                 stars[c] = (kinds.contains(Kind.BOLD) ? 2 : 0) + (kinds.contains(Kind.ITALIC) ? 1 : 0);
                 underlined[c] = kinds.contains(Kind.UNDERLINE);
@@ -345,7 +345,7 @@ final class EmphasisToggle {
             int[] positions = new int[length()];
             int openStars = 0;
             boolean openUnderline = false;
-            for (int c = 0; c < length(); c++) {
+            for (int c = 0; c < length(); c++) { // positions in the line
                 if (stars[c] != openStars) {
                     out.append("*".repeat(openStars));
                 }
@@ -369,7 +369,7 @@ final class EmphasisToggle {
 
         private int neighbor(int c, int direction) {
             int at = c + direction;
-            while (at >= 0 && at < length() && Character.isWhitespace(content(at))) {
+            while (at >= 0 && at < length() && Character.isWhitespace(content(at))) { // positions in the line
                 at += direction;
             }
             return at >= 0 && at < length() ? at : -1;
@@ -381,7 +381,7 @@ final class EmphasisToggle {
             if (read.length() != length()) {
                 return false;
             }
-            for (int c = 0; c < length(); c++) {
+            for (int c = 0; c < length(); c++) { // positions in the line
                 if (read.content(c) != content(c)) {
                     return false;
                 }

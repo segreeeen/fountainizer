@@ -77,13 +77,9 @@ final class Palettes {
         }
         List<Palette> palettes = new ArrayList<>();
         try (Stream<Path> files = Files.list(directory)) {
-            for (Path file : files.toList()) {
-                String fileName = file.getFileName().toString();
-                if (!fileName.startsWith(CUSTOM_PREFIX) || !fileName.endsWith(EXTENSION)) {
-                    continue;
-                }
-                read(file, fileName.substring(0, fileName.length() - EXTENSION.length())).ifPresent(palettes::add);
-            }
+            files.filter(file -> isCustom(file.getFileName().toString()))
+                    .flatMap(file -> read(file, id(file.getFileName().toString())).stream())
+                    .forEach(palettes::add);
         } catch (IOException e) {
             LOG.log(System.Logger.Level.WARNING, "The palettes in " + directory + " could not be read", e);
         }
@@ -152,5 +148,15 @@ final class Palettes {
 
     static void select(Path settings, String id) {
         SettingsFile.update(settings, Map.of(SELECTED_KEY, id));
+    }
+
+    /** Whether a file is one of the user's palettes, by its name. */
+    private static boolean isCustom(String fileName) {
+        return fileName.startsWith(CUSTOM_PREFIX) && fileName.endsWith(EXTENSION);
+    }
+
+    /** The id of a palette, from its file name. */
+    private static String id(String fileName) {
+        return fileName.substring(0, fileName.length() - EXTENSION.length());
     }
 }

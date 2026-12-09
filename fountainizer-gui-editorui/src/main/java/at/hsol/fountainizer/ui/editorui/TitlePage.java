@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * The title page at the start of a script's text, as the dialog of the script properties reads and writes it
@@ -52,9 +53,7 @@ record TitlePage(List<Entry> entries, int start, int end) {
                 lines.add(key + ": " + value);
             } else {
                 lines.add(key + ":");
-                for (String line : valueLines) {
-                    lines.add(INDENT + line.strip());
-                }
+                Stream.of(valueLines).map(line -> INDENT + line.strip()).forEach(lines::add);
             }
             return new Entry(key, value, List.copyOf(lines));
         }
@@ -80,7 +79,7 @@ record TitlePage(List<Entry> entries, int start, int end) {
         List<String> values = new ArrayList<>();
         List<String> entryLines = new ArrayList<>();
         int end = start;
-        for (String line : lines) {
+        for (String line : lines) { // a loop: it carries the entry read so far from line to line
             if (line.isBlank()) {
                 break;
             }
@@ -128,7 +127,7 @@ record TitlePage(List<Entry> entries, int start, int end) {
         String newValue = value == null ? "" : value.strip();
         List<Entry> changed = new ArrayList<>();
         boolean done = false;
-        for (Entry entry : entries) {
+        for (Entry entry : entries) { // a loop: only the first entry with the key gets the new value
             if (!entry.hasKey(keys)) {
                 changed.add(entry);
             } else if (!done && !newValue.isEmpty()) {
@@ -166,6 +165,7 @@ record TitlePage(List<Entry> entries, int start, int end) {
             return render().equals(rendered) ? Optional.empty() : Optional.of(new TextEdit(start, end, rendered));
         }
         int to = end;
+        // positions in the text
         for (int lineBreaks = 0; lineBreaks < 2 && to < text.length() && text.charAt(to) == '\n'; lineBreaks++) {
             to++; // the end of the last line, and the empty line after it
         }

@@ -7,11 +7,14 @@ import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The scenes and the characters of a parsed script, for the script details (spec, 4.25, 4.26): the scenes from the
@@ -78,38 +81,37 @@ record ScriptOutline(List<Scene> scenes, List<Character> characters) {
     }
 
     static ScriptOutline of(ParserResult parsed) {
-        Map<String, String> names = new HashMap<>();
-        for (CharacterInfo info : parsed.metaData().getCharacters()) {
-            names.put(info.getName(), info.getDisplayName());
-        }
+        Map<String, String> names = parsed.metaData().getCharacters().stream()
+                .collect(Collectors.toMap(CharacterInfo::getName, CharacterInfo::getDisplayName,
+                        (first, second) -> first));
         List<Scene> scenes = new ArrayList<>();
         Map<String, List<Integer>> takeLines = new LinkedHashMap<>();
         Line heading = null;
         Map<String, List<Integer>> inScene = new LinkedHashMap<>(); // lines of the takes in the scene so far
+        // a loop: it carries the scene so far from line to line
         for (Line line : parsed.content()) {
             if (line.getLineType() == LineType.HEADING) {
                 addScene(scenes, heading, inScene, names);
                 heading = line;
                 inScene.clear();
             } else if (line.getLineType() == LineType.CHARACTER) {
-                for (String speaker : line.getText().split("\\+")) { // "ALICE + BOB": a take of both
-                    String key = parsed.metaData().resolveCharacterAbbreviation(withoutExtension(speaker));
-                    if (key != null) {
-                        takeLines.computeIfAbsent(key, k -> new ArrayList<>()).add(line.getLineNr());
-                        inScene.computeIfAbsent(key, k -> new ArrayList<>()).add(line.getLineNr());
-                    }
-                }
+                Stream.of(line.getText().split("\\+")) // "ALICE + BOB": a take of both
+                        .map(speaker -> parsed.metaData().resolveCharacterAbbreviation(withoutExtension(speaker)))
+                        .filter(Objects::nonNull)
+                        .forEach(key -> {
+                            takeLines.computeIfAbsent(key, k -> new ArrayList<>()).add(line.getLineNr());
+                            inScene.computeIfAbsent(key, k -> new ArrayList<>()).add(line.getLineNr());
+                        });
             }
         }
         addScene(scenes, heading, inScene, names);
-        List<Character> characters = new ArrayList<>();
-        for (CharacterInfo info : parsed.metaData().getCharacters()) {
-            characters.add(new Character(info.getName(), info.getDisplayName(), info.getTakes(),
-                    info.getFirstTake() == null ? 0 : info.getFirstTake(),
-                    info.getLastTake() == null ? 0 : info.getLastTake(),
-                    List.copyOf(takeLines.getOrDefault(info.getName(), List.of()))));
-        }
-        return new ScriptOutline(List.copyOf(scenes), List.copyOf(characters));
+        List<Character> characters = parsed.metaData().getCharacters().stream()
+                .map(info -> new Character(info.getName(), info.getDisplayName(), info.getTakes(),
+                        Optional.ofNullable(info.getFirstTake()).orElse(0),
+                        Optional.ofNullable(info.getLastTake()).orElse(0),
+                        List.copyOf(takeLines.getOrDefault(info.getName(), List.of()))))
+                .toList();
+        return new ScriptOutline(List.copyOf(scenes), characters);
     }
 
     /** Adds the scene of {@code heading} with who speaks in it; nothing before the first heading. */

@@ -23,6 +23,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static at.hsol.fountainizer.ui.editorui.DialogParts.GAP;
 
@@ -63,12 +64,12 @@ final class FindDialog {
         ((HBox) search.getParent()).setAlignment(Pos.CENTER_LEFT);
 
         FlowPane elementBoxes = new FlowPane(GAP * 1.5, GAP / 2);
-        for (TextSearch.Element element : TextSearch.Element.values()) {
+        Stream.of(TextSearch.Element.values()).forEach(element -> {
             CheckBox box = new CheckBox(Messages.get(element.messageKey()));
             box.selectedProperty().addListener((observable, old, on) -> finder.search(true));
             elements.put(element, box);
             elementBoxes.getChildren().add(box);
-        }
+        });
         Label only = new Label(Messages.get("find.elements"));
         only.getStyleClass().add("find-elements-label");
         HBox options = new HBox(GAP * 2, caseSensitive, wholeWords);

@@ -19,8 +19,8 @@ import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
-import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -47,6 +47,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * A window with scripts in tabs, the panes around them ({@link DockArea}) and the menus. Tabs can be dragged to
@@ -210,16 +211,12 @@ final class EditorWindow {
             double height = newScript.prefHeight(-1);
             // the right edge of the last tab header, not of the region of the headers: that one does not always
             // shrink when a tab is closed
-            double lastTabEnd = headerBounds.getMinX();
-            if (headers instanceof Parent parent) {
-                for (Node header : parent.getChildrenUnmodifiable()) {
-                    if (header.isVisible()) {
-                        Bounds bounds = newScript.getParent()
-                                .sceneToLocal(header.localToScene(header.getLayoutBounds()));
-                        lastTabEnd = Math.max(lastTabEnd, bounds.getMaxX());
-                    }
-                }
-            }
+            Stream<Node> tabHeaders = headers instanceof Parent parent ? parent.getChildrenUnmodifiable().stream()
+                    : Stream.empty();
+            double lastTabEnd = tabHeaders.filter(Node::isVisible)
+                    .mapToDouble(header -> newScript.getParent()
+                            .sceneToLocal(header.localToScene(header.getLayoutBounds())).getMaxX())
+                    .reduce(headerBounds.getMinX(), Math::max);
             double x = Math.min(lastTabEnd + 2, areaBounds.getMaxX() - width - 2);
             newScript.setTranslateX(Math.max(areaBounds.getMinX(), x));
             newScript.setTranslateY(headerBounds.getMinY() + Math.max(0, (headerBounds.getHeight() - height) / 2));
@@ -230,7 +227,7 @@ final class EditorWindow {
             ChangeListener<Bounds> moved = (observable, oldBounds, bounds) -> place.run();
             parent.getChildrenUnmodifiable().forEach(header -> header.boundsInParentProperty().addListener(moved));
             parent.getChildrenUnmodifiable().addListener((ListChangeListener<Node>) change -> {
-                while (change.next()) {
+                while (change.next()) { // how a list change is read
                     change.getRemoved().forEach(header -> header.boundsInParentProperty().removeListener(moved));
                     change.getAddedSubList().forEach(header -> header.boundsInParentProperty().addListener(moved));
                 }
@@ -517,14 +514,25 @@ final class EditorWindow {
      * Gives the menu entries and the toolbar actions their shortcuts (spec, 4.13). Completing a name asks
      * {@link Shortcuts#current()} itself ({@link NameCompletion}).
      */
-    /** What a zoom action does (spec, 4.21); null for other actions. */
-    private static Runnable zoom(EditorAction action) {
-        return switch (action) {
+    /** What a zoom action does (spec, 4.21); none for other actions. */
+    private static Optional<Runnable> zoom(EditorAction action) {
+        return Optional.ofNullable(switch (action) {
             case ZOOM_IN -> () -> Theme.useEditorZoom(EditorZoom.larger(Theme.editorZoomProperty().get()));
             case ZOOM_OUT -> () -> Theme.useEditorZoom(EditorZoom.smaller(Theme.editorZoomProperty().get()));
             case ZOOM_RESET -> () -> Theme.useEditorZoom(EditorZoom.DEFAULT);
             default -> null;
-        };
+        });
+    }
+
+    /**
+     * What an action does when its shortcut is pressed anywhere in the window: the toolbar actions on the script in
+     * front, the search bar (spec, 4.32), the zoom; none for the actions of the menu and of the editor.
+     */
+    private Optional<Runnable> byAccelerator(EditorAction action) {
+        if (action.onScript()) {
+            return Optional.of(withSelected(document -> document.run(action)));
+        }
+        return action == EditorAction.FIND ? Optional.of(this::openSearchBar) : zoom(action);
     }
 
     private void useShortcuts(Shortcuts shortcuts) {
@@ -532,17 +540,10 @@ final class EditorWindow {
         Map<KeyCombination, Runnable> accelerators = stage.getScene().getAccelerators();
         scriptAccelerators.forEach(accelerators::remove);
         scriptAccelerators.clear();
-        for (EditorAction action : EditorAction.values()) {
-            KeyCombination shortcut = shortcuts.of(action);
-            if (action.onScript() && shortcut != null) {
-                scriptAccelerators.put(shortcut, withSelected(document -> document.run(action)));
-            } else if (action == EditorAction.FIND && shortcut != null) {
-                scriptAccelerators.put(shortcut, this::openSearchBar); // the search bar (spec, 4.32)
-            } else if (zoom(action) != null && shortcut != null) {
-                scriptAccelerators.put(shortcut, zoom(action));
-            }
-        }
-        EditorAction.KEYPAD_ZOOM.forEach((keys, action) -> scriptAccelerators.putIfAbsent(keys, zoom(action)));
+        Stream.of(EditorAction.values()).forEach(action -> Optional.ofNullable(shortcuts.of(action))
+                .ifPresent(shortcut -> byAccelerator(action).ifPresent(run -> scriptAccelerators.put(shortcut, run))));
+        EditorAction.KEYPAD_ZOOM.forEach((keys, action) ->
+                scriptAccelerators.putIfAbsent(keys, zoom(action).orElseThrow()));
         accelerators.putAll(scriptAccelerators);
     }
 }

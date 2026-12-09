@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /**
  * Finding text in a script (spec, 4.30): what is searched for, as written (no patterns), case ignored unless asked,
@@ -44,12 +45,7 @@ final class TextSearch {
 
         /** {@code TITLE_PAGE} is {@code find.element.titlePage}. */
         String messageKey() {
-            String[] words = name().toLowerCase(java.util.Locale.ROOT).split("_");
-            StringBuilder key = new StringBuilder("find.element.").append(words[0]);
-            for (int i = 1; i < words.length; i++) {
-                key.append(Character.toUpperCase(words[i].charAt(0))).append(words[i].substring(1));
-            }
-            return key.toString();
+            return "find.element." + Messages.keyName(this);
         }
     }
 
@@ -79,11 +75,11 @@ final class TextSearch {
         Matcher matcher = pattern(query).matcher(text);
         int line = 0;
         int lineChecked = 0; // the text up to here has been counted into line
-        while (matcher.find()) {
+        while (matcher.find()) { // positions in the text
             if (matcher.end() == matcher.start()) {
                 continue;
             }
-            for (; lineChecked < matcher.start(); lineChecked++) {
+            for (; lineChecked < matcher.start(); lineChecked++) { // positions in the text
                 if (text.charAt(lineChecked) == '\n') {
                     line++;
                 }
@@ -105,29 +101,22 @@ final class TextSearch {
 
     /** Which match to show for a cursor at {@code position}: the first one starting there or after; wraps. */
     static int nextFrom(List<Match> matches, int position) {
-        for (int i = 0; i < matches.size(); i++) {
-            if (matches.get(i).start() >= position) {
-                return i;
-            }
-        }
-        return matches.isEmpty() ? -1 : 0;
+        return IntStream.range(0, matches.size()).filter(i -> matches.get(i).start() >= position).findFirst()
+                .orElse(matches.isEmpty() ? -1 : 0);
     }
 
     /** Which match is before {@code position}: the last one ending there or before; wraps. */
     static int previousFrom(List<Match> matches, int position) {
-        for (int i = matches.size() - 1; i >= 0; i--) {
-            if (matches.get(i).end() <= position) {
-                return i;
-            }
-        }
-        return matches.size() - 1;
+        return IntStream.iterate(matches.size() - 1, i -> i >= 0, i -> i - 1)
+                .filter(i -> matches.get(i).end() <= position).findFirst()
+                .orElse(matches.size() - 1);
     }
 
     /** The text with every match replaced by {@code replacement}. */
     static String replaceAll(String text, List<Match> matches, String replacement) {
         StringBuilder replaced = new StringBuilder(text.length());
         int from = 0;
-        for (Match match : matches) {
+        for (Match match : matches) { // positions in the text
             replaced.append(text, from, match.start()).append(replacement);
             from = match.end();
         }
@@ -151,10 +140,10 @@ final class TextSearch {
         List<StyledSpan> marked = new ArrayList<>(spans.size() + 2 * matches.size());
         int position = 0;
         int match = 0;
-        for (StyledSpan span : spans) {
+        for (StyledSpan span : spans) { // positions in the text
             int spanEnd = position + span.length();
-            while (position < spanEnd) {
-                while (match < matches.size() && matches.get(match).end() <= position) {
+            while (position < spanEnd) { // positions in the text
+                while (match < matches.size() && matches.get(match).end() <= position) { // positions in the text
                     match++;
                 }
                 Match next = match < matches.size() ? matches.get(match) : null;

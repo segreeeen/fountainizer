@@ -29,15 +29,16 @@ final class EditorFonts {
 
     /** Registers the fonts with JavaFX. Without them the editor falls back to the default font of the system. */
     static void load() {
-        Module printerModule = PdfPrinterFactory.class.getModule();
-        for (String file : FONT_FILES) {
-            try (InputStream in = printerModule.getResourceAsStream(FONT_FOLDER + file)) {
-                if (in == null || Font.loadFont(in, ANY_SIZE) == null) {
-                    LOG.log(System.Logger.Level.WARNING, "Font {0} could not be loaded", file);
-                }
-            } catch (IOException e) {
-                LOG.log(System.Logger.Level.WARNING, "Font " + file + " could not be loaded", e);
+        FONT_FILES.forEach(EditorFonts::load);
+    }
+
+    private static void load(String file) {
+        try (InputStream in = PdfPrinterFactory.class.getModule().getResourceAsStream(FONT_FOLDER + file)) {
+            if (in == null || Font.loadFont(in, ANY_SIZE) == null) {
+                LOG.log(System.Logger.Level.WARNING, "Font {0} could not be loaded", file);
             }
+        } catch (IOException e) {
+            LOG.log(System.Logger.Level.WARNING, "Font " + file + " could not be loaded", e);
         }
     }
 }

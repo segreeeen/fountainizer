@@ -1,7 +1,7 @@
 package at.hsol.fountainizer.ui.editorui;
 
-import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.types.LineType;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
@@ -13,8 +13,6 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -24,24 +22,24 @@ import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
-import org.fxmisc.richtext.model.TwoDimensional.Bias;
-import org.fxmisc.richtext.model.StyleSpan;
 import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;
+import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.EnumSet;
-import java.util.Set;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
+import java.util.stream.StreamSupport;
 
 /**
  * Text editor for one Fountain script, with line numbers.
@@ -258,7 +256,7 @@ final class ScriptEditor {
      */
     private void keepEndSpaceOnLastLine() {
         int last = codeArea.getParagraphs().size() - 1;
-        for (int line = Math.max(0, last - 1); line <= last; line++) {
+        for (int line = Math.max(0, last - 1); line <= last; line++) { // by line of the text
             List<String> styles = stylesOf(line, last);
             if (!codeArea.getParagraph(line).getParagraphStyle().equals(styles)) {
                 codeArea.setParagraphStyle(line, styles);
@@ -511,7 +509,7 @@ final class ScriptEditor {
         }
         int from = Math.max(0, first - STYLED_AROUND);
         int to = Math.min(lines, last + 1 + STYLED_AROUND);
-        for (int line = from; line < to; line++) {
+        for (int line = from; line < to; line++) { // by line of the text
             List<String> styles = stylesOf(line, lines - 1);
             if (!codeArea.getParagraph(line).getParagraphStyle().equals(styles)) {
                 codeArea.setParagraphStyle(line, styles);
@@ -925,14 +923,13 @@ final class ScriptEditor {
             return;
         }
         Shortcuts shortcuts = Shortcuts.current();
-        for (EditorAction action : EditorAction.IN_EDITOR) {
-            KeyCombination shortcut = shortcuts.of(action);
-            if (shortcut != null && shortcut.match(event)) {
-                event.consume();
-                runInEditor(action, script);
-                return;
-            }
-        }
+        EditorAction.IN_EDITOR.stream()
+                .filter(action -> shortcuts.of(action) != null && shortcuts.of(action).match(event))
+                .findFirst()
+                .ifPresent(action -> {
+                    event.consume();
+                    runInEditor(action, script);
+                });
     }
 
     private void runInEditor(EditorAction action, Supplier<ParserResult> script) {
@@ -1023,7 +1020,7 @@ final class ScriptEditor {
             codeArea.setStyleSpans(0, toStyleSpans(spans));
             return;
         }
-        for (int line = 0; line < lines.size(); line++) {
+        for (int line = 0; line < lines.size(); line++) { // by line of the text
             List<StyledSpan> wanted = lines.get(line);
             if (!sameStyles(codeArea.getParagraph(line).getStyleSpans(), wanted)) {
                 codeArea.setStyleSpans(line, 0, toStyleSpans(wanted));
@@ -1039,10 +1036,10 @@ final class ScriptEditor {
         int lineCount = codeArea.getParagraphs().size();
         List<List<StyledSpan>> lines = new ArrayList<>(lineCount);
         int span = 0;
-        for (int line = 0; line < lineCount; line++) {
+        for (int line = 0; line < lineCount; line++) { // by line of the text
             List<StyledSpan> spansOfLine = new ArrayList<>();
             int left = codeArea.getParagraph(line).length();
-            while (left > 0) {
+            while (left > 0) { // by line of the text
                 if (span >= spans.size() || spans.get(span).length() > left) {
                     return null;
                 }
@@ -1050,7 +1047,7 @@ final class ScriptEditor {
                 spansOfLine.add(piece);
                 left -= piece.length();
             }
-            while (span < spans.size() && spans.get(span).length() == 0) {
+            while (span < spans.size() && spans.get(span).length() == 0) { // by line of the text
                 span++;
             }
             if (line < lineCount - 1) {
@@ -1070,16 +1067,14 @@ final class ScriptEditor {
     }
 
     private static List<StyledSpan> shownSpans(StyleSpans<Collection<String>> shown) {
-        List<StyledSpan> spans = new ArrayList<>(shown.getSpanCount());
-        for (StyleSpan<Collection<String>> span : shown) {
-            spans.add(new StyledSpan(span.getLength(), List.copyOf(span.getStyle())));
-        }
-        return spans;
+        return StreamSupport.stream(shown.spliterator(), false)
+                .map(span -> new StyledSpan(span.getLength(), List.copyOf(span.getStyle())))
+                .toList();
     }
 
     private static List<StyledSpan> merged(List<StyledSpan> spans) {
         List<StyledSpan> merged = new ArrayList<>(spans.size());
-        for (StyledSpan span : spans) {
+        for (StyledSpan span : spans) { // a loop: each span may join the one before
             if (span.length() == 0) {
                 continue;
             }
@@ -1098,9 +1093,7 @@ final class ScriptEditor {
         if (spans.isEmpty()) {
             builder.add(List.of(), 0); // the builder needs at least one span, also for an empty text
         }
-        for (StyledSpan span : spans) {
-            builder.add(span.styles(), span.length());
-        }
+        spans.forEach(span -> builder.add(span.styles(), span.length()));
         return builder.create();
     }
 }

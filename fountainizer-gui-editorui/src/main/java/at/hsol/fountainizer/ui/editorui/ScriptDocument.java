@@ -184,7 +184,7 @@ final class ScriptDocument {
         names.forEach(name -> keys.add(CharacterDetailsBlock.key(name)));
         Map<String, CharacterDetails> before = new LinkedHashMap<>(characterDetails);
         Map<String, CharacterDetails> after = before;
-        for (String name : names) {
+        for (String name : names) { // each step builds on the details before
             after = movedDetails(after, name, to);
         }
         Map<String, CharacterDetails> moved = after;

@@ -218,12 +218,10 @@ final class CharactersView {
     /** A gender as chosen or typed, as kept in the script: "männlich" is "male"; own words as they are. */
     static String keptGender(String shown) {
         String typed = shown == null ? "" : shown.strip();
-        for (String gender : GENDERS) {
-            if (typed.equalsIgnoreCase(Messages.get("characters.gender." + gender)) || typed.equalsIgnoreCase(gender)) {
-                return gender;
-            }
-        }
-        return typed;
+        return GENDERS.stream()
+                .filter(gender -> typed.equalsIgnoreCase(Messages.get("characters.gender." + gender))
+                        || typed.equalsIgnoreCase(gender))
+                .findFirst().orElse(typed);
     }
 
     /**
@@ -270,13 +268,13 @@ final class CharactersView {
         ScriptOutline.Character most = chosen.stream()
                 .max(Comparator.comparingInt(ScriptOutline.Character::takes)).orElseThrow();
         Map<RadioButton, ScriptOutline.Character> byButton = new LinkedHashMap<>();
-        for (ScriptOutline.Character character : chosen) {
+        chosen.forEach(character -> {
             RadioButton button = new RadioButton(character.name() + "  (" + takes(character) + ")");
             button.setToggleGroup(targets);
             button.setSelected(character == most);
             byButton.put(button, character);
             choices.getChildren().add(button);
-        }
+        });
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(node.getScene().getWindow());
         dialog.setTitle(Messages.get("characters.merge.title"));
@@ -293,9 +291,7 @@ final class CharactersView {
 
     /** The character lines of {@code others} get the name of {@code target}; their details go into its (4.36). */
     private void merge(List<ScriptOutline.Character> others, ScriptOutline.Character target) {
-        for (ScriptOutline.Character other : others) {
-            open.close(CharacterDetailsBlock.key(other.name()));
-        }
+        others.forEach(other -> open.close(CharacterDetailsBlock.key(other.name())));
         document.renameCharacters(others.stream().map(ScriptOutline.Character::name).toList(), target.name());
         select(target.key());
     }

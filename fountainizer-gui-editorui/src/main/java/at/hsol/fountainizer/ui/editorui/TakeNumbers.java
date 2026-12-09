@@ -50,7 +50,7 @@ final class TakeNumbers {
     static int[] of(Content parsed, int lineCount, boolean shown) {
         int[] numbers = new int[lineCount];
         if (shown) {
-            for (Line line : parsed) {
+            for (Line line : parsed) { // by the position of each line in the text
                 int lineNr = line.getLineNr();
                 if (line.getLineType() == LineType.CHARACTER && lineNr >= 0 && lineNr < lineCount) {
                     numbers[lineNr] = Math.max(0, line.getLineTypeNumber());

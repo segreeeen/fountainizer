@@ -6,8 +6,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseButton;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -135,7 +135,7 @@ final class ScenesView {
                 speakers.getChildren().add(new Label(Messages.get("scenes.nobody")));
                 return;
             }
-            for (ScriptOutline.SceneCharacter character : scene.characters()) {
+            scene.characters().forEach(character -> {
                 boolean last = character == scene.characters().getLast();
                 Label link = new Label(speaker(character) + (last ? "" : ","));
                 link.getStyleClass().add("scene-speaker");
@@ -146,7 +146,7 @@ final class ScenesView {
                     event.consume(); // not to the heading of the scene
                 });
                 speakers.getChildren().add(link);
-            }
+            });
         }
 
         @Override

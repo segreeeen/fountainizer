@@ -74,13 +74,13 @@ final class EditorStatusBar {
         size.setMinWidth(Region.USE_PREF_SIZE);
         size.setTooltip(new Tooltip(Messages.get("toolbar.zoom.tip")));
         ToggleGroup steps = new ToggleGroup();
-        for (int step : EditorZoom.steps()) {
+        EditorZoom.steps().forEach(step -> {
             RadioMenuItem item = new RadioMenuItem(Messages.get("toolbar.zoom", step));
             item.setToggleGroup(steps);
             item.setUserData(step);
             item.setOnAction(event -> Theme.useEditorZoom(step));
             size.getItems().add(item);
-        }
+        });
         // the step in use is marked when the list opens
         size.setOnShowing(event -> steps.getToggles().forEach(
                 toggle -> toggle.setSelected(toggle.getUserData().equals(zoom.get()))));

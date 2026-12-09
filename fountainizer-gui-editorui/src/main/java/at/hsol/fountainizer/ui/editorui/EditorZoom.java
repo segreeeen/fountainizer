@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.stream.IntStream;
 
 /**
  * The size of the text in the editors, in percent (spec, 4.21): the steps to go through and where it is kept
@@ -36,22 +37,12 @@ final class EditorZoom {
 
     /** The next step above {@code percent}; the largest stays. */
     static int larger(int percent) {
-        for (int step : STEPS) {
-            if (step > percent) {
-                return step;
-            }
-        }
-        return STEPS[STEPS.length - 1];
+        return IntStream.of(STEPS).filter(step -> step > percent).min().orElse(largest());
     }
 
     /** The next step below {@code percent}; the smallest stays. */
     static int smaller(int percent) {
-        for (int i = STEPS.length - 1; i >= 0; i--) {
-            if (STEPS[i] < percent) {
-                return STEPS[i];
-            }
-        }
-        return STEPS[0];
+        return IntStream.of(STEPS).filter(step -> step < percent).max().orElse(smallest());
     }
 
     /** {@code percent} within the smallest and the largest step. */

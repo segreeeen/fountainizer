@@ -36,17 +36,18 @@ final class CharacterRenaming {
      */
     static List<Edit> edits(String text, Map<Integer, LineType> lineTypes, Set<String> names, String to) {
         boolean needsAt = needsAt(to);
-        List<Edit> edits = new ArrayList<>();
-        for (Place place : places(text, lineTypes, names)) {
-            if (!place.characterLine()) {
-                edits.add(new Edit(place.start(), place.end(), to));
-            } else if (needsAt) {
-                edits.add(new Edit(place.start(), place.end(), place.at() >= 0 ? to : "@" + to));
-            } else {
-                edits.add(new Edit(place.at() >= 0 ? place.at() : place.start(), place.end(), to));
-            }
+        return places(text, lineTypes, names).stream().map(place -> edit(place, to, needsAt)).toList();
+    }
+
+    /** The edit that gives the name at {@code place} the name {@code to}, with an {@code @} if it needs one. */
+    private static Edit edit(Place place, String to, boolean needsAt) {
+        if (!place.characterLine()) {
+            return new Edit(place.start(), place.end(), to);
         }
-        return edits;
+        if (needsAt) {
+            return new Edit(place.start(), place.end(), place.at() >= 0 ? to : "@" + to);
+        }
+        return new Edit(place.at() >= 0 ? place.at() : place.start(), place.end(), to);
     }
 
     /** Whether a character of that name needs an {@code @} to be seen as one: with a small letter or no letter. */
@@ -70,7 +71,7 @@ final class CharacterRenaming {
         int lineStart = 0;
         int line = 0;
         boolean titlePage = true; // the title page is the first block, up to the first empty line
-        while (lineStart <= text.length()) {
+        while (lineStart <= text.length()) { // positions in the text
             int lineEnd = text.indexOf('\n', lineStart);
             if (lineEnd < 0) {
                 lineEnd = text.length();
@@ -97,7 +98,7 @@ final class CharacterRenaming {
             end = content.length();
         }
         int start = 0;
-        while (start < end) {
+        while (start < end) { // positions in the text
             int plus = content.indexOf('+', start);
             int partEnd = plus < 0 || plus > end ? end : plus;
             speaker(content, start, partEnd, offset, names, places);
@@ -110,6 +111,7 @@ final class CharacterRenaming {
                                 List<Place> places) {
         int start = from;
         int at = -1;
+        // positions in the text
         while (start < to && (Character.isWhitespace(content.charAt(start)) || content.charAt(start) == '@')) {
             if (content.charAt(start) == '@') {
                 at = offset + start;
@@ -117,10 +119,10 @@ final class CharacterRenaming {
             start++;
         }
         int end = start;
-        while (end < to && content.charAt(end) != '(' && content.charAt(end) != '^') {
+        while (end < to && content.charAt(end) != '(' && content.charAt(end) != '^') { // positions in the text
             end++;
         }
-        while (end > start && Character.isWhitespace(content.charAt(end - 1))) {
+        while (end > start && Character.isWhitespace(content.charAt(end - 1))) { // positions in the text
             end--;
         }
         if (end > start && names.contains(CharacterDetailsBlock.key(content.substring(start, end)))) {
@@ -134,13 +136,13 @@ final class CharacterRenaming {
         if (!line.matches()) {
             return;
         }
-        Matcher highlight = HIGHLIGHT.matcher(line.group(1));
-        while (highlight.find()) {
-            if (names.contains(CharacterDetailsBlock.key(highlight.group(1)))) {
-                int start = offset + line.start(1) + highlight.start(1);
-                places.add(new Place(start, start + highlight.group(1).length(), false, -1));
-            }
-        }
+        HIGHLIGHT.matcher(line.group(1)).results()
+                .filter(highlight -> names.contains(CharacterDetailsBlock.key(highlight.group(1))))
+                .map(highlight -> {
+                    int start = offset + line.start(1) + highlight.start(1);
+                    return new Place(start, start + highlight.group(1).length(), false, -1);
+                })
+                .forEach(places::add);
     }
 
     /**

@@ -130,7 +130,7 @@ final class ScriptDetailsPane {
         boolean vertical = !placement.floating() && !placement.side().horizontal();
         Pane bar = vertical ? new VBox() : new HBox();
         bar.getStyleClass().addAll(BAR_STYLE_CLASS, vertical ? "vertical" : "horizontal");
-        for (View view : views) {
+        views.forEach(view -> {
             ToggleButton tab = new ToggleButton(Messages.get(view.nameKey()), view.icon().get());
             tab.setSelected(!placement.collapsedDocked() && view == shown);
             tab.setFocusTraversable(false);
@@ -145,7 +145,7 @@ final class ScriptDetailsPane {
             } else {
                 bar.getChildren().add(tab);
             }
-        }
+        });
         return bar;
     }
 

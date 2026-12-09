@@ -8,6 +8,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * What the print of one script contains (spec, 4.17): preview and export follow it. Kept in the script itself, as
@@ -79,7 +80,7 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
         boolean pageNumbers = true;
         String highlight = "";
         Set<CharacterPageDetail> details = EnumSet.allOf(CharacterPageDetail.class);
-        for (String part : value.split(",")) {
+        for (String part : value.split(",")) { // a loop: each part sets one of several options
             String word = part.strip().replaceAll("\\s+", " ");
             String lower = word.toLowerCase(Locale.ROOT);
             switch (lower) {
@@ -93,11 +94,9 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
                         highlight = word.substring(HIGHLIGHT.length()).strip(); // the name as written
                     } else if (lower.startsWith(WITHOUT)) {
                         String name = lower.substring(WITHOUT.length()).strip();
-                        for (CharacterPageDetail detail : CharacterPageDetail.values()) {
-                            if (detail.label(false).toLowerCase(Locale.ROOT).equals(name)) {
-                                details.remove(detail);
-                            }
-                        }
+                        Stream.of(CharacterPageDetail.values())
+                                .filter(detail -> detail.label(false).toLowerCase(Locale.ROOT).equals(name))
+                                .forEach(details::remove);
                     }
                 }
             }
@@ -123,11 +122,9 @@ record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode 
         if (!pageNumbers) {
             parts.add(NO_PAGE_NUMBERS);
         }
-        for (CharacterPageDetail detail : CharacterPageDetail.values()) {
-            if (!characterDetails.contains(detail)) {
-                parts.add(WITHOUT + detail.label(false).toLowerCase(Locale.ROOT));
-            }
-        }
+        Stream.of(CharacterPageDetail.values()).filter(detail -> !characterDetails.contains(detail))
+                .map(detail -> WITHOUT + detail.label(false).toLowerCase(Locale.ROOT))
+                .forEach(parts::add);
         if (!highlight.isEmpty()) {
             parts.add(HIGHLIGHT + highlight);
         }

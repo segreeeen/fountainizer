@@ -264,7 +264,7 @@ final class Workspace {
     }
 
     private void restore(Session session, EditorWindow first) {
-        for (int index = 0; index < session.windows().size(); index++) {
+        for (int index = 0; index < session.windows().size(); index++) { // the first window is there already
             Session.Window state = session.windows().get(index);
             EditorWindow window = index == 0 ? first : addWindow(new EditorWindow(new Stage(), this));
             window.place(state);

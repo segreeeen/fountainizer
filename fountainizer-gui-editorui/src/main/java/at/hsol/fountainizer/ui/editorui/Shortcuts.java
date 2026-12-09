@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 /**
  * The shortcut of every {@link EditorAction} (spec, 4.13): the defaults, as changed by the user. Kept in
@@ -46,9 +47,7 @@ final class Shortcuts {
 
     static Shortcuts defaults() {
         Map<EditorAction, KeyCombination> shortcuts = new EnumMap<>(EditorAction.class);
-        for (EditorAction action : EditorAction.values()) {
-            shortcuts.put(action, action.defaultShortcut());
-        }
+        Stream.of(EditorAction.values()).forEach(action -> shortcuts.put(action, action.defaultShortcut()));
         return new Shortcuts(shortcuts);
     }
 
@@ -95,12 +94,9 @@ final class Shortcuts {
 
     /** The other action that has {@code shortcut} already, if one has. */
     Optional<EditorAction> actionWith(KeyCombination shortcut, EditorAction except) {
-        for (EditorAction action : EditorAction.values()) {
-            if (action != except && of(action) != null && same(of(action), shortcut)) {
-                return Optional.of(action);
-            }
-        }
-        return Optional.empty();
+        return Stream.of(EditorAction.values())
+                .filter(action -> action != except && of(action) != null && same(of(action), shortcut))
+                .findFirst();
     }
 
     /** Whether the editor uses {@code shortcut} itself (copy, paste …), so no action can have it. */
@@ -189,7 +185,7 @@ final class Shortcuts {
 
     static Shortcuts fromProperties(Properties properties) {
         Shortcuts shortcuts = defaults();
-        for (EditorAction action : EditorAction.values()) {
+        for (EditorAction action : EditorAction.values()) { // a loop: each shortcut read builds on those before
             String value = properties.getProperty(KEY_PREFIX + action.camelCase());
             if (value == null || value.isBlank()) {
                 continue;

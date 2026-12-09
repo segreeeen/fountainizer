@@ -35,6 +35,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static at.hsol.fountainizer.ui.editorui.DialogParts.GAP;
 
@@ -135,11 +137,7 @@ final class PaletteEditor {
 
     /** Puts {@code palette} in place of the one with its id and shows it. */
     private void replace(Palette palette) {
-        for (int index = 0; index < palettes.size(); index++) {
-            if (palettes.get(index).id().equals(palette.id())) {
-                palettes.set(index, palette);
-            }
-        }
+        palettes.replaceAll(old -> old.id().equals(palette.id()) ? palette : old);
         changed.add(palette.id());
         chooser.setValue(palette);
     }
@@ -171,11 +169,9 @@ final class PaletteEditor {
 
     /** {@code name}, or with a number behind it if a palette has that name already: "Nord – eigene 2". */
     private String uniqueName(String name) {
-        String unique = name;
-        for (int number = 2; hasName(unique); number++) {
-            unique = name + " " + number;
-        }
-        return unique;
+        Stream<String> numbered = IntStream.iterate(2, number -> number + 1).mapToObj(number -> name + " " + number);
+        return Stream.concat(Stream.of(name), numbered).filter(candidate -> !hasName(candidate)).findFirst()
+                .orElseThrow();
     }
 
     private boolean hasName(String name) {
@@ -187,10 +183,10 @@ final class PaletteEditor {
     private void show(Palette palette) {
         filling = true;
         try {
-            for (PaletteRole role : PaletteRole.values()) {
+            Stream.of(PaletteRole.values()).forEach(role -> {
                 pickers.get(role).setValue(palette.color(role));
                 hexFields.get(role).setText(Palette.hex(palette.color(role)));
-            }
+            });
         } finally {
             filling = false;
         }
@@ -207,7 +203,7 @@ final class PaletteEditor {
         colors.setVgap(GAP / 2);
         int column = 0;
         int row = 0;
-        for (PaletteRole.Section section : PaletteRole.Section.values()) {
+        for (PaletteRole.Section section : PaletteRole.Section.values()) { // a loop: it places rows and columns
             if (section == PaletteRole.Section.LINE_TYPES) {
                 column = 3; // the line types beside interface and editor
                 row = 0;
@@ -215,7 +211,7 @@ final class PaletteEditor {
             Label title = DialogParts.section(section.messageKey());
             GridPane.setMargin(title, new Insets(row > 0 ? SECTION_GAP : 0, 0, 0, column > 0 ? 2 * GAP : 0));
             colors.add(title, column, row++, 3, 1);
-            for (PaletteRole role : PaletteRole.values()) {
+            for (PaletteRole role : PaletteRole.values()) { // it places rows and columns
                 if (role.section() == section) {
                     Label label = new Label(Messages.get(role.messageKey()));
                     if (column > 0) {

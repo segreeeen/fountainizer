@@ -120,7 +120,7 @@ final class DockArea {
     /** The layout as it is now, with the borders and floating windows where the user put them. */
     DockLayout layout() {
         DockLayout current = layout;
-        for (Map.Entry<String, Stage> floating : floatingWindows.entrySet()) {
+        for (Map.Entry<String, Stage> floating : floatingWindows.entrySet()) { // each step builds on the last
             Stage stage = floating.getValue();
             if (stage.getWidth() > 0 && stage.getHeight() > 0) {
                 current = current.floatingAt(floating.getKey(), new DockLayout.Bounds(stage.getX(), stage.getY(),
@@ -212,12 +212,9 @@ final class DockArea {
         edges.clear();
         bars.forEach(bar -> bar.getChildren().clear());
         bars.clear();
-        for (String id : List.copyOf(floatingWindows.keySet())) {
-            DockLayout.Placement placement = layout.placement(id);
-            if (!placement.shown() || !placement.floating()) {
-                closeFloatingWindow(id);
-            }
-        }
+        List.copyOf(floatingWindows.keySet()).stream() // a copy: closing a window takes it out of the map
+                .filter(id -> !layout.placement(id).shown() || !layout.placement(id).floating())
+                .forEach(this::closeFloatingWindow);
 
         Node middle = withEdges(split(Orientation.HORIZONTAL, side(DockLayout.Side.LEFT), center,
                         side(DockLayout.Side.RIGHT), DockLayout.Side.LEFT, DockLayout.Side.RIGHT),
@@ -227,11 +224,9 @@ final class DockArea {
                 DockLayout.Side.TOP, DockLayout.Side.BOTTOM);
         root.getChildren().setAll(all, dropMarker);
 
-        for (String id : layout.floating()) {
-            if (panes.containsKey(id) && !floatingWindows.containsKey(id)) {
-                openFloatingWindow(id);
-            }
-        }
+        layout.floating().stream()
+                .filter(id -> panes.containsKey(id) && !floatingWindows.containsKey(id))
+                .forEach(this::openFloatingWindow);
         panes.forEach((id, pane) -> {
             pane.show(layout.placement(id));
             shown.get(id).set(layout.placement(id).shown());

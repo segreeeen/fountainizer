@@ -37,7 +37,7 @@ record TypedName(int start, String prefix, List<String> otherSpeakers) {
         }
 
         int start = Math.max(lineBeforeCaret.lastIndexOf(GROUP_SEPARATOR) + 1, forced ? 1 : 0);
-        while (start < lineBeforeCaret.length() && lineBeforeCaret.charAt(start) == ' ') {
+        while (start < lineBeforeCaret.length() && lineBeforeCaret.charAt(start) == ' ') { // positions in the line
             start++;
         }
         String prefix = lineBeforeCaret.substring(start);

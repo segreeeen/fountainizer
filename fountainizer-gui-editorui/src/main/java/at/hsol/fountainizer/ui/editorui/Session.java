@@ -78,7 +78,7 @@ record Session(List<Window> windows) {
     void save(Path file) {
         Properties properties = new Properties();
         properties.setProperty("windows", Integer.toString(windows.size()));
-        for (int w = 0; w < windows.size(); w++) {
+        for (int w = 0; w < windows.size(); w++) { // the number is part of the key
             Window window = windows.get(w);
             String prefix = "window." + w + ".";
             properties.setProperty(prefix + "x", Double.toString(window.x()));
@@ -88,7 +88,7 @@ record Session(List<Window> windows) {
             properties.setProperty(prefix + "maximized", Boolean.toString(window.maximized()));
             properties.setProperty(prefix + "selected", Integer.toString(window.selected()));
             properties.setProperty(prefix + "tabs", Integer.toString(window.tabs().size()));
-            for (int t = 0; t < window.tabs().size(); t++) {
+            for (int t = 0; t < window.tabs().size(); t++) { // the number is part of the key
                 Tab tab = window.tabs().get(t);
                 properties.setProperty(prefix + "tab." + t + ".backup", tab.backupKey());
                 if (tab.file() != null) {
@@ -112,10 +112,10 @@ record Session(List<Window> windows) {
     private static Session read(Properties properties) {
         List<Window> windows = new ArrayList<>();
         Set<String> seen = new HashSet<>(); // a script is open once; a session with it twice keeps the first
-        for (int w = 0; w < number(properties, "windows"); w++) {
+        for (int w = 0; w < number(properties, "windows"); w++) { // the number is part of the key
             String prefix = "window." + w + ".";
             List<Tab> tabs = new ArrayList<>();
-            for (int t = 0; t < number(properties, prefix + "tabs"); t++) {
+            for (int t = 0; t < number(properties, prefix + "tabs"); t++) { // the number is part of the key
                 tab(properties, prefix + "tab." + t + ".")
                         .filter(tab -> seen.add(tab.backupKey()))
                         .ifPresent(tabs::add);

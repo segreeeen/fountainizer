@@ -55,7 +55,7 @@ final class ShortcutEditor {
         list.setPadding(new Insets(GAP));
         int row = 0;
         EditorAction.Group group = null;
-        for (EditorAction action : EditorAction.values()) {
+        for (EditorAction action : EditorAction.values()) { // a loop: rows, and a title where a group begins
             if (action.group() != group) {
                 group = action.group();
                 Label section = DialogParts.section(group.messageKey());

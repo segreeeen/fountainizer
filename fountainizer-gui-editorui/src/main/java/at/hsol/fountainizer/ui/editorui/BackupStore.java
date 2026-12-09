@@ -17,8 +17,8 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
@@ -195,7 +195,7 @@ final class BackupStore {
             if (!Files.isDirectory(source)) {
                 return;
             }
-            for (Path version : list(source.resolve(VERSIONS))) {
+            for (Path version : list(source.resolve(VERSIONS))) { // a loop: moving throws IOException
                 Files.move(version, target.resolve(VERSIONS).resolve(version.getFileName()),
                         StandardCopyOption.REPLACE_EXISTING);
             }
@@ -234,7 +234,7 @@ final class BackupStore {
     static void moveAll(Path from, Path to) {
         try {
             Files.createDirectories(to);
-            for (Path folder : list(from)) {
+            for (Path folder : list(from)) { // a loop: moving throws IOException
                 if (isKey(folder.getFileName().toString()) && Files.isDirectory(folder)) {
                     moveFolder(folder, to.resolve(folder.getFileName().toString()));
                 }
@@ -250,7 +250,7 @@ final class BackupStore {
     /** Copies file by file (the target may be on another drive), then deletes the source. */
     private static void moveFolder(Path source, Path target) throws IOException {
         try (Stream<Path> paths = Files.walk(source)) {
-            for (Path path : paths.toList()) {
+            for (Path path : paths.toList()) { // a loop: copying throws IOException
                 Path copy = target.resolve(source.relativize(path).toString());
                 if (Files.isDirectory(path)) {
                     Files.createDirectories(copy);
@@ -271,16 +271,12 @@ final class BackupStore {
 
     /** The scripts with changes in no file, newest first; {@code open} are the keys of the open scripts. */
     List<UnsavedScript> unsavedScripts(Collection<String> open) {
-        List<UnsavedScript> scripts = new ArrayList<>();
-        for (Path folder : list(directory)) {
-            String key = folder.getFileName().toString();
-            Path current = folder.resolve(CURRENT);
-            if (isKey(key) && !open.contains(key) && Files.exists(current)) {
-                unsavedScript(key, folder, current).ifPresent(scripts::add);
-            }
-        }
-        scripts.sort(Comparator.comparing(UnsavedScript::lastEdited).reversed());
-        return scripts;
+        return list(directory).stream()
+                .filter(folder -> isKey(key(folder)) && !open.contains(key(folder))
+                        && Files.exists(folder.resolve(CURRENT)))
+                .flatMap(folder -> unsavedScript(key(folder), folder, folder.resolve(CURRENT)).stream())
+                .sorted(Comparator.comparing(UnsavedScript::lastEdited).reversed())
+                .toList();
     }
 
     private Optional<UnsavedScript> unsavedScript(String key, Path folder, Path current) {
@@ -320,12 +316,10 @@ final class BackupStore {
 
     /** The kept versions of a script, the newest first. */
     List<Version> versions(String key) {
-        List<Version> versions = new ArrayList<>();
-        for (Path file : list(directory.resolve(key).resolve(VERSIONS))) {
-            version(file).ifPresent(versions::add);
-        }
-        versions.sort(Comparator.comparing(Version::time).reversed());
-        return versions;
+        return list(directory.resolve(key).resolve(VERSIONS)).stream()
+                .flatMap(file -> version(file).stream())
+                .sorted(Comparator.comparing(Version::time).reversed())
+                .toList();
     }
 
     /** The newest backup of a script, if there is one. */
@@ -356,14 +350,14 @@ final class BackupStore {
      * (a closed script nobody touched since). {@code keep} lists folders that stay anyway: open scripts.
      */
     void deleteOlderThan(Instant limit, List<String> keep) {
-        for (Path folder : list(directory)) {
+        for (Path folder : list(directory)) { // a loop: deleting throws IOException
             String key = folder.getFileName().toString();
             // only our folders: the backup folder may be one where the user keeps other things too
             if (!isKey(key) || !Files.isDirectory(folder) || keep.contains(key)) {
                 continue;
             }
             try {
-                for (Version version : versions(folder.getFileName().toString())) {
+                for (Version version : versions(folder.getFileName().toString())) { // deleting throws IOException
                     if (version.time().isBefore(limit)) {
                         Files.deleteIfExists(version.file());
                     }
@@ -388,14 +382,11 @@ final class BackupStore {
         if (!name.endsWith(EXTENSION)) {
             return Optional.empty();
         }
-        String time = name.substring(0, name.length() - EXTENSION.length());
-        Kind kind = Kind.EDITS;
-        for (Kind candidate : Kind.values()) {
-            if (!candidate.suffix.isEmpty() && time.endsWith(candidate.suffix)) {
-                kind = candidate;
-                time = time.substring(0, time.length() - candidate.suffix.length());
-            }
-        }
+        String withKind = name.substring(0, name.length() - EXTENSION.length());
+        Kind kind = Stream.of(Kind.values())
+                .filter(candidate -> !candidate.suffix.isEmpty() && withKind.endsWith(candidate.suffix))
+                .findFirst().orElse(Kind.EDITS);
+        String time = withKind.substring(0, withKind.length() - kind.suffix.length());
         try {
             return Optional.of(new Version(Instant.from(VERSION_NAME.parse(time)), kind, file));
         } catch (RuntimeException e) {
@@ -435,6 +426,11 @@ final class BackupStore {
         }
     }
 
+    /** The name of a script's folder: the key of the script. */
+    private static String key(Path folder) {
+        return folder.getFileName().toString();
+    }
+
     private static List<Path> list(Path folder) {
         if (!Files.isDirectory(folder)) {
             return List.of();
@@ -452,7 +448,7 @@ final class BackupStore {
 
     private static void deleteFolder(Path folder) throws IOException {
         try (Stream<Path> paths = Files.walk(folder)) {
-            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) { // deleting throws IOException
                 Files.deleteIfExists(path);
             }
         }

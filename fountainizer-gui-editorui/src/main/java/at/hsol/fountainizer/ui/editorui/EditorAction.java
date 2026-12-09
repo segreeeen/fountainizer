@@ -130,11 +130,6 @@ enum EditorAction {
 
     /** {@code SAVE_AS} is {@code saveAs}; also the key in the settings file. */
     String camelCase() {
-        String[] words = name().toLowerCase(Locale.ROOT).split("_");
-        StringBuilder key = new StringBuilder(words[0]);
-        for (int i = 1; i < words.length; i++) {
-            key.append(Character.toUpperCase(words[i].charAt(0))).append(words[i].substring(1));
-        }
-        return key.toString();
+        return Messages.keyName(this);
     }
 }

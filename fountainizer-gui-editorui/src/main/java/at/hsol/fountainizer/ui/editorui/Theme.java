@@ -62,7 +62,7 @@ final class Theme {
         if (!installed) {
             installed = true;
             Window.getWindows().addListener((ListChangeListener<Window>) change -> {
-                while (change.next()) {
+                while (change.next()) { // how a list change is read
                     change.getAddedSubList().forEach(window -> style(window, null));
                 }
             });

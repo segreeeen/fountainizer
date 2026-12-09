@@ -51,7 +51,7 @@ final class ScriptEdits {
         }
         boolean all = true;
         boolean any = false;
-        for (int i = 0; i < lines.count(); i++) {
+        for (int i = 0; i < lines.count(); i++) { // positions in the lines
             if (EmphasisToggle.hasText(lines.text(i), lines.from(i, start), lines.to(i, end))) {
                 any = true;
                 all &= EmphasisToggle.has(lines.text(i), lines.from(i, start), lines.to(i, end), kind);
@@ -62,7 +62,7 @@ final class ScriptEdits {
         int selectionStart = -1;
         int selectionEnd = -1;
         int offset = lines.start(0);
-        for (int i = 0; i < lines.count(); i++) {
+        for (int i = 0; i < lines.count(); i++) { // positions in the lines
             String line = lines.text(i);
             int from = lines.from(i, start);
             int to = lines.to(i, end);
@@ -127,7 +127,7 @@ final class ScriptEdits {
         Lines lines = Lines.of(text, start, end);
         boolean all = true;
         boolean any = false;
-        for (int i = 0; i < lines.count(); i++) {
+        for (int i = 0; i < lines.count(); i++) { // positions in the lines
             String line = lines.text(i);
             if (!line.isBlank()) {
                 any = true;
@@ -135,7 +135,7 @@ final class ScriptEdits {
             }
         }
         List<String> changed = new ArrayList<>();
-        for (int i = 0; i < lines.count(); i++) {
+        for (int i = 0; i < lines.count(); i++) { // positions in the lines
             String line = lines.text(i);
             if (line.isBlank()) {
                 changed.add(line);
@@ -148,7 +148,7 @@ final class ScriptEdits {
         int first = lines.start(0);
         int newStart = first + shifted(lines.text(0), changed.getFirst(), start - first);
         int lastStart = first;
-        for (int i = 0; i < lines.count() - 1; i++) {
+        for (int i = 0; i < lines.count() - 1; i++) { // positions in the lines
             lastStart += changed.get(i).length() + 1;
         }
         int last = lines.count() - 1;
@@ -262,7 +262,7 @@ final class ScriptEdits {
 
         int start(int i) {
             int position = firstStart;
-            for (int j = 0; j < i; j++) {
+            for (int j = 0; j < i; j++) { // positions in the lines
                 position += lines.get(j).length() + 1;
             }
             return position;

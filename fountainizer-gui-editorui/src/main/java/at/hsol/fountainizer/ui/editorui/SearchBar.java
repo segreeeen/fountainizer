@@ -14,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The search bar of a window (spec, 4.32): a field, where the search is ("3 von 293"), up and down, and whether
@@ -49,9 +50,7 @@ final class SearchBar implements DockBars.Bar {
         down.setTooltip(new Tooltip(Messages.get("search.next.tip")));
         down.setOnAction(event -> finder.step(true));
         matchCase.setTooltip(new Tooltip(Messages.get("find.caseSensitive")));
-        for (Node control : Set.of(up, down, matchCase)) {
-            control.setFocusTraversable(false);
-        }
+        Stream.of(up, down, matchCase).forEach(control -> control.setFocusTraversable(false));
         node = new HBox(6, field, status, up, down, matchCase);
         node.setAlignment(Pos.CENTER_LEFT);
         node.getStyleClass().add("search-bar");

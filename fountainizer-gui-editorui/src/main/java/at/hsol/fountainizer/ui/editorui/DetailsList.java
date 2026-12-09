@@ -3,8 +3,8 @@ package at.hsol.fountainizer.ui.editorui;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
-import javafx.scene.Scene;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -16,13 +16,15 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * A list in the script details whose entries lead to a place in the script: the notes (spec, 4.19), the scenes
@@ -80,10 +82,10 @@ final class DetailsList<T> {
                 BiPredicate<T, String> matches) {
         this.matches = matches;
         this.none = new Label(none);
-        for (Label placeholder : List.of(this.none, noMatch)) {
+        Stream.of(this.none, noMatch).forEach(placeholder -> {
             placeholder.setWrapText(true);
             placeholder.getStyleClass().add("details-none");
-        }
+        });
         list.setPlaceholder(this.none);
         filter.setPromptText(Messages.get("details.filter"));
         filter.getStyleClass().add("details-filter");
@@ -151,21 +153,13 @@ final class DetailsList<T> {
 
     private void applyFilter() {
         String query = filter.getText().strip().toLowerCase(Locale.ROOT);
-        List<T> shown = new ArrayList<>();
-        for (T item : all) {
-            if (query.isEmpty() || matches.test(item, query)) {
-                shown.add(item);
-            }
-        }
+        List<T> shown = all.stream().filter(item -> query.isEmpty() || matches.test(item, query)).toList();
         list.setPlaceholder(all.isEmpty() ? none : noMatch);
         java.util.Set<Object> selected = new java.util.HashSet<>();
         list.getSelectionModel().getSelectedItems().forEach(item -> selected.add(identity.apply(item)));
         list.getItems().setAll(shown);
-        for (int i = 0; i < shown.size(); i++) {
-            if (selected.contains(identity.apply(shown.get(i)))) {
-                list.getSelectionModel().select(i);
-            }
-        }
+        IntStream.range(0, shown.size()).filter(i -> selected.contains(identity.apply(shown.get(i))))
+                .forEach(i -> list.getSelectionModel().select(i));
     }
 
     /** Whether {@code text} contains the query (given in lower case), case ignored. */
@@ -231,25 +225,19 @@ final class DetailsList<T> {
 
     /** Whether the mouse is in the part of an entry with fields to type in. */
     private static boolean inForm(MouseEvent event) {
-        for (Node at = event.getPickResult().getIntersectedNode(); at != null; at = at.getParent()) {
-            if (at.getStyleClass().contains(FORM)) {
-                return true;
-            }
-            if (at instanceof ListCell<?>) {
-                return false;
-            }
-        }
-        return false;
+        return withParents(event).filter(at -> at.getStyleClass().contains(FORM) || at instanceof ListCell<?>)
+                .findFirst().map(at -> at.getStyleClass().contains(FORM)).orElse(false);
     }
 
     /** Whether the mouse is on an entry, not on the scroll bar or below the last entry. */
     private static boolean onEntry(MouseEvent event) {
-        for (Node at = event.getPickResult().getIntersectedNode(); at != null; at = at.getParent()) {
-            if (at instanceof ListCell<?> cell) {
-                return !cell.isEmpty();
-            }
-        }
-        return false;
+        return withParents(event).filter(ListCell.class::isInstance).map(ListCell.class::cast).findFirst()
+                .map(cell -> !cell.isEmpty()).orElse(false);
+    }
+
+    /** The node under the mouse, then its parent, and so on up. */
+    private static Stream<Node> withParents(MouseEvent event) {
+        return Stream.iterate(event.getPickResult().getIntersectedNode(), Objects::nonNull, Node::getParent);
     }
 
     private final class Cell extends ListCell<T> {

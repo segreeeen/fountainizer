@@ -73,7 +73,7 @@ record PageSetup(PageLayout.Template template, PageLayout layout) {
         layout = layout.withMargins(new PageLayout.Margins(
                 points(properties, "margin.top", m.top()), points(properties, "margin.right", m.right()),
                 points(properties, "margin.bottom", m.bottom()), points(properties, "margin.left", m.left())));
-        for (LineType type : PageLayout.ELEMENTS) {
+        for (LineType type : PageLayout.ELEMENTS) { // each step builds on the layout before
             String key = name(type) + ".";
             PageLayout.Spacing s = layout.spacing(type);
             layout = layout.withSpacing(type, new PageLayout.Spacing(
@@ -99,7 +99,7 @@ record PageSetup(PageLayout.Template template, PageLayout layout) {
         entries.put(PREFIX + "margin.right", mm(m.right()));
         entries.put(PREFIX + "margin.bottom", mm(m.bottom()));
         entries.put(PREFIX + "margin.left", mm(m.left()));
-        for (LineType type : PageLayout.ELEMENTS) {
+        PageLayout.ELEMENTS.forEach(type -> {
             String key = PREFIX + name(type) + ".";
             PageLayout.Spacing s = layout.spacing(type);
             entries.put(key + "left", mm(s.left()));
@@ -107,7 +107,7 @@ record PageSetup(PageLayout.Template template, PageLayout layout) {
             entries.put(key + "before", mm(s.before()));
             entries.put(key + "after", mm(s.after()));
             entries.put(key + "align", s.alignment().name().toLowerCase(Locale.ROOT));
-        }
+        });
         return entries;
     }
 

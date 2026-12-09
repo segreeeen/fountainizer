@@ -34,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The slim bars of a window (spec, 4.31, 4.32): the toolbar and the search bar, around the panes and the editor
@@ -153,7 +154,7 @@ final class DockBars {
 
     private void rebuild() {
         Map<DockLayout.Side, List<Node>> docked = new HashMap<>();
-        for (Entry entry : bars.values()) {
+        for (Entry entry : bars.values()) { // a loop: it places each bar and collects them by side
             DockLayout.BarPlacement placement = placement(entry.id);
             DockLayout.Side side = entry.sides.contains(placement.side()) ? placement.side() : DockLayout.Side.TOP;
             boolean floating = placement.shown() && placement.floating();
@@ -244,16 +245,13 @@ final class DockBars {
         DockLayout.BarPlacement placement = placement(entry.id);
         ContextMenu menu = new ContextMenu();
         ToggleGroup sides = new ToggleGroup();
-        for (DockLayout.Side side : DockLayout.Side.values()) {
-            if (!entry.sides.contains(side)) {
-                continue;
-            }
+        Stream.of(DockLayout.Side.values()).filter(entry.sides::contains).forEach(side -> {
             RadioMenuItem item = new RadioMenuItem(Messages.get(side.messageKey()));
             item.setToggleGroup(sides);
             item.setSelected(!placement.floating() && placement.side() == side);
             item.setOnAction(event -> place(entry.id, placement(entry.id).at(side)));
             menu.getItems().add(item);
-        }
+        });
         MenuItem floating = new MenuItem(Messages.get(placement.floating() ? "dockbar.dock" : "dockbar.float"));
         floating.setOnAction(event -> place(entry.id, placement(entry.id).floating(!placement.floating())));
         MenuItem hide = new MenuItem(Messages.get("dockbar.hide"));

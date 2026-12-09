@@ -8,6 +8,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The colors of the whole editor (spec, 4.10): one color for every {@link PaletteRole}.
@@ -45,9 +47,8 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
         Objects.requireNonNull(name, "name");
         EnumMap<PaletteRole, Color> all = new EnumMap<>(PaletteRole.class);
         all.putAll(colors);
-        for (PaletteRole role : PaletteRole.values()) {
-            Objects.requireNonNull(all.get(role), () -> "The palette " + id + " has no color for " + role.key());
-        }
+        Stream.of(PaletteRole.values()).forEach(role ->
+                Objects.requireNonNull(all.get(role), () -> "The palette " + id + " has no color for " + role.key()));
         colors = Collections.unmodifiableMap(all);
     }
 
@@ -138,9 +139,9 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
         Color accent = color(PaletteRole.ACCENT);
         boolean dark = isDark();
         StringBuilder css = new StringBuilder(".root {\n");
-        for (PaletteRole role : PaletteRole.values()) {
-            css.append("    ").append(role.cssName()).append(": ").append(hex(color(role))).append(";\n");
-        }
+        css.append(Stream.of(PaletteRole.values())
+                .map(role -> "    " + role.cssName() + ": " + hex(color(role)) + ";\n")
+                .collect(Collectors.joining()));
         Color buttons = base();
         css.append("    -fe-preview-background: ").append(hex(previewBackground())).append(";\n");
         css.append("    -fx-base: ").append(hex(buttons)).append(";\n")
@@ -255,11 +256,11 @@ record Palette(String id, String name, boolean builtIn, String template, Map<Pal
     static Palette fromProperties(String id, Properties properties, String prefix, boolean builtIn,
                                   Palette fallback, String defaultName) {
         EnumMap<PaletteRole, Color> colors = new EnumMap<>(PaletteRole.class);
-        for (PaletteRole role : PaletteRole.values()) {
+        Stream.of(PaletteRole.values()).forEach(role -> {
             Color color = parseHex(properties.getProperty(prefix + role.key(), ""));
             colors.put(role, color != null ? color : Objects.requireNonNull(fallback,
                     () -> "No color for " + role.key() + " in " + id).color(role));
-        }
+        });
         String name = properties.getProperty(prefix + NAME, defaultName);
         return new Palette(id, name, builtIn, properties.getProperty(prefix + TEMPLATE), colors);
     }

@@ -52,7 +52,7 @@ final class ScriptLayout {
      */
     static List<String> lineClasses(Content parsed, int lineCount) {
         String[] classes = new String[lineCount];
-        for (Line line : parsed) {
+        for (Line line : parsed) { // a loop: by the position of each line in the text
             int lineNr = line.getLineNr();
             if (lineNr >= 0 && lineNr < lineCount) {
                 classes[lineNr] = styleClassOf(line.getLineType());
@@ -82,7 +82,7 @@ final class ScriptLayout {
         // a wide editor keeps the column of the print; a narrow one wraps earlier, the indents stay
         double beyondColumn = Math.max(0, available - layout.columnWidth() * scale);
         StringBuilder css = new StringBuilder();
-        for (LineType type : LAID_OUT) {
+        for (LineType type : LAID_OUT) { // a loop: the rules of each type share the measures above
             PageLayout.Spacing indent = layout.spacing(type);
             double top = indent.before() * scale + (type == LineType.HEADING ? HEADING_SPACE * characterWidth : 0);
             double right = beyondColumn + indent.right() * scale;

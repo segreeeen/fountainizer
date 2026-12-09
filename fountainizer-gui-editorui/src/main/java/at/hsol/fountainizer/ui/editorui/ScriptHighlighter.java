@@ -8,7 +8,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -45,7 +44,7 @@ final class ScriptHighlighter {
         List<StyledSpan> spans = new ArrayList<>();
         String[] lines = text.split("\n", -1);
         int lineStart = 0;
-        for (int lineNr = 0; lineNr < lines.length; lineNr++) {
+        for (int lineNr = 0; lineNr < lines.length; lineNr++) { // positions in the text
             String line = lines[lineNr];
             addLineSpans(spans, line, lineTypes.get(lineNr), inComment, lineStart);
 
@@ -65,10 +64,8 @@ final class ScriptHighlighter {
 
     private static boolean[] commentCharacters(String text) {
         boolean[] inComment = new boolean[text.length()];
-        Matcher m = BLOCK_COMMENT.matcher(text);
-        while (m.find()) {
-            Arrays.fill(inComment, m.start(), m.end(), true);
-        }
+        BLOCK_COMMENT.matcher(text).results()
+                .forEach(match -> Arrays.fill(inComment, match.start(), match.end(), true));
         return inComment;
     }
 
@@ -88,9 +85,9 @@ final class ScriptHighlighter {
             return;
         }
 
-        for (int i = 0; i < line.length(); i++) {
+        for (int i = 0; i < line.length(); i++) { // positions in the text
             List<String> styles = new ArrayList<>(lineStyles);
-            for (EmphasisScanner.Emphasis emphasis : emphases) {
+            for (EmphasisScanner.Emphasis emphasis : emphases) { // a loop: at the position i of the line
                 if (i >= emphasis.start() && i < emphasis.end()) {
                     styles.add(styleClassOf(emphasis.kind()));
                 }
@@ -103,7 +100,7 @@ final class ScriptHighlighter {
     }
 
     private static boolean containsTrue(boolean[] values, int from, int to) {
-        for (int i = from; i < to; i++) {
+        for (int i = from; i < to; i++) { // positions in the text
             if (values[i]) {
                 return true;
             }
