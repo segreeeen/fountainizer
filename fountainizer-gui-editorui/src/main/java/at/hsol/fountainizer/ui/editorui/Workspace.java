@@ -67,6 +67,7 @@ final class Workspace {
         Theme.use(Palettes.selected(EditorHome.settings(), all));
         Theme.useScreenplayLayout(settings.screenplayLayout());
         Theme.useLinesBelowCursor(settings.linesBelowCursor());
+        Theme.useScrollTogether(settings.scrollTogether());
         Shortcuts.use(Shortcuts.load(EditorHome.settings()));
         Theme.usePageSetup(PageSetup.load(EditorHome.settings()));
         Theme.useEditorZoom(EditorZoom.load(EditorHome.settings()));
@@ -210,6 +211,7 @@ final class Workspace {
         settings = result.settings();
         Theme.useScreenplayLayout(settings.screenplayLayout());
         Theme.useLinesBelowCursor(settings.linesBelowCursor());
+        Theme.useScrollTogether(settings.scrollTogether());
         saveSettings(backups.changeSettings(settings)); // only once the backups have moved, if they move
         PaletteEditor.Changes colors = result.palettes();
         Theme.use(colors.selected());

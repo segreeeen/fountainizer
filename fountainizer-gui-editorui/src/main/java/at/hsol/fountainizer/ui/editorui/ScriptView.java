@@ -81,6 +81,18 @@ final class ScriptView {
         editor.onTextChanged(this::show);
         editor.completeCharacterNames(() -> latest.parsed());
         editor.onCursorLineChanged(htmlPreview::followLine);
+        // editor and preview scroll together (spec, 4.42); a click in the preview goes to its line (4.43)
+        editor.onScrolled(line -> {
+            if (Theme.scrollTogetherProperty().get() && previewMode == PreviewMode.HTML) {
+                htmlPreview.scrollToLine(line);
+            }
+        });
+        htmlPreview.onScrolledByUser(line -> {
+            if (Theme.scrollTogetherProperty().get()) {
+                editor.scrollToLine(line);
+            }
+        });
+        htmlPreview.onLineClicked(editor::goToQuietly);
         editor.onCaretMoved(() -> statusBar.showPosition(editor.cursorLine(), editor.cursorColumn()));
         statusBar.showPosition(0, 0);
         htmlPreviewDelay.setOnFinished(event -> updateHtmlPreview());

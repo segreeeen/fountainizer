@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -12,6 +13,8 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -35,6 +38,7 @@ import java.util.Set;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -102,13 +106,72 @@ final class ScriptEditor {
     private boolean keepLinesBelowCursor;
     /** The cursor or its line moved: the lines below it are checked after the next layout. */
     private boolean keepLinesPending;
+    /** The editor scrolled; its new place is told after the layout. */
+    private boolean scrollPending;
+    /** Until when scrolling is not told: it came from {@link #scrollToLine}. */
+    private long ignoreScrollUntil;
+    /** Where the editor's place goes when it scrolls (spec, 4.42). */
+    private java.util.function.DoubleConsumer scrolledTo = line -> { };
     /** Checks the lines below the cursor once per frame, after the layout ({@link #keepLinesLater()}). */
     private final Runnable afterLayout = () -> {
         if (keepLinesPending) {
             keepLinesPending = false;
             keepLinesBelowCursor();
         }
+        if (scrollPending) {
+            scrollPending = false;
+            if (System.nanoTime() > ignoreScrollUntil) {
+                scrolledTo.accept(topLine());
+            }
+        }
     };
+
+    /** {@code listener} gets the line (with a fraction) at the top whenever the editor has scrolled. */
+    void onScrolled(java.util.function.DoubleConsumer listener) {
+        scrolledTo = listener;
+    }
+
+    /** The line at the top of the editor, with the fraction of it scrolled out at the top; 0 if none is shown. */
+    double topLine() {
+        try {
+            int first = codeArea.firstVisibleParToAllParIndex();
+            Optional<Bounds> bounds = codeArea.getParagraphBoundsOnScreen(first);
+            if (bounds.isEmpty()) {
+                return first;
+            }
+            Bounds local = codeArea.screenToLocal(bounds.get());
+            double height = local.getHeight();
+            if (first == codeArea.getParagraphs().size() - 1) {
+                height = lineHeight(); // the last line is high with the space below the text
+            }
+            return first + (height > 0 ? Math.clamp(-local.getMinY() / height, 0, 0.999) : 0);
+        } catch (RuntimeException e) {
+            return 0; // nothing laid out
+        }
+    }
+
+    /** Scrolls so that the line (with a fraction) is at the top (spec, 4.42); not told back by {@link #onScrolled}. */
+    void scrollToLine(double line) {
+        ignoreScrollUntil = System.nanoTime() + 200_000_000L;
+        keepLinesBelowCursor = false;
+        int paragraph = Math.clamp((int) Math.floor(line), 0, codeArea.getParagraphs().size() - 1);
+        codeArea.showParagraphAtTop(paragraph);
+        codeArea.layout();
+        codeArea.getParagraphBoundsOnScreen(paragraph).ifPresent(bounds -> {
+            Bounds local = codeArea.screenToLocal(bounds);
+            double height = paragraph == codeArea.getParagraphs().size() - 1 ? lineHeight() : local.getHeight();
+            double delta = local.getMinY() + (line - paragraph) * height; // > 0: the text moves up
+            if (Math.abs(delta) >= 1) {
+                scrollBy(paragraph, local.getMinY(), delta);
+            }
+        });
+    }
+
+    /** {@link #goTo}, without telling the scrolling it takes: the preview stays where it is (spec, 4.43). */
+    void goToQuietly(int line) {
+        ignoreScrollUntil = System.nanoTime() + 300_000_000L;
+        goTo(line, 0);
+    }
     /** Held here like {@link #layoutSwitch}: another page layout indents the lines differently (spec, 4.14). */
     private final ChangeListener<PageSetup> pageSwitch = (observable, oldSetup, setup) -> updateLayoutStylesheet();
     /** Held here like {@link #layoutSwitch}: the line of the cursor in the color of the palette. */
@@ -244,8 +307,9 @@ final class ScriptEditor {
                 codeArea.getHeight() / 2);
         double tooLow = cursorTop + cursorHeight + free - codeArea.getHeight(); // > 0: the free lines end below
         double delta;
-        if (cursorTop < 0) {
-            delta = cursorTop; // above the editor: to its top
+        if (cursorTop - free < 0) {
+            // the same free lines above the cursor (spec, 4.41), but not above the start of the text
+            delta = Math.min(0, Math.max(cursorTop - free, Math.min(cursorTop, textStart())));
         } else if (lastLine) {
             // followed by the editor alone (ScriptArea): the cursor goes down to where the free lines end, as far
             // as the start of the text lets it
@@ -448,6 +512,7 @@ final class ScriptEditor {
 
     /** After scrolling: the lines now on screen get their styles, once the editor has been laid out. */
     private void scrolled() {
+        scrollPending = true;
         if (!stylingScrolled) {
             stylingScrolled = true;
             Platform.runLater(() -> {
@@ -669,6 +734,7 @@ final class ScriptEditor {
      */
     void completeCharacterNames(Supplier<ParserResult> script) {
         new NameCompletion(codeArea, script);
+        codeArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> lineKeys(script, event)); // after it: see lineKeys
     }
 
     /** Does an action of the toolbar ({@link EditorAction#onScript()}) on the text: one step for undo. */
@@ -780,13 +846,96 @@ final class ScriptEditor {
         }
     }
 
-    /** {@code listener} gets line and column (from 0) of a click with the shortcut key (Strg) held (spec, 4.37). */
+    /**
+     * {@code listener} gets line and column (from 0) of a click with the shortcut key (Strg) held, and of the cursor
+     * on {@link EditorAction#SHOW_IN_DETAILS} (spec, 4.37).
+     */
     void onShortcutClick(java.util.function.BiConsumer<Integer, Integer> listener) {
+        showInDetails = listener;
         codeArea.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
             if (event.isShortcutDown() && event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
                 listener.accept(codeArea.getCurrentParagraph(), codeArea.getCaretColumn());
             }
         });
+    }
+
+    /** Where {@link EditorAction#SHOW_IN_DETAILS} goes. */
+    private java.util.function.BiConsumer<Integer, Integer> showInDetails = (line, column) -> { };
+
+    /**
+     * The keys that work on lines: Enter (spec, 4.38) and the actions of {@link EditorAction#IN_EDITOR}, with the
+     * shortcuts set now (4.13). After the completion of names, which keeps Enter while its list is open.
+     */
+    private void lineKeys(Supplier<ParserResult> script, KeyEvent event) {
+        if (event.isConsumed()) {
+            return;
+        }
+        if (event.getCode() == KeyCode.ENTER && !event.isShortcutDown() && !event.isAltDown() && !event.isMetaDown()) {
+            Map<Integer, LineType> types = TextSearch.lineTypes(script.get().content());
+            apply(LineEdits.enter(codeArea.getText(), codeArea.getSelection().getStart(),
+                    codeArea.getSelection().getEnd(), types, event.isShiftDown()), false);
+            event.consume();
+            return;
+        }
+        Shortcuts shortcuts = Shortcuts.current();
+        for (EditorAction action : EditorAction.IN_EDITOR) {
+            KeyCombination shortcut = shortcuts.of(action);
+            if (shortcut != null && shortcut.match(event)) {
+                event.consume();
+                runInEditor(action, script);
+                return;
+            }
+        }
+    }
+
+    private void runInEditor(EditorAction action, Supplier<ParserResult> script) {
+        switch (action) {
+            case MOVE_UP, MOVE_DOWN -> {
+                Map<Integer, LineType> types = TextSearch.lineTypes(script.get().content());
+                apply(LineEdits.move(codeArea.getText(), codeArea.getSelection().getStart(),
+                        codeArea.getSelection().getEnd(), action == EditorAction.MOVE_UP, types), true);
+            }
+            case SCROLL_UP -> scrollOneLine(-1);
+            case SCROLL_DOWN -> scrollOneLine(1);
+            case SHOW_IN_DETAILS -> showInDetails.accept(codeArea.getCurrentParagraph(), codeArea.getCaretColumn());
+            default -> throw new IllegalArgumentException("Not an action of the editor: " + action);
+        }
+    }
+
+    /** Makes the edit (nothing for null); {@code ownStep}: not merged with what is typed before or after. */
+    private void apply(ScriptEdits.Edit edit, boolean ownStep) {
+        if (edit == null) {
+            return;
+        }
+        if (ownStep) {
+            codeArea.getUndoManager().preventMerge();
+        }
+        codeArea.replaceText(edit.from(), edit.to(), edit.replacement());
+        if (ownStep) {
+            codeArea.getUndoManager().preventMerge();
+        }
+        codeArea.selectRange(edit.selectionStart(), edit.selectionEnd());
+        codeArea.requestFollowCaret();
+    }
+
+    /** Scrolls the editor by one line, the cursor stays where it is (spec, 4.40). */
+    private void scrollOneLine(int direction) {
+        keepLinesBelowCursor = false; // the cursor may leave the screen; the next move of it brings it back
+        try {
+            int first = codeArea.firstVisibleParToAllParIndex();
+            if (direction < 0 && first == 0 && textStart() >= 0) {
+                return; // the first line is at the top already
+            }
+            double delta = direction * lineHeight();
+            if (direction < 0 && first == 0) {
+                delta = Math.max(delta, textStart()); // not above the start of the text
+            }
+            // by so few px the estimate of the heights does not matter; a region far below the first line, as
+            // scrollBy shows it, did not move the editor down
+            codeArea.scrollYBy(delta);
+        } catch (RuntimeException e) {
+            // nothing laid out yet
+        }
     }
 
     /** The column of the cursor in its line, from 0. */

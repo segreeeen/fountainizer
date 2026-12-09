@@ -107,6 +107,18 @@ final class Theme {
         return LINES_BELOW_CURSOR.getReadOnlyProperty();
     }
 
+    private static final javafx.beans.property.ReadOnlyBooleanWrapper SCROLL_TOGETHER =
+            new javafx.beans.property.ReadOnlyBooleanWrapper(true);
+
+    /** Whether editors and HTML previews scroll together (spec, 4.42). Call on the JavaFX thread. */
+    static void useScrollTogether(boolean together) {
+        SCROLL_TOGETHER.set(together);
+    }
+
+    static javafx.beans.property.ReadOnlyBooleanProperty scrollTogetherProperty() {
+        return SCROLL_TOGETHER.getReadOnlyProperty();
+    }
+
     /** The page layout of all scripts (spec, 4.14): preview, export and editor follow it. Call on the JavaFX thread. */
     static void usePageSetup(PageSetup setup) {
         pageLayout = setup.layout();

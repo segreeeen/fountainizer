@@ -55,6 +55,7 @@ final class HtmlPreview {
 
     HtmlPreview() {
         webView.setContextMenuEnabled(false);
+        listenToTheUser();
         Theme.paletteProperty().addListener(new WeakChangeListener<>(paletteListener));
         Rectangle clip = new Rectangle();
         clip.widthProperty().bind(holder.widthProperty());
@@ -212,6 +213,60 @@ final class HtmlPreview {
         cursorLine = lineNr;
         if (pageLoaded) {
             markCursorLine();
+        }
+    }
+
+    /** Where the user's own scrolling of the page goes (spec, 4.42): the editor's line at its top. */
+    private java.util.function.DoubleConsumer scrolledByUser = line -> { };
+    /** Where a click on a line of the script goes (spec, 4.43). */
+    private java.util.function.IntConsumer lineClicked = line -> { };
+    private boolean reportPending;
+
+    /** {@code listener} gets the editor's line (with a fraction) at the top when the user scrolls the page. */
+    void onScrolledByUser(java.util.function.DoubleConsumer listener) {
+        scrolledByUser = listener;
+    }
+
+    /** {@code listener} gets the editor's line of what is clicked in the page, not on title or character page. */
+    void onLineClicked(java.util.function.IntConsumer listener) {
+        lineClicked = listener;
+    }
+
+    /** The wheel, the scroll bar, the keys: after WebKit has scrolled, the new place goes to the editor. */
+    private void listenToTheUser() {
+        webView.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, event -> reportScrollLater());
+        webView.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_DRAGGED, event -> reportScrollLater());
+        webView.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> reportScrollLater());
+        webView.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED, event -> {
+            if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY || !event.isStillSincePress()
+                    || !pageLoaded) {
+                return; // a drag, e.g. to mark text, goes nowhere
+            }
+            double zoom = webView.getZoom() > 0 ? webView.getZoom() : 1;
+            Object line = engine.executeScript(String.format(Locale.ROOT, "fountainizerLineAt(%.1f, %.1f)",
+                    event.getX() / zoom, event.getY() / zoom));
+            if (line instanceof Number number && number.intValue() >= 0) {
+                lineClicked.accept(number.intValue());
+            }
+        });
+    }
+
+    private void reportScrollLater() {
+        if (!reportPending) {
+            reportPending = true;
+            javafx.application.Platform.runLater(() -> {
+                reportPending = false;
+                if (pageLoaded && engine.executeScript("fountainizerTopLine()") instanceof Number line) {
+                    scrolledByUser.accept(line.doubleValue());
+                }
+            });
+        }
+    }
+
+    /** Scrolls the page so that the editor's line (with a fraction) is at its top (spec, 4.42). */
+    void scrollToLine(double line) {
+        if (pageLoaded) {
+            engine.executeScript(String.format(Locale.ROOT, "fountainizerScrollToLine(%.3f)", line));
         }
     }
 

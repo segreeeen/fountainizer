@@ -61,6 +61,7 @@ final class SettingsDialog {
     private final CheckBox autosave = new CheckBox(Messages.get("settings.autosave"));
     private final CheckBox screenplayLayout = new CheckBox(Messages.get("settings.screenplayLayout"));
     private final CheckBox askPropertiesOnNew = new CheckBox(Messages.get("settings.askPropertiesOnNew"));
+    private final CheckBox scrollTogether = new CheckBox(Messages.get("settings.scrollTogether"));
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
     private final Spinner<Integer> linesBelowCursor = new Spinner<>();
     private final ToggleGroup keep = new ToggleGroup();
@@ -79,6 +80,7 @@ final class SettingsDialog {
         autosave.setSelected(current.autosave());
         screenplayLayout.setSelected(current.screenplayLayout());
         askPropertiesOnNew.setSelected(current.askPropertiesOnNew());
+        scrollTogether.setSelected(current.scrollTogether());
         linesBelowCursor.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(
                 0, EditorSettings.MAX_LINES_BELOW_CURSOR, current.linesBelowCursor()));
         linesBelowCursor.setEditable(true);
@@ -154,6 +156,8 @@ final class SettingsDialog {
         form.add(new Label(Messages.get("settings.linesBelowCursor")), 0, row);
         form.add(withUnit(linesBelowCursor, "settings.linesBelowCursor.unit"), 1, row++, 2, 1);
         form.add(note("settings.linesBelowCursor.note"), 0, row++, 3, 1);
+        form.add(scrollTogether, 0, row++, 3, 1);
+        form.add(note("settings.scrollTogether.note"), 0, row++, 3, 1);
         form.add(askPropertiesOnNew, 0, row++, 3, 1);
         Label backups = section("settings.backups");
         GridPane.setMargin(backups, new Insets(SECTION_GAP, 0, 0, 0));
@@ -194,7 +198,7 @@ final class SettingsDialog {
         return new EditorSettings(folder(backupDirectory.getText()).orElseThrow(), autosave.isSelected(),
                 typedValue(editsPerVersion), keepForEver.isSelected() ? null : Duration.ofDays(typedValue(keepDays)),
                 restoreSession.getValue(), screenplayLayout.isSelected(), typedValue(linesBelowCursor),
-                askPropertiesOnNew.isSelected());
+                askPropertiesOnNew.isSelected(), scrollTogether.isSelected());
     }
 
     /** The folder typed in; none if it is not a full path. */
@@ -235,6 +239,12 @@ final class SettingsDialog {
         Label label = new Label(Messages.get(key));
         label.getStyleClass().add("settings-note");
         label.setWrapText(true);
+        // a wrapped label asks for the width of its whole text: the dialog opened far too wide, and too low for the
+        // lines once wrapped. It is wrapped at a fixed width and as high as its lines.
+        label.setPrefWidth(NOTE_WIDTH);
+        label.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         return label;
     }
+
+    private static final double NOTE_WIDTH = 520;
 }

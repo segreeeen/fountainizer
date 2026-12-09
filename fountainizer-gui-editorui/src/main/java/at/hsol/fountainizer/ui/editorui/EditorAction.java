@@ -47,7 +47,19 @@ enum EditorAction {
     /** The search bar (spec, 4.32). */
     FIND(Group.EDITOR, "Shortcut+F"),
     /** Search and replace (spec, 4.30). */
-    FIND_REPLACE(Group.EDITOR, "Shortcut+H");
+    FIND_REPLACE(Group.EDITOR, "Shortcut+H"),
+    /** The line, or the take in a character line, one up or down (spec, 4.39). */
+    MOVE_UP(Group.EDITOR, "Shortcut+Shift+Up"),
+    MOVE_DOWN(Group.EDITOR, "Shortcut+Shift+Down"),
+    /** The editor one line up or down, the cursor where it is (spec, 4.40). */
+    SCROLL_UP(Group.EDITOR, "Shortcut+Up"),
+    SCROLL_DOWN(Group.EDITOR, "Shortcut+Down"),
+    /** The scene or character at the cursor in the script details, as Strg+Klick (spec, 4.37). */
+    SHOW_IN_DETAILS(Group.EDITOR, "Shortcut+Enter");
+
+    /** Actions on the text of the editor, run by the editor itself ({@code ScriptEditor}). */
+    static final java.util.Set<EditorAction> IN_EDITOR = java.util.EnumSet.of(MOVE_UP, MOVE_DOWN, SCROLL_UP,
+            SCROLL_DOWN, SHOW_IN_DETAILS);
 
     /** Plus, minus and 0 of the keypad zoom with the shortcut key, whatever the shortcuts are. */
     static final Map<KeyCombination, EditorAction> KEYPAD_ZOOM = Map.of(
