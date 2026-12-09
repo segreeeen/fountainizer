@@ -42,10 +42,10 @@ final class SearchBar implements DockBars.Bar {
         field.getStyleClass().add("search-field");
         status.getStyleClass().add("find-status");
         status.setMinWidth(Region.USE_PREF_SIZE);
-        Button up = new Button("↑");
+        Button up = new Button(Symbols.PREVIOUS);
         up.setTooltip(new Tooltip(Messages.get("search.previous.tip")));
         up.setOnAction(event -> finder.step(false));
-        Button down = new Button("↓");
+        Button down = new Button(Symbols.NEXT);
         down.setTooltip(new Tooltip(Messages.get("search.next.tip")));
         down.setOnAction(event -> finder.step(true));
         matchCase.setTooltip(new Tooltip(Messages.get("find.caseSensitive")));

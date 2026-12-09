@@ -60,10 +60,10 @@ final class EditorStatusBar {
      */
     private List<Node> zoomControls() {
         ReadOnlyIntegerProperty zoom = Theme.editorZoomProperty();
-        Button smaller = zoomButton(EditorAction.ZOOM_OUT, "−",
+        Button smaller = zoomButton(EditorAction.ZOOM_OUT, Symbols.SMALLER,
                 () -> Theme.useEditorZoom(EditorZoom.smaller(zoom.get())));
         smaller.disableProperty().bind(zoom.lessThanOrEqualTo(EditorZoom.smallest()));
-        Button larger = zoomButton(EditorAction.ZOOM_IN, "+",
+        Button larger = zoomButton(EditorAction.ZOOM_IN, Symbols.PLUS,
                 () -> Theme.useEditorZoom(EditorZoom.larger(zoom.get())));
         larger.disableProperty().bind(zoom.greaterThanOrEqualTo(EditorZoom.largest()));
 

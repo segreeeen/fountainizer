@@ -64,7 +64,7 @@ final class EditorWindow {
     /** Above the tabs, for the marker that shows where a dragged tab lands; lets the mouse through. */
     private final Pane dropMarkerLayer = new Pane();
     /** "+" after the last tab: a new script (spec, 4.16). Above the tabs, moved along when they change. */
-    private final Button newScript = new Button("+");
+    private final Button newScript = new Button(Symbols.PLUS);
     /** The editor in the middle, the panes around it (spec, 4.18). */
     private final DockArea dock;
     /** In the preview pane: the preview of the tab in front. */

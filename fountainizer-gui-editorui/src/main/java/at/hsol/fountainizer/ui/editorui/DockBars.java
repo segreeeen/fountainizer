@@ -65,7 +65,7 @@ final class DockBars {
         final Bar bar;
         final Set<DockLayout.Side> sides;
         final Label grip = new Label();
-        final Label arrow = new Label("▾");
+        final Label arrow = new Label(Symbols.MENU);
         final BooleanProperty shown = new SimpleBooleanProperty();
         Pane holder;
         Stage window;
@@ -166,7 +166,7 @@ final class DockBars {
             }
             boolean upright = !floating && !side.horizontal();
             entry.bar.orient(upright);
-            entry.grip.setText(upright ? "⋯" : "⋮⋮");
+            entry.grip.setText(upright ? Symbols.GRIP_UPRIGHT_BAR : Symbols.GRIP_LYING_BAR);
             HBox handle = new HBox(entry.grip, entry.arrow);
             handle.setAlignment(Pos.CENTER);
             handle.getStyleClass().add("dock-bar-handle");

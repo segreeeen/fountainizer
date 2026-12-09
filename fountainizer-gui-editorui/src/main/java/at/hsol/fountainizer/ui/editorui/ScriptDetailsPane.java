@@ -40,9 +40,9 @@ final class ScriptDetailsPane {
     private final CharactersView characters = new CharactersView();
     private final NotesView notes = new NotesView();
     private final List<View> views = List.of(
-            new View(DockLayout.SCENES_VIEW, "view.scenes", DockIcons::scenes, scenes.node()),
-            new View(DockLayout.CHARACTERS_VIEW, "view.characters", DockIcons::characters, characters.node()),
-            new View(DockLayout.NOTES_VIEW, "view.notes", DockIcons::notes, notes.node()));
+            new View(DockLayout.SCENES_VIEW, "view.scenes", Icon.SCENES::node, scenes.node()),
+            new View(DockLayout.CHARACTERS_VIEW, "view.characters", Icon.CHARACTERS::node, characters.node()),
+            new View(DockLayout.NOTES_VIEW, "view.notes", Icon.NOTES::node, notes.node()));
     private final StackPane content = new StackPane();
     private final DockablePane pane = new DockablePane(DockLayout.DETAILS, "", content, List.of())
             .withTabs(this::bar);

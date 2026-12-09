@@ -164,7 +164,7 @@ final class ScenesView {
         public void show(ScriptOutline.Scene scene, int index) {
             this.scene = scene;
             boolean opened = open.contains(scene.number());
-            arrow.setText(opened ? "▾" : "▸");
+            arrow.setText(Symbols.arrow(opened));
             if (opened) {
                 showSpeakers(scene);
                 if (!entry.getChildren().contains(speakers)) {

@@ -243,7 +243,7 @@
     -fx-padding: 0.2em 0.35em;
 }
 
-/* symbols of the header (DockIcons) */
+/* drawn symbols (Icon); a path that is only strokes has no fill */
 .dock-icon-frame {
     -fx-fill: transparent;
     -fx-stroke: -fx-text-base-color;
@@ -257,6 +257,7 @@
 }
 
 .dock-icon-line {
+    -fx-fill: transparent;
     -fx-stroke: -fx-text-base-color;
     -fx-stroke-width: 1.6;
     -fx-stroke-line-cap: round;

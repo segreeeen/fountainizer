@@ -399,13 +399,13 @@ final class CharactersView {
             TextFlow sentence = new TextFlow(typoBefore, typoName, typoAfter);
             sentence.setMinWidth(0);
             HBox.setHgrow(sentence, Priority.SOMETIMES);
-            typoMerge.setGraphic(DockIcons.merge());
+            typoMerge.setGraphic(Icon.MERGE.node());
             typoMerge.setOnAction(event -> {
                 if (document != null && character != null && shownTypo != null) {
                     merge(List.of(character), shownTypo.of());
                 }
             });
-            typoIgnore.setGraphic(DockIcons.dismiss());
+            typoIgnore.setGraphic(Icon.CROSS.node());
             typoIgnore.setTooltip(new Tooltip(Messages.get("characters.typo.ignore")));
             typoIgnore.setOnAction(event -> {
                 if (document != null && character != null && shownTypo != null) {
@@ -552,7 +552,7 @@ final class CharactersView {
                 box.getChildren().add(step);
             }
             boolean opened = document != null && open.contains(CharacterDetailsBlock.key(shown.name()));
-            arrow.setText(opened ? "▾" : "▸");
+            arrow.setText(Symbols.arrow(opened));
             if (opened) {
                 // a field being typed in keeps what is typed, as long as it is the same character
                 CharacterDetails details = details();

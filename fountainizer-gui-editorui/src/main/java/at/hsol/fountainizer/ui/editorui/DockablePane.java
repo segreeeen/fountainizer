@@ -27,7 +27,7 @@ import java.util.function.Function;
 /**
  * A pane that can be docked at a side of the editor or float in a window of its own (spec, 4.18), with its header:
  * its title, what the pane adds itself (the preview: HTML or PDF), a list to choose the side it is docked at, a
- * button to let it float or dock it again, and one to hide it; symbols ({@link DockIcons}) with tooltips. The
+ * button to let it float or dock it again, and one to hide it; symbols ({@link Icon}) with tooltips. The
  * header is also where it is grabbed to drag it ({@link DockArea}).
  * <p>
  * A pane with views (spec, 4.20) has a bar with their tabs at its outer edge ({@link #withTabs}); collapsed, only
@@ -53,7 +53,7 @@ final class DockablePane {
     private final MenuButton sideChoice = new MenuButton();
     private final Map<DockLayout.Side, RadioMenuItem> sideItems = new EnumMap<>(DockLayout.Side.class);
     private final Button floatButton = new Button();
-    private final Button hideButton = new Button(null, DockIcons.hide());
+    private final Button hideButton = new Button(null, Icon.CROSS.node());
 
     /**
      * @param id      as in {@link DockLayout#PANES}
@@ -68,7 +68,7 @@ final class DockablePane {
 
         ToggleGroup sides = new ToggleGroup();
         for (DockLayout.Side side : DockLayout.Side.values()) {
-            RadioMenuItem item = new RadioMenuItem(Messages.get(side.messageKey()), DockIcons.side(side));
+            RadioMenuItem item = new RadioMenuItem(Messages.get(side.messageKey()), Icon.docked(side).node());
             item.setToggleGroup(sides);
             sideItems.put(side, item);
             sideChoice.getItems().add(item);
@@ -168,10 +168,10 @@ final class DockablePane {
             node.setCenter(placement.collapsedDocked() ? null : body);
         }
         sideItems.forEach((side, item) -> item.setSelected(!placement.floating() && side == placement.side()));
-        sideChoice.setGraphic(placement.floating() ? DockIcons.floating() : DockIcons.side(placement.side()));
+        sideChoice.setGraphic((placement.floating() ? Icon.FLOATING : Icon.docked(placement.side())).node());
         sideChoice.setTooltip(new Tooltip(Messages.get("dock.side.tip") + ": " + Messages.get(placement.floating()
                 ? "dock.floating" : placement.side().messageKey())));
-        floatButton.setGraphic(placement.floating() ? DockIcons.side(placement.side()) : DockIcons.floating());
+        floatButton.setGraphic((placement.floating() ? Icon.docked(placement.side()) : Icon.FLOATING).node());
         floatButton.setTooltip(new Tooltip(Messages.get(placement.floating() ? "dock.dock.tip" : "dock.float.tip")));
     }
 }

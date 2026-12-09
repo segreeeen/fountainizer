@@ -177,8 +177,9 @@ Gezeichnete Formen (Symbole aus `Line`, `Rectangle`, `Circle`, `Arc`, Pfaden …
 gebaut, mit Koordinaten mitten in einer Methode.
 
 - Jede Form hat einen **Namen** und steht **an einer Stelle**: in einer Klasse für Symbole, die nach ihrem Bereich
-  benannt ist (z. B. `DockIcons` für die Symbole der Bereiche und Listen). Wer ein Symbol braucht, holt es dort über
-  seinen Namen (`DockIcons.merge()`), nie mit eigenen Koordinaten.
+  benannt ist (in editorUI: `Icon` für die gezeichneten Symbole, `Symbols` für Zeichen wie ▸ und ↑). Wer ein
+  Symbol braucht, holt es dort über seinen Namen (`Icon.MERGE.node()`, `Symbols.arrow(opened)`), nie mit eigenen
+  Koordinaten oder Zeichen.
 - Die **Geometrie ist Daten, nicht Ablauf:** Ein Symbol wird als benannte Beschreibung abgelegt (z. B. eine
   Konstante mit den Strichen oder ein SVG-Pfad), und eine einzige Methode macht daraus die JavaFX-Knoten. So sieht man
   jedes Symbol auf einen Blick, und Größe, Strichstärke und Stil gelten für alle gleich.
