@@ -20,10 +20,19 @@ import java.util.Properties;
  * @param screenplayLayout whether the editor indents the script like the print (spec, 4.11)
  * @param linesBelowCursor how many lines the editor keeps free below the cursor (spec, 4.15); 0: none
  * @param askPropertiesOnNew whether a new script starts with the dialog of the script properties (spec, 4.16)
+ * @param scrollTogether  whether editor and HTML preview scroll together (spec, 4.42)
  */
 record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersion, Duration keepVersions,
                       RestoreSession restoreSession, boolean screenplayLayout, int linesBelowCursor,
-                      boolean askPropertiesOnNew) {
+                      boolean askPropertiesOnNew, boolean scrollTogether) {
+
+    /** Editor and preview scroll together, as by default. */
+    EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersion, Duration keepVersions,
+                   RestoreSession restoreSession, boolean screenplayLayout, int linesBelowCursor,
+                   boolean askPropertiesOnNew) {
+        this(backupDirectory, autosave, editsPerVersion, keepVersions, restoreSession, screenplayLayout,
+                linesBelowCursor, askPropertiesOnNew, true);
+    }
 
     /** Whether the last session is restored at the start. */
     enum RestoreSession {
@@ -48,6 +57,7 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
     private static final String SCREENPLAY_LAYOUT = "editor.screenplayLayout";
     private static final String LINES_BELOW_CURSOR = "editor.linesBelowCursor";
     private static final String ASK_PROPERTIES_ON_NEW = "editor.askPropertiesOnNew";
+    private static final String SCROLL_TOGETHER = "editor.scrollWithPreview";
 
     static EditorSettings defaults() {
         return new EditorSettings(EditorHome.directory().resolve("backups"), false, DEFAULT_EDITS_PER_VERSION,
@@ -74,12 +84,14 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
                         Boolean.toString(defaults.screenplayLayout()))),
                 linesBelowCursor(properties.getProperty(LINES_BELOW_CURSOR), defaults.linesBelowCursor()),
                 Boolean.parseBoolean(properties.getProperty(ASK_PROPERTIES_ON_NEW,
-                        Boolean.toString(defaults.askPropertiesOnNew()))));
+                        Boolean.toString(defaults.askPropertiesOnNew()))),
+                Boolean.parseBoolean(properties.getProperty(SCROLL_TOGETHER,
+                        Boolean.toString(defaults.scrollTogether()))));
     }
 
     EditorSettings withRestoreSession(RestoreSession answer) {
         return new EditorSettings(backupDirectory, autosave, editsPerVersion, keepVersions, answer,
-                screenplayLayout, linesBelowCursor, askPropertiesOnNew);
+                screenplayLayout, linesBelowCursor, askPropertiesOnNew, scrollTogether);
     }
 
     /** Writes the settings to {@code file}; other entries there stay as they are. */
@@ -87,6 +99,7 @@ record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersio
         SettingsFile.update(file, Map.of(
                 LINES_BELOW_CURSOR, Integer.toString(linesBelowCursor),
                 ASK_PROPERTIES_ON_NEW, Boolean.toString(askPropertiesOnNew),
+                SCROLL_TOGETHER, Boolean.toString(scrollTogether),
                 BACKUP_DIRECTORY, backupDirectory.toString(),
                 AUTOSAVE, Boolean.toString(autosave),
                 EDITS_PER_VERSION, Integer.toString(editsPerVersion),

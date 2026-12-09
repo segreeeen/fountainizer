@@ -992,6 +992,81 @@ Versteckt der Filter den Eintrag, wird er geleert. Ist der Bereich Skript-Detail
 **Erkennbar:** Hält man Strg und fährt mit der Maus über eine solche Zeile, wird der Mauszeiger zur Hand und die
 Zeile unterstrichen; lässt man Strg los oder geht weiter, ist es wieder wie vorher.
 
+**Mit der Tastatur:** **Strg+Enter** zeigt, was an der Stelle des Cursors steht, wie ein Strg+Klick dort. Das Kürzel
+ist einstellbar (4.13, „Szene/Figur in den Skript-Details zeigen“).
+
+### 4.38 Enter beginnt ein neues Element
+
+In Fountain trennt eine Leerzeile die Elemente (Szene, Action, Figur mit Dialog …). Deshalb macht **Enter zwei
+Zeilenumbrüche**: Der Cursor steht danach am Anfang eines neuen Elements, mit einer Leerzeile darüber.
+
+- **Ein Umbruch,** wo das nächste Element direkt darunter gehört:
+  - am Ende einer **Figurenzeile** und einer **Regieanweisung** im Dialog (`(leise)`): Dort folgt der Dialog ohne
+    Leerzeile;
+  - auf der **Titelseite** (4.17): Die Angaben stehen Zeile an Zeile;
+  - in einer Leerzeile: Dort steht schon eine, eine zweite würde nur Platz machen.
+- **Umschalt+Enter** macht immer genau einen Umbruch, z. B. für einen Dialog über mehrere Zeilen oder eine Action
+  mit Zeilenwechsel.
+- Enter mitten in einer Zeile teilt sie wie bisher, nur eben mit einer Leerzeile dazwischen.
+- Das Autocomplete (4.9) behält Enter: Ist die Liste offen, übernimmt Enter den Namen und macht keinen Umbruch.
+- Ein Schritt zum Rückgängigmachen.
+
+### 4.39 Zeilen und Takes verschieben
+
+**Strg+Umschalt+Pfeil hoch/runter** verschiebt, wo der Cursor steht:
+
+- **in einer Figurenzeile:** den ganzen **Take**, also Figurenzeile, Regieanweisungen und Dialog bis zur nächsten
+  Leerzeile. Er tauscht den Platz mit dem Block davor bzw. danach (Take, Action, Szene …); die Leerzeilen dazwischen
+  bleiben, wo sie sind;
+- **sonst:** die **Zeile** (bei einer Auswahl über mehrere Zeilen: alle ausgewählten Zeilen) um eine Zeile nach oben
+  bzw. unten.
+
+Der Cursor und eine Auswahl wandern mit. Am Anfang bzw. Ende des Textes geschieht nichts. Jedes Verschieben ist ein
+Schritt zum Rückgängigmachen. Die Kürzel sind einstellbar (4.13, Gruppe Editor).
+
+Umsetzung (Schritt 30, auch 4.38): `LineEdits` rechnet Enter und das Verschieben auf dem Text; eine Figurenzeile
+erkennt es am letzten Parse oder, frisch getippt, an der Form (Großbuchstaben nach einer Leerzeile, keine Szene, kein
+Übergang; `@Name`). Der Editor fängt die Tasten nach dem Autocomplete ab.
+
+### 4.40 Zeilenweise scrollen
+
+**Strg+Pfeil hoch/runter** scrollt den Editor um eine Zeile, ohne den Cursor zu bewegen; der Cursor darf dabei
+aus dem Bild laufen. Die nächste Bewegung des Cursors holt ihn zurück ins Bild. Die Kürzel sind einstellbar (4.13).
+
+Alle neuen Tastenkürzel (4.37, 4.39, 4.40) stehen in Einstellungen > Tastenkürzel, Gruppe Editor, und lassen sich
+dort ändern oder entfernen. Enter und Umschalt+Enter sind Tippen und bleiben fest.
+
+### 4.41 Abstand auch zum oberen Rand
+
+Wie zum unteren Rand (4.15) hält der Editor auch zum **oberen Rand** Abstand: Kommt der Cursor beim Tippen oder mit
+den Pfeiltasten näher als N Zeilen an den oberen Rand, scrollt der Editor mit, sodass N Zeilen darüber sichtbar
+bleiben. Es gilt dieselbe Einstellung N (Standard 10, 0 schaltet beides ab, im niedrigen Fenster höchstens die
+halbe Höhe). Ganz am Anfang des Textes steht die erste Zeile weiterhin oben; darüber ist kein leerer Platz.
+
+### 4.42 Editor und Vorschau gemeinsam scrollen
+
+Scrollt man den Editor, scrollt die HTML-Vorschau mit, und umgekehrt: Oben steht in beiden dieselbe Stelle des
+Skripts. Grundlage ist die Zeilenzuordnung (`data-line`, 4.3, 6.1); zwischen zwei zugeordneten Zeilen wird
+anteilig gerechnet, damit es gleichmäßig läuft.
+
+- **Einschaltbar** unter Einstellungen > Allgemein > Editor: „Editor und Vorschau gemeinsam scrollen“, Standard an.
+- Ist es aus, folgt die Vorschau wie bisher nur dem Cursor (4.2).
+- Gilt für die HTML-Vorschau; die PDF-Vorschau hat keine Zeilenzuordnung und scrollt weiter für sich.
+- Titel- und Figurenseite der Vorschau gehören keiner Editorzeile: Steht die Vorschau dort, bleibt der Editor oben.
+
+Umsetzung: Die Seite rechnet in `preview.js` Zeile ↔ Position (`fountainizerScrollToLine`, `fountainizerTopLine`);
+der Editor meldet seine oberste Zeile nach jedem Layout, die Vorschau nach Mausrad, Ziehen am Scrollbalken und
+Tasten. Was der eine beim anderen auslöst, meldet dieser nicht zurück. Gespeichert als `editor.scrollWithPreview`.
+
+### 4.43 Klick in die Vorschau springt in den Editor
+
+Ein Klick in die **HTML-Vorschau** setzt den Cursor im Editor an den Anfang der Zeile, aus der das angeklickte
+Element stammt, scrollt den Editor dorthin und gibt ihm den Fokus, sodass man sofort weiterschreiben kann.
+
+- Ein Klick auf Titel- oder Figurenseite springt nicht.
+- Zieht man mit der Maus (z. B. um Text zu markieren), springt nichts.
+- Die Vorschau scrollt dabei nicht weg: Die angeklickte Stelle bleibt, wo sie ist.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.
