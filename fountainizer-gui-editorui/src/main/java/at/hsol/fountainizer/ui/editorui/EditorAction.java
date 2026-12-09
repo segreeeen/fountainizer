@@ -8,8 +8,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Everything the user can do with a shortcut (spec, 4.13): the File menu, the toolbar over the editor (spec, 4.12)
- * and completing a name. Each action has a default shortcut, or none; the current ones are in {@link Shortcuts}.
+ * Everything the user can do with a shortcut (spec, 4.13): the File menu, the toolbar over the editor (spec, 4.12),
+ * completing a name, the keys on lines, and the View menu (4.45). Each action has a default shortcut, or none; the current ones are in {@link Shortcuts}.
  */
 enum EditorAction {
 
@@ -48,6 +48,10 @@ enum EditorAction {
     FIND(Group.EDITOR, "Shortcut+F"),
     /** Search and replace (spec, 4.30). */
     FIND_REPLACE(Group.EDITOR, "Shortcut+H"),
+    /** Enter: a new element, an empty line above it (spec, 4.38, 4.45). */
+    NEW_ELEMENT(Group.EDITOR, "Enter"),
+    /** Shift+Enter: exactly one line break (spec, 4.38, 4.45). */
+    NEW_LINE(Group.EDITOR, "Shift+Enter"),
     /** The line, or the take in a character line, one up or down (spec, 4.39). */
     MOVE_UP(Group.EDITOR, "Shortcut+Shift+Up"),
     MOVE_DOWN(Group.EDITOR, "Shortcut+Shift+Down"),
@@ -55,11 +59,18 @@ enum EditorAction {
     SCROLL_UP(Group.EDITOR, "Shortcut+Up"),
     SCROLL_DOWN(Group.EDITOR, "Shortcut+Down"),
     /** The scene or character at the cursor in the script details, as Strg+Klick (spec, 4.37). */
-    SHOW_IN_DETAILS(Group.EDITOR, "Shortcut+Enter");
+    SHOW_IN_DETAILS(Group.EDITOR, "Shortcut+Enter"),
+
+    /** The entries of the View menu (spec, 4.45): show or hide a pane, and the layout as at first. */
+    TOOLBAR(Group.VIEW, null),
+    SEARCH(Group.VIEW, null),
+    PREVIEW(Group.VIEW, null),
+    DETAILS(Group.VIEW, null),
+    RESET_LAYOUT(Group.VIEW, null);
 
     /** Actions on the text of the editor, run by the editor itself ({@code ScriptEditor}). */
-    static final java.util.Set<EditorAction> IN_EDITOR = java.util.EnumSet.of(MOVE_UP, MOVE_DOWN, SCROLL_UP,
-            SCROLL_DOWN, SHOW_IN_DETAILS);
+    static final java.util.Set<EditorAction> IN_EDITOR = java.util.EnumSet.of(NEW_ELEMENT, NEW_LINE, MOVE_UP,
+            MOVE_DOWN, SCROLL_UP, SCROLL_DOWN, SHOW_IN_DETAILS);
 
     /** Plus, minus and 0 of the keypad zoom with the shortcut key, whatever the shortcuts are. */
     static final Map<KeyCombination, EditorAction> KEYPAD_ZOOM = Map.of(
@@ -69,7 +80,7 @@ enum EditorAction {
 
     /** Where the action is listed in the settings. */
     enum Group {
-        FILE, EMPHASIS, ELEMENTS, EDITOR;
+        FILE, EMPHASIS, ELEMENTS, EDITOR, VIEW;
 
         String messageKey() {
             return "shortcuts.group." + name().toLowerCase(Locale.ROOT);
@@ -93,17 +104,28 @@ enum EditorAction {
         return defaultShortcut == null ? null : KeyCombination.valueOf(defaultShortcut);
     }
 
+    /** Whether Enter alone, and Shift+Enter, may be its shortcut: it is typing a line break (spec, 4.45). */
+    boolean takesPlainEnter() {
+        return this == NEW_ELEMENT || this == NEW_LINE;
+    }
+
     /** Whether the action is a button of the toolbar over the editor, run on the script of the selected tab. */
     boolean onScript() {
         return group == Group.EMPHASIS || group == Group.ELEMENTS;
     }
 
     /**
-     * The name of the action: its menu entry for the File menu ({@code SAVE_AS} is {@code menu.file.saveAs}),
-     * else {@code action.<name>} ({@code PAGE_BREAK} is {@code action.pageBreak}, with ".tip" the tooltip).
+     * The name of the action: its menu entry for the File and the View menu ({@code SAVE_AS} is
+     * {@code menu.file.saveAs}), else {@code action.<name>} ({@code PAGE_BREAK} is {@code action.pageBreak}, with
+     * ".tip" the tooltip).
      */
     String messageKey() {
-        return (group == Group.FILE ? "menu.file." : "action.") + camelCase();
+        String prefix = switch (group) {
+            case FILE -> "menu.file.";
+            case VIEW -> "menu.view.";
+            default -> "action.";
+        };
+        return prefix + camelCase();
     }
 
     /** {@code SAVE_AS} is {@code saveAs}; also the key in the settings file. */

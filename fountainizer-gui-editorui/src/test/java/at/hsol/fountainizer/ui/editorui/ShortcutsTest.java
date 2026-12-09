@@ -1,6 +1,8 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -8,7 +10,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
+import java.util.ResourceBundle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -120,5 +125,46 @@ class ShortcutsTest {
         Properties properties = SettingsFile.read(file);
         assertEquals("false", properties.getProperty("editor.screenplayLayout")); // other settings stay
         assertEquals("none", properties.getProperty("shortcut.quit"));
+    }
+
+    private static KeyEvent pressed(KeyCode code, boolean shift, boolean control) {
+        return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, control, false, false);
+    }
+
+    @Test
+    void lineBreaksAreEnterAndShiftEnter() {
+        Shortcuts defaults = Shortcuts.defaults();
+
+        assertTrue(defaults.of(EditorAction.NEW_ELEMENT).match(pressed(KeyCode.ENTER, false, false)));
+        assertFalse(defaults.of(EditorAction.NEW_ELEMENT).match(pressed(KeyCode.ENTER, true, false)));
+        assertTrue(defaults.of(EditorAction.NEW_LINE).match(pressed(KeyCode.ENTER, true, false)));
+        assertFalse(defaults.of(EditorAction.NEW_LINE).match(pressed(KeyCode.ENTER, false, false)));
+        assertFalse(defaults.of(EditorAction.NEW_ELEMENT).match(pressed(KeyCode.ENTER, false, true)),
+                "Ctrl+Enter is another action");
+    }
+
+    @Test
+    void enterAloneIsRecordedOnlyForLineBreaks() {
+        assertEquals(Optional.of(keys("Enter")).map(KeyCombination::getName),
+                Shortcuts.recorded(pressed(KeyCode.ENTER, false, false), EditorAction.NEW_LINE)
+                        .map(KeyCombination::getName));
+        assertTrue(Shortcuts.same(keys("Shift+Enter"),
+                Shortcuts.recorded(pressed(KeyCode.ENTER, true, false), EditorAction.NEW_ELEMENT).orElseThrow()));
+        assertTrue(Shortcuts.recorded(pressed(KeyCode.ENTER, false, false), EditorAction.BOLD).isEmpty());
+        assertTrue(Shortcuts.recorded(pressed(KeyCode.A, false, false), EditorAction.NEW_LINE).isEmpty(),
+                "only Enter is typing for them");
+        assertTrue(Shortcuts.same(keys("Ctrl+Enter"),
+                Shortcuts.recorded(pressed(KeyCode.ENTER, false, true), EditorAction.BOLD).orElseThrow()));
+    }
+
+    @Test
+    void everyActionHasANameInEveryLanguage() {
+        for (Locale locale : List.of(Locale.ROOT, Locale.GERMAN)) {
+            ResourceBundle bundle = ResourceBundle.getBundle("at.hsol.fountainizer.ui.editorui.messages", locale);
+            for (EditorAction action : EditorAction.values()) {
+                assertTrue(bundle.containsKey(action.messageKey()), action + " " + locale);
+                assertTrue(bundle.containsKey(action.group().messageKey()), action.group() + " " + locale);
+            }
+        }
     }
 }

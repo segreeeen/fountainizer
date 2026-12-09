@@ -413,8 +413,12 @@ final class EditorWindow {
         searchShown.selectedProperty().bindBidirectional(dockBars.shownProperty(DockLayout.SEARCH));
         CheckMenuItem details = new CheckMenuItem(Messages.get("menu.view.details"));
         details.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.DETAILS));
-        MenuItem resetLayout = new MenuItem(Messages.get("menu.view.resetLayout"));
-        resetLayout.setOnAction(event -> dock.use(DockLayout.defaults()));
+        MenuItem resetLayout = item(EditorAction.RESET_LAYOUT, () -> dock.use(DockLayout.defaults()));
+        // their shortcuts too (spec, 4.45)
+        menuItems.put(EditorAction.PREVIEW, preview);
+        menuItems.put(EditorAction.TOOLBAR, toolbarShown);
+        menuItems.put(EditorAction.SEARCH, searchShown);
+        menuItems.put(EditorAction.DETAILS, details);
         Menu view = new Menu(Messages.get("menu.view"), null, toolbarShown, searchShown, preview, details,
                 new SeparatorMenuItem(),
                 resetLayout);

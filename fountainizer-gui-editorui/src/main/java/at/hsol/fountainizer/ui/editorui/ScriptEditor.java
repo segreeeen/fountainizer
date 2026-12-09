@@ -916,18 +916,12 @@ final class ScriptEditor {
     private java.util.function.BiConsumer<Integer, Integer> showInDetails = (line, column) -> { };
 
     /**
-     * The keys that work on lines: Enter (spec, 4.38) and the actions of {@link EditorAction#IN_EDITOR}, with the
-     * shortcuts set now (4.13). After the completion of names, which keeps Enter while its list is open.
+     * The keys that work on lines: the actions of {@link EditorAction#IN_EDITOR}, line breaks (spec, 4.38, 4.45)
+     * among them, with the shortcuts set now (4.13). After the completion of names, which keeps Enter while its list
+     * is open. Keys no action has do what they do in any text: Enter without a shortcut is a line break.
      */
     private void lineKeys(Supplier<ParserResult> script, KeyEvent event) {
         if (event.isConsumed()) {
-            return;
-        }
-        if (event.getCode() == KeyCode.ENTER && !event.isShortcutDown() && !event.isAltDown() && !event.isMetaDown()) {
-            Map<Integer, LineType> types = TextSearch.lineTypes(script.get().content());
-            apply(LineEdits.enter(codeArea.getText(), codeArea.getSelection().getStart(),
-                    codeArea.getSelection().getEnd(), types, event.isShiftDown()), false);
-            event.consume();
             return;
         }
         Shortcuts shortcuts = Shortcuts.current();
@@ -943,6 +937,11 @@ final class ScriptEditor {
 
     private void runInEditor(EditorAction action, Supplier<ParserResult> script) {
         switch (action) {
+            case NEW_ELEMENT, NEW_LINE -> {
+                Map<Integer, LineType> types = TextSearch.lineTypes(script.get().content());
+                apply(LineEdits.enter(codeArea.getText(), codeArea.getSelection().getStart(),
+                        codeArea.getSelection().getEnd(), types, action == EditorAction.NEW_LINE), false);
+            }
             case MOVE_UP, MOVE_DOWN -> {
                 Map<Integer, LineType> types = TextSearch.lineTypes(script.get().content());
                 apply(LineEdits.move(codeArea.getText(), codeArea.getSelection().getStart(),
