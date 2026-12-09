@@ -1,5 +1,8 @@
 package at.hsol.fountainizer.ui.editorui;
 
+import at.hsol.fountainizer.ui.editorui.editor.EditorFonts;
+import at.hsol.fountainizer.ui.editorui.window.EditorWindow;
+import at.hsol.fountainizer.ui.editorui.window.Workspace;
 import javafx.application.Application;
 import javafx.stage.Stage;
 

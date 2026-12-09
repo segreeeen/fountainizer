@@ -1,0 +1,162 @@
+package at.hsol.fountainizer.ui.editorui.theme;
+
+import at.hsol.fountainizer.core.api.types.PageLayout;
+import at.hsol.fountainizer.ui.editorui.editor.EditorZoom;
+import at.hsol.fountainizer.ui.editorui.settings.EditorSettings;
+import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
+import at.hsol.fountainizer.ui.editorui.theme.Palette;
+import javafx.application.ColorScheme;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.scene.Scene;
+import javafx.scene.layout.HeaderBar;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Objects;
+
+/**
+ * Gives every window of the editor, dialogs included, the chosen {@link Palette} (spec, 4.10), the flat look of the
+ * controls (flat.css, spec 4.23) and the editor's stylesheet. The palette is a stylesheet of its own, made from its
+ * colors; changing the palette swaps it in all windows at once. Popups (menus, lists) take the styles of the window
+ * they open from.
+ */
+public final class Theme {
+
+    private static final String EDITOR_CSS = Objects.requireNonNull(Theme.class.getResource("editor.css"),
+            "editor.css is missing").toExternalForm();
+    /** The flat look of the controls, after the palette (its colors) and before editor.css. */
+    private static final String FLAT_CSS = Objects.requireNonNull(Theme.class.getResource("flat.css"),
+            "flat.css is missing").toExternalForm();
+
+    private static final ReadOnlyObjectWrapper<Palette> PALETTE = new ReadOnlyObjectWrapper<>();
+    private static final ReadOnlyBooleanWrapper SCREENPLAY_LAYOUT = new ReadOnlyBooleanWrapper(true);
+    private static final ReadOnlyObjectWrapper<PageSetup> PAGE_SETUP =
+            new ReadOnlyObjectWrapper<>(PageSetup.defaults());
+    /** The layout of {@link #PAGE_SETUP}, for the threads that print (the preview parses in the background). */
+    private static volatile PageLayout pageLayout = PageSetup.defaults().layout();
+    private static final ReadOnlyIntegerWrapper EDITOR_ZOOM = new ReadOnlyIntegerWrapper(EditorZoom.DEFAULT);
+    private static final ReadOnlyIntegerWrapper LINES_BELOW_CURSOR =
+            new ReadOnlyIntegerWrapper(EditorSettings.DEFAULT_LINES_BELOW_CURSOR);
+    private static String paletteCss;
+    private static boolean installed;
+
+    private Theme() {
+    }
+
+    /** The buttons of the system in a window's own title bar (spec, 4.24): light on a light palette, dark on a dark. */
+    public static void colorSystemButtons(Stage stage) {
+        HeaderBar.systemColorSchemeProperty(stage).bind(Bindings.createObjectBinding(
+                () -> palette() != null && palette().isDark() ? ColorScheme.DARK : ColorScheme.LIGHT,
+                paletteProperty()));
+    }
+
+    /** Uses {@code palette} now and for every window opened from now on. Call on the JavaFX thread. */
+    public static void use(Palette newPalette) {
+        String old = paletteCss;
+        paletteCss = "data:text/css;base64," + Base64.getEncoder().encodeToString(
+                newPalette.css().getBytes(StandardCharsets.UTF_8));
+        if (!installed) {
+            installed = true;
+            Window.getWindows().addListener((ListChangeListener<Window>) change -> {
+                while (change.next()) { // how a list change is read
+                    change.getAddedSubList().forEach(window -> style(window, null));
+                }
+            });
+        }
+        Window.getWindows().forEach(window -> style(window, old));
+        PALETTE.set(newPalette);
+    }
+
+    public static Palette palette() {
+        return PALETTE.get();
+    }
+
+    /** The palette in use; for what is not styled by the stylesheets, like the page of the HTML preview. */
+    public static ReadOnlyObjectProperty<Palette> paletteProperty() {
+        return PALETTE.getReadOnlyProperty();
+    }
+
+    /** Whether the editors show the screenplay layout (spec, 4.11). Call on the JavaFX thread. */
+    public static void useScreenplayLayout(boolean on) {
+        SCREENPLAY_LAYOUT.set(on);
+    }
+
+    public static ReadOnlyBooleanProperty screenplayLayoutProperty() {
+        return SCREENPLAY_LAYOUT.getReadOnlyProperty();
+    }
+
+    /** The size of the text in all editors, in percent (spec, 4.21). Call on the JavaFX thread. */
+    public static void useEditorZoom(int percent) {
+        EDITOR_ZOOM.set(EditorZoom.clamp(percent));
+    }
+
+    public static ReadOnlyIntegerProperty editorZoomProperty() {
+        return EDITOR_ZOOM.getReadOnlyProperty();
+    }
+
+    /** How many lines the editors keep free below the cursor (spec, 4.15). Call on the JavaFX thread. */
+    public static void useLinesBelowCursor(int lines) {
+        LINES_BELOW_CURSOR.set(lines);
+    }
+
+    public static ReadOnlyIntegerProperty linesBelowCursorProperty() {
+        return LINES_BELOW_CURSOR.getReadOnlyProperty();
+    }
+
+    private static final ReadOnlyBooleanWrapper SCROLL_TOGETHER =
+            new ReadOnlyBooleanWrapper(true);
+
+    /** Whether editors and HTML previews scroll together (spec, 4.42). Call on the JavaFX thread. */
+    public static void useScrollTogether(boolean together) {
+        SCROLL_TOGETHER.set(together);
+    }
+
+    public static ReadOnlyBooleanProperty scrollTogetherProperty() {
+        return SCROLL_TOGETHER.getReadOnlyProperty();
+    }
+
+    /** The page layout of all scripts (spec, 4.14): preview, export and editor follow it. Call on the JavaFX thread. */
+    public static void usePageSetup(PageSetup setup) {
+        pageLayout = setup.layout();
+        PAGE_SETUP.set(setup);
+    }
+
+    public static ReadOnlyObjectProperty<PageSetup> pageSetupProperty() {
+        return PAGE_SETUP.getReadOnlyProperty();
+    }
+
+    /** The page layout in use; from any thread. */
+    public static PageLayout pageLayout() {
+        return pageLayout;
+    }
+
+    private static void style(Window window, String oldPaletteCss) {
+        Scene scene = window.getScene();
+        if (!(window instanceof Stage) || scene == null) {
+            return;
+        }
+        ObservableList<String> stylesheets = scene.getStylesheets();
+        if (oldPaletteCss != null) {
+            stylesheets.remove(oldPaletteCss);
+        }
+        if (!stylesheets.contains(paletteCss)) {
+            stylesheets.addFirst(paletteCss);
+        }
+        if (!stylesheets.contains(FLAT_CSS)) {
+            stylesheets.add(stylesheets.indexOf(paletteCss) + 1, FLAT_CSS);
+        }
+        if (!stylesheets.contains(EDITOR_CSS)) {
+            stylesheets.add(EDITOR_CSS);
+        }
+    }
+}

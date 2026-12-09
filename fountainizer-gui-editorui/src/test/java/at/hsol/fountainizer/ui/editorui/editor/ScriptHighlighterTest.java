@@ -1,0 +1,137 @@
+package at.hsol.fountainizer.ui.editorui.editor;
+
+import at.hsol.fountainizer.core.api.parser.Parser;
+import at.hsol.fountainizer.parser.FountainParserFactory;
+import at.hsol.fountainizer.ui.editorui.editor.ScriptHighlighter;
+import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
+import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/** Highlighting uses the parser's line types, adds emphasis and comments, and always covers the whole text. */
+class ScriptHighlighterTest {
+
+    private final ScriptHighlighter highlighter = new ScriptHighlighter();
+
+    private List<StyledSpan> highlight(String text) {
+        Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions());
+        return highlighter.highlight(text, parser.parse(text).content());
+    }
+
+    /** The style classes of the character at {@code index}. */
+    private static List<String> stylesAt(List<StyledSpan> spans, int index) {
+        int start = 0;
+        for (StyledSpan span : spans) {
+            if (index < start + span.length()) {
+                return span.styles();
+            }
+            start += span.length();
+        }
+        throw new IndexOutOfBoundsException(index);
+    }
+
+    private static int totalLength(List<StyledSpan> spans) {
+        return spans.stream().mapToInt(StyledSpan::length).sum();
+    }
+
+    @Test
+    void lineTypesComeFromTheParser() {
+        String text = """
+                INT. HOUSE - DAY
+
+                Jim enters.
+
+                JIM
+                (quietly)
+                Hello.
+
+                CUT TO:
+
+                EXT. GARDEN - NIGHT
+                """;
+        List<StyledSpan> spans = highlight(text);
+
+        assertEquals(List.of("line-heading"), stylesAt(spans, text.indexOf("HOUSE")));
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("enters")));
+        assertEquals(List.of("line-character"), stylesAt(spans, text.indexOf("JIM\n")));
+        assertEquals(List.of("line-parenthetical"), stylesAt(spans, text.indexOf("quietly")));
+        assertEquals(List.of("line-dialogue"), stylesAt(spans, text.indexOf("Hello")));
+        assertEquals(List.of("line-transition"), stylesAt(spans, text.indexOf("CUT")));
+    }
+
+    @Test
+    void emptyLinesAtTheStartKeepTheLineNumbers() {
+        String text = "\n\nINT. HOUSE - DAY\n\nJim enters.";
+        List<StyledSpan> spans = highlight(text);
+
+        assertEquals(List.of("line-heading"), stylesAt(spans, text.indexOf("HOUSE")));
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("enters")));
+    }
+
+    @Test
+    void titlePage() {
+        String text = "Title: Big Fish\nAuthor: John August\n\nINT. HOUSE - DAY";
+        List<StyledSpan> spans = highlight(text);
+
+        assertEquals(List.of("line-titlepage-title"), stylesAt(spans, text.indexOf("Big")));
+        assertEquals(List.of("line-titlepage-centered"), stylesAt(spans, text.indexOf("John")));
+        assertEquals(List.of("line-heading"), stylesAt(spans, text.indexOf("HOUSE")));
+    }
+
+    @Test
+    void emphasisAddsToTheLineType() {
+        String text = "Jim is *very* **angry**.";
+        List<StyledSpan> spans = highlight(text);
+
+        assertEquals(List.of("line-action", "italic"), stylesAt(spans, text.indexOf("*very")));
+        assertEquals(List.of("line-action", "italic"), stylesAt(spans, text.indexOf("very")));
+        assertEquals(List.of("line-action", "bold"), stylesAt(spans, text.indexOf("angry")));
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("is")));
+    }
+
+    @Test
+    void blockCommentsOverSeveralLines() {
+        String text = "Jim enters. /* a note\nstill the note */ He sits.";
+        List<StyledSpan> spans = highlight(text);
+
+        // both lines keep text outside the comment, so the parser types them as action
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("enters")));
+        assertEquals(List.of("line-action", "comment"), stylesAt(spans, text.indexOf("a note")));
+        assertEquals(List.of("line-action", "comment"), stylesAt(spans, text.indexOf("still")));
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("sits")));
+    }
+
+    @Test
+    void lineWithOnlyACommentIsACommentLine() {
+        String text = "Jim enters.\n/* boneyard */\nHe sits.";
+        List<StyledSpan> spans = highlight(text);
+
+        assertEquals(List.of("line-comment", "comment"), stylesAt(spans, text.indexOf("boneyard")));
+    }
+
+    @Test
+    void notesAreCommentsToo() {
+        String text = "Jim enters. [[shorter?]] He sits.\n\nAn open [[ is text.";
+        List<StyledSpan> spans = highlight(text);
+
+        assertEquals(List.of("line-action", "comment"), stylesAt(spans, text.indexOf("shorter")));
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("sits")));
+        assertEquals(List.of("line-action"), stylesAt(spans, text.indexOf("is text")));
+    }
+
+    @Test
+    void spansCoverTheWholeText() {
+        for (String text : List.of("", "\n", "a", "INT. HOUSE - DAY\n\n", "\n\n\nJIM\nHi.\n\n\n", "/* open")) {
+            assertEquals(text.length(), totalLength(highlight(text)), () -> "text: " + text);
+        }
+    }
+
+    @Test
+    void neighboringCharactersWithTheSameStylesShareOneSpan() {
+        List<StyledSpan> spans = highlight("Jim enters.");
+        assertEquals(List.of(new StyledSpan(11, List.of("line-action"))), spans);
+    }
+}

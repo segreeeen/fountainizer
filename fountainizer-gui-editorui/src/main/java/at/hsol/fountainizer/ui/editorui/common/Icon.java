@@ -1,0 +1,89 @@
+package at.hsol.fountainizer.ui.editorui.common;
+
+import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
+import at.hsol.fountainizer.ui.editorui.dock.DockablePane;
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.SVGPath;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * The drawn symbols of the editor, each on a square of {@link #SIZE} px: in the header of a dockable pane
+ * ({@link DockablePane}) and for the actions in the lists of the script details. Drawn as shapes so they do not
+ * depend on a font; each is a few SVG paths, colored by editor.css: frames in the color of the text, what they point
+ * out in the accent of the palette, strokes as lines.
+ * <p>
+ * Coordinates end in .5 where a 1 px stroke runs along them, so it lies on whole pixels and stays sharp.
+ */
+public enum Icon {
+
+    /** A window whose side is filled: docked there. */
+    DOCKED_LEFT(frame("M1.5 2.5h13v11h-13z"), accent("M1.5 2.5h5v11h-5z")),
+    DOCKED_RIGHT(frame("M1.5 2.5h13v11h-13z"), accent("M9.5 2.5h5v11h-5z")),
+    DOCKED_TOP(frame("M1.5 2.5h13v11h-13z"), accent("M1.5 2.5h13v4.5h-13z")),
+    DOCKED_BOTTOM(frame("M1.5 2.5h13v11h-13z"), accent("M1.5 9h13v4.5h-13z")),
+    /** A window in front of another: in a window of its own. */
+    FLOATING(frame("M1.5 5.5h9v8h-9z"), accent("M5.5 2.5h9v7h-9z")),
+    /** A clapperboard: the scenes (spec, 4.25). */
+    SCENES(frame("M1.5 6.5h13v8h-13z"), accent("M1.5 2.5h13v3h-13z"), line("M5 2.5L4 5.5M9 2.5L8 5.5M13 2.5L12 5.5")),
+    /** A person, head and shoulders: the characters (spec, 4.26). */
+    CHARACTERS(accent("M5 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"), frame("M13.5 15A5.5 6 0 0 0 2.5 15")),
+    /** A page with lines: the notes (spec, 4.19). */
+    NOTES(frame("M3.5 1.5h9v13h-9z"), line("M5.5 5H10.5M5.5 8H10.5M5.5 11H8.5")),
+    /** Two lines running into one arrow: merge (a probable typo into its character; spec, 4.44). */
+    MERGE(line("M2 3L7.5 8L2 13M7.5 8H14M11 5L14 8L11 11")),
+    /** A cross: hide a pane, or leave a hint and do not ask again (spec, 4.44). */
+    CROSS(line("M4 4L12 12M12 4L4 12"));
+
+    /** Width and height of every symbol. */
+    static final double SIZE = 16;
+
+    private final List<Part> parts;
+
+    Icon(Part... parts) {
+        this.parts = List.of(parts);
+    }
+
+    /** One path of a symbol, with the style class that colors it. */
+    private record Part(String path, String styleClass) {
+    }
+
+    private static Part frame(String path) {
+        return new Part(path, "dock-icon-frame");
+    }
+
+    private static Part accent(String path) {
+        return new Part(path, "dock-icon-accent");
+    }
+
+    private static Part line(String path) {
+        return new Part(path, "dock-icon-line");
+    }
+
+    /** The symbol for a pane docked at {@code side}. */
+    public static Icon docked(DockLayout.Side side) {
+        return switch (side) {
+            case LEFT -> DOCKED_LEFT;
+            case RIGHT -> DOCKED_RIGHT;
+            case TOP -> DOCKED_TOP;
+            case BOTTOM -> DOCKED_BOTTOM;
+        };
+    }
+
+    /** A new node of the symbol, on a square of {@link #SIZE}, so every symbol takes the same room. */
+    public Node node() {
+        Rectangle room = new Rectangle(0, 0, SIZE, SIZE);
+        room.setFill(null);
+        room.setStroke(null);
+        Stream<Node> paths = parts.stream().map(part -> {
+            SVGPath path = new SVGPath();
+            path.setContent(part.path());
+            path.getStyleClass().add(part.styleClass());
+            return path;
+        });
+        return new Group(Stream.concat(Stream.of(room), paths).toArray(Node[]::new));
+    }
+}
