@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
  * Traits: storyteller, charming
  * Background:
  *    Grew up in Ashton.
+ * Not a typo of: EDWINA
  * *&#47;
  * </pre>
  * <p>
@@ -36,6 +37,10 @@ public final class CharacterDetailsBlock {
     private static final String GENDER = "Gender";
     private static final String TRAITS = "Traits";
     private static final String BACKGROUND = "Background";
+    /** Names, comma separated (spec, 6.12); several words, so not matched by {@link #KEY}. */
+    private static final String NOT_TYPO_OF = "Not a typo of";
+    private static final Pattern NOT_TYPO_OF_LINE = Pattern.compile(
+            Pattern.quote(NOT_TYPO_OF) + ":[ \t]*(.*)", Pattern.CASE_INSENSITIVE);
     private static final String INDENT = "   ";
     /** The block and nothing but white space after it, at the end of the text. */
     private static final Pattern AT_END = Pattern.compile(
@@ -93,12 +98,18 @@ public final class CharacterDetailsBlock {
             String gender = "";
             String traits = "";
             String background = "";
+            List<String> notTypoOf = new ArrayList<>();
             List<String> other = new ArrayList<>();
             i++;
             while (i < lines.size() && !lines.get(i).isBlank()) {
                 String entry = lines.get(i);
+                Matcher notTypo = NOT_TYPO_OF_LINE.matcher(entry);
                 Matcher key = KEY.matcher(entry);
                 i++;
+                if (notTypo.matches()) {
+                    notTypoOf.addAll(List.of(notTypo.group(1).split(",")));
+                    continue;
+                }
                 if (!key.matches()) {
                     other.add(entry);
                     continue;
@@ -120,7 +131,7 @@ public final class CharacterDetailsBlock {
                     default -> other.add(entry);
                 }
             }
-            details.put(key(name), new CharacterDetails(name, gender, traits, background, other));
+            details.put(key(name), new CharacterDetails(name, gender, traits, background, notTypoOf, other));
         }
         return details;
     }
@@ -140,6 +151,7 @@ public final class CharacterDetailsBlock {
             appendValue(block, GENDER, character.gender(), false);
             appendValue(block, TRAITS, character.traits(), false);
             appendValue(block, BACKGROUND, character.background(), true);
+            appendValue(block, NOT_TYPO_OF, String.join(", ", character.notTypoOf()), false);
             character.other().forEach(line -> block.append(line).append('\n'));
         }
         if (block.isEmpty()) {

@@ -1086,6 +1086,9 @@ das meist ein Tippfehler. Die Figurenliste (4.26) weist darauf hin und bietet an
   Nachbarn vertauschen muss, damit aus dem einen Namen der andere wird. Ähnlich sind Namen mit einer Distanz von
   höchstens **1** bei bis zu 7 Buchstaben, höchstens **2** ab 8 Buchstaben (gezählt beim kürzeren Namen). Leerzeichen
   zählen als Buchstaben.
+- **Umlaute:** Ä, Ö, Ü gelten auch ausgeschrieben als AE, OE, UE (ß ist in Großbuchstaben ohnehin SS). Die Namen werden
+  so ein zweites Mal verglichen, es zählt die kleinere Distanz: KÖNIG und KOENIG sind derselbe Name (Distanz 0),
+  MÜLLER und MUELER eine Änderung auseinander.
 - **Nummern:** Unterscheiden sich die Namen in einer Ziffer („POLIZIST 1“, „POLIZIST 2“, „MANN“ und „MANN 2“), sind sie
   nie ähnlich: Es sind verschiedene Figuren.
 - **Kurze Namen** (bis 4 Buchstaben) sind ähnlich nur, wenn zusätzlich der seltenere höchstens **2 Takes** hat und der
