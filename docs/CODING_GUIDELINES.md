@@ -1,6 +1,6 @@
 # Fountainizer – Coding Guidelines
 
-Status: abgestimmt (2026-12-06). Änderungen gemeinsam.
+Status: abgestimmt (2026-12-06), ergänzt um 4.1, 4.2 und 8.1 (2026-12-09). Änderungen gemeinsam.
 
 Diese Regeln beschreiben, wie im Projekt gearbeitet wird. Sie sind aus dem bestehenden Code abgeleitet; wo der
 Code noch uneinheitlich ist, legen sie fest, wie es **ab jetzt** gemacht wird.
@@ -84,13 +84,49 @@ Lieber eine **Komponente** als eine Subklasse (Komposition vor Vererbung).
 - **Java 25** nutzen: `record` für reine Datenträger, `switch`-Ausdrücke und Pattern Matching, `List.of`/`Map.of`,
   Text Blocks.
 - Felder `final`, wo möglich. Veränderlicher Zustand bleibt in einer Klasse gekapselt.
-- `Optional` als Rückgabewert, wenn „nichts gefunden“ ein normaler Fall ist; nie als Feld oder Parameter.
-  Bestehende Methoden, die `null` liefern, werden dokumentiert (`@return … or null`).
 - **Regex-Patterns vorkompilieren** (`private static final Pattern`), nie `String.matches`/`replaceAll` in Schleifen.
 - Keine stillen `catch`-Blöcke. Eine Exception wird behandelt, weitergeworfen oder mit Grund kommentiert.
 - Ressourcen mit `try-with-resources` schließen.
 - Kein auskommentierter Code und kein toter Code. Was nicht mehr gebraucht wird, wird gelöscht; Git hat die
   Geschichte.
+
+### 4.1 Streams statt Schleifen
+
+Sammlungen werden **mit Streams** verarbeitet, wo immer es geht: `filter`, `map`, `flatMap`, `anyMatch`,
+`allMatch`, `findFirst`, `min`/`max`, `collect`/`toList`, `forEach` auf der Sammlung selbst.
+
+```java
+// so
+return characters.stream().filter(c -> c.takes() > 0).map(Character::name).toList();
+
+// nicht so
+List<String> names = new ArrayList<>();
+for (Character c : characters) {
+    if (c.takes() > 0) {
+        names.add(c.name());
+    }
+}
+return names;
+```
+
+Eine Schleife bleibt nur, wo ein Stream den Ablauf **schwerer lesbar** machen würde, und dann mit kurzem Kommentar,
+warum. Das sind vor allem:
+
+- Arbeit mit **Positionen** im Text oder in einer Liste, bei der der Index selbst gebraucht wird (Zeichen für
+  Zeichen durch eine Zeile, von hinten nach vorn ändern, damit frühere Positionen gültig bleiben);
+- Abläufe, die **mehrere Zustände** gleichzeitig mitführen (Parser-Zustand, „vorige Zeile“);
+- Code, der **geprüfte Exceptions** wirft (Dateizugriff).
+
+### 4.2 Optional statt `null`
+
+- Eine Methode, die etwas **nicht finden oder nicht liefern** kann, gibt `Optional` zurück, nicht `null`.
+- Ein `Optional` wird mit `map`, `filter`, `flatMap`, `ifPresent`, `ifPresentOrElse`, `orElse`, `orElseGet`
+  weiterverarbeitet, nicht mit `isPresent()` und `get()`.
+- Wo heute `null` geliefert und geprüft wird, wird es beim Überarbeiten auf `Optional` umgestellt (im Core nur nach
+  Absprache, siehe `CLAUDE.md`; Methoden der öffentlichen API bleiben dort, wie sie sind).
+- **Nicht als Feld und nicht als Parameter:** Felder dürfen `null` sein (dokumentiert, z. B. `// null: none`),
+  ein Getter darauf gibt `Optional.ofNullable(feld)` zurück. Ein optionaler Parameter wird eine zweite Methode.
+- Sammlungen sind nie `null` und nie `Optional`: „nichts“ ist eine leere Sammlung.
 
 ## 5. Kommentare und Javadoc
 
@@ -134,6 +170,23 @@ Lieber eine **Komponente** als eine Subklasse (Komposition vor Vererbung).
   kommen über `Platform.runLater` zurück. Parsen und HTML-Erzeugung sind schnell genug für den FX-Thread
   (gemessen: ca. 10 ms und 3 ms für 155 Seiten).
 - Styling über CSS-Dateien, nicht über `setStyle` im Code.
+
+### 8.1 Formen und Symbole an einer Stelle
+
+Gezeichnete Formen (Symbole aus `Line`, `Rectangle`, `Circle`, `Arc`, Pfaden …) werden **nicht im Code verstreut**
+gebaut, mit Koordinaten mitten in einer Methode.
+
+- Jede Form hat einen **Namen** und steht **an einer Stelle**: in einer Klasse für Symbole, die nach ihrem Bereich
+  benannt ist (in editorUI: `Icon` für die gezeichneten Symbole, `Symbols` für Zeichen wie ▸ und ↑). Wer ein
+  Symbol braucht, holt es dort über seinen Namen (`Icon.MERGE.node()`, `Symbols.arrow(opened)`), nie mit eigenen
+  Koordinaten oder Zeichen.
+- Die **Geometrie ist Daten, nicht Ablauf:** Ein Symbol wird als benannte Beschreibung abgelegt (z. B. eine
+  Konstante mit den Strichen oder ein SVG-Pfad), und eine einzige Methode macht daraus die JavaFX-Knoten. So sieht man
+  jedes Symbol auf einen Blick, und Größe, Strichstärke und Stil gelten für alle gleich.
+- Gemeinsame Maße (Größe des Symbols, Ränder) sind benannte Konstanten der Klasse, keine Zahlen in den Formen.
+- Farben und Strichstärken kommen aus CSS (Style-Klassen), wie für alles andere (siehe oben).
+- Was für Symbole gilt, gilt für jede andere feste Geometrie (Maße von Leisten, Abstände): benannte Konstanten an
+  einer Stelle, siehe 0.1 „Keine magischen Zahlen“.
 
 ## 9. Git
 

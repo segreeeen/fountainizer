@@ -1,0 +1,131 @@
+package at.hsol.fountainizer.ui.editorui.editor;
+
+import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
+import at.hsol.fountainizer.ui.editorui.text.EmphasisScanner;
+import at.hsol.fountainizer.ui.editorui.text.LineTypes;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Computes the syntax highlighting of a Fountain script: which CSS style classes every part of the text gets.
+ * <p>
+ * The type of a line comes from the parser's result, so the editor shows exactly what will be printed. On top of that
+ * come emphasis ({@link EmphasisScanner}) and block comments ({@code /* ... *}{@code /}).
+ * <p>
+ * No JavaFX here: the result is a list of {@link StyledSpan}s that the editor turns into RichTextFX style spans.
+ */
+public final class ScriptHighlighter {
+
+    static final String BOLD = "bold";
+    static final String ITALIC = "italic";
+    static final String UNDERLINE = "underline";
+    static final String COMMENT = "comment";
+
+    /**
+     * Same rule as the parser's CommentParser: boneyard and notes are not printed. Both must be closed; boneyard may
+     * span lines, a note may too, but not an empty line.
+     */
+    private static final Pattern BLOCK_COMMENT = Pattern.compile(
+            "/\\*[\\s\\S]*?\\*/|\\[\\[(?:(?!\\n[ \\t]*\\n)[\\s\\S])*?]]");
+
+    /**
+     * Style spans covering the whole text, in order. Their lengths add up to {@code text.length()}.
+     *
+     * @param parsed the parser's result for exactly this text
+     */
+    public List<StyledSpan> highlight(String text, Content parsed) {
+        Map<Integer, LineType> lineTypes = LineTypes.of(parsed);
+        boolean[] inComment = commentCharacters(text);
+
+        List<StyledSpan> spans = new ArrayList<>();
+        String[] lines = text.split("\n", -1);
+        int lineStart = 0;
+        for (int lineNr = 0; lineNr < lines.length; lineNr++) { // positions in the text
+            String line = lines[lineNr];
+            addLineSpans(spans, line, lineTypes.get(lineNr), inComment, lineStart);
+
+            boolean lineBreakFollows = lineNr < lines.length - 1;
+            if (lineBreakFollows) {
+                addSpan(spans, 1, List.of());
+            }
+            lineStart += line.length() + 1;
+        }
+        return spans;
+    }
+
+    /** CSS style class of a line type: {@code HEADING} gives {@code "line-heading"}. */
+    static String styleClassOf(LineType type) {
+        return "line-" + type.name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    private static boolean[] commentCharacters(String text) {
+        boolean[] inComment = new boolean[text.length()];
+        BLOCK_COMMENT.matcher(text).results()
+                .forEach(match -> Arrays.fill(inComment, match.start(), match.end(), true));
+        return inComment;
+    }
+
+    /** Splits one line into spans wherever its styles change. */
+    private static void addLineSpans(List<StyledSpan> spans, String line, LineType type, boolean[] inComment,
+                                     int lineStart) {
+        if (line.isEmpty()) {
+            return;
+        }
+        List<String> lineStyles = type == null ? List.of() : List.of(styleClassOf(type));
+        List<EmphasisScanner.Emphasis> emphases = EmphasisScanner.scan(line);
+
+        // most lines have neither emphasis nor comments: one span for the whole line
+        boolean lineHasComment = containsTrue(inComment, lineStart, lineStart + line.length());
+        if (emphases.isEmpty() && !lineHasComment) {
+            addSpan(spans, line.length(), lineStyles);
+            return;
+        }
+
+        for (int i = 0; i < line.length(); i++) { // positions in the text
+            List<String> styles = new ArrayList<>(lineStyles);
+            for (EmphasisScanner.Emphasis emphasis : emphases) { // a loop: at the position i of the line
+                if (i >= emphasis.start() && i < emphasis.end()) {
+                    styles.add(styleClassOf(emphasis.kind()));
+                }
+            }
+            if (inComment[lineStart + i]) {
+                styles.add(COMMENT);
+            }
+            addSpan(spans, 1, styles);
+        }
+    }
+
+    private static boolean containsTrue(boolean[] values, int from, int to) {
+        for (int i = from; i < to; i++) { // positions in the text
+            if (values[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String styleClassOf(EmphasisScanner.Kind kind) {
+        return switch (kind) {
+            case BOLD -> BOLD;
+            case ITALIC -> ITALIC;
+            case UNDERLINE -> UNDERLINE;
+        };
+    }
+
+    /** Adds a span, or makes the last span longer if it has the same styles. */
+    private static void addSpan(List<StyledSpan> spans, int length, List<String> styles) {
+        int last = spans.size() - 1;
+        if (last >= 0 && spans.get(last).styles().equals(styles)) {
+            spans.set(last, new StyledSpan(spans.get(last).length() + length, styles));
+        } else {
+            spans.add(new StyledSpan(length, List.copyOf(styles)));
+        }
+    }
+}
