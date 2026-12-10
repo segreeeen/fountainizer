@@ -254,6 +254,7 @@ public interface Plugin {
 | `settings()`, `dataDirectory()`, `secrets()` | 8.8 |
 | `messages()` – die eigenen Texte des Plugins | 8.8 |
 | `background()` – ein `Executor` für lange Arbeit | 6.2 |
+| `pluginThread()` – ein `Executor` für den eigenen Thread des Plugins | 6.2 |
 | `createVariable(anfang)` – ein eigener beobachtbarer Wert | 6.4 |
 
 Alles, was ein Plugin registriert, gibt eine `Registration` zurück (`AutoCloseable`): Schließen nimmt es wieder
@@ -276,6 +277,9 @@ bestehender Verbindung zu zeigen.
   Textes, auf die es sich bezieht (8.2), damit Tippen dazwischen nichts durcheinanderbringt.
 - Langes Arbeiten (Erkennung, Netz, Dateien) gehört in `background()` oder eigene Threads, damit der Thread des
   Plugins für Aktionen frei bleibt (z. B. das Loslassen beim Halten-zum-Sprechen).
+- Umgekehrt holt `pluginThread()` Arbeit auf den Thread des Plugins, hinter alles, was dort schon wartet. So
+  kommen z. B. Nachrichten, die eine Netzwerk-Bibliothek auf ihrem eigenen Thread liefert, der Reihe nach mit den
+  Ereignissen des Editors an, und das Plugin braucht keine Sperren.
 
 ### 6.3 Grundsatz: Bausteine statt Zugriff auf den Editor
 
@@ -315,6 +319,9 @@ Wo sich etwas ändern kann, verwendet die API eigene beobachtbare Werte statt Ja
 - Einstellungen (8.8) sind `Variable`n, die der Editor speichert.
 - `value.map(wert -> neuerWert)` rechnet einen Wert in einen anderen um, z. B. ein Parser-Ergebnis in den Text
   „1234 Wörter“. Die Umrechnung läuft auf dem Thread des Plugins, jedes Mal, wenn sich der Wert ändert.
+- `value.flatMap(wert -> andererValue)` folgt einem Wert, den dieser Wert auswählt, z. B.: Das ausgewählte Skript
+  (`scripts().selectedScript()`, 8.1) bestimmt, die Teilnehmer welcher gemeinsamen Sitzung eine Ansicht zeigt.
+  Das Ergebnis ändert sich, wenn sich die Auswahl ändert und wenn sich der ausgewählte Wert ändert.
 
 **Drei getrennte Dinge.** Bausteine *zeigen* Werte (Häkchen eines Umschalters, Text, Sichtbarkeit, Einträge einer
 Liste) und führen sie bei jeder Änderung selbst nach. Woher ein Wert kommt, ist eine *Quelle*: eine Einstellung,
@@ -331,14 +338,6 @@ Value<String> words = parsed.map(result -> result
 // Anzeige: die Leiste unter dem Editor zeigt den Text und folgt ihm
 context.ui().addStatusItem(StatusItem.builder("words").showText(words).build());
 ```
-
-### 6.6 Namen in der API
-
-- Was etwas tut oder einstellt, heißt mit einem Verb: `setName`, `showText`, `showIn`, `toggleWith`, `addMenu`,
-  `createAnchor`, `askForText`. Ereignisse heißen `on…` (`onRun`, `onChange`), Bedingungen `…When`
-  (`enabledWhen`, `visibleWhen`).
-- Was einen Wert liest, heißt wie der Wert, wie bei Records: `text()`, `settings()`, `selectedParserResult()`.
-- Fabriken heißen `of` oder `builder`; Kopien mit einer Änderung `with…` (`Item.withDetail`).
 
 ### 6.5 Eigene Komponenten: Steckplätze für JavaFX
 
@@ -380,6 +379,14 @@ context.ui().addPane(View.builder("waveform")
 - **Was es nicht absichert:** Wer eine `Node` hat, kommt über `getScene()` an das ganze Fenster, und Code im
   Steckplatz kann den JavaFX-Thread anhalten; der Wächter erkennt den Schuldigen, stoppen kann er ihn nicht. Das ist
   bekannt und wird beim Installieren so gesagt (4.4).
+
+### 6.6 Namen in der API
+
+- Was etwas tut oder einstellt, heißt mit einem Verb: `setName`, `showText`, `showIn`, `toggleWith`, `addMenu`,
+  `createAnchor`, `askForText`. Ereignisse heißen `on…` (`onRun`, `onChange`), Bedingungen `…When`
+  (`enabledWhen`, `visibleWhen`).
+- Was einen Wert liest, heißt wie der Wert, wie bei Records: `text()`, `settings()`, `selectedParserResult()`.
+- Fabriken heißen `of` oder `builder`; Kopien mit einer Änderung `with…` (`Item.withDetail`).
 
 ## 7. Die Plugin-API: Oberfläche
 
@@ -536,9 +543,10 @@ context.ui().addSettingsTab(messages.getString("settings.tab"), Form.builder()
 
 ### 7.6 Cursor anderer Personen
 
-`script.addCursor(anchor, name, color)` zeigt einen weiteren Cursor im Text, mit einem Namensschild in seiner
-Farbe, z. B. für gemeinsames Bearbeiten (10.2). Er hängt an einem Anker (8.3) und wandert beim Tippen, Scrollen und
-Zoomen mit; `move(anchor)` versetzt ihn, `close()` entfernt ihn. Die Auswahl einer anderen Person ist eine
+`script.addCursor(version, position, name, color)` zeigt einen weiteren Cursor im Text, mit einem Namensschild in
+seiner Farbe, z. B. für gemeinsames Bearbeiten (10.2). Die Position bezieht sich auf den Text der genannten Version
+(8.3); danach wandert der Cursor beim Tippen, bei fremden Änderungen, beim Scrollen und Zoomen von selbst mit.
+`move(version, position)` versetzt ihn, `close()` entfernt ihn. Die Auswahl einer anderen Person ist eine
 Markierung an Ankern (8.5).
 
 Eigene Zeichnungen über dem Text gibt es nicht (6.3).
@@ -648,6 +656,8 @@ context.ui().addPane(View.builder("chart").setName(...).showComponent(chart).bui
   Fenster gezeigt, steht es für das Skript im ausgewählten Tab **dieses** Fensters (jedes Fenster hat sein eigenes);
   mit `get()` außerhalb eines Fensters gelesen, für das Skript vorne. Leer, solange kein Skript offen oder noch nicht
   geparst ist; es ändert sich, wenn der Tab wechselt und wenn das Skript nach einer Änderung neu geparst ist,
+- `selectedScript()` – das ausgewählte Skript als Quelle, Fenster für Fenster wie `selectedParserResult()`; mit
+  `flatMap` (6.4) führt es zu Werten, die zu einem Skript gehören, z. B. den Teilnehmern seiner Sitzung,
 - Ereignisse: geöffnet, geschlossen, Skript vorne gewechselt.
 
 Ein Skript ist ein **`ScriptHandle`**:
@@ -661,10 +671,10 @@ Ein Skript ist ein **`ScriptHandle`**:
 | `parsed()` | das letzte Ergebnis des Parsers (`ParserResult`), im Hintergrund geparst; Ereignis `onParsed` |
 | `outline()` | Szenen und Figuren als fertige Daten (Name, Takes, Zeilen), wie die Skript-Details sie zeigen |
 | `lineTypeAt(position)` | Zeilentyp an einer Stelle, auch eigene Typen (9.2) |
-| `cursor()`, `selection()` | Position des Cursors, Auswahl; setzen mit `select(from, to)`; Ereignisse bei Änderung |
+| `cursor()`, `selection()` | Position des Cursors; Auswahl als `Selection(version, cursor, from, to)`, mit der Version, auf die sich die Positionen beziehen; Ereignis `onSelectionChange`; setzen mit `select(from, to)` |
 | `characterDetails()` | die Angaben zu Figuren (Geschlecht, Eigenschaften, Hintergrund, ignorierte Tippfehler) als Daten; ändern mit `setCharacterDetails(...)` als ein Schritt zum Rückgängigmachen; Ereignis bei Änderung |
 | `setEditable(boolean)` | nur lesen, z. B. für Zuschauer oder ohne Verbindung; im Tab sichtbar |
-| `addCursor(...)` | ein Cursor einer anderen Person (7.6) |
+| `addCursor(version, position, name, color)` | ein Cursor einer anderen Person (7.6) |
 | `isClosed()` | danach sind alle Aufrufe wirkungslos |
 
 Gelesen wird von jedem Thread aus; man bekommt den Stand, den der Editor zuletzt veröffentlicht hat. Ereignisse
@@ -684,16 +694,23 @@ kommen auf dem Thread des Plugins (6.2), mit den Daten zum Zeitpunkt des Ereigni
 
 Für gemeinsames Bearbeiten muss ein Plugin **jede** Änderung genau kennen und fremde Änderungen einspielen können.
 
-- `onChange(listener)` meldet jede Änderung des Textes, in der Reihenfolge, jede genau einmal, als
-  `Change(from, removedLength, inserted, origin)` (Positionen im Text vor der Änderung; mehrere Ersetzungen
-  eines Schritts kommen zusammen als `ChangeSet`). Gemeldet wird auf der untersten Ebene: Tippen, Einfügen,
-  Toolbar, Umbenennen, Rückgängig, Plugins – alles.
+- `onChange(listener)` meldet jede Änderung des Textes, in der Reihenfolge, jede genau einmal, als `Change(from,
+  removedLength, inserted)` (Positionen im Text vor der Änderung). Die Änderungen eines Schritts kommen zusammen als
+  `ChangeSet(version, changes, origin, pluginId)`; `version` ist die Version des Textes danach. Gemeldet wird auf der
+  untersten Ebene: Tippen, Einfügen, Toolbar, Umbenennen, Rückgängig, Plugins – alles.
 - **Herkunft** (`origin`): `TYPED` (Tastatur, Einfügen, Toolbar, Aktionen des Editors), `UNDO`, `REDO`,
   `PLUGIN` (mit der Kennung des Plugins), `REMOTE` (über `applyRemote`), `LOAD` (Text beim Öffnen ersetzt).
   Damit schickt ein Plugin für gemeinsames Bearbeiten fremde Änderungen nicht als eigene zurück.
-- `applyRemote(version, ChangeSet)` – spielt Änderungen von außen ein. Die Positionen beziehen sich auf die
-  Version, die das Plugin zuletzt aus `onChange` kennt; lokale Änderungen, die inzwischen dazugekommen sind, rechnet
-  der Editor heraus (12.2):
+- **Versionen bei jeder Position.** Ein Plugin bekommt Änderungen auf seinem eigenen Thread (6.2), also immer ein
+  wenig nach dem Editor. Darum nennt jede Position, die ein Plugin dem Editor gibt, die Version, auf die sie sich
+  bezieht: `edit` (8.2), `applyRemote`, `createAnchor`, `addCursor` (7.6). Der Editor rechnet sie durch alles,
+  was seitdem geschehen ist.
+- **Wie weit zurück:** Der Editor hebt seine Änderungen ab der Version auf, die er dem Plugin zuletzt mit `onChange`
+  gemeldet hat. Eine ältere Version ist ein Fehler des Plugins und wird abgewiesen. Ruft das Plugin auf seinem
+  eigenen Thread auf (z. B. mit Nachrichten aus dem Netz über `pluginThread()`, 6.2), ist die Version, die es kennt,
+  immer gültig.
+- `applyRemote(version, changes)` – spielt Änderungen von außen ein; gibt ein `CompletableFuture` zurück, das bei
+  einer zu alten Version fehlschlägt:
   - sie sind **kein** Schritt zum Rückgängigmachen,
   - Cursor, Auswahl, vorläufiger Text (8.4), Anker, Markierungen und der Verlauf zum Rückgängigmachen werden durch
     sie hindurch verschoben (12.2),
@@ -701,10 +718,10 @@ Für gemeinsames Bearbeiten muss ein Plugin **jede** Änderung genau kennen und 
     Einspielen).
 - `replaceAll(text)` – ersetzt den ganzen Text ohne Verlauf (Herkunft `LOAD`), z. B. beim Beitreten zu einer
   gemeinsamen Sitzung.
-- **Anker:** `createAnchor(position, Gravity)` gibt einen `Anchor`, der mit dem Text wandert; `position()` sagt, wo er
-  jetzt steht. `Gravity.LEFT` bleibt vor Text, der genau an seiner Stelle eingefügt wird, `RIGHT` dahinter (wie in
-  energa). Wird der Text um den Anker gelöscht, steht er an der Stelle der Löschung. Anker gelten, bis das Skript
-  geschlossen oder der Anker freigegeben wird (`release()`).
+- **Anker:** `createAnchor(version, position, Gravity)` gibt einen `Anchor`, der mit dem Text wandert; `position()`
+  sagt, wo er jetzt steht. `Gravity.LEFT` bleibt vor Text, der genau an seiner Stelle eingefügt wird, `RIGHT` dahinter
+  (wie in energa). Wird der Text um den Anker gelöscht, steht er an der Stelle der Löschung. Anker gelten, bis das
+  Skript geschlossen oder der Anker freigegeben wird (`release()`).
 
 ### 8.4 Vorläufiger Text
 
@@ -906,18 +923,19 @@ Browsern. Der Server ist der Master; eine Anmeldung kommt später, zunächst rei
 | Braucht | Durch |
 |---|---|
 | jede lokale Änderung genau, ohne Echo | `onChange` mit Herkunft (8.3) |
-| fremde Änderungen einspielen | `applyRemote` mit Version (8.3) |
+| fremde Änderungen einspielen | `applyRemote` mit Version (8.3); die Version kennt das Plugin aus `onChange` |
+| Nachrichten aus dem Netz der Reihe nach, ohne Sperren | `pluginThread()` (6.2) |
 | nur eigene Änderungen rückgängig machen | Verlauf nur lokaler Änderungen, durch fremde verschoben (12.2) |
 | Startzustand beim Beitreten | `replaceAll` (8.3) |
-| Cursor und Auswahl der anderen | Anker (8.3), Cursor anderer Personen (7.6), Markierungen an Ankern (8.5) |
-| eigener Cursor an die anderen | Ereignisse für Cursor und Auswahl (8.1) |
+| Cursor und Auswahl der anderen | Cursor anderer Personen mit Version (7.6), Markierungen an Ankern (8.3, 8.5) |
+| eigener Cursor an die anderen | `onSelectionChange` mit Version (8.1) |
 | gemeinsames Skript ohne lokale Datei | Dokumente aus Plugins (8.9) |
 | Angaben zu Figuren teilen | `characterDetails()` mit Ereignis und Setzen (8.1) |
 | lokal speichern = unabhängige Kopie | Dokumente aus Plugins: Speichern geht an das Plugin (8.9) |
 | Zuschauer, Verbindung weg | `setEditable(false)` (8.1) |
 | Verbindungsstatus | Leiste unter dem Editor (7.4), Hinweise (7.7) |
 | Verbindung, Anmeldung | Berechtigung `network`, `java.net.http`, `secrets()` |
-| Teilnehmerliste | Ansicht oder Bereich mit einer Liste, Farbe je Person (7.3) |
+| Teilnehmerliste | Ansicht oder Bereich mit `showItems`, Farbe je Person (7.3); je Tab über `selectedScript().flatMap(...)` (6.4, 8.1) |
 | Diktat während gemeinsamer Bearbeitung | vorläufiger Text wandert mit fremden Änderungen (8.4) und wird erst beim Übernehmen als Änderung gemeldet |
 | Sitzung verlassen | Ereignis „geschlossen“ (8.1), `stop()` |
 
@@ -973,9 +991,8 @@ Unabhängig von Plugins, aber Voraussetzung:
 
 ### 12.4 Laufzeitumgebung und Verpackung
 
-- Eine verpackte Laufzeit (jlink) enthält mindestens `java.desktop`, `java.net.http`, `javafx.web` (7.9) und die
-  Module für HTTPS, damit
-  Plugins sich darauf verlassen können. Das gehört zur API (dokumentiert in der API-Beschreibung).
+- Eine verpackte Laufzeit (jlink) enthält mindestens `java.desktop`, `java.net.http`, `javafx.web` (7.9) und die Module
+  für HTTPS, damit Plugins sich darauf verlassen können. Das gehört zur API (dokumentiert in der API-Beschreibung).
 - Das App-Paket für macOS deklariert den Zugriff aufs Mikrofon (`NSMicrophoneUsageDescription`), sonst bekommt kein
   Plugin Ton. Unterstützt werden Linux, Windows und macOS.
 
@@ -1068,15 +1085,20 @@ Option `plugins …` (9.6) liest und schreibt nur editorUI.
 
 ## 14. Reihenfolge der Umsetzung
 
-1. Aktionen und Ansichten offen machen (12.1) – ohne Plugins, mit Tests.
-2. Änderungsmodell, Anker, eigener Verlauf, fremde Änderungen (12.2) – ohne Plugins, mit Tests. Der größte Teil.
-3. Core: Parser-Erweiterungen (13.1–13.6), ein Commit je Punkt, nach Freigabe.
-4. `fountainizer-plugin-api` 1.0 und `fountainizer-plugin-api-fx`, Laden (5), Verwaltung (4.3), japicmp im Build.
-5. Gradle-Plugin (4.2) und lokales Veröffentlichen (`publishToMavenLocal`).
-6. Oberfläche für Plugins (7), Skripte (8), Parser-Erweiterungen im Editor (9, 12.3).
-7. Beispiel-Plugin (11).
-8. Durchgehen von 10.1 und 10.2 gegen die fertige API; was fehlt, kommt vor der Veröffentlichung von 1.0 dazu.
+Die Reihenfolge, die Phasen und was am Ende jeder Phase funktionieren muss, stehen im Projektplan
+`docs/plugins/PLAN.md`.
 
 ## 15. Offene Fragen
 
-- Zurzeit keine.
+- **Protokoll für gemeinsames Bearbeiten** (zu entscheiden im eigenen Projekt, 2): Spricht das Plugin wie die
+  Browser das Protokoll von `@codemirror/collab`, oder schickt es CRDT-Operationen von energa?
+  - *CodeMirror:* Keine Änderung an Server und energa. Das Plugin verschiebt seine unbestätigten Änderungen selbst
+    über fremde hinweg; dafür bekäme `ChangeSet` Rechenhilfen (`mapThrough`, `compose`, `mapPosition`).
+  - *energa:* Das Plugin hält eine energa-Kopie des Textes, gespeist aus `onChange`; Operationen sind kommutativ,
+    es gibt kein Ablehnen und kein Umrechnen, Wiederverbinden ist einfach. Der Server bekommt ein zweites Protokoll
+    neben dem der Browser und übersetzt. energa bräuchte dafür: Änderungsereignisse mit Stelle und Text (heute nur
+    `INSERT`/`DELETE`), die Behebung des Fehlers in `findNodeByPosition` (zählt gelöschte Knoten mit), ein Format
+    für einzelne Operationen, schnelleren Zugriff auf sichtbare Stellen (heute wird die Liste bei jedem Aufruf
+    kopiert), besser Operationen für ganze Textstücke statt je Zeichen.
+  - Die Plugin-API ist für beides gleich und kennt energa nicht; ein Plugin bringt energa als eigene Bibliothek
+    mit.
