@@ -7,6 +7,7 @@ import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.ScriptFiles;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.settings.EditorSettings;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -267,6 +268,7 @@ public final class Backups {
         Throwable cause = error.getCause() != null ? error.getCause() : error;
         Alert alert = new Alert(Alert.AlertType.WARNING,
                 Messages.get(MessageKey.ERROR_BACKUP, settings.backupDirectory(), cause.toString()));
+        Theme.openAtContentSize(alert);
         alert.show();
     }
 }

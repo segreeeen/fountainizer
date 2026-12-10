@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.editorui.backup;
 import at.hsol.fountainizer.ui.editorui.backup.Session;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -41,6 +42,7 @@ public final class SessionDialog {
         question.setTitle(Messages.get(MessageKey.SESSION_TITLE));
         question.setHeaderText(Messages.get(MessageKey.SESSION_HEADER));
         question.getDialogPane().setContent(new VBox(SPACING, text, always));
+        Theme.openAtContentSize(question);
         return question.showAndWait().map(button -> new Answer(button == restore, always.isSelected()));
     }
 }

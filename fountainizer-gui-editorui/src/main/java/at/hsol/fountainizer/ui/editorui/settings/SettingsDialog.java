@@ -9,6 +9,7 @@ import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
 import at.hsol.fountainizer.ui.editorui.settings.ShortcutEditor;
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
 import at.hsol.fountainizer.ui.editorui.theme.Palette;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import at.hsol.fountainizer.ui.editorui.theme.PaletteEditor;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -134,6 +135,7 @@ public final class SettingsDialog {
         Node ok = dialog.getDialogPane().lookupButton(ButtonType.OK);
         ok.disableProperty().bind(Bindings.createBooleanBinding(
                 () -> folder(backupDirectory.getText()).isEmpty(), backupDirectory.textProperty()));
+        Theme.openAtContentSize(dialog);
         dialog.setResultConverter(button -> button == ButtonType.OK
                 ? new Result(settings(), paletteEditor.changes(), shortcutEditor.shortcuts(), pageEditor.pageSetup())
                 : null);

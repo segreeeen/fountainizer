@@ -201,6 +201,7 @@ public final class Workspace {
                 written.stream().map(Path::toString).collect(Collectors.joining("\n"))));
         done.setHeaderText(null);
         done.initOwner(window.stage());
+        Theme.openAtContentSize(done);
         done.show();
     }
 
@@ -630,6 +631,7 @@ public final class Workspace {
         Throwable cause = error.getCause() != null ? error.getCause() : error;
         Alert alert = new Alert(Alert.AlertType.ERROR, Messages.get(messageKey, file, cause.getMessage()));
         alert.initOwner(window.stage());
+        Theme.openAtContentSize(alert);
         alert.showAndWait();
     }
 }

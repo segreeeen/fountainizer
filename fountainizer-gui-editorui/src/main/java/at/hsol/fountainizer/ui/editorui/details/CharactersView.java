@@ -13,6 +13,7 @@ import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.text.CharacterRenaming;
 import at.hsol.fountainizer.ui.editorui.text.CharacterTypos;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
@@ -312,6 +313,7 @@ public final class CharactersView {
         ButtonType doMerge = new ButtonType(Messages.get(MessageKey.CHARACTERS_MERGE_DO), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().setAll(doMerge, ButtonType.CANCEL);
         dialog.getDialogPane().setContent(choices);
+        Theme.openAtContentSize(dialog);
         if (dialog.showAndWait().filter(doMerge::equals).isEmpty()) {
             return;
         }

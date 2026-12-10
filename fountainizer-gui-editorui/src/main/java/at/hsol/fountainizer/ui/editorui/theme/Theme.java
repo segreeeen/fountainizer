@@ -16,13 +16,18 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.Scene;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
 import javafx.scene.layout.HeaderBar;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.stage.Window;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Gives every window of the editor, dialogs included, the chosen {@link Palette} (spec, 4.10), the flat look of the
@@ -138,6 +143,36 @@ public final class Theme {
     /** The page layout in use; from any thread. */
     public static PageLayout pageLayout() {
         return pageLayout;
+    }
+
+    /**
+     * Makes {@code dialog} open at the size of its content; call it once the dialog has its owner, content and
+     * buttons. On Linux a window keeps the size it was created with: a change right after it opens is undone. Windows
+     * get the stylesheets only when they open, and a tab pane has no height before it is styled, so the settings were
+     * created only as high as their buttons; and the title bar, which JavaFX adds to the height only once the window is
+     * open, was cut off from the content. So the content gets the stylesheets and is measured before the window is
+     * created, and the window is created at that size plus the title bar and borders of an open window with title
+     * bar, which the window manager gives every window alike. Without such a window JavaFX sizes the dialog itself.
+     */
+    public static void openAtContentSize(Dialog<?> dialog) {
+        DialogPane pane = dialog.getDialogPane();
+        style(pane.getScene().getWindow(), null);
+        pane.applyCss();
+        pane.layout();
+        decoratedWindow(dialog.getOwner()).ifPresent(decorated -> {
+            double width = pane.prefWidth(-1);
+            dialog.setWidth(width + decorated.getWidth() - decorated.getScene().getWidth());
+            dialog.setHeight(pane.prefHeight(width) + decorated.getHeight() - decorated.getScene().getHeight());
+        });
+    }
+
+    /** {@code owner} if it is an open window with the system's title bar, else another such window. */
+    private static Optional<Stage> decoratedWindow(Window owner) {
+        return Stream.concat(Stream.ofNullable(owner), Window.getWindows().stream())
+                .filter(window -> window instanceof Stage stage && stage.getStyle() == StageStyle.DECORATED)
+                .filter(window -> window.isShowing() && window.getScene() != null)
+                .map(Stage.class::cast)
+                .findFirst();
     }
 
     private static void style(Window window, String oldPaletteCss) {

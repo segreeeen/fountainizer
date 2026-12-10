@@ -5,6 +5,7 @@ import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.print.PrintOptionsForm;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.geometry.Insets;
 import javafx.geometry.VPos;
 import javafx.scene.control.ButtonBar;
@@ -65,6 +66,7 @@ public final class ScriptPropertiesDialog {
         dialog.setResizable(true);
         dialog.getDialogPane().setContent(form());
         dialog.getDialogPane().getButtonTypes().addAll(ok, ButtonType.CANCEL);
+        Theme.openAtContentSize(dialog);
         dialog.setResultConverter(button -> button == ok ? properties() : null);
         dialog.setOnShown(event -> fields.get(ScriptProperties.Field.TITLE).requestFocus());
     }

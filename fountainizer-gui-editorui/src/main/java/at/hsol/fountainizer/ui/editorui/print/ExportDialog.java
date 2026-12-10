@@ -6,6 +6,7 @@ import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.print.ExportSettings;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
 import at.hsol.fountainizer.ui.editorui.print.PrintOptionsForm;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -69,6 +70,7 @@ public final class ExportDialog {
         Node exportButton = dialog.getDialogPane().lookupButton(export);
         exportButton.disableProperty().bind(pdf.selectedProperty().not().and(html.selectedProperty().not())
                 .or(printOptions.highlightIncomplete()));
+        Theme.openAtContentSize(dialog);
         dialog.setResultConverter(button -> button == export ? new Request(settings(), base.get()) : null);
     }
 

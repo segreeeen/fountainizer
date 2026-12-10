@@ -158,6 +158,7 @@ public final class PaletteEditor {
         dialog.setHeaderText(null);
         dialog.setContentText(Messages.get(MessageKey.PALETTE_RENAME_LABEL));
         dialog.initOwner(node.getScene().getWindow());
+        Theme.openAtContentSize(dialog);
         dialog.showAndWait().map(String::strip).filter(name -> !name.isEmpty())
                 .ifPresent(name -> replace(palette.named(name)));
     }
