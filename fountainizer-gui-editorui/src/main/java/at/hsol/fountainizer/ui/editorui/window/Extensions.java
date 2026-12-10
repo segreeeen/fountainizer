@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.window;
 
+import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
+import at.hsol.fountainizer.ui.editorui.extension.Blocks;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.extension.Registration;
@@ -12,7 +14,8 @@ import java.util.Optional;
 /**
  * The places of the windows that can be extended (plugin spec, 7.2), and the actions that can be shown there. There
  * is one for the whole application. The editor adds its own parts first ({@link BuiltInParts}), plugins add theirs
- * after. Each window builds its menus from here, and builds them again when something changes.
+ * after. Each window builds its menus and its toolbar from here, and builds them again when something changes; each
+ * editor builds the bar under it.
  */
 public final class Extensions {
 
@@ -20,6 +23,8 @@ public final class Extensions {
     private final ReadOnlyIntegerWrapper revision = new ReadOnlyIntegerWrapper();
     private final Register<WindowAction> actions = new Register<>(this::changed);
     private final Menus menus = new Menus(this::changed);
+    private final Register<ToolbarEntry> toolbar = new Register<>(this::changed);
+    private final Register<StatusItem> statusItems = new Register<>(this::changed);
 
     /** With the editor's own actions and menus. */
     public static Extensions withBuiltInParts() {
@@ -61,5 +66,20 @@ public final class Extensions {
 
     public Menus menus() {
         return menus;
+    }
+
+    /** Adds a button or a line to the toolbar, at the end of the block of {@code origin}. */
+    public Registration addToToolbar(Origin origin, ToolbarEntry entry) {
+        return toolbar.add(origin, entry);
+    }
+
+    /** What the toolbar shows: its entries block by block, with a line between two blocks. */
+    public List<ToolbarEntry> toolbar() {
+        return Blocks.joinWithLines(toolbar.blocks(), ToolbarEntry.SEPARATOR, ToolbarEntry.Separator.class::isInstance);
+    }
+
+    /** The elements at the right of the bar under the editor, the editor's first. */
+    public Register<StatusItem> statusItems() {
+        return statusItems;
     }
 }

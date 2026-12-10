@@ -510,6 +510,11 @@
     -fx-border-width: 1 0 0 0;
 }
 
+/* The zoom in the bar: its parts as far apart as the elements of the bar. */
+.editor-status-bar .status-zoom {
+    -fx-spacing: 4;
+}
+
 .editor-status-bar .status-position {
     -fx-text-fill: derive(-fx-text-base-color, 30%);
     -fx-font-size: 0.9em;

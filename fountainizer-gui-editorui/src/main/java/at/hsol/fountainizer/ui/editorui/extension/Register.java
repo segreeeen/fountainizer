@@ -1,5 +1,8 @@
 package at.hsol.fountainizer.ui.editorui.extension;
 
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -9,8 +12,9 @@ import java.util.Objects;
  * comes first. After it come the blocks of the plugins, in the order in which each plugin added its first entry.
  * Within a block the entries keep the order in which they were added.
  * <p>
- * The owner of the register learns of every change, so that it can show the place again. A register is used on the
- * JavaFX thread only.
+ * Whoever shows the place learns of every change, so that they can show it again: the owner of the register
+ * through the callback it gives, others through {@link #revisionProperty()}. A register is used on the JavaFX thread
+ * only.
  *
  * @param <T> what the entries are
  */
@@ -22,10 +26,21 @@ public final class Register<T> {
 
     private final List<Entry<T>> entries = new ArrayList<>();
     private final Runnable changed;
+    /** Counts the changes. */
+    private final ReadOnlyIntegerWrapper revision = new ReadOnlyIntegerWrapper();
 
     /** @param changed is called after every change */
     public Register(Runnable changed) {
-        this.changed = Objects.requireNonNull(changed);
+        Objects.requireNonNull(changed);
+        this.changed = () -> {
+            revision.set(revision.get() + 1);
+            changed.run();
+        };
+    }
+
+    /** Changes whenever an entry is added or taken away. */
+    public ReadOnlyIntegerProperty revisionProperty() {
+        return revision.getReadOnlyProperty();
     }
 
     /** Adds {@code item} at the end of the block of {@code origin}. */

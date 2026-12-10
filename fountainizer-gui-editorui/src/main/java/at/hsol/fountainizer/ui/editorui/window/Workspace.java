@@ -575,7 +575,7 @@ public final class Workspace {
     // ---- Helpers ----
 
     private ScriptDocument newDocument() {
-        ScriptDocument document = new ScriptDocument();
+        ScriptDocument document = new ScriptDocument(extensions.statusItems());
         document.tab().setOnCloseRequest(event -> {
             event.consume(); // closed here, the same way as from the menu
             close(document);

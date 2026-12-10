@@ -6,7 +6,9 @@ import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.ui.editorui.editor.EditorStatusBar;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptLayout;
+import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.editor.TakeNumbers;
+import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.preview.HtmlPreview;
 import at.hsol.fountainizer.ui.editorui.preview.PdfPreview;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
@@ -55,8 +57,8 @@ public final class ScriptView {
 
     private final BorderPane previewArea = new BorderPane();
     /** The editor with the small bar under it (spec, 4.33); the toolbar belongs to the window (4.31). */
-    private final EditorStatusBar statusBar = new EditorStatusBar();
-    private final BorderPane editorArea = new BorderPane(editor.node(), null, null, statusBar.node(), null);
+    private final EditorStatusBar statusBar;
+    private final BorderPane editorArea;
 
     private final PauseTransition htmlPreviewDelay = new PauseTransition(HTML_PREVIEW_DELAY);
     private final PauseTransition pdfPreviewDelay = new PauseTransition(PDF_PREVIEW_DELAY);
@@ -85,7 +87,10 @@ public final class ScriptView {
         }
     };
 
-    ScriptView() {
+    /** @param statusItems the elements of the bar under the editor (spec, 4.33) */
+    ScriptView(Register<StatusItem> statusItems) {
+        statusBar = new EditorStatusBar(statusItems);
+        editorArea = new BorderPane(editor.node(), null, null, statusBar.node(), null);
         previewArea.setCenter(htmlPreview.node());
 
         editor.onTextChanged(this::show);

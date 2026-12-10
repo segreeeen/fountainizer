@@ -1,10 +1,10 @@
 package at.hsol.fountainizer.ui.editorui.window;
 
+import at.hsol.fountainizer.ui.editorui.extension.Blocks;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.extension.Registration;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -77,28 +77,11 @@ public final class Menus {
         if (register == null || !open.add(menu)) {
             return List.of();
         }
-        List<MenuEntry> shown = new ArrayList<>();
-        for (List<MenuEntry> block : register.blocks()) {
-            addLine(shown);
-            for (MenuEntry entry : block) {
-                if (entry instanceof MenuEntry.Separator) {
-                    addLine(shown);
-                } else if (!(entry instanceof MenuEntry.Submenu submenu) || !entries(submenu.id(), open).isEmpty()) {
-                    shown.add(entry);
-                }
-            }
-        }
+        List<List<MenuEntry>> blocks = register.blocks().stream()
+                .map(block -> block.stream().filter(entry -> !(entry instanceof MenuEntry.Submenu submenu)
+                        || !entries(submenu.id(), open).isEmpty()).toList())
+                .toList();
         open.remove(menu);
-        while (!shown.isEmpty() && shown.getLast() instanceof MenuEntry.Separator) {
-            shown.removeLast();
-        }
-        return List.copyOf(shown);
-    }
-
-    /** A line after the entries so far; none at the start and none right after another line. */
-    private static void addLine(List<MenuEntry> shown) {
-        if (!shown.isEmpty() && !(shown.getLast() instanceof MenuEntry.Separator)) {
-            shown.add(MenuEntry.SEPARATOR);
-        }
+        return Blocks.joinWithLines(blocks, MenuEntry.SEPARATOR, MenuEntry.Separator.class::isInstance);
     }
 }

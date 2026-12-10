@@ -19,14 +19,19 @@ import at.hsol.fountainizer.ui.editorui.search.FindDialog;
 import at.hsol.fountainizer.ui.editorui.search.SearchBar;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
+import at.hsol.fountainizer.ui.editorui.text.EmphasisScanner.Kind;
 import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Bounds;
@@ -62,6 +67,7 @@ import javafx.stage.StageStyle;
 
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -104,12 +110,15 @@ public final class EditorWindow {
     /** Search and replace for the script in front (spec, 4.30); made when first used. */
     private FindDialog find;
     /** The toolbar and the search bar of the window, at its edges or floating (spec, 4.31, 4.32). */
-    private final ScriptToolbar toolbar =
-            new ScriptToolbar(action -> selected().ifPresent(document -> document.run(action)));
+    private final ScriptToolbar toolbar = new ScriptToolbar();
     private final SearchBar searchBar = new SearchBar();
     private DockBars dockBars;
     /** Documents whose selection the toolbar follows while they are in front; each is asked only once. */
     private final Set<ScriptDocument> emphasisFollowed = Collections.newSetFromMap(new WeakHashMap<>());
+    /** The emphasis at the cursor of the script in front, for the buttons of the toolbar. */
+    private final ObjectProperty<Set<Kind>> emphasis = new SimpleObjectProperty<>(Set.of());
+    /** Whether each kind of emphasis applies at the cursor; made once per kind, when first asked for. */
+    private final Map<Kind, BooleanBinding> emphasisShown = new EnumMap<>(Kind.class);
     /**
      * The shortcuts of the actions that have no entry in the menu bar (the toolbar, the search bar, the zoom), as
      * put into the scene; replaced when they change.
@@ -119,7 +128,7 @@ public final class EditorWindow {
     private final ChangeListener<Shortcuts> shortcutsChanged = (observable, oldShortcuts, shortcuts) ->
             useShortcuts(shortcuts);
     /** Held here: the extensions know it only weakly, so a closed window can go. */
-    private final InvalidationListener extensionsChanged = observable -> buildMenus();
+    private final InvalidationListener extensionsChanged = observable -> buildParts();
 
     EditorWindow(Stage stage, Workspace workspace) {
         this.stage = stage;
@@ -162,7 +171,7 @@ public final class EditorWindow {
         stage.initStyle(StageStyle.EXTENDED); // the window's own title bar, in the palette's colors (spec, 4.24)
         Scene scene = new Scene(new BorderPane(dockBars.node(), header(menuBar), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
-        buildMenus();
+        buildParts();
         workspace.extensions().revisionProperty().addListener(new WeakInvalidationListener(extensionsChanged));
         Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
         showTitle(null);
@@ -423,10 +432,11 @@ public final class EditorWindow {
     // ---- Menu ----
 
     /**
-     * Builds the menus of the menu bar from the {@link Extensions}, again whenever they change, and gives the
-     * actions their shortcuts.
+     * Builds the menus of the menu bar and the toolbar from the {@link Extensions}, again whenever they change, and
+     * gives the actions their shortcuts.
      */
-    private void buildMenus() {
+    private void buildParts() {
+        toolbar.show(workspace.extensions().toolbar(), this);
         menuItems.clear();
         Menus menus = workspace.extensions().menus();
         menuBar.getMenus().setAll(menus.bar().stream().map(menu -> menu(menu.name(), menu.id())).toList());
@@ -448,19 +458,28 @@ public final class EditorWindow {
         };
     }
 
-    /** An action in a menu: with a check mark if it switches something of the window on and off. */
+    /** An action in a menu: with a check mark if it shows a state, such as whether a pane is shown. */
     private MenuItem actionItem(WindowAction action) {
-        MenuItem item = action.state(this).<MenuItem>map(state -> {
-            CheckMenuItem checked = new CheckMenuItem(action.name());
-            checked.selectedProperty().bindBidirectional(state);
-            return checked;
-        }).orElseGet(() -> {
-            MenuItem plain = new MenuItem(action.name());
-            plain.setOnAction(event -> action.run(this));
-            return plain;
+        MenuItem item = action.state(this).<MenuItem>map(state -> checkItem(action.name(), state))
+                .orElseGet(() -> new MenuItem(action.name()));
+        item.setOnAction(event -> {
+            action.run(this);
+            if (item instanceof CheckMenuItem checked) { // the state, not the click, says whether it is checked
+                action.state(this).ifPresent(state -> checked.setSelected(Boolean.TRUE.equals(state.getValue())));
+            }
         });
         menuItems.putIfAbsent(action.command().id(), item); // the shortcut goes to its first entry only
         return item;
+    }
+
+    /** A menu entry whose check mark follows {@code state}. */
+    private static CheckMenuItem checkItem(String name, ObservableValue<Boolean> state) {
+        CheckMenuItem checked = new CheckMenuItem(name);
+        checked.setSelected(Boolean.TRUE.equals(state.getValue()));
+        ChangeListener<Boolean> follow = (observable, was, on) -> checked.setSelected(Boolean.TRUE.equals(on));
+        checked.getProperties().put(ChangeListener.class, follow); // kept as long as the entry is there
+        state.addListener(new WeakChangeListener<>(follow));
+        return checked;
     }
 
     /** The submenu "Zuletzt geöffnet" of the File menu, filled when it opens. */
@@ -513,17 +532,17 @@ public final class EditorWindow {
     private void toolbarFollows(ScriptDocument document) {
         toolbar.setEditing(document != null);
         if (document == null) {
-            toolbar.showEmphasis(Set.of());
+            emphasis.set(Set.of());
             return;
         }
         if (emphasisFollowed.add(document)) {
             document.editor().onSelectionChanged(() -> {
                 if (selected().orElse(null) == document) {
-                    toolbar.showEmphasis(document.editor().emphasisAtSelection());
+                    emphasis.set(document.editor().emphasisAtSelection());
                 }
             });
         }
-        toolbar.showEmphasis(document.editor().emphasisAtSelection());
+        emphasis.set(document.editor().emphasisAtSelection());
     }
 
     private void fillRecentFiles(Menu recent) {
@@ -540,6 +559,12 @@ public final class EditorWindow {
             item.setOnAction(event -> workspace.open(this, path));
             return item;
         }).toList());
+    }
+
+    /** Whether {@code kind} of emphasis applies at the cursor of the script in front. */
+    ObservableValue<Boolean> emphasisShown(Kind kind) {
+        return emphasisShown.computeIfAbsent(kind,
+                shown -> Bindings.createBooleanBinding(() -> emphasis.get().contains(shown), emphasis));
     }
 
     Workspace workspace() {

@@ -101,8 +101,12 @@ public final class Shortcuts {
 
     /** The tooltip of the button of {@code action}, with its shortcut: "Fett (Strg+B)". */
     public String tooltip(EditorAction action) {
-        String tip = Messages.get(action.tipKey());
-        String shortcut = displayText(action);
+        return tooltip(Messages.get(action.tipKey()), action);
+    }
+
+    /** The tooltip {@code tip} of a button of {@code command}, with its shortcut: "Fett (Strg+B)". */
+    public String tooltip(String tip, Command command) {
+        String shortcut = displayText(command);
         return shortcut.isEmpty() ? tip : tip + " (" + shortcut + ")";
     }
 

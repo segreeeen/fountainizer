@@ -5,9 +5,12 @@ import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
 import at.hsol.fountainizer.ui.editorui.editor.EditorZoom;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
+import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
+import at.hsol.fountainizer.ui.editorui.editor.ZoomControls;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
+import at.hsol.fountainizer.ui.editorui.text.EmphasisScanner.Kind;
 import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.beans.property.Property;
 import javafx.scene.control.TextInputControl;
@@ -18,8 +21,9 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * The editor's own actions and menus. They are added to the {@link Extensions} like those of a plugin, as the first
- * block of every place, and look exactly as they did before the places could be extended.
+ * The editor's own actions, menus, toolbar buttons and the zoom in the bar under the editor. They are added to the
+ * {@link Extensions} like those of a plugin, as the first block of every place, and look exactly as they did before
+ * the places could be extended.
  */
 final class BuiltInParts {
 
@@ -34,6 +38,8 @@ final class BuiltInParts {
         BuiltInParts parts = new BuiltInParts(extensions);
         parts.addActions();
         parts.addMenus();
+        parts.addToolbar();
+        extensions.statusItems().add(Origin.EDITOR, new StatusItem("zoom", () -> new ZoomControls().node()));
     }
 
     /**
@@ -64,7 +70,10 @@ final class BuiltInParts {
             case CLOSE_TAB -> onScript(action, (window, script) -> window.workspace().close(script));
             case SETTINGS -> running(action, window -> window.workspace().showSettings(window));
             case QUIT -> running(action, window -> window.workspace().quit());
-            case BOLD, ITALIC, UNDERLINE, NOTE, BONEYARD, HEADING, CHARACTER, TRANSITION, CENTERED, LYRICS,
+            case BOLD -> showingEmphasis(action, Kind.BOLD);
+            case ITALIC -> showingEmphasis(action, Kind.ITALIC);
+            case UNDERLINE -> showingEmphasis(action, Kind.UNDERLINE);
+            case NOTE, BONEYARD, HEADING, CHARACTER, TRANSITION, CENTERED, LYRICS,
                  PAGE_BREAK -> onScript(action, (window, script) -> script.run(action));
             case ZOOM_IN -> running(action, window -> Theme.useEditorZoom(EditorZoom.larger(zoom())));
             case ZOOM_OUT -> running(action, window -> Theme.useEditorZoom(EditorZoom.smaller(zoom())));
@@ -86,7 +95,16 @@ final class BuiltInParts {
     }
 
     private static WindowAction running(EditorAction action, Consumer<EditorWindow> run) {
-        return WindowAction.running(action, Messages.get(action.messageKey()), run);
+        return WindowAction.running(action, Messages.get(action.messageKey()), run)
+                .withTip(Messages.get(action.tipKey()));
+    }
+
+    /** Bold, italic or underline: its button shows whether the text at the cursor has it (spec, 4.12). */
+    private static WindowAction showingEmphasis(EditorAction action, Kind kind) {
+        return WindowAction.showingState(action, Messages.get(action.messageKey()),
+                        window -> window.selected().ifPresent(script -> script.run(action)),
+                        window -> window.emphasisShown(kind))
+                .withTip(Messages.get(action.tipKey()));
     }
 
     /** An action on the script in front; without a script it does nothing. */
@@ -95,7 +113,7 @@ final class BuiltInParts {
     }
 
     private static WindowAction switching(EditorAction action,
-                                          Function<EditorWindow, Property<Boolean>> state) {
+                                          Function<EditorWindow, ? extends Property<Boolean>> state) {
         return WindowAction.switching(action, Messages.get(action.messageKey()), state);
     }
 
@@ -131,6 +149,31 @@ final class BuiltInParts {
 
         add(Menus.VIEW, EditorAction.TOOLBAR, EditorAction.SEARCH, EditorAction.PREVIEW, EditorAction.DETAILS,
                 null, EditorAction.RESET_LAYOUT);
+    }
+
+    /** Emphasis and the Fountain elements (spec, 4.12), in the order they always had. */
+    private void addToolbar() {
+        button(EditorAction.BOLD, "B", "toolbar-bold");
+        button(EditorAction.ITALIC, "I", "toolbar-italic");
+        button(EditorAction.UNDERLINE, "U", "toolbar-underline");
+        extensions.addToToolbar(Origin.EDITOR, ToolbarEntry.SEPARATOR);
+        buttons(EditorAction.NOTE, EditorAction.BONEYARD);
+        extensions.addToToolbar(Origin.EDITOR, ToolbarEntry.SEPARATOR);
+        buttons(EditorAction.HEADING, EditorAction.CHARACTER, EditorAction.TRANSITION, EditorAction.CENTERED,
+                EditorAction.LYRICS);
+        extensions.addToToolbar(Origin.EDITOR, ToolbarEntry.SEPARATOR);
+        buttons(EditorAction.PAGE_BREAK);
+    }
+
+    private void button(EditorAction action, String text, String styleClass) {
+        extensions.addToToolbar(Origin.EDITOR, new ToolbarEntry.ActionButton(actions.get(action), text, styleClass));
+    }
+
+    /** Buttons with the names of the actions on them. */
+    private void buttons(EditorAction... toolbarActions) {
+        for (EditorAction action : toolbarActions) {
+            button(action, Messages.get(action.messageKey()), null);
+        }
     }
 
     /** Adds the actions to {@code menu} in this order; null stands for a line. */

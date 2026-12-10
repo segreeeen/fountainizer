@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui.window;
 
 import at.hsol.fountainizer.ui.editorui.settings.Command;
 import javafx.beans.property.Property;
+import javafx.beans.value.ObservableValue;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -11,68 +12,90 @@ import java.util.function.Function;
 /**
  * Something the user can do in a window: from a menu, from the toolbar or with its shortcut. It is a
  * {@link Command}, which gives its id and its shortcut, together with what it does in the window it is started in.
- * An action either runs, or it switches something of the window on and off; the second kind gets a check mark in a
- * menu.
+ * <p>
+ * An action can show a state, as a check mark in a menu or a pressed button in the toolbar: what it switches on and
+ * off ({@link #switching}), or something it does not set itself, such as whether the text at the cursor is bold
+ * ({@link #showingState}).
  */
 public final class WindowAction {
 
     private final Command command;
     private final String name;
-    /** What the action does; null for an action that switches. */
+    private final String tip;
     private final Consumer<EditorWindow> run;
-    /** What the action switches in a window; null for an action that runs. */
-    private final Function<EditorWindow, Property<Boolean>> state;
+    /** The state it shows in a window; null for an action without a state. */
+    private final Function<EditorWindow, ? extends ObservableValue<Boolean>> state;
 
-    private WindowAction(Command command, String name, Consumer<EditorWindow> run,
-                         Function<EditorWindow, Property<Boolean>> state) {
+    private WindowAction(Command command, String name, String tip, Consumer<EditorWindow> run,
+                         Function<EditorWindow, ? extends ObservableValue<Boolean>> state) {
         this.command = Objects.requireNonNull(command);
         this.name = Objects.requireNonNull(name);
-        this.run = run;
+        this.tip = Objects.requireNonNull(tip);
+        this.run = Objects.requireNonNull(run);
         this.state = state;
     }
 
     /**
      * An action that runs.
      *
-     * @param name its text in a menu, with "…" if it opens a dialog
+     * @param name its text in a menu and on a button, with "…" if it opens a dialog
      * @param run  what it does in the window it is started in
      */
     public static WindowAction running(Command command, String name, Consumer<EditorWindow> run) {
-        return new WindowAction(command, name, Objects.requireNonNull(run), null);
+        return new WindowAction(command, name, name, run, null);
     }
 
     /**
      * An action that switches something on and off.
      *
-     * @param name  its text in a menu
-     * @param state what it switches in a window; the menu entry shows it and changes it
+     * @param state what it switches in a window
      */
     public static WindowAction switching(Command command, String name,
-                                         Function<EditorWindow, Property<Boolean>> state) {
-        return new WindowAction(command, name, null, Objects.requireNonNull(state));
+                                         Function<EditorWindow, ? extends Property<Boolean>> state) {
+        Objects.requireNonNull(state);
+        return new WindowAction(command, name, name, window -> {
+            Property<Boolean> switched = state.apply(window);
+            switched.setValue(!switched.getValue());
+        }, state);
+    }
+
+    /**
+     * An action that runs and shows a state it does not set itself, such as bold: the button shows whether the text
+     * at the cursor is bold, and the action makes it bold or not.
+     *
+     * @param state what it shows in a window
+     */
+    public static WindowAction showingState(Command command, String name, Consumer<EditorWindow> run,
+                                            Function<EditorWindow, ? extends ObservableValue<Boolean>> state) {
+        return new WindowAction(command, name, name, run, Objects.requireNonNull(state));
+    }
+
+    /** The same action with another tooltip on its button; without one, the tooltip is its name. */
+    public WindowAction withTip(String tip) {
+        return new WindowAction(command, name, tip, run, state);
     }
 
     public Command command() {
         return command;
     }
 
-    /** The text of its menu entry. */
+    /** The text of its menu entry or its button. */
     public String name() {
         return name;
     }
 
-    /** Does the action in {@code window}: runs it, or switches it over. */
-    public void run(EditorWindow window) {
-        if (state != null) {
-            Property<Boolean> switched = state.apply(window);
-            switched.setValue(!switched.getValue());
-        } else {
-            run.accept(window);
-        }
+    /** The tooltip of its button, without the shortcut. */
+    public String tip() {
+        return tip;
     }
 
-    /** What the action switches in {@code window}; empty for an action that only runs. */
-    public Optional<Property<Boolean>> state(EditorWindow window) {
+    /** Does the action in {@code window}. */
+    public void run(EditorWindow window) {
+        run.accept(window);
+    }
+
+    /** The state the action shows in {@code window}; empty for an action without a state. */
+    public Optional<ObservableValue<Boolean>> state(EditorWindow window) {
         return state == null ? Optional.empty() : Optional.of(state.apply(window));
     }
 }

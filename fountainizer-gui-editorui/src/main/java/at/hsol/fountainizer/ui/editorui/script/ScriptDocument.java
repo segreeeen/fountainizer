@@ -13,7 +13,9 @@ import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.dock.TabDragging;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
+import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.editor.UndoHooks;
+import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
@@ -49,7 +51,7 @@ public final class ScriptDocument {
 
     private static final String MODIFIED_MARK = "• ";
 
-    private final ScriptView view = new ScriptView();
+    private final ScriptView view;
     /** The notes of the parsed text (spec, 4.19), for the list of notes. */
     private final ReadOnlyObjectWrapper<List<Note>> notes = new ReadOnlyObjectWrapper<>(List.of());
     /** The scenes and characters of the parsed text (spec, 4.25, 4.26), for their lists. */
@@ -78,7 +80,9 @@ public final class ScriptDocument {
     /** A tab of the last session: while its text is read, it is empty but not unused. */
     private boolean fromLastSession;
 
-    public ScriptDocument() {
+    /** @param statusItems the elements of the bar under its editor (spec, 4.33) */
+    public ScriptDocument(Register<StatusItem> statusItems) {
+        view = new ScriptView(statusItems);
         tab.setContent(view.editorNode());
         tab.setGraphic(tabTitle);
         tab.setUserData(this);
