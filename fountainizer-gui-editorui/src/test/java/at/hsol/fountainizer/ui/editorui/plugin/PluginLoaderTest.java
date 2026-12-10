@@ -4,19 +4,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Collections;
 import java.util.jar.JarEntry;
-import java.util.jar.JarOutputStream;
-import java.util.stream.Stream;
+import java.util.jar.JarFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -36,58 +35,16 @@ class PluginLoaderTest {
 
     /** Builds a plugin into {@code plugins/<id>/}; {@code requires} are extra lines of its module-info. */
     private void plugin(String id, String requires, boolean provides, String api) throws IOException {
-        String module = "test." + id.replace('-', '.');
-        Path sources = work.resolve(id + "-src");
-        Path classes = work.resolve(id + "-classes");
-        Path type = sources.resolve(module.replace('.', '/')).resolve("TestPlugin.java");
-        Files.createDirectories(type.getParent());
-        Files.writeString(type, "package " + module + ";\n"
-                + "public final class TestPlugin implements at.hsol.fountainizer.plugin.Plugin {\n"
-                + "    @Override public void start(at.hsol.fountainizer.plugin.PluginContext context) { }\n"
-                + "}\n");
-        Files.writeString(sources.resolve("module-info.java"), "module " + module + " {\n"
-                + "    requires fountainizer.plugin.api;\n" + requires
-                + (provides ? "    provides at.hsol.fountainizer.plugin.Plugin with " + module + ".TestPlugin;\n" : "")
-                + "}\n");
-        compile(sources, classes);
-        Files.writeString(classes.resolve("META-INF/fountainizer-plugin.properties"),
-                PROPERTIES.formatted(id, "Test " + id, api));
-        Path folder = Files.createDirectories(plugins.resolve(id));
-        jar(classes, folder.resolve(id + ".jar"));
+        TestPlugins.Recipe recipe = new TestPlugins.Recipe(id, "1.0", api, "", requires, provides);
+        TestPlugins.build(recipe, work, plugins.resolve(id).resolve(id + ".jar"));
     }
 
     private void plugin(String id) throws IOException {
         plugin(id, "", true, "1.0");
     }
 
-    private static void compile(Path sources, Path classes) throws IOException {
-        Files.createDirectories(classes.resolve("META-INF"));
-        List<String> arguments = new ArrayList<>(List.of("-d", classes.toString(),
-                "--module-path", System.getProperty("jdk.module.path")));
-        try (Stream<Path> files = Files.walk(sources)) {
-            files.filter(file -> file.toString().endsWith(".java")).forEach(file -> arguments.add(file.toString()));
-        }
-        // javac of the JDK that runs the tests, as a process: the editor's module does not read java.compiler
-        arguments.addFirst(Path.of(System.getProperty("java.home"), "bin", "javac").toString());
-        Process javac = new ProcessBuilder(arguments).redirectErrorStream(true).start();
-        String output = new String(javac.getInputStream().readAllBytes());
-        try {
-            assertEquals(0, javac.waitFor(), output);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException(e);
-        }
-    }
-
     private static void jar(Path classes, Path jar) throws IOException {
-        try (OutputStream out = Files.newOutputStream(jar); JarOutputStream zip = new JarOutputStream(out);
-             Stream<Path> files = Files.walk(classes)) {
-            for (Path file : files.filter(Files::isRegularFile).toList()) {
-                zip.putNextEntry(new JarEntry(classes.relativize(file).toString().replace('\\', '/')));
-                zip.write(Files.readAllBytes(file));
-                zip.closeEntry();
-            }
-        }
+        TestPlugins.jar(classes, jar);
     }
 
     private List<PluginLoader.Result> load(Map<String, Set<String>> granted) {
@@ -159,14 +116,52 @@ class PluginLoaderTest {
     }
 
     @Test
-    void aPluginThatIsSwitchedOffIsLeftOut() throws IOException {
+    void aPluginThatIsSwitchedOffIsNotLoaded() throws IOException {
         plugin("words");
         plugin("other");
 
         List<PluginLoader.Result> results = loader.loadAll(plugins, id -> !id.equals("words"), id -> Set.of());
 
-        assertEquals(1, results.size());
-        assertEquals("other", assertInstanceOf(PluginLoader.Loaded.class, results.getFirst()).info().id());
+        assertEquals("other", assertInstanceOf(PluginLoader.Loaded.class, results.get(0)).info().id());
+        assertEquals("words", assertInstanceOf(PluginLoader.SwitchedOff.class, results.get(1)).info().id());
+    }
+
+    @Test
+    void anIdThatCouldLeadOutOfItsFolderIsRefused() throws IOException {
+        plugin("evil");
+        Path jar = plugins.resolve("evil/evil.jar");
+        rewriteProperties(jar, PROPERTIES.formatted("../evil", "Evil", "1.0"));
+
+        PluginLoader.NotAPlugin refused = assertThrows(
+                PluginLoader.NotAPlugin.class, () -> PluginLoader.info(jar));
+
+        assertTrue(refused.getMessage().contains("../evil"), refused.getMessage());
+    }
+
+    @Test
+    void beforeInstallingAJarIsCheckedWithThePermissionsItAsksFor() throws IOException, PluginLoader.NotAPlugin {
+        plugin("fx", "    requires javafx.controls;\n", true, "1.0");
+        Path jar = plugins.resolve("fx/fx.jar");
+
+        assertThrows(PluginLoader.NotAPlugin.class,
+                () -> loader.inspect(jar, Set.of()));
+        assertEquals("fx", loader.inspect(jar, Set.of("javafx")).id());
+    }
+
+    /** Replaces the properties in {@code jar}, as a JAR made by hand could have them. */
+    private void rewriteProperties(Path jar, String properties) throws IOException {
+        Path classes = work.resolve("rewrite");
+        try (JarFile file = new JarFile(jar.toFile())) {
+            for (JarEntry entry : Collections.list(file.entries())) {
+                Path target = classes.resolve(entry.getName());
+                if (!entry.isDirectory()) {
+                    Files.createDirectories(target.getParent());
+                    Files.write(target, file.getInputStream(entry).readAllBytes());
+                }
+            }
+        }
+        Files.writeString(classes.resolve("META-INF/fountainizer-plugin.properties"), properties);
+        jar(classes, jar);
     }
 
     @Test

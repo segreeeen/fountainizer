@@ -25,6 +25,11 @@ public final class EditorHome {
         return directory().resolve("plugins");
     }
 
+    /** The data of the plugins, one folder each, kept when a plugin is updated (plugin spec, 4.3). */
+    public static Path pluginData() {
+        return directory().resolve("plugin-data");
+    }
+
     /** The user's own color palettes, one file each. */
     public static Path palettes() {
         return directory().resolve("palettes");

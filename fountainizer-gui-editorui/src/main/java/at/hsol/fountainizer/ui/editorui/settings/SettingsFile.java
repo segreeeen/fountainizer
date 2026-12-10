@@ -13,6 +13,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * {@code ~/.fountainizer/settings.properties}, shared by several kinds of settings ({@link EditorSettings},
@@ -36,9 +38,19 @@ public final class SettingsFile {
 
     /** Sets {@code entries} in {@code file}, keeping all others; replaces the file as a whole. */
     public static void update(Path file, Map<String, String> entries) {
+        change(file, properties -> properties.putAll(entries));
+    }
+
+    /** Removes the entries whose key {@code remove} accepts, keeping all others; replaces the file as a whole. */
+    public static void removeIf(Path file, Predicate<String> remove) {
+        change(file, properties -> properties.stringPropertyNames().stream().filter(remove)
+                .forEach(properties::remove));
+    }
+
+    private static void change(Path file, Consumer<Properties> change) {
         try {
             Properties properties = read(file);
-            properties.putAll(entries);
+            change.accept(properties);
             Files.createDirectories(file.getParent());
             Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
             try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {

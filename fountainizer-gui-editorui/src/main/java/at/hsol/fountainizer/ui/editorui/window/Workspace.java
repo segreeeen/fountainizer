@@ -17,6 +17,7 @@ import at.hsol.fountainizer.ui.editorui.print.ExportSettings;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
 import at.hsol.fountainizer.ui.editorui.plugin.PluginHost;
+import at.hsol.fountainizer.ui.editorui.plugin.PluginsTab;
 import at.hsol.fountainizer.ui.editorui.print.ScriptPropertiesDialog;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.settings.EditorHome;
@@ -46,6 +47,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -72,6 +74,10 @@ public final class Workspace {
     });
     /** The plugins (plugin spec): loaded with {@link #start()}, stopped with {@link #stop()}. */
     private final PluginHost plugins = new PluginHost(extensions, settingsSaver);
+    /** How long the editor waits, when it closes, for the settings still to be saved. */
+    private static final long SAVE_WAIT_SECONDS = 5;
+    /** Whether the editor starts again once it has quit. */
+    private boolean startAgain;
     private final RecentFiles recentFiles = RecentFiles.load(EditorHome.recentFiles());
     private EditorSettings settings = EditorSettings.load(EditorHome.settings());
     private final Palettes palettes = new Palettes(EditorHome.palettes());
@@ -128,12 +134,47 @@ public final class Workspace {
         }
         backups.close();
         plugins.stop();
+        settingsSaver.shutdown(); // what is still to be saved is saved: the next start reads it
+        try {
+            settingsSaver.awaitTermination(SAVE_WAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (startAgain) {
+            startAgainNow();
+        }
     }
 
     /** Quits the application; what is open in all windows is the session for the next start. */
     void quit() {
         closedSession = session();
         Platform.exit();
+    }
+
+    /** Quits the application and starts it again, such as for changed plugins (plugin spec, 4.3). */
+    private void restart() {
+        startAgain = true;
+        quit();
+    }
+
+    /**
+     * Starts the editor again, as it was started, in a process of its own; when this one has written the last
+     * backups. Nothing if the command it was started with is not known.
+     */
+    private static void startAgainNow() {
+        ProcessHandle.Info started = ProcessHandle.current().info();
+        if (started.command().isEmpty() || started.arguments().isEmpty()) {
+            LOG.log(System.Logger.Level.WARNING, "The editor cannot start again: its command is not known");
+            return;
+        }
+        List<String> command = new ArrayList<>();
+        command.add(started.command().get());
+        command.addAll(List.of(started.arguments().get()));
+        try {
+            new ProcessBuilder(command).inheritIO().start();
+        } catch (IOException e) {
+            LOG.log(System.Logger.Level.WARNING, "The editor could not start again", e);
+        }
     }
 
     // ---- Last session (spec, 4.8) ----
@@ -238,9 +279,13 @@ public final class Workspace {
 
     /** Shows the settings; what is changed there applies at once. */
     void showSettings(EditorWindow window) {
+        PluginsTab pluginsTab = new PluginsTab(plugins);
         SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current(),
-                        Theme.pageSetupProperty().get())
+                        Theme.pageSetupProperty().get(), pluginsTab.node())
                 .ifPresent(this::useSettings);
+        if (pluginsTab.isRestartAsked()) {
+            restart(); // now that the settings are closed: quitting from inside them would break their event loop
+        }
     }
 
     private void useSettings(SettingsDialog.Result result) {

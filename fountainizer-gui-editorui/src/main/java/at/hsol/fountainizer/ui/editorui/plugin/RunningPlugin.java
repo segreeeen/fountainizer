@@ -19,6 +19,7 @@ import at.hsol.fountainizer.ui.editorui.window.Extensions;
 import at.hsol.fountainizer.ui.editorui.window.Notices;
 import javafx.application.Platform;
 
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Properties;
@@ -38,6 +39,7 @@ final class RunningPlugin implements PluginContext {
     private static final long NOTICE_PAUSE_MILLIS = 30_000;
 
     private final PluginInfo info;
+    private final Path folder;
     private final ServiceLoader.Provider<Plugin> provider;
     private final Origin origin;
     private final PluginHost host;
@@ -55,6 +57,7 @@ final class RunningPlugin implements PluginContext {
 
     RunningPlugin(PluginLoader.Loaded loaded, PluginHost host) {
         this.info = loaded.info();
+        this.folder = loaded.folder();
         this.provider = loaded.plugin();
         this.origin = Origin.plugin(info.id());
         this.host = host;
@@ -85,6 +88,7 @@ final class RunningPlugin implements PluginContext {
             } catch (Throwable e) {
                 LOG.log(System.Logger.Level.ERROR, "The plugin " + info.id() + " failed to start", e);
                 Platform.runLater(parts::removeAll);
+                host.startFailed(folder, text(e));
                 showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_START_FAILED, info.name(), text(e)));
                 plugin = null;
                 thread.stop(0); // what is still waiting runs, nothing more

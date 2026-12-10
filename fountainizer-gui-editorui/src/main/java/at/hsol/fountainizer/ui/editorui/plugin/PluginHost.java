@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.plugin;
 
+import at.hsol.fountainizer.plugin.PluginInfo;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
@@ -9,26 +10,33 @@ import at.hsol.fountainizer.ui.editorui.window.EditorWindow;
 import at.hsol.fountainizer.ui.editorui.window.Extensions;
 import at.hsol.fountainizer.ui.editorui.window.Notices;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 /**
- * The plugins of the editor (plugin spec, 5, 6): loads them at the start, each on a thread of its own, tells them what
- * the editor does (windows, scripts, the window in front) and stops them when the editor closes.
+ * The plugins of the editor (plugin spec, 4.3, 5, 6): loads them at the start, each on a thread of its own, tells them
+ * what the editor does (windows, scripts, the window in front) and stops them when the editor closes. The management
+ * installs, switches and removes them here; that takes effect with the next start.
  * <p>
  * Whether a plugin is switched on, and which permissions the user granted it, is kept in the settings file under
  * {@code plugins.<id>.enabled} and {@code plugins.<id>.permissions}; the plugin's own settings are under
- * {@code plugin.<id>.}. A plugin is on unless it is switched off.
+ * {@code plugin.<id>.}, its shortcuts under {@code shortcut.plugin.<id>.}. A plugin is on unless it is switched off.
  */
 public final class PluginHost {
 
@@ -38,21 +46,47 @@ public final class PluginHost {
 
     private final Extensions extensions;
     private final Executor settingsSaver;
-    private final Path settingsFile = EditorHome.settings();
+    private final Path settingsFile;
+    private final Path directory;
+    private final Path dataDirectory;
     private final EditorSources sources = new EditorSources();
     /** For the background work of all plugins: a thread for each piece of work. */
     private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
     private final List<RunningPlugin> running = new ArrayList<>();
+    private final PluginLoader loader;
+    /** The settings as read at the start, for the plugins. */
     private Properties savedSettings = new Properties();
+    /** The settings of the management as they are now: changed with each change of the user. JavaFX thread. */
+    private final Properties management = new Properties();
+    /** How each plugin was since the start, by its folder. JavaFX thread. */
+    private final Map<Path, Started> started = new HashMap<>();
+    /** What the user changed since the start, by the folder. JavaFX thread. */
+    private final Map<Path, InstalledPlugin.Change> changes = new HashMap<>();
+    private final ReadOnlyBooleanWrapper restartNeeded = new ReadOnlyBooleanWrapper();
+
+    /** How a plugin was at the start, and why. */
+    private record Started(InstalledPlugin.Status status, String detail) {
+    }
 
     /**
      * @param extensions    where the plugins add their parts
      * @param settingsSaver the thread that saves the editor's settings
      */
     public PluginHost(Extensions extensions, Executor settingsSaver) {
+        this(extensions, settingsSaver, EditorHome.settings(), EditorHome.plugins(), EditorHome.pluginData());
+    }
+
+    PluginHost(Extensions extensions, Executor settingsSaver, Path settingsFile, Path directory, Path dataDirectory) {
         this.extensions = extensions;
         this.settingsSaver = settingsSaver;
+        this.settingsFile = settingsFile;
+        this.directory = directory;
+        this.dataDirectory = dataDirectory;
+        ModuleLayer layer = PluginHost.class.getModule().getLayer();
+        this.loader = new PluginLoader(layer != null ? layer : ModuleLayer.boot());
     }
+
+    // ---- Start and stop ----
 
     /** Loads the plugins and starts them. Call once on the JavaFX thread, when the first window is shown. */
     public void start() {
@@ -61,13 +95,22 @@ public final class PluginHost {
         } catch (IOException e) {
             LOG.log(System.Logger.Level.WARNING, "The settings could not be read for the plugins", e);
         }
-        ModuleLayer layer = PluginHost.class.getModule().getLayer();
-        PluginLoader loader = new PluginLoader(layer != null ? layer : ModuleLayer.boot());
-        for (PluginLoader.Result result : loader.loadAll(EditorHome.plugins(), this::isEnabled, this::granted)) {
+        savedSettings.stringPropertyNames().stream().filter(key -> key.startsWith("plugins."))
+                .forEach(key -> management.setProperty(key, savedSettings.getProperty(key)));
+        for (PluginLoader.Result result : loader.loadAll(directory, this::isOn, this::granted)) {
             switch (result) {
-                case PluginLoader.Loaded loaded -> running.add(new RunningPlugin(loaded, this));
-                case PluginLoader.Rejected rejected -> showNotice(Notices.Level.ERROR,
-                        Messages.get(MessageKey.PLUGIN_NOT_LOADED, rejected.name(), rejected.reason()));
+                case PluginLoader.Loaded loaded -> {
+                    running.add(new RunningPlugin(loaded, this));
+                    started.put(loaded.folder(), new Started(InstalledPlugin.Status.ACTIVE, ""));
+                }
+                case PluginLoader.SwitchedOff off ->
+                        started.put(off.folder(), new Started(InstalledPlugin.Status.OFF, ""));
+                case PluginLoader.Rejected rejected -> {
+                    started.put(rejected.folder(), new Started(InstalledPlugin.Status.INCOMPATIBLE,
+                            rejected.reason()));
+                    showNotice(Notices.Level.ERROR,
+                            Messages.get(MessageKey.PLUGIN_NOT_LOADED, rejected.name(), rejected.reason()));
+                }
             }
         }
         running.forEach(RunningPlugin::start);
@@ -79,13 +122,130 @@ public final class PluginHost {
         background.shutdownNow();
     }
 
-    private boolean isEnabled(String id) {
-        return !"false".equals(savedSettings.getProperty("plugins." + id + ".enabled", "").strip());
+    /** The plugin in {@code folder} failed in its start and stays off (spec, 5.4). Call from any thread. */
+    void startFailed(Path folder, String reason) {
+        Platform.runLater(() -> started.put(folder, new Started(InstalledPlugin.Status.FAILED, reason)));
+    }
+
+    private boolean isOn(String id) {
+        return !"false".equals(management.getProperty(enabledKey(id), "").strip());
     }
 
     private Set<String> granted(String id) {
-        return Arrays.stream(savedSettings.getProperty("plugins." + id + ".permissions", "").split(","))
-                .map(String::strip).filter(permission -> !permission.isEmpty()).collect(Collectors.toSet());
+        return Arrays.stream(management.getProperty(permissionsKey(id), "").split(","))
+                .map(String::strip).filter(permission -> !permission.isEmpty())
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static String enabledKey(String id) {
+        return "plugins." + id + ".enabled";
+    }
+
+    private static String permissionsKey(String id) {
+        return "plugins." + id + ".permissions";
+    }
+
+    // ---- The management (spec, 4.3), on the JavaFX thread ----
+
+    /** Every plugin in the plugins folder, with what the user changed since the start. */
+    public List<InstalledPlugin> installed() {
+        List<InstalledPlugin> plugins = new ArrayList<>();
+        for (Path folder : PluginLoader.folders(directory)) {
+            Optional<PluginInfo> info = PluginLoader.jarIn(folder).flatMap(PluginHost::readInfo);
+            Started was = started.getOrDefault(folder, new Started(InstalledPlugin.Status.NEW, ""));
+            plugins.add(new InstalledPlugin(folder, info, was.status(), was.detail(),
+                    info.map(plugin -> isOn(plugin.id())).orElse(false),
+                    info.map(plugin -> granted(plugin.id())).orElse(Set.of()),
+                    Optional.ofNullable(changes.get(folder))));
+        }
+        return plugins;
+    }
+
+    private static Optional<PluginInfo> readInfo(Path jar) {
+        try {
+            return Optional.of(PluginLoader.info(jar));
+        } catch (PluginLoader.NotAPlugin e) {
+            return e.info();
+        }
+    }
+
+    /**
+     * What the plugin JAR {@code jar} would install, checked as if the user granted what it asks for.
+     *
+     * @throws PluginLoader.NotAPlugin if it cannot be installed, with the reason
+     */
+    PluginInfo inspect(Path jar) throws PluginLoader.NotAPlugin {
+        PluginInfo info = PluginLoader.info(jar);
+        return loader.inspect(jar, Set.copyOf(info.permissions()));
+    }
+
+    /** The installed plugin with the id of {@code info}, if there is one: the plugin would be updated. */
+    Optional<InstalledPlugin> installedWithId(PluginInfo info) {
+        return installed().stream().filter(plugin -> plugin.info().map(PluginInfo::id).filter(info.id()::equals)
+                .isPresent()).findFirst();
+    }
+
+    /**
+     * Installs the plugin in {@code jar}, switched on, with the permissions it asks for: the user agreed to them.
+     * It replaces an installed plugin with the same id.
+     */
+    void install(PluginInfo info, Path jar) throws IOException {
+        Optional<InstalledPlugin> replaced = installedWithId(info);
+        Path folder = PluginFiles.install(directory, info.id(), jar,
+                replaced.map(InstalledPlugin::folder).orElse(null));
+        changes.remove(replaced.map(InstalledPlugin::folder).orElse(folder));
+        changes.put(folder, replaced.isPresent() ? InstalledPlugin.Change.UPDATED : InstalledPlugin.Change.INSTALLED);
+        Map<String, String> entries = Map.of(enabledKey(info.id()), "true",
+                permissionsKey(info.id()), String.join(",", new TreeSet<>(info.permissions())));
+        entries.forEach(management::setProperty);
+        settingsSaver.execute(() -> SettingsFile.update(settingsFile, entries));
+        restartNeeded.set(true);
+    }
+
+    /** Switches the plugin on or off for the next start. */
+    void switchOn(InstalledPlugin plugin, boolean on) {
+        PluginInfo info = plugin.info().orElseThrow();
+        management.setProperty(enabledKey(info.id()), Boolean.toString(on));
+        settingsSaver.execute(() -> SettingsFile.update(settingsFile, Map.of(enabledKey(info.id()),
+                Boolean.toString(on))));
+        boolean wasOn = plugin.status() != InstalledPlugin.Status.OFF;
+        InstalledPlugin.Change change = changes.get(plugin.folder());
+        if (change == InstalledPlugin.Change.INSTALLED || change == InstalledPlugin.Change.UPDATED) {
+            // stays what it is: it starts, or not, with the next start anyway
+        } else if (on == wasOn) {
+            changes.remove(plugin.folder()); // back as it was at the start
+        } else {
+            changes.put(plugin.folder(), on ? InstalledPlugin.Change.SWITCHED_ON : InstalledPlugin.Change.SWITCHED_OFF);
+        }
+        restartNeeded.set(true);
+    }
+
+    /**
+     * Removes the plugin. Its own data and settings go too if {@code withData}; else they stay for when it is
+     * installed again.
+     */
+    void remove(InstalledPlugin plugin, boolean withData) throws IOException {
+        PluginFiles.deleteAll(plugin.folder());
+        changes.remove(plugin.folder());
+        plugin.info().map(PluginInfo::id).ifPresent(id -> {
+            management.remove(enabledKey(id));
+            management.remove(permissionsKey(id));
+            String installation = "plugins." + id + ".";
+            String own = "plugin." + id + ".";
+            String shortcuts = "shortcut.plugin." + id + ".";
+            settingsSaver.execute(() -> SettingsFile.removeIf(settingsFile, key -> key.startsWith(installation)
+                    || withData && (key.startsWith(own) || key.startsWith(shortcuts))));
+            if (withData) {
+                Path data = dataDirectory.resolve(id);
+                settingsSaver.execute(() -> PluginFiles.deleteAllUnchecked(data));
+            }
+        });
+        restartNeeded.set(true);
+    }
+
+    /** Whether something was changed that takes effect only with the next start. */
+    public ReadOnlyBooleanProperty restartNeededProperty() {
+        return restartNeeded.getReadOnlyProperty();
     }
 
     // ---- What the editor does, on the JavaFX thread ----
