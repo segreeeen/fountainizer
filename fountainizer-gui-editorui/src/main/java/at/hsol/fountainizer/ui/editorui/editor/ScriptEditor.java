@@ -136,6 +136,10 @@ public final class ScriptEditor {
     private long ignoreScrollUntil;
     /** Where the editor's place goes when it scrolls (spec, 4.42). */
     private DoubleConsumer scrolledTo = line -> { };
+    /** The parsed current text, for the actions on lines; null until names are completed. */
+    private Supplier<ParserResult> parsedScript;
+    /** Completes the names of characters; null until it is set up. */
+    private NameCompletion nameCompletion;
     /** Checks the lines below the cursor once per frame, after the layout ({@link #keepLinesLater()}). */
     private final Runnable afterLayout = () -> {
         if (keepLinesPending) {
@@ -753,12 +757,29 @@ public final class ScriptEditor {
      * @param script the parsed current text
      */
     public void completeCharacterNames(Supplier<ParserResult> script) {
-        new NameCompletion(codeArea, script);
+        parsedScript = script;
+        nameCompletion = new NameCompletion(codeArea, script);
         codeArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> lineKeys(script, event)); // after it: see lineKeys
     }
 
-    /** Does an action of the toolbar (emphasis or a Fountain element) on the text: one step for undo. */
+    /**
+     * Does an action on the text: emphasis or a Fountain element, as from the toolbar, one step for undo; or one of
+     * the actions the editor otherwise runs on its own keys, such as a new element or completing a name, as if its
+     * keys were pressed (for plugins, plugin spec 7.1).
+     */
     public void run(EditorAction action) {
+        if (EditorAction.IN_EDITOR.contains(action)) {
+            if (parsedScript != null) {
+                runInEditor(action, parsedScript);
+            }
+            return;
+        }
+        if (action == EditorAction.COMPLETE_NAME) {
+            if (nameCompletion != null) {
+                nameCompletion.completeOrOpen();
+            }
+            return;
+        }
         String text = codeArea.getText();
         int start = codeArea.getSelection().getStart();
         int end = codeArea.getSelection().getEnd();

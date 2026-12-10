@@ -33,6 +33,8 @@ public enum Icon {
     CHARACTERS(accent("M5 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"), frame("M13.5 15A5.5 6 0 0 0 2.5 15")),
     /** A page with lines: the notes (spec, 4.19). */
     NOTES(frame("M3.5 1.5h9v13h-9z"), line("M5.5 5H10.5M5.5 8H10.5M5.5 11H8.5")),
+    /** A piece of a puzzle: a view of a plugin without a symbol of its own. */
+    PLUGIN(frame("M2.5 5.5h3.25a1.75 1.75 0 1 1 3.5 0h3.25v3.25a1.75 1.75 0 1 1 0 3.5v2.75h-10z")),
     /** Two lines running into one arrow: merge (a probable typo into its character; spec, 4.44). */
     MERGE(line("M2 3L7.5 8L2 13M7.5 8H14M11 5L14 8L11 11")),
     /** A cross: hide a pane, or leave a hint and do not ask again (spec, 4.44). */
@@ -47,20 +49,36 @@ public enum Icon {
         this.parts = List.of(parts);
     }
 
-    /** One path of a symbol, with the style class that colors it. */
-    private record Part(String path, String styleClass) {
+    /** How a path of a symbol is colored, by the style class it gets. */
+    public enum Role {
+        /** An outline in the color of the text. */
+        FRAME("dock-icon-frame"),
+        /** Filled in the accent color of the palette. */
+        ACCENT("dock-icon-accent"),
+        /** Strokes in the color of the text. */
+        LINE("dock-icon-line");
+
+        private final String styleClass;
+
+        Role(String styleClass) {
+            this.styleClass = styleClass;
+        }
+    }
+
+    /** One path of a symbol, in SVG notation, with how it is colored. */
+    public record Part(String path, Role role) {
     }
 
     private static Part frame(String path) {
-        return new Part(path, "dock-icon-frame");
+        return new Part(path, Role.FRAME);
     }
 
     private static Part accent(String path) {
-        return new Part(path, "dock-icon-accent");
+        return new Part(path, Role.ACCENT);
     }
 
     private static Part line(String path) {
-        return new Part(path, "dock-icon-line");
+        return new Part(path, Role.LINE);
     }
 
     /** The symbol for a pane docked at {@code side}. */
@@ -75,13 +93,21 @@ public enum Icon {
 
     /** A new node of the symbol, on a square of {@link #SIZE}, so every symbol takes the same room. */
     public Node node() {
+        return draw(parts);
+    }
+
+    /**
+     * A symbol that is not one of the editor's, such as a plugin's: drawn the same way, on a square of
+     * {@link #SIZE}.
+     */
+    public static Node draw(List<Part> parts) {
         Rectangle room = new Rectangle(0, 0, SIZE, SIZE);
         room.setFill(null);
         room.setStroke(null);
         Stream<Node> paths = parts.stream().map(part -> {
             SVGPath path = new SVGPath();
             path.setContent(part.path());
-            path.getStyleClass().add(part.styleClass());
+            path.getStyleClass().add(part.role().styleClass);
             return path;
         });
         return new Group(Stream.concat(Stream.of(room), paths).toArray(Node[]::new));

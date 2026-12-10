@@ -8,10 +8,17 @@ import java.util.concurrent.Executor;
 public final class VariableImpl<T> extends ValueImpl<T> implements Variable<T> {
 
     private final Live<T> live;
+    /** Whether it is a setting, which a settings tab or a dialog holds back until OK ({@link Scope#draft()}). */
+    private final boolean setting;
 
-    VariableImpl(Executor owner, T initialValue) {
+    VariableImpl(Executor owner, T initialValue, boolean setting) {
         super(owner);
         live = Live.known(initialValue);
+        this.setting = setting;
+    }
+
+    boolean isSetting() {
+        return setting;
     }
 
     @Override

@@ -86,7 +86,7 @@ public final class SettingsDialog {
             new ChoiceBox<>(FXCollections.observableArrayList(EditorSettings.RestoreSession.values()));
 
     private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette,
-                           Shortcuts shortcuts, PageSetup page, Node plugins) {
+                           Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs, Node plugins) {
         paletteEditor = new PaletteEditor(customPalettes, palette);
         shortcutEditor = new ShortcutEditor(shortcuts);
         pageEditor = new PageEditor(page);
@@ -128,8 +128,9 @@ public final class SettingsDialog {
         TabPane tabs = new TabPane(new Tab(Messages.get(MessageKey.SETTINGS_TAB_GENERAL), form()),
                 new Tab(Messages.get(MessageKey.SETTINGS_TAB_COLORS), paletteEditor.node()),
                 new Tab(Messages.get(MessageKey.SETTINGS_TAB_PAGE), pageEditor.node()),
-                new Tab(Messages.get(MessageKey.SETTINGS_TAB_SHORTCUTS), shortcutEditor.node()),
-                new Tab(Messages.get(MessageKey.SETTINGS_TAB_PLUGINS), plugins));
+                new Tab(Messages.get(MessageKey.SETTINGS_TAB_SHORTCUTS), shortcutEditor.node()));
+        tabs.getTabs().addAll(pluginTabs);
+        tabs.getTabs().add(new Tab(Messages.get(MessageKey.SETTINGS_TAB_PLUGINS), plugins));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         dialog.getDialogPane().setContent(tabs);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -149,11 +150,13 @@ public final class SettingsDialog {
      * @param palette        the palette in use
      * @param shortcuts      the shortcuts in use
      * @param page           the page setup in use
+     * @param pluginTabs     the tabs that plugins add (plugin spec, 7.5), before the tab of the plugins
      * @param plugins        the tab of the plugins (plugin spec, 4.3): what is done there is done at once
      */
     public static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
-                                 Palette palette, Shortcuts shortcuts, PageSetup page, Node plugins) {
-        return new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page, plugins).dialog
+                                 Palette palette, Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs,
+                                 Node plugins) {
+        return new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page, pluginTabs, plugins).dialog
                 .showAndWait();
     }
 

@@ -128,7 +128,8 @@ public final class DockArea {
      * again.
      */
     public void remove(String id) {
-        if (panes.remove(id) == null) {
+        DockablePane pane = panes.remove(id);
+        if (pane == null) {
             return;
         }
         shown.remove(id);
@@ -136,6 +137,7 @@ public final class DockArea {
             closeFloatingWindow(id);
         }
         rebuild();
+        pane.removed();
     }
 
     /** Whether the pane is shown; set it to show or hide the pane (the View menu). */

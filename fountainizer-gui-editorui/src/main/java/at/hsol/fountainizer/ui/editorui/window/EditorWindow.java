@@ -73,6 +73,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -137,6 +138,8 @@ public final class EditorWindow {
      * put into the scene; replaced when they change.
      */
     private final Map<KeyCombination, Runnable> scriptAccelerators = new HashMap<>();
+    /** The shortcuts of the actions that are held; made with the scene. */
+    private final HeldShortcuts heldShortcuts;
     /** Held here: the shortcuts know it only weakly, so a closed window can go. */
     private final ChangeListener<Shortcuts> shortcutsChanged = (observable, oldShortcuts, shortcuts) ->
             useShortcuts(shortcuts);
@@ -170,7 +173,7 @@ public final class EditorWindow {
         dock = new DockArea(stage, content);
         previewPane = new DockablePane(DockLayout.PREVIEW, Messages.get(MessageKey.PANE_PREVIEW), previewHolder,
                 List.of(htmlButton, pdfButton));
-        details = new ScriptDetailsPane(workspace.extensions().detailsViews());
+        details = new ScriptDetailsPane(workspace.extensions().detailsViews(), this);
         details.attach(dock);
         showPanes();
         previewSwitch();
@@ -185,6 +188,7 @@ public final class EditorWindow {
         stage.initStyle(StageStyle.EXTENDED); // the window's own title bar, in the palette's colors (spec, 4.24)
         Scene scene = new Scene(new BorderPane(dockBars.node(), header(menuBar), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
+        heldShortcuts = new HeldShortcuts(scene, stage, () -> ActionTarget.inFront(this));
         buildParts();
         workspace.extensions().revisionProperty().addListener(new WeakInvalidationListener(extensionsChanged));
         Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
@@ -212,7 +216,7 @@ public final class EditorWindow {
         });
     }
 
-    Stage stage() {
+    public Stage stage() {
         return stage;
     }
 
@@ -419,7 +423,8 @@ public final class EditorWindow {
         document.requestFocus();
     }
 
-    Optional<ScriptDocument> selected() {
+    /** The script in the selected tab; empty without tabs. */
+    public Optional<ScriptDocument> selected() {
         return Optional.ofNullable(tabs.getSelectionModel().getSelectedItem()).map(ScriptDocument::of);
     }
 
@@ -658,8 +663,13 @@ public final class EditorWindow {
         notices.show(level, text);
     }
 
+    /** Opens {@code address} in the browser of the system. */
+    public void showAddress(URI address) {
+        workspace.showAddress(address);
+    }
+
     /** Whether the pane with this id ({@link DockLayout}) is shown in the window. */
-    BooleanProperty paneShownProperty(String id) {
+    public BooleanProperty paneShownProperty(String id) {
         return dock.shownProperty(id);
     }
 
@@ -675,23 +685,29 @@ public final class EditorWindow {
 
     /**
      * Gives the actions their shortcuts (spec, 4.13): an action with an entry in the menu bar as the shortcut of that
-     * entry, any other one in the whole window. Completing a name asks {@link Shortcuts#current()} itself
-     * ({@link NameCompletion}).
+     * entry, any other one in the whole window. An action that is held gets its shortcut from
+     * {@link HeldShortcuts}. Completing a name asks {@link Shortcuts#current()} itself ({@link NameCompletion}).
      */
     private void useShortcuts(Shortcuts shortcuts) {
         Map<KeyCombination, Runnable> accelerators = stage.getScene().getAccelerators();
         scriptAccelerators.forEach(accelerators::remove);
         scriptAccelerators.clear();
         ActionTarget inFront = ActionTarget.inFront(this); // asks for the script in front when an action runs
+        Map<KeyCombination, WindowAction> held = new HashMap<>();
         for (WindowAction action : workspace.extensions().actions()) {
             Optional<KeyCombination> shortcut = shortcuts.of(action.command());
             MenuItem item = menuItems.get(action.command().id());
             if (item != null) {
+                // for one that is held, the menu only shows the keys: HeldShortcuts catches them first
                 item.setAccelerator(shortcut.orElse(null)); // null: none
-            } else {
+            }
+            if (action.isHeld()) {
+                shortcut.ifPresent(keys -> held.put(keys, action));
+            } else if (item == null) {
                 shortcut.ifPresent(keys -> scriptAccelerators.put(keys, () -> action.run(inFront)));
             }
         }
+        heldShortcuts.use(held);
         EditorAction.KEYPAD_ZOOM.forEach((keys, zoom) -> workspace.extensions().action(zoom.id())
                 .ifPresent(action -> scriptAccelerators.putIfAbsent(keys, () -> action.run(inFront))));
         accelerators.putAll(scriptAccelerators);

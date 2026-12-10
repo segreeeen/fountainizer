@@ -136,7 +136,8 @@ public final class NameCompletion {
         show(suggestions(typed.get()));
     }
 
-    private void completeOrOpen() {
+    /** What its shortcut does: completes the name typed, or shows the names to choose from. */
+    void completeOrOpen() {
         Optional<TypedName> typed = typedName();
         if (typed.isEmpty()) {
             return;

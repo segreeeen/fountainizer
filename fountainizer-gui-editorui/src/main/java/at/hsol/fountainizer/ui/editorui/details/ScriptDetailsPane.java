@@ -5,6 +5,7 @@ import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
 import at.hsol.fountainizer.ui.editorui.dock.DockablePane;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
+import at.hsol.fountainizer.ui.editorui.window.EditorWindow;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
@@ -44,6 +45,7 @@ public final class ScriptDetailsPane {
     private final CharactersView characters = new CharactersView();
     private final NotesView notes = new NotesView();
     private final Register<DetailsView> views;
+    private final EditorWindow window;
     /** The content each view made for this pane, by the id of the view. */
     private final Map<String, DetailsContent> contents = new HashMap<>();
     /** The script in front; null without one. */
@@ -55,9 +57,13 @@ public final class ScriptDetailsPane {
     /** Held here: the register knows it only weakly, so a closed window can go. */
     private final InvalidationListener viewsChanged = observable -> viewsChanged();
 
-    /** @param views the views to show, the editor's and those of plugins */
-    public ScriptDetailsPane(Register<DetailsView> views) {
+    /**
+     * @param views  the views to show, the editor's and those of plugins
+     * @param window the window the pane is in
+     */
+    public ScriptDetailsPane(Register<DetailsView> views, EditorWindow window) {
         this.views = views;
+        this.window = window;
         scenes.onCharacter(this::showCharacter);
         views.revisionProperty().addListener(new WeakInvalidationListener(viewsChanged));
     }
@@ -75,6 +81,11 @@ public final class ScriptDetailsPane {
     /** The view "Notizen", for its entry in the register. */
     public DetailsContent notes() {
         return notes;
+    }
+
+    /** The window the pane is in, for the views of plugins. */
+    public EditorWindow window() {
+        return window;
     }
 
     public DockablePane pane() {
@@ -150,7 +161,13 @@ public final class ScriptDetailsPane {
     /** A view came or went: the content of a view that went is dropped, and the tabs are made again. */
     private void viewsChanged() {
         Set<String> registered = views.items().stream().map(DetailsView::id).collect(Collectors.toSet());
-        contents.keySet().retainAll(registered);
+        contents.entrySet().removeIf(entry -> {
+            boolean gone = !registered.contains(entry.getKey());
+            if (gone) {
+                entry.getValue().dispose();
+            }
+            return gone;
+        });
         if (dock != null) {
             dock.change(UnaryOperator.identity());
         }

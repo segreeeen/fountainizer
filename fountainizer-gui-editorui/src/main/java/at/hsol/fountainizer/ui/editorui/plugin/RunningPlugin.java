@@ -15,10 +15,14 @@ import at.hsol.fountainizer.plugin.ui.Ui;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
+import at.hsol.fountainizer.ui.editorui.settings.Command;
 import at.hsol.fountainizer.ui.editorui.window.Extensions;
 import at.hsol.fountainizer.ui.editorui.window.Notices;
 import javafx.application.Platform;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
@@ -51,6 +55,9 @@ final class RunningPlugin implements PluginContext {
     private final Value<Optional<ParserResult>> selectedParserResult;
     private final StoredSettings settings;
     private final ResourceBundle messages;
+    private final StoredSecrets secrets;
+    /** Made on the JavaFX thread, when it is first needed there. */
+    private PluginMenus menus;
     /** Set on the plugin's thread once it is made. */
     private Plugin plugin;
     private volatile long lastNotice;
@@ -75,6 +82,7 @@ final class RunningPlugin implements PluginContext {
         this.settings = new StoredSettings(info.id(), host.savedSettings(), host.settingsFile(), host.settingsSaver(),
                 thread);
         this.messages = PluginMessages.load(provider.type().getModule(), Locale.getDefault());
+        this.secrets = new StoredSecrets(host.dataDirectory().resolve(info.id()));
     }
 
     // ---- Lifecycle ----
@@ -135,6 +143,19 @@ final class RunningPlugin implements PluginContext {
         return parts;
     }
 
+    /** Where the plugin's menu entries go; on the JavaFX thread. */
+    PluginMenus menus() {
+        if (menus == null) {
+            menus = new PluginMenus(extensions().menus(), origin, info.name());
+        }
+        return menus;
+    }
+
+    /** The section of the plugin's commands among the shortcuts. */
+    Command.Section section() {
+        return actions.section();
+    }
+
     EditorSources sources() {
         return host.sources();
     }
@@ -178,6 +199,22 @@ final class RunningPlugin implements PluginContext {
     @Override
     public PluginSettings settings() {
         return settings;
+    }
+
+    @Override
+    public Path dataDirectory() {
+        Path folder = host.dataDirectory().resolve(info.id());
+        try {
+            Files.createDirectories(folder);
+        } catch (IOException e) {
+            throw new UncheckedIOException("The data folder of the plugin cannot be made: " + folder, e);
+        }
+        return folder;
+    }
+
+    @Override
+    public StoredSecrets secrets() {
+        return secrets;
     }
 
     @Override

@@ -532,6 +532,106 @@
     -fx-padding: 0 6;
 }
 
+/* components of plugins, built from their building blocks (plugin spec, 7.8); sizes in em, so they follow the font */
+.plugin-component {
+    -fx-padding: 0.5em;
+}
+
+.plugin-gap-none {
+    -fx-spacing: 0;
+    -fx-hgap: 0;
+    -fx-vgap: 0;
+}
+
+.plugin-gap-small {
+    -fx-spacing: 0.35em;
+    -fx-hgap: 0.35em;
+    -fx-vgap: 0.35em;
+}
+
+.plugin-gap-medium {
+    -fx-spacing: 0.7em;
+    -fx-hgap: 0.7em;
+    -fx-vgap: 0.7em;
+}
+
+.plugin-gap-large {
+    -fx-spacing: 1.4em;
+    -fx-hgap: 1.4em;
+    -fx-vgap: 1.4em;
+}
+
+.plugin-padding-none {
+    -fx-padding: 0;
+}
+
+.plugin-padding-small {
+    -fx-padding: 0.35em;
+}
+
+.plugin-padding-medium {
+    -fx-padding: 0.7em;
+}
+
+.plugin-padding-large {
+    -fx-padding: 1.4em;
+}
+
+.plugin-text-heading {
+    -fx-font-size: 1.15em;
+    -fx-font-weight: bold;
+}
+
+.plugin-text-dimmed,
+.plugin-item-detail {
+    -fx-opacity: 0.7;
+}
+
+.plugin-item-detail {
+    -fx-font-size: 0.85em;
+}
+
+/* warnings and errors: a lighter shade on dark palettes, a darker one on light palettes */
+.plugin-text-warning {
+    -fx-text-fill: ladder(-fx-background, #f0c24a 49%, #8f6a00 50%);
+}
+
+.plugin-text-error {
+    -fx-text-fill: ladder(-fx-background, #ff8075 49%, #b3261e 50%);
+}
+
+.plugin-scroll,
+.plugin-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.plugin-level {
+    -fx-pref-width: 6em;
+}
+
+.plugin-level > .bar {
+    -fx-background-insets: 1;
+    -fx-padding: 0.25em;
+}
+
+.editor-status-bar .plugin-progress-item {
+    -fx-font-size: 0.9em;
+    -fx-padding: 0 6;
+}
+
+.plugin-progress-item .progress-bar {
+    -fx-pref-width: 7em;
+}
+
+.plugin-progress-cancel {
+    -fx-padding: 0.1em;
+    -fx-background-color: transparent;
+}
+
+.plugin-dot {
+    -fx-fill: -fx-text-base-color;
+}
+
 /* short notices at the lower right of a window, from plugins or about them (plugin spec, 7.7) */
 .notices {
     -fx-spacing: 6;

@@ -12,4 +12,11 @@ public interface Actions {
      * @throws IllegalArgumentException if the plugin has an action with the same id already
      */
     Registration register(Action action);
+
+    /**
+     * Starts one of the editor's own actions for the script in front, as a click in its menu would; for example
+     * {@code run(BuiltInAction.BOLD)}. Nothing happens if it cannot be used now, such as saving without a script.
+     * It runs a little later, on the editor's thread; this method does not wait for it.
+     */
+    void run(BuiltInAction action);
 }

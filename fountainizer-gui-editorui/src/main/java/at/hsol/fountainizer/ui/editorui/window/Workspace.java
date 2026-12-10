@@ -33,6 +33,7 @@ import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Tab;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
@@ -40,6 +41,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -82,8 +84,8 @@ public final class Workspace {
     private EditorSettings settings = EditorSettings.load(EditorHome.settings());
     private final Palettes palettes = new Palettes(EditorHome.palettes());
     private ExportSettings exportSettings = ExportSettings.load(EditorHome.settings());
-    /** Opens a written file in the program the system has for it. */
-    private final Consumer<Path> showFile;
+    /** Opens a file or an address in the program the system has for it, given as a URI. */
+    private final Consumer<String> showDocument;
     private final Backups backups = new Backups(settings, this::documents);
     /**
      * What was open when the user quit or closed the last window; saved when the application stops. A window
@@ -94,10 +96,11 @@ public final class Workspace {
     private File lastDirectory;
 
     /**
-     * @param showFile opens a file in the program the system has for it (an exported PDF, for example)
+     * @param showDocument opens a file or an address, given as a URI, in the program the system has for it (an
+     *                     exported PDF, a web page)
      */
-    public Workspace(Consumer<Path> showFile) {
-        this.showFile = showFile;
+    public Workspace(Consumer<String> showDocument) {
+        this.showDocument = showDocument;
         List<Palette> all = new ArrayList<>(Palettes.builtIn());
         all.addAll(palettes.custom());
         Theme.use(Palettes.selected(EditorHome.settings(), all));
@@ -112,6 +115,11 @@ public final class Workspace {
             int percent = zoom.intValue();
             settingsSaver.execute(() -> EditorZoom.save(EditorHome.settings(), percent));
         });
+    }
+
+    /** Opens {@code address} in the browser of the system. */
+    public void showAddress(URI address) {
+        showDocument.accept(address.toString());
     }
 
     Extensions extensions() {
@@ -244,7 +252,7 @@ public final class Workspace {
 
     private void exported(EditorWindow window, List<Path> written, ExportSettings settings) {
         if (settings.openAfterwards()) {
-            written.forEach(showFile);
+            written.forEach(file -> showDocument.accept(file.toUri().toString()));
             return;
         }
         Alert done = new Alert(Alert.AlertType.INFORMATION, Messages.get(MessageKey.EXPORT_DONE,
@@ -280,9 +288,22 @@ public final class Workspace {
     /** Shows the settings; what is changed there applies at once. */
     void showSettings(EditorWindow window) {
         PluginsTab pluginsTab = new PluginsTab(plugins);
-        SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current(),
-                        Theme.pageSetupProperty().get(), pluginsTab.node())
-                .ifPresent(this::useSettings);
+        List<SettingsTab> tabs = extensions.settingsTabs().items();
+        List<SettingsTab.Page> pages = tabs.stream().map(tab -> tab.make().apply(window)).toList();
+        List<Tab> pluginTabs = new ArrayList<>();
+        for (int i = 0; i < tabs.size(); i++) {
+            pluginTabs.add(new Tab(tabs.get(i).name(), pages.get(i).node()));
+        }
+        try {
+            SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current(),
+                            Theme.pageSetupProperty().get(), pluginTabs, pluginsTab.node())
+                    .ifPresent(result -> {
+                        useSettings(result);
+                        pages.forEach(SettingsTab.Page::commit);
+                    });
+        } finally {
+            pages.forEach(SettingsTab.Page::dispose);
+        }
         if (pluginsTab.isRestartAsked()) {
             restart(); // now that the settings are closed: quitting from inside them would break their event loop
         }
