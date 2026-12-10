@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * it in the view "Figuren" ({@link #onCharacter}). It does not follow the cursor.
  * The list follows the text: it changes whenever the script has been parsed.
  */
-public final class ScenesView {
+public final class ScenesView implements DetailsContent {
 
     private final DetailsList<ScriptOutline.Scene> list = new DetailsList<>("scenes-list",
             Messages.get(MessageKey.SCENES_NONE), SceneEntry::new, this::goTo,
@@ -42,12 +42,14 @@ public final class ScenesView {
             (observable, old, outline) -> list.show(outline.scenes());
     private ScriptDocument document;
 
-    Node node() {
+    @Override
+    public Node node() {
         return list.node();
     }
 
     /** Shows the scenes of {@code shown}, the script in front, and follows them; none without a script. */
-    void follow(ScriptDocument shown) {
+    @Override
+    public void follow(ScriptDocument shown) {
         if (document != null) {
             document.outlineProperty().removeListener(outlineChanged);
         }

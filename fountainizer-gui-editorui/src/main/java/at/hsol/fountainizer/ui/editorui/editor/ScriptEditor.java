@@ -33,6 +33,7 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyEvent;
@@ -756,7 +757,7 @@ public final class ScriptEditor {
         codeArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> lineKeys(script, event)); // after it: see lineKeys
     }
 
-    /** Does an action of the toolbar ({@link EditorAction#onScript()}) on the text: one step for undo. */
+    /** Does an action of the toolbar (emphasis or a Fountain element) on the text: one step for undo. */
     public void run(EditorAction action) {
         String text = codeArea.getText();
         int start = codeArea.getSelection().getStart();
@@ -806,6 +807,11 @@ public final class ScriptEditor {
     /** {@code listener} gets the new text after every change. */
     public void onTextChanged(Consumer<String> listener) {
         codeArea.textProperty().addListener((observable, oldText, newText) -> listener.accept(newText));
+    }
+
+    /** The menu that opens with a right click in the editor; the window gives it (plugin spec, 7.2). */
+    public void useContextMenu(ContextMenu menu) {
+        codeArea.setContextMenu(menu);
     }
 
     /** Cut, copy and paste with the system clipboard, as Strg+X, C and V do. */

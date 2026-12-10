@@ -137,4 +137,24 @@ class DockLayoutTest {
         assertEquals("name", properties.getProperty("window.0.pane.details.characters.sort"));
         assertEquals(ScriptOutline.CharacterSort.NAME, DockLayout.read(properties, "window.0.").characterSort());
     }
+
+    @Test
+    void aPaneOfAPluginIsRightOfTheEditorAfterThePreview() {
+        DockLayout layout = DockLayout.defaults().knowing(List.of("plugin.sounds.list"));
+
+        assertEquals(List.of(PREVIEW, "plugin.sounds.list"), layout.docked(DockLayout.Side.RIGHT));
+    }
+
+    @Test
+    void thePlaceOfAPluginPaneIsKeptAlsoWhileThePluginIsMissing() {
+        DockLayout layout = DockLayout.defaults().knowing(List.of("plugin.sounds.list"))
+                .dockedAt("plugin.sounds.list", DockLayout.Side.BOTTOM, 0);
+        Properties properties = new Properties();
+        layout.write(properties, "window.0.");
+
+        DockLayout read = DockLayout.read(properties, "window.0.");
+
+        assertEquals(List.of("plugin.sounds.list"), read.docked(DockLayout.Side.BOTTOM));
+        assertEquals(layout.placement("plugin.sounds.list"), read.placement("plugin.sounds.list"));
+    }
 }

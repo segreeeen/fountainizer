@@ -1,8 +1,5 @@
 package at.hsol.fountainizer.ui.editorui.settings;
 
-import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
-import at.hsol.fountainizer.ui.editorui.settings.SettingsFile;
-import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
@@ -12,6 +9,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -19,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Shortcuts of the actions (spec, 4.13): defaults, changes, the settings file. */
+/** Shortcuts of the commands (spec, 4.13): defaults, changes, the settings file, commands kept by their id. */
 class ShortcutsTest {
 
     @TempDir
@@ -46,7 +45,7 @@ class ShortcutsTest {
         Shortcuts defaults = Shortcuts.defaults();
         for (EditorAction action : EditorAction.values()) {
             defaults.of(action).ifPresent(shortcut -> {
-                assertEquals(Optional.empty(), defaults.actionWith(shortcut, action), action.name());
+                assertEquals(Optional.empty(), defaults.commandWith(shortcut, action), action.name());
                 assertFalse(Shortcuts.isReserved(shortcut), action.name());
             });
         }
@@ -68,9 +67,9 @@ class ShortcutsTest {
     @Test
     void findsTheActionThatHasAShortcut() {
         Shortcuts shortcuts = Shortcuts.defaults();
-        assertEquals(Optional.of(EditorAction.ITALIC), shortcuts.actionWith(keys("Shortcut+I"), EditorAction.BOLD));
-        assertEquals(Optional.empty(), shortcuts.actionWith(keys("Shortcut+I"), EditorAction.ITALIC));
-        assertEquals(Optional.empty(), shortcuts.actionWith(keys("Shortcut+Shift+I"), EditorAction.BOLD));
+        assertEquals(Optional.of(EditorAction.ITALIC), shortcuts.commandWith(keys("Shortcut+I"), EditorAction.BOLD));
+        assertEquals(Optional.empty(), shortcuts.commandWith(keys("Shortcut+I"), EditorAction.ITALIC));
+        assertEquals(Optional.empty(), shortcuts.commandWith(keys("Shortcut+Shift+I"), EditorAction.BOLD));
     }
 
     @Test
@@ -123,6 +122,42 @@ class ShortcutsTest {
         Properties properties = SettingsFile.read(file);
         assertEquals("false", properties.getProperty("editor.screenplayLayout")); // other settings stay
         assertEquals("none", properties.getProperty("shortcut.quit"));
+    }
+
+    /** A command that is not one of the editor's own, as a plugin will add one. */
+    private record OtherCommand(String id, Optional<KeyCombination> defaultShortcut) implements Command {
+
+        @Override
+        public String label() {
+            return "Insert sound";
+        }
+
+        @Override
+        public Section section() {
+            return new Section("plugin.sounds", "Sounds");
+        }
+    }
+
+    @Test
+    void commandsAreKeptByTheirId() {
+        Command insertSound = new OtherCommand("plugin.sounds.insertSound", Optional.of(keys("Shortcut+Alt+G")));
+        List<Command> commands = new ArrayList<>(List.of(EditorAction.values()));
+        commands.add(insertSound);
+        Shortcuts shortcuts = Shortcuts.defaults(commands);
+
+        assertTrue(Shortcuts.same(keys("Shortcut+Alt+G"), shortcuts.of(insertSound).orElseThrow()));
+        assertEquals(Optional.of(insertSound), shortcuts.commandWith(keys("Shortcut+Alt+G"), EditorAction.BOLD));
+        // another object with the same id is the same command
+        Command sameId = new OtherCommand("plugin.sounds.insertSound", Optional.empty());
+        assertTrue(shortcuts.of(sameId).isPresent());
+        assertEquals(Optional.empty(), shortcuts.commandWith(keys("Shortcut+Alt+G"), sameId));
+
+        Shortcuts changed = shortcuts.with(insertSound, keys("Shortcut+Alt+H"));
+        assertTrue(Shortcuts.same(keys("Shortcut+Alt+H"),
+                keys(changed.entries().get("shortcut.plugin.sounds.insertSound"))));
+        assertTrue(Shortcuts.same(keys("Shortcut+B"), keys(changed.entries().get("shortcut.bold"))));
+        assertFalse(changed.isDefault(insertSound));
+        assertTrue(changed.withDefault(insertSound).isDefault(insertSound));
     }
 
     private static KeyEvent pressed(KeyCode code, boolean shift, boolean control) {

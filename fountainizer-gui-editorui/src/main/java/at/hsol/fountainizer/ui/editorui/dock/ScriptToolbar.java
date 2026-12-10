@@ -1,11 +1,12 @@
 package at.hsol.fountainizer.ui.editorui.dock;
 
-import at.hsol.fountainizer.ui.editorui.common.Messages;
-import at.hsol.fountainizer.ui.editorui.dock.DockBars;
-import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
-import at.hsol.fountainizer.ui.editorui.text.EmphasisScanner.Kind;
+import at.hsol.fountainizer.ui.editorui.window.ActionTarget;
+import at.hsol.fountainizer.ui.editorui.window.EditorWindow;
+import at.hsol.fountainizer.ui.editorui.window.ToolbarEntry;
+import at.hsol.fountainizer.ui.editorui.window.WindowAction;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -17,48 +18,48 @@ import javafx.scene.control.ToolBar;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 
-import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Consumer;
 
 /**
- * The toolbar of a window (spec, 4.12, 4.31): emphasis and Fountain elements for the script in front. The emphasis
- * buttons show what applies at the cursor. The buttons never take the focus, so typing
- * goes on in the editor. Lies across (top, bottom, floating) or upright (left, right) as its {@link DockBar} says.
+ * The toolbar of a window (spec, 4.12, 4.31): the buttons of the {@link ToolbarEntry entries} it is given, at first
+ * emphasis and Fountain elements for the script in front. A button of an action with a state is pressed while the
+ * state is on; the emphasis buttons show so what applies at the cursor. The buttons never take the focus, so typing
+ * goes on in the editor. Lies across (top, bottom, floating) or upright (left, right) as its {@link DockBars} says.
  */
 public final class ScriptToolbar implements DockBars.Bar {
 
+    /** Where a button keeps the listener that makes it follow the state of its action. */
+    private static final String STATE_LISTENER = "script-toolbar-state";
+
     private final ToolBar toolBar = new ToolBar();
-    private final Map<Kind, ToggleButton> emphasis = new EnumMap<>(Kind.class);
-    private final Map<EditorAction, Tooltip> tooltips = new EnumMap<>(EditorAction.class);
-    /** Held here: the shortcuts know it only weakly, so a closed tab can go. */
+    private final Map<Tooltip, WindowAction> tooltips = new HashMap<>();
+    private boolean upright;
+    /** Held here: the shortcuts know it only weakly, so a closed window can go. */
     private final ChangeListener<Shortcuts> shortcutsChanged = (observable, oldShortcuts, shortcuts) ->
             showShortcuts(shortcuts);
 
-    /** @param run does an action on the editor */
-    public ScriptToolbar(Consumer<EditorAction> run) {
-        emphasis.put(Kind.BOLD, toggle(EditorAction.BOLD, "B", "toolbar-bold", run));
-        emphasis.put(Kind.ITALIC, toggle(EditorAction.ITALIC, "I", "toolbar-italic", run));
-        emphasis.put(Kind.UNDERLINE, toggle(EditorAction.UNDERLINE, "U", "toolbar-underline", run));
-        toolBar.getItems().addAll(emphasis.values());
-        toolBar.getItems().add(new Separator());
-        toolBar.getItems().addAll(button(EditorAction.NOTE, run), button(EditorAction.BONEYARD, run));
-        toolBar.getItems().add(new Separator());
-        toolBar.getItems().addAll(button(EditorAction.HEADING, run), button(EditorAction.CHARACTER, run),
-                button(EditorAction.TRANSITION, run), button(EditorAction.CENTERED, run),
-                button(EditorAction.LYRICS, run));
-        toolBar.getItems().add(new Separator());
-        toolBar.getItems().add(button(EditorAction.PAGE_BREAK, run));
+    public ScriptToolbar() {
         toolBar.getStyleClass().add("script-toolbar");
         orient(false);
-        showShortcuts(Shortcuts.current());
         Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
+    }
+
+    /** Shows the buttons of {@code entries}; their actions run in {@code window}. */
+    public void show(List<ToolbarEntry> entries, EditorWindow window) {
+        tooltips.clear();
+        toolBar.getItems().setAll(entries.stream().map(entry -> switch (entry) {
+            case ToolbarEntry.ActionButton button -> button(button, window);
+            case ToolbarEntry.Separator separator -> new Separator();
+        }).toList());
+        orient(upright);
+        showShortcuts(Shortcuts.current());
     }
 
     /** The tooltips name the current shortcuts (spec, 4.13). */
     private void showShortcuts(Shortcuts shortcuts) {
-        tooltips.forEach((action, tooltip) -> tooltip.setText(shortcuts.tooltip(action)));
+        tooltips.forEach((tooltip, action) -> tooltip.setText(shortcuts.tooltip(action.tip(), action.command())));
     }
 
     @Override
@@ -69,6 +70,7 @@ public final class ScriptToolbar implements DockBars.Bar {
     /** Upright, the buttons one below the other and all as wide, or across, side by side (spec, 4.31). */
     @Override
     public void orient(boolean upright) {
+        this.upright = upright;
         toolBar.setOrientation(upright ? Orientation.VERTICAL : Orientation.HORIZONTAL);
         toolBar.getItems().stream()
                 .filter(item -> item instanceof Region && !(item instanceof Separator))
@@ -83,34 +85,40 @@ public final class ScriptToolbar implements DockBars.Bar {
         toolBar.setDisable(!possible);
     }
 
-    /** Shows which emphasis applies at the cursor or to the selection. */
-    public void showEmphasis(Set<Kind> kinds) {
-        emphasis.forEach((kind, button) -> button.setSelected(kinds.contains(kind)));
-    }
-
-    private ToggleButton toggle(EditorAction action, String text, String styleClass, Consumer<EditorAction> run) {
-        ToggleButton button = new ToggleButton(text);
-        button.getStyleClass().add(styleClass);
-        // the button shows the state of the text, not its own: run, and the editor reports the new state
-        button.setOnAction(event -> {
-            button.setSelected(!button.isSelected());
-            run.accept(action);
-        });
-        return prepare(button, action);
-    }
-
-    private Button button(EditorAction action, Consumer<EditorAction> run) {
-        Button button = new Button(Messages.get(action.messageKey()));
-        button.setOnAction(event -> run.accept(action));
-        return prepare(button, action);
-    }
-
-    private <B extends ButtonBase> B prepare(B button, EditorAction action) {
+    private ButtonBase button(ToolbarEntry.ActionButton entry, EditorWindow window) {
+        WindowAction action = entry.action();
+        ButtonBase button = action.state(window)
+                .<ButtonBase>map(state -> toggle(entry.text(), state, () -> action.run(ActionTarget.inFront(window))))
+                .orElseGet(() -> {
+                    Button plain = new Button(entry.text());
+                    plain.setOnAction(event -> action.run(ActionTarget.inFront(window)));
+                    return plain;
+                });
+        if (entry.styleClass() != null) {
+            button.getStyleClass().add(entry.styleClass());
+        }
         button.setFocusTraversable(false); // a click must not take the focus from the editor
         button.setMinWidth(Region.USE_PREF_SIZE); // no room: into the menu (»), not cut short
         Tooltip tooltip = new Tooltip();
-        tooltips.put(action, tooltip);
+        tooltips.put(tooltip, action);
         button.setTooltip(tooltip);
+        return button;
+    }
+
+    /**
+     * A button that shows {@code state}, not its own: a click runs the action, and the state says afterwards whether
+     * it is pressed.
+     */
+    private static ToggleButton toggle(String text, ObservableValue<Boolean> state, Runnable run) {
+        ToggleButton button = new ToggleButton(text);
+        button.setSelected(Boolean.TRUE.equals(state.getValue()));
+        ChangeListener<Boolean> follow = (observable, was, on) -> button.setSelected(Boolean.TRUE.equals(on));
+        button.getProperties().put(STATE_LISTENER, follow); // as long as the button is there
+        state.addListener(new WeakChangeListener<>(follow));
+        button.setOnAction(event -> {
+            run.run();
+            button.setSelected(Boolean.TRUE.equals(state.getValue()));
+        });
         return button;
     }
 }

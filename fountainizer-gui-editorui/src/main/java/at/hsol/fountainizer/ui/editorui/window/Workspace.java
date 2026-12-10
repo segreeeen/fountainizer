@@ -31,8 +31,6 @@ import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.ContextMenu;
-import javafx.scene.control.MenuItem;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
@@ -63,6 +61,8 @@ public final class Workspace {
     private static final double NEW_WINDOW_OFFSET = 40;
 
     private final List<EditorWindow> windows = new ArrayList<>();
+    /** What the windows show in their menus, and later what plugins add (plugin spec, 7.2). */
+    private final Extensions extensions = Extensions.withBuiltInParts();
     /** One after the other, so two saves never write a file at the same time: recent files and settings. */
     private final ExecutorService settingsSaver = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "settings-and-recent-files");
@@ -103,6 +103,10 @@ public final class Workspace {
             int percent = zoom.intValue();
             settingsSaver.execute(() -> EditorZoom.save(EditorHome.settings(), percent));
         });
+    }
+
+    Extensions extensions() {
+        return extensions;
     }
 
     /** Starts the backups; call once, when the first window is there. */
@@ -569,16 +573,11 @@ public final class Workspace {
     // ---- Helpers ----
 
     private ScriptDocument newDocument() {
-        ScriptDocument document = new ScriptDocument();
+        ScriptDocument document = new ScriptDocument(extensions.statusItems());
         document.tab().setOnCloseRequest(event -> {
             event.consume(); // closed here, the same way as from the menu
             close(document);
         });
-        MenuItem toNewWindow = new MenuItem(Messages.get(MessageKey.TAB_MOVE_TO_NEW_WINDOW));
-        toNewWindow.setOnAction(event -> moveToNewWindow(document));
-        MenuItem close = new MenuItem(Messages.get(MessageKey.TAB_CLOSE));
-        close.setOnAction(event -> close(document));
-        document.tab().setContextMenu(new ContextMenu(toNewWindow, close));
         TabDragging.makeDraggable(document, this);
         return document;
     }

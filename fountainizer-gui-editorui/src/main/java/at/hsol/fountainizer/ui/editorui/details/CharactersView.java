@@ -64,7 +64,7 @@ import java.util.function.Supplier;
  * them into one of them (4.36). A character whose name is probably a typo of a more frequent one says so, with
  * actions to merge it into that one or to leave it (4.44).
  */
-public final class CharactersView {
+public final class CharactersView implements DetailsContent {
 
     /** The genders to choose, as they are kept in the script (6.11); shown in the language of the editor. */
     /** How many lines the field for the background shows before it scrolls. */
@@ -142,7 +142,8 @@ public final class CharactersView {
         return button;
     }
 
-    Node node() {
+    @Override
+    public Node node() {
         return node;
     }
 
@@ -161,7 +162,8 @@ public final class CharactersView {
     }
 
     /** Shows the characters of {@code shown}, the script in front, and follows them; none without a script. */
-    void follow(ScriptDocument shown) {
+    @Override
+    public void follow(ScriptDocument shown) {
         if (document != null) {
             document.outlineProperty().removeListener(outlineChanged);
         }

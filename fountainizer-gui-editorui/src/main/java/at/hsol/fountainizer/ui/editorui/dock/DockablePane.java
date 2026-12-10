@@ -118,7 +118,7 @@ public final class DockablePane {
         title.setText(text);
     }
 
-    String id() {
+    public String id() {
         return id;
     }
 

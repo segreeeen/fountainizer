@@ -21,7 +21,7 @@ import java.util.List;
  * script, numbered, with their text and line. Choosing a note puts the cursor before its {@code [[} and shows it in
  * the editor ({@link DetailsList}). The list follows the text: it changes whenever the script has been parsed.
  */
-final class NotesView {
+final class NotesView implements DetailsContent {
 
     /** Longer notes are cut, so an entry is at most about three lines high. */
     private static final int MAX_TEXT = 160;
@@ -34,12 +34,14 @@ final class NotesView {
     private List<Note> notes = List.of();
     private ScriptDocument document;
 
-    Node node() {
+    @Override
+    public Node node() {
         return list.node();
     }
 
     /** Shows the notes of {@code shown}, the script in front, and follows them; none without a script. */
-    void follow(ScriptDocument shown) {
+    @Override
+    public void follow(ScriptDocument shown) {
         if (document != null) {
             document.notesProperty().removeListener(notesChanged);
         }

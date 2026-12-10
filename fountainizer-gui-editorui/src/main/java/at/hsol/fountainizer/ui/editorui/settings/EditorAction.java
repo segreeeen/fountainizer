@@ -2,14 +2,13 @@ package at.hsol.fountainizer.ui.editorui.settings;
 
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
-import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
-import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -17,7 +16,7 @@ import java.util.Set;
  * completing a name, the keys on lines, and the View menu (4.45). Each action has a default shortcut, or none; the
  * current ones are in {@link Shortcuts}.
  */
-public enum EditorAction {
+public enum EditorAction implements Command {
 
     NEW(Group.FILE, "Shortcut+N", MessageKey.MENU_FILE_NEW),
     OPEN(Group.FILE, "Shortcut+O", MessageKey.MENU_FILE_OPEN),
@@ -84,7 +83,7 @@ public enum EditorAction {
             KeyCombination.valueOf("Shortcut+Subtract"), ZOOM_OUT,
             new KeyCodeCombination(KeyCode.NUMPAD0, KeyCombination.SHORTCUT_DOWN), ZOOM_RESET);
 
-    /** Where the action is listed in the settings. */
+    /** The section of the list of shortcuts the action is listed in. */
     enum Group {
         FILE(MessageKey.MENU_FILE),
         EMPHASIS(MessageKey.SHORTCUTS_GROUP_EMPHASIS),
@@ -100,6 +99,10 @@ public enum EditorAction {
 
         public MessageKey messageKey() {
             return messageKey;
+        }
+
+        Section section() {
+            return new Section(Messages.keyName(this), Messages.get(messageKey));
         }
     }
 
@@ -119,23 +122,31 @@ public enum EditorAction {
         this.tipKey = tipKey;
     }
 
-    Group group() {
-        return group;
+    /** {@code SAVE_AS} is {@code saveAs}: the key of its shortcut in the settings file. */
+    @Override
+    public String id() {
+        return Messages.keyName(this);
     }
 
-    /** The shortcut it has unless the user changes it; null if it has none. */
-    KeyCombination defaultShortcut() {
-        return defaultShortcut == null ? null : KeyCombination.valueOf(defaultShortcut);
+    @Override
+    public String label() {
+        return Messages.withoutEllipsis(messageKey);
     }
 
-    /** Whether Enter alone, and Shift+Enter, may be its shortcut: it is typing a line break (spec, 4.45). */
-    boolean takesPlainEnter() {
+    @Override
+    public Section section() {
+        return group.section();
+    }
+
+    @Override
+    public Optional<KeyCombination> defaultShortcut() {
+        return Optional.ofNullable(defaultShortcut).map(KeyCombination::valueOf);
+    }
+
+    /** The actions that type a line break may have Enter alone, and Shift+Enter (spec, 4.45). */
+    @Override
+    public boolean takesPlainEnter() {
         return this == NEW_ELEMENT || this == NEW_LINE;
-    }
-
-    /** Whether the action is a button of the toolbar over the editor, run on the script of the selected tab. */
-    public boolean onScript() {
-        return group == Group.EMPHASIS || group == Group.ELEMENTS;
     }
 
     /** The name of the action: its menu entry in the File and the View menu, else its name in the settings. */
@@ -146,10 +157,5 @@ public enum EditorAction {
     /** The tooltip of its button; the name if it has no tooltip of its own. */
     public MessageKey tipKey() {
         return tipKey;
-    }
-
-    /** {@code SAVE_AS} is {@code saveAs}; also the key in the settings file. */
-    String camelCase() {
-        return Messages.keyName(this);
     }
 }
