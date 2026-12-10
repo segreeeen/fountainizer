@@ -249,16 +249,22 @@ bestehender Verbindung zu zeigen.
 Eine Aktion ist etwas, das man auslösen kann: über Menü, Toolbar, Kontextmenü oder Tastenkürzel.
 
 ```java
+Place sounds = context.ui().menu("sounds", messages.getString("menu.sounds"));    // optional: eigenes Menü
+
 context.actions().register(Action.builder("insertSound")
         .name(messages.getString("insertSound"))          // Text in Menü und Einstellungen
         .icon(...)                                       // optional, für die Toolbar
         .defaultShortcut("Shortcut+Alt+G")               // optional
-        .placements(Placement.PLUGIN_MENU, Placement.TOOLBAR, Placement.EDITOR_CONTEXT_MENU)
+        .in(sounds, Place.TOOLBAR, Place.EDITOR_CONTEXT_MENU)   // ohne Menü: ins Menü „Plugins“
         .enabledWhen(ActionContext::hasScript)
         .onRun(ctx -> ...)
         .build());
 ```
 
+- **Stellen:** `.in(...)` nennt, wo die Aktion erscheint: eingebaute Stellen (`Place.FILE_MENU`, `EDIT_MENU`,
+  `VIEW_MENU`, `PLUGINS_MENU`, `TOOLBAR`, `EDITOR_CONTEXT_MENU`, `TAB_CONTEXT_MENU`) und eigene Menüs (7.2). Steht
+  die Aktion danach in keinem Menü der Menüleiste, kommt sie ins Menü „Plugins“: Jede Aktion steht so in einem Menü,
+  mit ihrem Tastenkürzel daneben.
 - **Kennung:** `plugin.<plugin-id>.<action-id>`. Unter dieser Kennung steht das Tastenkürzel in den Einstellungen,
   wie die eingebauten (`saveAs` …).
 - **Tastenkürzel** einstellbar im Tab „Tastenkürzel“ (4.13 der editorUI-Spezifikation), in einer eigenen Gruppe je
@@ -268,7 +274,8 @@ context.actions().register(Action.builder("insertSound")
   in der Toolbar), z. B. „Spracheingabe an“.
 - **Drücken und Loslassen:** `.onPress(...)` und `.onRelease(...)` statt `onRun` für Halten-zum-Sprechen: Das
   Kürzel löst beim Drücken und beim Loslassen aus, Wiederholungen beim Halten nicht.
-- **`ActionContext`:** das Skript vorne (falls eines offen ist, 8.1), das Fenster (als `Window` für Dialoge).
+- **`ActionContext`:** das Skript vorne (falls eines offen ist, 8.1), sein letztes Parser-Ergebnis
+  (`parsedScript()`), das Fenster (als `Window` für Dialoge).
 - **Eingebaute Aktionen** haben stabile Kennungen (`bold`, `newElement`, `save`, `undo`, `zoomIn` … – die Schlüssel
   der Tastenkürzel). `actions().run("bold")` löst sie im Skript vorne aus, wie ein Klick. Alle eingebauten Aktionen
   sind so erreichbar, auch Datei-Aktionen. Die Liste der Kennungen gehört zur API (ein Enum `BuiltInAction`).
@@ -277,9 +284,12 @@ context.actions().register(Action.builder("insertSound")
 
 | Stelle | Was ein Plugin hinzufügt |
 |---|---|
-| **Menü „Plugins“** | Aktionen; je Plugin ein Untermenü, wenn es mehr als eine hat. Das Menü erscheint nur, wenn es Einträge hat. |
+| **Menüs „Datei“, „Bearbeiten“, „Ansicht“** | Aktionen und Untermenüs, am Ende des Menüs nach einer Trennlinie, in einem Block je Plugin. Die eingebauten Einträge bleiben, wo sie sind. |
+| **Eigene Menüs** | `ui().menu(id, name)`: ein Menü in der Menüleiste, nach „Ansicht“ und vor „Plugins“. `ui().menu(id, name, inside)`: ein Untermenü in einem eingebauten oder eigenen Menü oder in einem Kontextmenü. Kennung `plugin.<plugin-id>.<id>`; ein Menü ohne Einträge ist nicht zu sehen. |
+| **Menü „Plugins“** | Aktionen, die in keinem anderen Menü der Menüleiste stehen; je Plugin ein Untermenü, wenn es mehr als eine hat. Das Menü erscheint nur, wenn es Einträge hat. |
 | **Toolbar** | Aktionen als Knöpfe, in einer eigenen Gruppe am Ende. |
 | **Kontextmenü des Editors** | Aktionen. (Der Editor bekommt dafür ein Kontextmenü: Ausschneiden, Kopieren, Einfügen, danach die der Plugins.) |
+| **Kontextmenü eines Tabs** | Aktionen, nach „In neues Fenster“ und „Schließen“. |
 | **Skript-Details** | eigene Ansichten neben Szenen, Figuren, Notizen (7.3). |
 | **Eigene Bereiche** | andockbar oder schwebend wie die Skript-Details (7.3). |
 | **Leiste unter dem Editor** | kleine Anzeigen (7.4). |
@@ -309,8 +319,23 @@ context.ui().addPane(...)                            // eigener Bereich, gleiche
 
 ### 7.4 Leiste unter dem Editor
 
-`ui().addStatusItem(id, window -> node)`: ein kleines Element rechts in der Leiste unter dem Editor (editorUI 4.33),
-z. B. „● hört zu“ mit Pegel, oder „verbunden mit 3 Personen“. Je Fenster eins; es kann sich ausblenden.
+`ui().addStatusItem(StatusItem)`: ein kleines Element rechts in der Leiste unter dem Editor (editorUI 4.33), z. B.
+„1234 Wörter“, „● hört zu“ mit Pegel oder „verbunden mit 3 Personen“. Der Editor zeigt es in jedem Fenster, hält es
+aktuell und blendet es samt seinem Platz aus; das Plugin schreibt dafür keinen JavaFX-Code.
+
+```java
+context.ui().addStatusItem(StatusItem.builder("words")
+        .textFromScript(script -> messages.get(MessageKey.STATUS, WordCount.of(script).total()))
+        .visibleWhen(context.settings().booleanProperty("visible", true))
+        .build());
+```
+
+- `textFromScript(script -> text)`: ein Text aus dem geparsten Skript im ausgewählten Tab. Der Editor ruft die
+  Funktion neu auf, wenn der Tab wechselt und wenn das Skript nach einer Änderung neu geparst ist; ohne offenes
+  Skript bleibt das Element leer.
+- `text(ObservableValue<String>)`: ein Text, der nicht vom Skript abhängt, z. B. „verbunden mit 3 Personen“.
+- `node(window -> node)`: alles andere, z. B. ein Pegel; je Fenster einmal aufgerufen.
+- `visibleWhen(ObservableValue<Boolean>)`: nur sichtbar, solange der Wert wahr ist, z. B. eine Einstellung (8.8).
 
 ### 7.5 Einstellungen
 
@@ -446,13 +471,18 @@ der Printer (`ByteArrayPrinter`, `StringPrinter`) lassen sich direkt verwenden.
 
 ### 8.8 Einstellungen, Daten, Geheimnisse, Texte
 
-- `settings()` – eigene Einstellungen, als Schlüssel und Wert; gespeichert in der Einstellungsdatei des Editors
-  unter `plugin.<id>.`, also mit der Sitzung, den Tastenkürzeln usw.
+- `settings()` – eigene Einstellungen; gespeichert in der Einstellungsdatei des Editors unter `plugin.<id>.`, also
+  mit der Sitzung, den Tastenkürzeln usw. Am einfachsten als Property: `booleanProperty(key, vorgabe)`,
+  `integerProperty`, `stringProperty` geben eine JavaFX-Property mit dem gespeicherten Wert (sonst der Vorgabe), und
+  jede Änderung wird gespeichert. Derselbe Schlüssel gibt immer dieselbe Property, so sehen alle Teile des Plugins
+  denselben Wert; ein Umschalter (7.1) bekommt sie direkt:
+  `.toggle(context.settings().booleanProperty("visible", true))`. Daneben `get`, `put`, `remove` für Text.
 - `dataDirectory()` – `~/.fountainizer/plugin-data/<id>/`, z. B. für Sprachmodelle; bleibt bei Updates.
 - `secrets()` – Geheimnisse wie API-Schlüssel und Anmeldedaten, getrennt von den Einstellungen in
   `plugin-data/<id>/secrets.properties`, nur für den Benutzer lesbar (unter Linux und macOS Rechte 600; unter
   Windows im Benutzerprofil). Ein Schlüsselbund des Betriebssystems wird nicht verwendet.
-- `messages()` – die Texte des Plugins (`ResourceBundle` aus seinem Paket), in der Sprache des Editors.
+- `messages()` – die Texte des Plugins (`ResourceBundle` aus `messages*.properties` im Wurzelverzeichnis der JAR),
+  in der Sprache des Editors.
 
 ### 8.9 Dokumente aus Plugins
 
