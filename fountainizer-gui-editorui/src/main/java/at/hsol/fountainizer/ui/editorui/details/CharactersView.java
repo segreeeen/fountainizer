@@ -4,6 +4,7 @@ import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
 import at.hsol.fountainizer.ui.editorui.common.Icon;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Question;
 import at.hsol.fountainizer.ui.editorui.details.DetailsList;
@@ -67,15 +68,26 @@ public final class CharactersView {
     /** The genders to choose, as they are kept in the script (6.11); shown in the language of the editor. */
     /** How many lines the field for the background shows before it scrolls. */
     private static final int BACKGROUND_ROWS = 4;
-    private static final List<String> GENDERS = List.of(CharacterDetails.MALE, CharacterDetails.FEMALE,
-            CharacterDetails.DIVERSE, CharacterDetails.UNKNOWN);
+    private static final List<Gender> GENDERS = List.of(
+            new Gender(CharacterDetails.MALE, MessageKey.CHARACTERS_GENDER_MALE),
+            new Gender(CharacterDetails.FEMALE, MessageKey.CHARACTERS_GENDER_FEMALE),
+            new Gender(CharacterDetails.DIVERSE, MessageKey.CHARACTERS_GENDER_DIVERSE),
+            new Gender(CharacterDetails.UNKNOWN, MessageKey.CHARACTERS_GENDER_UNKNOWN));
+
+    /** A gender to choose: as kept in the script, and its name in the editor. */
+    private record Gender(String kept, MessageKey messageKey) {
+        String shown() {
+            return Messages.get(messageKey);
+        }
+    }
 
     private final DetailsList<ScriptOutline.Character> list = new DetailsList<>("characters-list",
-            Messages.get("characters.none"), CharacterEntry::new, this::goToNextTake, this::matches);
+            Messages.get(MessageKey.CHARACTERS_NONE), CharacterEntry::new, this::goToNextTake, this::matches);
     private final ToggleGroup sortGroup = new ToggleGroup();
-    private final ToggleButton byTakes = sortButton(ScriptOutline.CharacterSort.TAKES, "characters.sort.takes");
-    private final ToggleButton byName = sortButton(ScriptOutline.CharacterSort.NAME, "characters.sort.name");
-    private final Button merge = new Button(Messages.get("characters.merge"));
+    private final ToggleButton byTakes =
+            sortButton(ScriptOutline.CharacterSort.TAKES, MessageKey.CHARACTERS_SORT_TAKES);
+    private final ToggleButton byName = sortButton(ScriptOutline.CharacterSort.NAME, MessageKey.CHARACTERS_SORT_NAME);
+    private final Button merge = new Button(Messages.get(MessageKey.CHARACTERS_MERGE));
     private final BorderPane node;
     private final ChangeListener<ScriptOutline> outlineChanged = (observable, old, outline) -> {
         stepping = null; // written on: the place in the takes is gone
@@ -115,7 +127,7 @@ public final class CharactersView {
         node = new BorderPane(list.node(), top, null, null, null);
     }
 
-    private ToggleButton sortButton(ScriptOutline.CharacterSort value, String key) {
+    private ToggleButton sortButton(ScriptOutline.CharacterSort value, MessageKey key) {
         ToggleButton button = new ToggleButton(Messages.get(key));
         button.setToggleGroup(sortGroup);
         button.setFocusTraversable(false);
@@ -214,7 +226,7 @@ public final class CharactersView {
 
     /** The takes of {@code character} as the entry shows them: "84 Takes · 1–312". */
     static String takes(ScriptOutline.Character character) {
-        String count = Messages.get("characters.takes", character.takes());
+        String count = Messages.get(MessageKey.CHARACTERS_TAKES, character.takes());
         if (character.firstTake() == 0) {
             return count;
         }
@@ -225,15 +237,16 @@ public final class CharactersView {
 
     /** A gender as kept in the script, as the editor shows it: "male" is "männlich"; own words as they are. */
     public static String shownGender(String kept) {
-        return GENDERS.contains(kept) ? Messages.get("characters.gender." + kept) : kept;
+        return GENDERS.stream().filter(gender -> gender.kept().equals(kept)).findFirst().map(Gender::shown)
+                .orElse(kept);
     }
 
     /** A gender as chosen or typed, as kept in the script: "männlich" is "male"; own words as they are. */
     public static String keptGender(String shown) {
         String typed = shown == null ? "" : shown.strip();
         return GENDERS.stream()
-                .filter(gender -> typed.equalsIgnoreCase(Messages.get("characters.gender." + gender))
-                        || typed.equalsIgnoreCase(gender))
+                .filter(gender -> typed.equalsIgnoreCase(gender.shown()) || typed.equalsIgnoreCase(gender.kept()))
+                .map(Gender::kept)
                 .findFirst().orElse(typed);
     }
 
@@ -266,10 +279,11 @@ public final class CharactersView {
 
     /** "EDWARD gibt es schon. Zusammenführen?" */
     private boolean askMergeInto(ScriptOutline.Character existing) {
-        return Question.of(node.getScene().getWindow(), Messages.get("characters.rename.exists", existing.name()),
-                        Messages.get("characters.rename.exists.text"))
-                .titled(Messages.get("characters.merge.title"))
-                .yes(Messages.get("characters.merge.do"))
+        return Question.of(node.getScene().getWindow(),
+                        Messages.get(MessageKey.CHARACTERS_RENAME_EXISTS, existing.name()),
+                        Messages.get(MessageKey.CHARACTERS_RENAME_EXISTS_TEXT))
+                .titled(Messages.get(MessageKey.CHARACTERS_MERGE_TITLE))
+                .yes(Messages.get(MessageKey.CHARACTERS_MERGE_DO))
                 .ask();
     }
 
@@ -293,9 +307,9 @@ public final class CharactersView {
         });
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(node.getScene().getWindow());
-        dialog.setTitle(Messages.get("characters.merge.title"));
-        dialog.setHeaderText(Messages.get("characters.merge.question"));
-        ButtonType doMerge = new ButtonType(Messages.get("characters.merge.do"), ButtonBar.ButtonData.OK_DONE);
+        dialog.setTitle(Messages.get(MessageKey.CHARACTERS_MERGE_TITLE));
+        dialog.setHeaderText(Messages.get(MessageKey.CHARACTERS_MERGE_QUESTION));
+        ButtonType doMerge = new ButtonType(Messages.get(MessageKey.CHARACTERS_MERGE_DO), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().setAll(doMerge, ButtonType.CANCEL);
         dialog.getDialogPane().setContent(choices);
         if (dialog.showAndWait().filter(doMerge::equals).isEmpty()) {
@@ -352,7 +366,7 @@ public final class CharactersView {
         private final ComboBox<String> genderField = new ComboBox<>();
         private final TextField traitsField = new TextField();
         private final TextArea backgroundField = new TextArea();
-        private final Label notTypoOfLabel = new Label(Messages.get("characters.field.notTypoOf"));
+        private final Label notTypoOfLabel = new Label(Messages.get(MessageKey.CHARACTERS_FIELD_NOT_TYPO_OF));
         private final TextField notTypoOfField = new TextField();
         private final Text typoBefore = new Text();
         private final Hyperlink typoName = new Hyperlink();
@@ -400,7 +414,7 @@ public final class CharactersView {
                 }
             });
             typoIgnore.setGraphic(Icon.CROSS.node());
-            typoIgnore.setTooltip(new Tooltip(Messages.get("characters.typo.ignore")));
+            typoIgnore.setTooltip(new Tooltip(Messages.get(MessageKey.CHARACTERS_TYPO_IGNORE)));
             typoIgnore.setOnAction(event -> {
                 if (document != null && character != null && shownTypo != null) {
                     ignoreTypo(character, shownTypo.of());
@@ -416,7 +430,7 @@ public final class CharactersView {
 
         private void buildForm() {
             genderField.setEditable(true);
-            GENDERS.forEach(gender -> genderField.getItems().add(shownGender(gender)));
+            GENDERS.forEach(gender -> genderField.getItems().add(gender.shown()));
             genderField.setMaxWidth(Double.MAX_VALUE);
             backgroundField.setWrapText(true);
             backgroundField.setPrefRowCount(BACKGROUND_ROWS);
@@ -430,10 +444,10 @@ public final class CharactersView {
             fields.setHgrow(Priority.ALWAYS);
             fields.setMinWidth(0);
             form.getColumnConstraints().setAll(labels, fields);
-            form.addRow(0, formLabel("characters.field.name"), nameField);
-            form.addRow(1, formLabel("characters.field.gender"), genderField);
-            form.addRow(2, formLabel("characters.field.traits"), traitsField);
-            form.add(formLabel("characters.field.background"), 0, 3, 2, 1);
+            form.addRow(0, formLabel(MessageKey.CHARACTERS_FIELD_NAME), nameField);
+            form.addRow(1, formLabel(MessageKey.CHARACTERS_FIELD_GENDER), genderField);
+            form.addRow(2, formLabel(MessageKey.CHARACTERS_FIELD_TRAITS), traitsField);
+            form.add(formLabel(MessageKey.CHARACTERS_FIELD_BACKGROUND), 0, 3, 2, 1);
             form.add(backgroundField, 0, 4, 2, 1);
             form.addRow(5, notTypoOfLabel, notTypoOfField);
             // clicks into the fields neither go to the character nor choose it
@@ -503,7 +517,7 @@ public final class CharactersView {
             });
         }
 
-        private Label formLabel(String key) {
+        private Label formLabel(MessageKey key) {
             Label label = new Label(Messages.get(key));
             label.getStyleClass().add("character-form-label");
             return label;
@@ -534,15 +548,16 @@ public final class CharactersView {
             box.getChildren().removeAll(typo, step, form);
             shownTypo = typos.get(shown.key());
             if (shownTypo != null) {
-                String[] sentence = Messages.get("characters.typo", "\u0000").split("\u0000", 2);
+                String[] sentence = Messages.get(MessageKey.CHARACTERS_TYPO, "\u0000").split("\u0000", 2);
                 typoBefore.setText(sentence[0]);
                 typoName.setText(shownTypo.of().name());
                 typoAfter.setText(sentence.length > 1 ? sentence[1] : "");
-                typoMerge.setTooltip(new Tooltip(Messages.get("characters.typo.merge", shownTypo.of().name())));
+                typoMerge.setTooltip(
+                        new Tooltip(Messages.get(MessageKey.CHARACTERS_TYPO_MERGE, shownTypo.of().name())));
                 box.getChildren().add(typo);
             }
             if (here) {
-                step.setText(Messages.get("characters.step", stepping.take() + 1, shown.takeLines().size()));
+                step.setText(Messages.get(MessageKey.CHARACTERS_STEP, stepping.take() + 1, shown.takeLines().size()));
                 box.getChildren().add(step);
             }
             String key = CharacterDetailsBlock.key(shown.name());

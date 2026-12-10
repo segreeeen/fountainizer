@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.dock;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.dock.DockArea;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
 
@@ -85,15 +86,24 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
 
 
     public enum Side {
-        LEFT, RIGHT, TOP, BOTTOM;
+        LEFT(MessageKey.DOCK_SIDE_LEFT),
+        RIGHT(MessageKey.DOCK_SIDE_RIGHT),
+        TOP(MessageKey.DOCK_SIDE_TOP),
+        BOTTOM(MessageKey.DOCK_SIDE_BOTTOM);
+
+        private final MessageKey messageKey;
+
+        Side(MessageKey messageKey) {
+            this.messageKey = messageKey;
+        }
+
+        MessageKey messageKey() {
+            return messageKey;
+        }
 
         /** Whether it goes over the whole width of the window. */
         public boolean horizontal() {
             return this == TOP || this == BOTTOM;
-        }
-
-        String messageKey() {
-            return "dock.side." + name().toLowerCase(Locale.ROOT);
         }
 
         /** The side nearest to a point given in parts (0 to 1) of the width and the height. */

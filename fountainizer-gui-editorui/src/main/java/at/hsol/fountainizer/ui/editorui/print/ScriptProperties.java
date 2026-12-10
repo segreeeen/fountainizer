@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.print;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
 import at.hsol.fountainizer.ui.editorui.text.TitlePage;
 
@@ -20,21 +21,28 @@ public record ScriptProperties(Map<Field, String> titlePage, ScriptOptions optio
 
     /** The entries of the title page the dialog offers, with their keys: the first one is written. */
     enum Field {
-        TITLE(false, "Title"),
-        CREDIT(false, "Credit"),
-        AUTHOR(false, "Author", "Authors"),
-        SOURCE(false, "Source"),
-        DATE(false, "Draft date", "Date"),
-        CONTACT(true, "Contact"),
-        NOTES(true, "Notes"),
-        COPYRIGHT(false, "Copyright");
+        TITLE(MessageKey.PROPERTIES_FIELD_TITLE, false, "Title"),
+        CREDIT(MessageKey.PROPERTIES_FIELD_CREDIT, false, "Credit"),
+        AUTHOR(MessageKey.PROPERTIES_FIELD_AUTHOR, false, "Author", "Authors"),
+        SOURCE(MessageKey.PROPERTIES_FIELD_SOURCE, false, "Source"),
+        DATE(MessageKey.PROPERTIES_FIELD_DATE, false, "Draft date", "Date"),
+        CONTACT(MessageKey.PROPERTIES_FIELD_CONTACT, true, "Contact"),
+        NOTES(MessageKey.PROPERTIES_FIELD_NOTES, true, "Notes"),
+        COPYRIGHT(MessageKey.PROPERTIES_FIELD_COPYRIGHT, false, "Copyright");
 
+        private final MessageKey messageKey;
         private final boolean multiline;
         private final String[] keys;
 
-        Field(boolean multiline, String... keys) {
+        Field(MessageKey messageKey, boolean multiline, String... keys) {
+            this.messageKey = messageKey;
             this.multiline = multiline;
             this.keys = keys;
+        }
+
+        /** Its name in the dialog. */
+        MessageKey messageKey() {
+            return messageKey;
         }
 
         /** Whether the value often has several lines (an address). */

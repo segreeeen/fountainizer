@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.print;
 
 import at.hsol.fountainizer.core.api.types.CharacterPageDetail;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableBooleanValue;
@@ -13,7 +14,6 @@ import javafx.scene.layout.HBox;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -30,9 +30,9 @@ final class CharacterDetailsChoice {
     private final HBox node;
 
     CharacterDetailsChoice(double gap, double indent, ObservableBooleanValue characterPage) {
-        node = new HBox(gap, new Label(Messages.get("export.characterDetails")));
+        node = new HBox(gap, new Label(Messages.get(MessageKey.EXPORT_CHARACTER_DETAILS)));
         Stream.of(CharacterPageDetail.values()).forEach(detail -> {
-            CheckBox box = new CheckBox(Messages.get("characters.field." + detail.name().toLowerCase(Locale.ROOT)));
+            CheckBox box = new CheckBox(Messages.get(messageKey(detail)));
             box.disableProperty().bind(Bindings.not(characterPage));
             boxes.put(detail, box);
             node.getChildren().add(box);
@@ -52,5 +52,13 @@ final class CharacterDetailsChoice {
     Set<CharacterPageDetail> selected() {
         return boxes.entrySet().stream().filter(entry -> entry.getValue().isSelected()).map(Map.Entry::getKey)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(CharacterPageDetail.class)));
+    }
+
+    private static MessageKey messageKey(CharacterPageDetail detail) {
+        return switch (detail) {
+            case GENDER -> MessageKey.CHARACTERS_FIELD_GENDER;
+            case TRAITS -> MessageKey.CHARACTERS_FIELD_TRAITS;
+            case BACKGROUND -> MessageKey.CHARACTERS_FIELD_BACKGROUND;
+        };
     }
 }

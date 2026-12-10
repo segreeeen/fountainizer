@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.editorui.backup;
 import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
 import at.hsol.fountainizer.ui.editorui.backup.Backups;
 import at.hsol.fountainizer.ui.editorui.common.ListWithTextDialog;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import javafx.stage.Stage;
@@ -27,9 +28,10 @@ public final class VersionsDialog {
     /** Shows the versions of {@code document}; they are read in the background. */
     public static void show(Stage owner, ScriptDocument document, Backups backups) {
         ListWithTextDialog<BackupStore.Version> dialog = new ListWithTextDialog<>(owner,
-                Messages.get("versions.title", document.nameProperty().get()), Messages.get("versions.none"),
+                Messages.get(MessageKey.VERSIONS_TITLE, document.nameProperty().get()),
+                Messages.get(MessageKey.VERSIONS_NONE),
                 VersionsDialog::label, backups::read);
-        dialog.addAction(Messages.get("versions.restore"), (version, text) -> {
+        dialog.addAction(Messages.get(MessageKey.VERSIONS_RESTORE), (version, text) -> {
             document.replaceText(text);
             dialog.close();
         });
@@ -41,8 +43,8 @@ public final class VersionsDialog {
         String time = TIME.format(version.time());
         return switch (version.kind()) {
             case EDITS -> time;
-            case OPENED -> Messages.get("versions.opened", time);
-            case UNSAVED -> Messages.get("versions.unsaved", time);
+            case OPENED -> Messages.get(MessageKey.VERSIONS_OPENED, time);
+            case UNSAVED -> Messages.get(MessageKey.VERSIONS_UNSAVED, time);
         };
     }
 }

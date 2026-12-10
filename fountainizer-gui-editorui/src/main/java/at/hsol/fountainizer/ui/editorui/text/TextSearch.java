@@ -1,7 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.text;
 
 import at.hsol.fountainizer.core.api.types.LineType;
-import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
 
 import java.util.ArrayList;
@@ -24,20 +24,22 @@ public final class TextSearch {
 
     /** The Fountain elements a search can be kept to, with the line types they are. */
     public enum Element {
-        HEADING(LineType.HEADING),
-        CHARACTER(LineType.CHARACTER),
-        DIALOGUE(LineType.DIALOGUE),
-        PARENTHETICAL(LineType.PARENTHETICAL),
-        ACTION(LineType.ACTION),
-        TRANSITION(LineType.TRANSITION),
-        CENTERED(LineType.CENTERED),
-        LYRICS(LineType.LYRICS),
-        TITLE_PAGE(LineType.TITLEPAGE, LineType.TITLEPAGE_TITLE, LineType.TITLEPAGE_CENTERED,
-                LineType.TITLEPAGE_LEFT, LineType.TITLEPAGE_RIGHT);
+        HEADING(MessageKey.FIND_ELEMENT_HEADING, LineType.HEADING),
+        CHARACTER(MessageKey.FIND_ELEMENT_CHARACTER, LineType.CHARACTER),
+        DIALOGUE(MessageKey.FIND_ELEMENT_DIALOGUE, LineType.DIALOGUE),
+        PARENTHETICAL(MessageKey.FIND_ELEMENT_PARENTHETICAL, LineType.PARENTHETICAL),
+        ACTION(MessageKey.FIND_ELEMENT_ACTION, LineType.ACTION),
+        TRANSITION(MessageKey.FIND_ELEMENT_TRANSITION, LineType.TRANSITION),
+        CENTERED(MessageKey.FIND_ELEMENT_CENTERED, LineType.CENTERED),
+        LYRICS(MessageKey.FIND_ELEMENT_LYRICS, LineType.LYRICS),
+        TITLE_PAGE(MessageKey.FIND_ELEMENT_TITLE_PAGE, LineType.TITLEPAGE, LineType.TITLEPAGE_TITLE,
+                LineType.TITLEPAGE_CENTERED, LineType.TITLEPAGE_LEFT, LineType.TITLEPAGE_RIGHT);
 
+        private final MessageKey messageKey;
         private final Set<LineType> types;
 
-        Element(LineType first, LineType... more) {
+        Element(MessageKey messageKey, LineType first, LineType... more) {
+            this.messageKey = messageKey;
             this.types = EnumSet.of(first, more);
         }
 
@@ -45,9 +47,8 @@ public final class TextSearch {
             return types;
         }
 
-        /** {@code TITLE_PAGE} is {@code find.element.titlePage}. */
-        public String messageKey() {
-            return "find.element." + Messages.keyName(this);
+        public MessageKey messageKey() {
+            return messageKey;
         }
     }
 

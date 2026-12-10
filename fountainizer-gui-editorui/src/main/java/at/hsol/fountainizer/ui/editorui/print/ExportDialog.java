@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.print;
 
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.print.ExportSettings;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
@@ -46,7 +47,7 @@ public final class ExportDialog {
     private final Label target = new Label();
     private final Label files = DialogParts.note(new Label());
     private final PrintOptionsForm printOptions;
-    private final CheckBox openAfterwards = new CheckBox(Messages.get("export.openAfterwards"));
+    private final CheckBox openAfterwards = new CheckBox(Messages.get(MessageKey.EXPORT_OPEN_AFTERWARDS));
 
     private ExportDialog(Stage owner, String scriptName, Path initialBase, ExportSettings last,
                          List<String> characters) {
@@ -59,9 +60,9 @@ public final class ExportDialog {
         files.textProperty().bind(Bindings.createStringBinding(this::filesText,
                 base, pdf.selectedProperty(), html.selectedProperty()));
 
-        ButtonType export = new ButtonType(Messages.get("export.export"), ButtonBar.ButtonData.OK_DONE);
-        dialog.setTitle(Messages.get("export.title"));
-        dialog.setHeaderText(Messages.get("export.header", scriptName));
+        ButtonType export = new ButtonType(Messages.get(MessageKey.EXPORT_EXPORT), ButtonBar.ButtonData.OK_DONE);
+        dialog.setTitle(Messages.get(MessageKey.EXPORT_TITLE));
+        dialog.setHeaderText(Messages.get(MessageKey.EXPORT_HEADER, scriptName));
         dialog.initOwner(owner);
         dialog.getDialogPane().setContent(form());
         dialog.getDialogPane().getButtonTypes().addAll(export, ButtonType.CANCEL);
@@ -80,27 +81,27 @@ public final class ExportDialog {
     private String filesText() {
         List<Path> outputs = Exporter.outputs(base.get(), settings());
         if (outputs.isEmpty()) {
-            return Messages.get("export.noFormat");
+            return Messages.get(MessageKey.EXPORT_NO_FORMAT);
         }
-        return Messages.get("export.files", outputs.stream().map(path -> path.getFileName().toString())
-                .collect(Collectors.joining(Messages.get("export.files.and"))));
+        return Messages.get(MessageKey.EXPORT_FILES, outputs.stream().map(path -> path.getFileName().toString())
+                .collect(Collectors.joining(Messages.get(MessageKey.EXPORT_FILES_AND))));
     }
 
     private GridPane form() {
-        Button change = new Button(Messages.get("export.change"));
+        Button change = new Button(Messages.get(MessageKey.EXPORT_CHANGE));
         change.setOnAction(event -> chooseTarget());
 
         GridPane form = new GridPane();
         form.setHgap(GAP);
         form.setVgap(GAP);
         form.setPadding(new Insets(GAP));
-        form.add(new Label(Messages.get("export.formats")), 0, 0);
+        form.add(new Label(Messages.get(MessageKey.EXPORT_FORMATS)), 0, 0);
         form.add(new HBox(2 * GAP, pdf, html), 1, 0, 2, 1);
-        form.add(new Label(Messages.get("export.target")), 0, 1);
+        form.add(new Label(Messages.get(MessageKey.EXPORT_TARGET)), 0, 1);
         form.add(target, 1, 1);
         form.add(change, 2, 1);
         form.add(files, 1, 2, 2, 1);
-        form.add(new Label(Messages.get("export.content")), 0, 3);
+        form.add(new Label(Messages.get(MessageKey.EXPORT_CONTENT)), 0, 3);
         int row = printOptions.addTo(form, 3, 1, 2);
         form.add(openAfterwards, 1, row, 2, 1);
         GridPane.setMargin(openAfterwards, new Insets(GAP, 0, 0, 0));
@@ -109,7 +110,7 @@ public final class ExportDialog {
 
     private void chooseTarget() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle(Messages.withoutEllipsis("export.change"));
+        chooser.setTitle(Messages.withoutEllipsis(MessageKey.EXPORT_CHANGE));
         File folder = base.get().getParent().toFile();
         if (folder.isDirectory()) {
             chooser.setInitialDirectory(folder);

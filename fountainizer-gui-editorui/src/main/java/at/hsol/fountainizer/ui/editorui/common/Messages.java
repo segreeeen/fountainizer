@@ -20,13 +20,13 @@ public final class Messages {
     }
 
     /** The text for {@code key}, with {@code {0}}, {@code {1}} … replaced by the arguments. */
-    public static String get(String key, Object... arguments) {
-        String text = BUNDLE.getString(key);
+    public static String get(MessageKey key, Object... arguments) {
+        String text = BUNDLE.getString(key.key());
         return arguments.length == 0 ? text : MessageFormat.format(text, arguments);
     }
 
     /** The text of {@code key} without "…": a menu entry "Speichern unter…" as the title of its dialog. */
-    public static String withoutEllipsis(String key) {
+    public static String withoutEllipsis(MessageKey key) {
         return get(key).replace("…", "");
     }
 

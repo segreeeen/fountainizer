@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.settings;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
@@ -8,7 +9,6 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 
 import java.util.EnumSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -19,60 +19,60 @@ import java.util.Set;
  */
 public enum EditorAction {
 
-    NEW(Group.FILE, "Shortcut+N"),
-    OPEN(Group.FILE, "Shortcut+O"),
-    SAVE(Group.FILE, "Shortcut+S"),
-    SAVE_AS(Group.FILE, "Shortcut+Shift+S"),
-    EXPORT(Group.FILE, "Shortcut+E"),
-    PROPERTIES(Group.FILE, null),
-    VERSIONS(Group.FILE, null),
-    UNSAVED(Group.FILE, null),
-    CLOSE_TAB(Group.FILE, "Shortcut+W"),
-    SETTINGS(Group.FILE, "Shortcut+Comma"),
-    QUIT(Group.FILE, "Shortcut+Q"),
+    NEW(Group.FILE, "Shortcut+N", MessageKey.MENU_FILE_NEW),
+    OPEN(Group.FILE, "Shortcut+O", MessageKey.MENU_FILE_OPEN),
+    SAVE(Group.FILE, "Shortcut+S", MessageKey.MENU_FILE_SAVE),
+    SAVE_AS(Group.FILE, "Shortcut+Shift+S", MessageKey.MENU_FILE_SAVE_AS),
+    EXPORT(Group.FILE, "Shortcut+E", MessageKey.MENU_FILE_EXPORT),
+    PROPERTIES(Group.FILE, null, MessageKey.MENU_FILE_PROPERTIES),
+    VERSIONS(Group.FILE, null, MessageKey.MENU_FILE_VERSIONS),
+    UNSAVED(Group.FILE, null, MessageKey.MENU_FILE_UNSAVED),
+    CLOSE_TAB(Group.FILE, "Shortcut+W", MessageKey.MENU_FILE_CLOSE_TAB),
+    SETTINGS(Group.FILE, "Shortcut+Comma", MessageKey.MENU_FILE_SETTINGS),
+    QUIT(Group.FILE, "Shortcut+Q", MessageKey.MENU_FILE_QUIT),
 
-    BOLD(Group.EMPHASIS, "Shortcut+B"),
-    ITALIC(Group.EMPHASIS, "Shortcut+I"),
-    UNDERLINE(Group.EMPHASIS, "Shortcut+U"),
-    NOTE(Group.EMPHASIS, null),
-    BONEYARD(Group.EMPHASIS, null),
+    BOLD(Group.EMPHASIS, "Shortcut+B", MessageKey.ACTION_BOLD, MessageKey.ACTION_BOLD_TIP),
+    ITALIC(Group.EMPHASIS, "Shortcut+I", MessageKey.ACTION_ITALIC, MessageKey.ACTION_ITALIC_TIP),
+    UNDERLINE(Group.EMPHASIS, "Shortcut+U", MessageKey.ACTION_UNDERLINE, MessageKey.ACTION_UNDERLINE_TIP),
+    NOTE(Group.EMPHASIS, null, MessageKey.ACTION_NOTE, MessageKey.ACTION_NOTE_TIP),
+    BONEYARD(Group.EMPHASIS, null, MessageKey.ACTION_BONEYARD, MessageKey.ACTION_BONEYARD_TIP),
 
-    HEADING(Group.ELEMENTS, null),
-    CHARACTER(Group.ELEMENTS, null),
-    TRANSITION(Group.ELEMENTS, null),
-    CENTERED(Group.ELEMENTS, null),
-    LYRICS(Group.ELEMENTS, null),
-    PAGE_BREAK(Group.ELEMENTS, null),
+    HEADING(Group.ELEMENTS, null, MessageKey.ACTION_HEADING, MessageKey.ACTION_HEADING_TIP),
+    CHARACTER(Group.ELEMENTS, null, MessageKey.ACTION_CHARACTER, MessageKey.ACTION_CHARACTER_TIP),
+    TRANSITION(Group.ELEMENTS, null, MessageKey.ACTION_TRANSITION, MessageKey.ACTION_TRANSITION_TIP),
+    CENTERED(Group.ELEMENTS, null, MessageKey.ACTION_CENTERED, MessageKey.ACTION_CENTERED_TIP),
+    LYRICS(Group.ELEMENTS, null, MessageKey.ACTION_LYRICS, MessageKey.ACTION_LYRICS_TIP),
+    PAGE_BREAK(Group.ELEMENTS, null, MessageKey.ACTION_PAGE_BREAK, MessageKey.ACTION_PAGE_BREAK_TIP),
 
     /** Ctrl, not the platform's shortcut key: Cmd+Space opens the search on a Mac. */
-    COMPLETE_NAME(Group.EDITOR, "Ctrl+Space"),
+    COMPLETE_NAME(Group.EDITOR, "Ctrl+Space", MessageKey.ACTION_COMPLETE_NAME),
     /** The zoom of all editors (spec, 4.21); with the keypad's keys, too ({@link #KEYPAD_ZOOM}). */
-    ZOOM_IN(Group.EDITOR, "Shortcut+Plus"),
-    ZOOM_OUT(Group.EDITOR, "Shortcut+Minus"),
-    ZOOM_RESET(Group.EDITOR, "Shortcut+0"),
+    ZOOM_IN(Group.EDITOR, "Shortcut+Plus", MessageKey.ACTION_ZOOM_IN, MessageKey.ACTION_ZOOM_IN_TIP),
+    ZOOM_OUT(Group.EDITOR, "Shortcut+Minus", MessageKey.ACTION_ZOOM_OUT, MessageKey.ACTION_ZOOM_OUT_TIP),
+    ZOOM_RESET(Group.EDITOR, "Shortcut+0", MessageKey.ACTION_ZOOM_RESET, MessageKey.ACTION_ZOOM_RESET_TIP),
     /** The search bar (spec, 4.32). */
-    FIND(Group.EDITOR, "Shortcut+F"),
+    FIND(Group.EDITOR, "Shortcut+F", MessageKey.ACTION_FIND),
     /** Search and replace (spec, 4.30). */
-    FIND_REPLACE(Group.EDITOR, "Shortcut+H"),
+    FIND_REPLACE(Group.EDITOR, "Shortcut+H", MessageKey.ACTION_FIND_REPLACE),
     /** Enter: a new element, an empty line above it (spec, 4.38, 4.45). */
-    NEW_ELEMENT(Group.EDITOR, "Enter"),
+    NEW_ELEMENT(Group.EDITOR, "Enter", MessageKey.ACTION_NEW_ELEMENT),
     /** Shift+Enter: exactly one line break (spec, 4.38, 4.45). */
-    NEW_LINE(Group.EDITOR, "Shift+Enter"),
+    NEW_LINE(Group.EDITOR, "Shift+Enter", MessageKey.ACTION_NEW_LINE),
     /** The line, or the take in a character line, one up or down (spec, 4.39). */
-    MOVE_UP(Group.EDITOR, "Shortcut+Shift+Up"),
-    MOVE_DOWN(Group.EDITOR, "Shortcut+Shift+Down"),
+    MOVE_UP(Group.EDITOR, "Shortcut+Shift+Up", MessageKey.ACTION_MOVE_UP),
+    MOVE_DOWN(Group.EDITOR, "Shortcut+Shift+Down", MessageKey.ACTION_MOVE_DOWN),
     /** The editor one line up or down, the cursor where it is (spec, 4.40). */
-    SCROLL_UP(Group.EDITOR, "Shortcut+Up"),
-    SCROLL_DOWN(Group.EDITOR, "Shortcut+Down"),
+    SCROLL_UP(Group.EDITOR, "Shortcut+Up", MessageKey.ACTION_SCROLL_UP),
+    SCROLL_DOWN(Group.EDITOR, "Shortcut+Down", MessageKey.ACTION_SCROLL_DOWN),
     /** The scene or character at the cursor in the script details, as Strg+Klick (spec, 4.37). */
-    SHOW_IN_DETAILS(Group.EDITOR, "Shortcut+Enter"),
+    SHOW_IN_DETAILS(Group.EDITOR, "Shortcut+Enter", MessageKey.ACTION_SHOW_IN_DETAILS),
 
     /** The entries of the View menu (spec, 4.45): show or hide a pane, and the layout as at first. */
-    TOOLBAR(Group.VIEW, null),
-    SEARCH(Group.VIEW, null),
-    PREVIEW(Group.VIEW, null),
-    DETAILS(Group.VIEW, null),
-    RESET_LAYOUT(Group.VIEW, null);
+    TOOLBAR(Group.VIEW, null, MessageKey.MENU_VIEW_TOOLBAR),
+    SEARCH(Group.VIEW, null, MessageKey.MENU_VIEW_SEARCH),
+    PREVIEW(Group.VIEW, null, MessageKey.MENU_VIEW_PREVIEW),
+    DETAILS(Group.VIEW, null, MessageKey.MENU_VIEW_DETAILS),
+    RESET_LAYOUT(Group.VIEW, null, MessageKey.MENU_VIEW_RESET_LAYOUT);
 
     /** Actions on the text of the editor, run by the editor itself ({@code ScriptEditor}). */
     public static final Set<EditorAction> IN_EDITOR = EnumSet.of(NEW_ELEMENT, NEW_LINE, MOVE_UP,
@@ -86,19 +86,37 @@ public enum EditorAction {
 
     /** Where the action is listed in the settings. */
     enum Group {
-        FILE, EMPHASIS, ELEMENTS, EDITOR, VIEW;
+        FILE(MessageKey.MENU_FILE),
+        EMPHASIS(MessageKey.SHORTCUTS_GROUP_EMPHASIS),
+        ELEMENTS(MessageKey.SHORTCUTS_GROUP_ELEMENTS),
+        EDITOR(MessageKey.SHORTCUTS_GROUP_EDITOR),
+        VIEW(MessageKey.MENU_VIEW);
 
-        public String messageKey() {
-            return "shortcuts.group." + name().toLowerCase(Locale.ROOT);
+        private final MessageKey messageKey;
+
+        Group(MessageKey messageKey) {
+            this.messageKey = messageKey;
+        }
+
+        public MessageKey messageKey() {
+            return messageKey;
         }
     }
 
     private final Group group;
     private final String defaultShortcut;
+    private final MessageKey messageKey;
+    private final MessageKey tipKey;
 
-    EditorAction(Group group, String defaultShortcut) {
+    EditorAction(Group group, String defaultShortcut, MessageKey messageKey) {
+        this(group, defaultShortcut, messageKey, messageKey);
+    }
+
+    EditorAction(Group group, String defaultShortcut, MessageKey messageKey, MessageKey tipKey) {
         this.group = group;
         this.defaultShortcut = defaultShortcut;
+        this.messageKey = messageKey;
+        this.tipKey = tipKey;
     }
 
     Group group() {
@@ -120,18 +138,14 @@ public enum EditorAction {
         return group == Group.EMPHASIS || group == Group.ELEMENTS;
     }
 
-    /**
-     * The name of the action: its menu entry for the File and the View menu ({@code SAVE_AS} is
-     * {@code menu.file.saveAs}), else {@code action.<name>} ({@code PAGE_BREAK} is {@code action.pageBreak}, with
-     * ".tip" the tooltip).
-     */
-    public String messageKey() {
-        String prefix = switch (group) {
-            case FILE -> "menu.file.";
-            case VIEW -> "menu.view.";
-            default -> "action.";
-        };
-        return prefix + camelCase();
+    /** The name of the action: its menu entry in the File and the View menu, else its name in the settings. */
+    public MessageKey messageKey() {
+        return messageKey;
+    }
+
+    /** The tooltip of its button; the name if it has no tooltip of its own. */
+    public MessageKey tipKey() {
+        return tipKey;
     }
 
     /** {@code SAVE_AS} is {@code saveAs}; also the key in the settings file. */

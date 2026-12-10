@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui.backup;
 
 import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
 import at.hsol.fountainizer.ui.editorui.backup.Session;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.ScriptFiles;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
@@ -265,7 +266,7 @@ public final class Backups {
         failureShown = true;
         Throwable cause = error.getCause() != null ? error.getCause() : error;
         Alert alert = new Alert(Alert.AlertType.WARNING,
-                Messages.get("error.backup", settings.backupDirectory(), cause.toString()));
+                Messages.get(MessageKey.ERROR_BACKUP, settings.backupDirectory(), cause.toString()));
         alert.show();
     }
 }

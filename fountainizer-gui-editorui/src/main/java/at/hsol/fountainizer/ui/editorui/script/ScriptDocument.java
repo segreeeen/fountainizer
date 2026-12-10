@@ -9,6 +9,7 @@ import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.dock.TabDragging;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
@@ -394,7 +395,7 @@ public final class ScriptDocument {
     /** The name of a script that was never saved, see {@link PlaceholderName}. */
     public static String placeholderName(ParserResult script, String text) {
         String placeholder = PlaceholderName.of(title(script).orElse(""), text);
-        return placeholder.isEmpty() ? Messages.get("document.untitled") : placeholder;
+        return placeholder.isEmpty() ? Messages.get(MessageKey.DOCUMENT_UNTITLED) : placeholder;
     }
 
     /** The title of the title page without markup; none if there is none. */

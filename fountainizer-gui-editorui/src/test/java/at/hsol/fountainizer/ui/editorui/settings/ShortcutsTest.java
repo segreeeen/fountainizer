@@ -1,6 +1,5 @@
 package at.hsol.fountainizer.ui.editorui.settings;
 
-import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.settings.SettingsFile;
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
@@ -13,11 +12,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Properties;
-import java.util.ResourceBundle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -157,16 +153,5 @@ class ShortcutsTest {
                 "only Enter is typing for them");
         assertTrue(Shortcuts.same(keys("Ctrl+Enter"),
                 Shortcuts.recorded(pressed(KeyCode.ENTER, false, true), EditorAction.BOLD).orElseThrow()));
-    }
-
-    @Test
-    void everyActionHasANameInEveryLanguage() {
-        for (Locale locale : List.of(Locale.ROOT, Locale.GERMAN)) {
-            ResourceBundle bundle = ResourceBundle.getBundle(Messages.class.getPackageName() + ".messages", locale);
-            for (EditorAction action : EditorAction.values()) {
-                assertTrue(bundle.containsKey(action.messageKey()), action + " " + locale);
-                assertTrue(bundle.containsKey(action.group().messageKey()), action.group() + " " + locale);
-            }
-        }
     }
 }

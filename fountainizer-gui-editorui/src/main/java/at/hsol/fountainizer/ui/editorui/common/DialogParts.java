@@ -26,12 +26,12 @@ public final class DialogParts {
     }
 
     /** The title of a section, in bold. */
-    public static Label section(String key) {
+    public static Label section(MessageKey key) {
         return styled(new Label(Messages.get(key)), "settings-section");
     }
 
     /** A note in smaller, grey text, wrapped to the room it gets. */
-    public static Label note(String key) {
+    public static Label note(MessageKey key) {
         return note(new Label(Messages.get(key)));
     }
 
@@ -45,7 +45,7 @@ public final class DialogParts {
      * A note wrapped at {@code width}, as high as its lines. A wrapped label asks for the width of its whole text:
      * a dialog with it opened far too wide, and too low for the lines once wrapped.
      */
-    public static Label note(String key, double width) {
+    public static Label note(MessageKey key, double width) {
         Label label = note(key);
         label.setPrefWidth(width);
         label.setMinHeight(Region.USE_PREF_SIZE);

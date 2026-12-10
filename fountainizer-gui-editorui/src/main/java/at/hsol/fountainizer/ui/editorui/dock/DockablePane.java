@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.dock;
 
 import at.hsol.fountainizer.ui.editorui.common.Icon;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.dock.DockArea;
 import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
@@ -81,7 +82,7 @@ public final class DockablePane {
         sideChoice.setFocusTraversable(false);
         floatButton.setFocusTraversable(false);
         hideButton.setFocusTraversable(false);
-        hideButton.setTooltip(new Tooltip(Messages.get("dock.hide.tip")));
+        hideButton.setTooltip(new Tooltip(Messages.get(MessageKey.DOCK_HIDE_TIP)));
 
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
@@ -174,9 +175,10 @@ public final class DockablePane {
         }
         sideItems.forEach((side, item) -> item.setSelected(!placement.floating() && side == placement.side()));
         sideChoice.setGraphic((placement.floating() ? Icon.FLOATING : Icon.docked(placement.side())).node());
-        sideChoice.setTooltip(new Tooltip(Messages.get("dock.side.tip") + ": " + Messages.get(placement.floating()
-                ? "dock.floating" : placement.side().messageKey())));
+        MessageKey where = placement.floating() ? MessageKey.DOCK_FLOATING : placement.side().messageKey();
+        sideChoice.setTooltip(new Tooltip(Messages.get(MessageKey.DOCK_SIDE_TIP) + ": " + Messages.get(where)));
         floatButton.setGraphic((placement.floating() ? Icon.docked(placement.side()) : Icon.FLOATING).node());
-        floatButton.setTooltip(new Tooltip(Messages.get(placement.floating() ? "dock.dock.tip" : "dock.float.tip")));
+        floatButton.setTooltip(new Tooltip(
+                Messages.get(placement.floating() ? MessageKey.DOCK_DOCK_TIP : MessageKey.DOCK_FLOAT_TIP)));
     }
 }

@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.backup;
 
 import at.hsol.fountainizer.ui.editorui.backup.Session;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
@@ -31,14 +32,14 @@ public final class SessionDialog {
 
     /** Asks; none if the dialog was closed without an answer. */
     public static Optional<Answer> ask(Session session) {
-        ButtonType restore = new ButtonType(Messages.get("session.restore"), ButtonBar.ButtonData.YES);
-        ButtonType fresh = new ButtonType(Messages.get("session.fresh"), ButtonBar.ButtonData.NO);
-        CheckBox always = new CheckBox(Messages.get("session.always"));
-        Label text = new Label(Messages.get("session.text", session.tabCount(), session.windows().size()));
+        ButtonType restore = new ButtonType(Messages.get(MessageKey.SESSION_RESTORE), ButtonBar.ButtonData.YES);
+        ButtonType fresh = new ButtonType(Messages.get(MessageKey.SESSION_FRESH), ButtonBar.ButtonData.NO);
+        CheckBox always = new CheckBox(Messages.get(MessageKey.SESSION_ALWAYS));
+        Label text = new Label(Messages.get(MessageKey.SESSION_TEXT, session.tabCount(), session.windows().size()));
 
         Alert question = new Alert(Alert.AlertType.CONFIRMATION, null, restore, fresh);
-        question.setTitle(Messages.get("session.title"));
-        question.setHeaderText(Messages.get("session.header"));
+        question.setTitle(Messages.get(MessageKey.SESSION_TITLE));
+        question.setHeaderText(Messages.get(MessageKey.SESSION_HEADER));
         question.getDialogPane().setContent(new VBox(SPACING, text, always));
         return question.showAndWait().map(button -> new Answer(button == restore, always.isSelected()));
     }

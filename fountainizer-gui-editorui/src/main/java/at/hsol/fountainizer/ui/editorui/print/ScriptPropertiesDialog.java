@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.print;
 
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.print.PrintOptionsForm;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
@@ -54,11 +55,12 @@ public final class ScriptPropertiesDialog {
         String highlighted = current.options().highlight();
         printOptions = new PrintOptionsForm(current.options(), withHighlighted(characters, highlighted));
 
-        ButtonType ok = new ButtonType(Messages.get(creating ? "properties.create" : "properties.apply"),
+        ButtonType ok = new ButtonType(
+                Messages.get(creating ? MessageKey.PROPERTIES_CREATE : MessageKey.PROPERTIES_APPLY),
                 ButtonBar.ButtonData.OK_DONE);
-        dialog.setTitle(Messages.get("properties.title"));
-        dialog.setHeaderText(creating ? Messages.get("properties.header.new")
-                : Messages.get("properties.header", scriptName));
+        dialog.setTitle(Messages.get(MessageKey.PROPERTIES_TITLE));
+        dialog.setHeaderText(creating ? Messages.get(MessageKey.PROPERTIES_HEADER_NEW)
+                : Messages.get(MessageKey.PROPERTIES_HEADER, scriptName));
         dialog.initOwner(owner);
         dialog.setResizable(true);
         dialog.getDialogPane().setContent(form());
@@ -98,21 +100,21 @@ public final class ScriptPropertiesDialog {
         form.setHgap(GAP);
         form.setVgap(GAP);
         form.setPadding(new Insets(GAP));
-        form.add(DialogParts.section("properties.section.titlePage"), 0, 0, 2, 1);
+        form.add(DialogParts.section(MessageKey.PROPERTIES_SECTION_TITLE_PAGE), 0, 0, 2, 1);
         int row = 1;
         for (ScriptProperties.Field field : ScriptProperties.Field.values()) { // the rows count on
             form.add(fieldLabel(field), 0, row);
             form.add(fields.get(field), 1, row++);
         }
-        form.add(DialogParts.note("properties.note", FIELD_WIDTH), 1, row++);
-        form.add(DialogParts.spacedAbove(DialogParts.section("properties.section.print")), 0, row++, 2, 1);
+        form.add(DialogParts.note(MessageKey.PROPERTIES_NOTE, FIELD_WIDTH), 1, row++);
+        form.add(DialogParts.spacedAbove(DialogParts.section(MessageKey.PROPERTIES_SECTION_PRINT)), 0, row++, 2, 1);
         row = printOptions.addTo(form, row, 1, 1);
-        form.add(DialogParts.note("properties.print.note", FIELD_WIDTH), 1, row);
+        form.add(DialogParts.note(MessageKey.PROPERTIES_PRINT_NOTE, FIELD_WIDTH), 1, row);
         return form;
     }
 
     private static Label fieldLabel(ScriptProperties.Field field) {
-        Label label = new Label(Messages.get("properties.field." + field.name().toLowerCase(Locale.ROOT)));
+        Label label = new Label(Messages.get(field.messageKey()));
         GridPane.setValignment(label, field.multiline() ? VPos.TOP : VPos.CENTER);
         if (field.multiline()) {
             GridPane.setMargin(label, new Insets(FIRST_LINE_OFFSET, 0, 0, 0));
