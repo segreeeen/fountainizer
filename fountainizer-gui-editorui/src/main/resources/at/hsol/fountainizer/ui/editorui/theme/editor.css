@@ -526,6 +526,38 @@
     -fx-font-size: 0.9em;
 }
 
+.editor-status-bar .plugin-status-item {
+    -fx-text-fill: derive(-fx-text-base-color, 30%);
+    -fx-font-size: 0.9em;
+    -fx-padding: 0 6;
+}
+
+/* short notices at the lower right of a window, from plugins or about them (plugin spec, 7.7) */
+.notices {
+    -fx-spacing: 6;
+    -fx-padding: 12 18 36 12;
+}
+
+.notices .notice {
+    -fx-max-width: 360;
+    -fx-padding: 8 12;
+    -fx-background-color: derive(-fx-base, -4%);
+    -fx-background-radius: 4;
+    -fx-border-color: derive(-fx-base, -25%);
+    -fx-border-radius: 4;
+    -fx-border-width: 1 1 1 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 8, 0, 0, 2);
+    -fx-cursor: hand;
+}
+
+.notices .notice-warning {
+    -fx-border-color: derive(-fx-base, -25%) derive(-fx-base, -25%) derive(-fx-base, -25%) #d9a400;
+}
+
+.notices .notice-error {
+    -fx-border-color: derive(-fx-base, -25%) derive(-fx-base, -25%) derive(-fx-base, -25%) #c8382c;
+}
+
 /* characters: open one with its arrow to edit it, choose several to merge them (spec, 4.35, 4.36) */
 .characters-list .character-arrow {
     -fx-padding: 0 0.4em 0 0;

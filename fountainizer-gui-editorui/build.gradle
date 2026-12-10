@@ -18,6 +18,7 @@ application {
 
 dependencies {
     implementation project(':fountainizer-api')
+    implementation project(':fountainizer-plugin-api')
     implementation project(':fountainizer-parser-fountain')
     implementation project(':fountainizer-printer-pdf')
     implementation project(':fountainizer-printer-html')

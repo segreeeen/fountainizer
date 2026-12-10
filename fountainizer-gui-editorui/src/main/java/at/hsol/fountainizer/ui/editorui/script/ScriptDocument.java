@@ -4,6 +4,7 @@ import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.Note;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.plugin.internal.Scope;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
@@ -52,6 +53,8 @@ public final class ScriptDocument {
     private static final String MODIFIED_MARK = "• ";
 
     private final ScriptView view;
+    /** Where the values of plugins are shown for this script (plugin spec, 6.4); closed with it. */
+    private final Scope scope = new Scope(this);
     /** The notes of the parsed text (spec, 4.19), for the list of notes. */
     private final ReadOnlyObjectWrapper<List<Note>> notes = new ReadOnlyObjectWrapper<>(List.of());
     /** The scenes and characters of the parsed text (spec, 4.25, 4.26), for their lists. */
@@ -82,7 +85,7 @@ public final class ScriptDocument {
 
     /** @param statusItems the elements of the bar under its editor (spec, 4.33) */
     public ScriptDocument(Register<StatusItem> statusItems) {
-        view = new ScriptView(statusItems);
+        view = new ScriptView(statusItems, scope);
         tab.setContent(view.editorNode());
         tab.setGraphic(tabTitle);
         tab.setUserData(this);
@@ -388,6 +391,17 @@ public final class ScriptDocument {
     /** Stops the background work of the preview; the document is not used any more. */
     public void close() {
         view.close();
+        scope.close();
+    }
+
+    /** Where the values of plugins are shown for this script (plugin spec, 6.4). */
+    public Scope scope() {
+        return scope;
+    }
+
+    /** The text as it was parsed last; there is always one, of the empty text at first. */
+    public ParserResult parsed() {
+        return view.parsed();
     }
 
     private void updateName() {

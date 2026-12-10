@@ -5,6 +5,7 @@ import at.hsol.fountainizer.ui.editorui.window.ActionTarget;
 import at.hsol.fountainizer.ui.editorui.window.EditorWindow;
 import at.hsol.fountainizer.ui.editorui.window.ToolbarEntry;
 import at.hsol.fountainizer.ui.editorui.window.WindowAction;
+import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.beans.value.WeakChangeListener;
@@ -94,6 +95,8 @@ public final class ScriptToolbar implements DockBars.Bar {
                     plain.setOnAction(event -> action.run(ActionTarget.inFront(window)));
                     return plain;
                 });
+        action.enabled(ActionTarget.inFront(window)).ifPresent(enabled -> button.disableProperty().bind(
+                Bindings.createBooleanBinding(() -> Boolean.FALSE.equals(enabled.getValue()), enabled)));
         if (entry.styleClass() != null) {
             button.getStyleClass().add(entry.styleClass());
         }

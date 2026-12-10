@@ -1,0 +1,52 @@
+package at.hsol.fountainizer.ui.editorui.plugin;
+
+import at.hsol.fountainizer.ui.editorui.extension.Registration;
+import javafx.application.Platform;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+
+/**
+ * What one plugin added to the editor's registers. A plugin adds from its own thread; the registers are changed on
+ * the JavaFX thread, so each addition waits there for its turn. When the plugin stops, or fails to start, everything
+ * it added is taken away at once.
+ */
+final class EditorParts {
+
+    /** Changed on the JavaFX thread only. */
+    private final List<Registration> held = new ArrayList<>();
+    private boolean removed;
+
+    /**
+     * Adds a part on the JavaFX thread. Call from any thread.
+     *
+     * @param adding adds the part to a register, on the JavaFX thread, and gives what takes it away again
+     * @return for the plugin: takes the part away again, also if it is not added yet
+     */
+    at.hsol.fountainizer.plugin.Registration add(Supplier<Registration> adding) {
+        AtomicReference<Registration> added = new AtomicReference<>();
+        Platform.runLater(() -> {
+            if (!removed) {
+                Registration registration = adding.get();
+                held.add(registration);
+                added.set(registration);
+            }
+        });
+        return () -> Platform.runLater(() -> {
+            Registration registration = added.getAndSet(null);
+            if (registration != null) {
+                held.remove(registration);
+                registration.close();
+            }
+        });
+    }
+
+    /** Takes everything away, and keeps what is still to be added from being added. Call on the JavaFX thread. */
+    void removeAll() {
+        removed = true;
+        List.copyOf(held).reversed().forEach(Registration::close);
+        held.clear();
+    }
+}

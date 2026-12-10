@@ -14,6 +14,9 @@ module fountainizer.gui.editorui {
     requires fountainizer.parser;
     requires fountainizer.printer.pdf;
     requires fountainizer.printer.html;
+    requires fountainizer.plugin.api;
+
+    uses at.hsol.fountainizer.plugin.Plugin; // the plugins, each found in a module layer of its own
 
     exports at.hsol.fountainizer.ui.editorui to javafx.graphics;
 }

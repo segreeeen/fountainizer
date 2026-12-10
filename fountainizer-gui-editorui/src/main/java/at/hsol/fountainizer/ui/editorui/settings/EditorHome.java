@@ -20,6 +20,11 @@ public final class EditorHome {
         return directory().resolve("settings.properties");
     }
 
+    /** The installed plugins, one folder each (plugin spec, 4.3). */
+    public static Path plugins() {
+        return directory().resolve("plugins");
+    }
+
     /** The user's own color palettes, one file each. */
     public static Path palettes() {
         return directory().resolve("palettes");

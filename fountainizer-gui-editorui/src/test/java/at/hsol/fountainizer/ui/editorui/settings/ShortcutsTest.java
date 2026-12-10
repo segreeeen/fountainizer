@@ -160,6 +160,53 @@ class ShortcutsTest {
         assertTrue(changed.withDefault(insertSound).isDefault(insertSound));
     }
 
+    @Test
+    void theCommandOfAPluginGetsItsDefaultIfItIsFree() {
+        Command insertSound = new OtherCommand("plugin.sounds.insertSound", Optional.of(keys("Shortcut+Alt+G")));
+
+        Shortcuts.Added added = Shortcuts.defaults().withCommand(insertSound, new Properties());
+
+        assertTrue(Shortcuts.same(keys("Shortcut+Alt+G"), added.shortcuts().of(insertSound).orElseThrow()));
+        assertEquals(Optional.empty(), added.defaultTakenBy());
+        assertEquals(insertSound.id(), added.shortcuts().commands().getLast().id()); // at the end of the list
+    }
+
+    @Test
+    void theCommandOfAPluginGetsNoShortcutThatIsTakenAlready() {
+        Command boldToo = new OtherCommand("plugin.sounds.bold", Optional.of(keys("Shortcut+B")));
+
+        Shortcuts.Added added = Shortcuts.defaults().withCommand(boldToo, new Properties());
+
+        assertEquals(Optional.empty(), added.shortcuts().of(boldToo));
+        assertEquals(Optional.of(EditorAction.BOLD), added.defaultTakenBy());
+        assertTrue(Shortcuts.same(keys("Shortcut+B"), added.shortcuts().of(EditorAction.BOLD).orElseThrow()));
+    }
+
+    @Test
+    void theSavedShortcutOfAPluginCommandWins() {
+        Command insertSound = new OtherCommand("plugin.sounds.insertSound", Optional.of(keys("Shortcut+Alt+G")));
+        Properties saved = new Properties();
+        saved.setProperty("shortcut.plugin.sounds.insertSound", "Alt+Shortcut+N");
+
+        Shortcuts withSaved = Shortcuts.defaults().withCommand(insertSound, saved).shortcuts();
+        assertTrue(Shortcuts.same(keys("Shortcut+Alt+N"), withSaved.of(insertSound).orElseThrow()));
+
+        saved.setProperty("shortcut.plugin.sounds.insertSound", "none");
+        assertEquals(Optional.empty(), Shortcuts.defaults().withCommand(insertSound, saved).shortcuts()
+                .of(insertSound));
+    }
+
+    @Test
+    void theCommandOfAPluginCanGoAgain() {
+        Command insertSound = new OtherCommand("plugin.sounds.insertSound", Optional.of(keys("Shortcut+Alt+G")));
+        Shortcuts with = Shortcuts.defaults().withCommand(insertSound, new Properties()).shortcuts();
+
+        Shortcuts without = with.withoutCommand(insertSound.id());
+
+        assertEquals(Shortcuts.defaults().commands(), without.commands());
+        assertEquals(Optional.empty(), without.of(insertSound));
+    }
+
     private static KeyEvent pressed(KeyCode code, boolean shift, boolean control) {
         return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, control, false, false);
     }

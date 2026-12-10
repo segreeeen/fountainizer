@@ -1,0 +1,53 @@
+package at.hsol.fountainizer.plugin;
+
+import at.hsol.fountainizer.plugin.action.Actions;
+import at.hsol.fountainizer.plugin.script.Scripts;
+import at.hsol.fountainizer.plugin.settings.PluginSettings;
+import at.hsol.fountainizer.plugin.ui.Ui;
+
+import java.util.ResourceBundle;
+import java.util.concurrent.Executor;
+
+/** Everything a plugin can do in the editor; the editor hands it to {@link Plugin#start} (spec 6.1). */
+public interface PluginContext {
+
+    /** The plugin's name, version and so on, from {@code META-INF/fountainizer-plugin.properties} in its JAR. */
+    PluginInfo info();
+
+    /** Menu entries, toolbar buttons and shortcuts. */
+    Actions actions();
+
+    /** The places in the window a plugin can add to: the bar under the editor, notices. */
+    Ui ui();
+
+    /** The open scripts. */
+    Scripts scripts();
+
+    /** The plugin's own settings, saved in the editor's settings file. */
+    PluginSettings settings();
+
+    /**
+     * The plugin's texts in the language the editor uses, from the {@code messages*.properties} files at the top
+     * level of the plugin's JAR.
+     */
+    ResourceBundle messages();
+
+    /**
+     * For work that takes long, such as downloads or speech recognition, so that the plugin's own thread stays free
+     * for the next call from the editor (spec 6.2).
+     */
+    Executor background();
+
+    /**
+     * Runs work on the plugin's own thread, after everything that is already waiting there (spec 6.2). Useful for
+     * messages that arrive on a thread of a network library: handed over here, they run one after the other with the
+     * plugin's events, and the plugin needs no locks.
+     */
+    Executor pluginThread();
+
+    /**
+     * A value of the plugin's own that building blocks can watch, for example the text "connected to 3 people" in
+     * the bar under the editor (spec 6.4).
+     */
+    <T> Variable<T> createVariable(T initialValue);
+}

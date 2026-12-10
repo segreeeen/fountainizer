@@ -345,7 +345,23 @@ public enum MessageKey {
     FIND_NONE("find.none"),
     FIND_COUNT("find.count"),
     FIND_POSITION("find.position"),
-    FIND_REPLACED("find.replaced");
+    FIND_REPLACED("find.replaced"),
+    MENU_PLUGINS("menu.plugins"),
+    PLUGIN_SECTION("plugin.section"),
+    PLUGIN_NOT_LOADED("plugin.notLoaded"),
+    PLUGIN_START_FAILED("plugin.startFailed"),
+    PLUGIN_ERROR("plugin.error"),
+    PLUGIN_SHORTCUT_TAKEN("plugin.shortcutTaken"),
+    PLUGIN_NO_JAR("plugin.noJar"),
+    PLUGIN_NO_PROPERTIES("plugin.noProperties"),
+    PLUGIN_MISSING_PROPERTY("plugin.missingProperty"),
+    PLUGIN_API_VERSION("plugin.apiVersion"),
+    PLUGIN_NO_MODULE("plugin.noModule"),
+    PLUGIN_EDITOR_MODULE("plugin.editorModule"),
+    PLUGIN_JAVAFX("plugin.javafx"),
+    PLUGIN_NO_PROVIDER("plugin.noProvider"),
+    PLUGIN_SAME_ID("plugin.sameId"),
+    PLUGIN_BROKEN("plugin.broken");
 
     private final String key;
 

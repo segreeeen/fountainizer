@@ -16,6 +16,7 @@ import at.hsol.fountainizer.ui.editorui.print.ExportDialog;
 import at.hsol.fountainizer.ui.editorui.print.ExportSettings;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
+import at.hsol.fountainizer.ui.editorui.plugin.PluginHost;
 import at.hsol.fountainizer.ui.editorui.print.ScriptPropertiesDialog;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.settings.EditorHome;
@@ -69,6 +70,8 @@ public final class Workspace {
         thread.setDaemon(true);
         return thread;
     });
+    /** The plugins (plugin spec): loaded with {@link #start()}, stopped with {@link #stop()}. */
+    private final PluginHost plugins = new PluginHost(extensions, settingsSaver);
     private final RecentFiles recentFiles = RecentFiles.load(EditorHome.recentFiles());
     private EditorSettings settings = EditorSettings.load(EditorHome.settings());
     private final Palettes palettes = new Palettes(EditorHome.palettes());
@@ -109,9 +112,10 @@ public final class Workspace {
         return extensions;
     }
 
-    /** Starts the backups; call once, when the first window is there. */
+    /** Starts the backups and the plugins; call once, when the first window is there. */
     public void start() {
         backups.start();
+        plugins.start();
     }
 
     /** The application is closing: remembers what was open, writes the last backups and waits for them. */
@@ -123,6 +127,7 @@ public final class Workspace {
             LOG.log(System.Logger.Level.WARNING, "The session could not be saved", e);
         }
         backups.close();
+        plugins.stop();
     }
 
     /** Quits the application; what is open in all windows is the session for the next start. */
@@ -356,6 +361,12 @@ public final class Workspace {
 
     private EditorWindow addWindow(EditorWindow window) {
         windows.add(window);
+        plugins.windowAdded(window);
+        window.stage().focusedProperty().addListener((observable, wasFocused, focused) -> {
+            if (focused) {
+                plugins.frontChanged(window);
+            }
+        });
         return window;
     }
 
@@ -366,7 +377,8 @@ public final class Workspace {
             closedSession = session(); // the last window: this is what was open
         }
         windows.remove(window);
-        window.documents().forEach(ScriptDocument::close);
+        plugins.windowClosed(window);
+        window.documents().forEach(this::closed);
     }
 
     /** Called by a window that has no tabs any more: it goes away unless it is the only one. */
@@ -512,6 +524,12 @@ public final class Workspace {
     void close(ScriptDocument document) {
         backups.backUpNow(document);
         windowOf(document).ifPresent(window -> window.remove(document));
+        closed(document);
+    }
+
+    /** {@code document} is not used any more. */
+    private void closed(ScriptDocument document) {
+        plugins.documentClosed(document);
         document.close();
     }
 
@@ -579,6 +597,7 @@ public final class Workspace {
             close(document);
         });
         TabDragging.makeDraggable(document, this);
+        plugins.documentAdded(document);
         return document;
     }
 

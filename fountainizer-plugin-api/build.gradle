@@ -1,0 +1,22 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'at.hsol'
+version = '0.1'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // ParserResult and the other types of the parser are part of the plugin API (spec, 6.3)
+    api project(':fountainizer-api')
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.8.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.8.1' // Gradle 9 no longer brings it
+}
+
+test {
+    useJUnitPlatform()
+}

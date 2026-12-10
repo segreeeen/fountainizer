@@ -2,6 +2,7 @@
 rootProject.name = "fountainizer"
 include("fountainizer-parser-fountain")
 include("fountainizer-api")
+include("fountainizer-plugin-api")
 include("fountainizer-printer-pdf")
 include("fountainizer-printer-html")
 include("fountainizer-printer-json")

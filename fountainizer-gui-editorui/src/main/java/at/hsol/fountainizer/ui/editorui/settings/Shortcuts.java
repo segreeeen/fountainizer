@@ -149,6 +149,61 @@ public final class Shortcuts {
                 combination.getMeta() == KeyCombination.ModifierValue.DOWN || (shortcut && MAC));
     }
 
+    // ---- Commands of plugins ----
+
+    /**
+     * What adding a command gave.
+     *
+     * @param shortcuts     with the command
+     * @param defaultTakenBy the command that has the default shortcut of the new one already, if one has: then the
+     *                       new one gets none (plugin spec, 7.1)
+     */
+    public record Added(Shortcuts shortcuts, Optional<Command> defaultTakenBy) {
+    }
+
+    /**
+     * With {@code command} at the end of the list, such as the action of a plugin. Its shortcut is the one saved in
+     * {@code settings}, as {@link #load} reads it; without one, its default, unless another command has that already
+     * or the editor uses it itself.
+     */
+    public Added withCommand(Command command, Properties settings) {
+        List<Command> more = new ArrayList<>(commands);
+        more.removeIf(existing -> existing.id().equals(command.id()));
+        more.add(command);
+        Shortcuts added = new Shortcuts(List.copyOf(more), new HashMap<>(shortcuts)).withDefault(command);
+        String saved = settings.getProperty(KEY_PREFIX + command.id());
+        if (saved != null && saved.strip().equals(NONE)) {
+            return new Added(added.with(command, null), Optional.empty());
+        }
+        Optional<KeyCombination> read = saved == null || saved.isBlank() ? Optional.empty() : parse(saved);
+        if (read.isPresent()) {
+            return new Added(added.with(command, read.get()), Optional.empty());
+        }
+        Optional<KeyCombination> standard = command.defaultShortcut();
+        Optional<Command> taken = standard.flatMap(keys -> commandWith(keys, command));
+        if (taken.isPresent() || standard.filter(Shortcuts::isReserved).isPresent()) {
+            return new Added(added.with(command, null), taken);
+        }
+        return new Added(added, Optional.empty());
+    }
+
+    /** Without the command with this id, such as the action of a plugin that is gone. */
+    public Shortcuts withoutCommand(String id) {
+        Map<String, KeyCombination> fewer = new HashMap<>(shortcuts);
+        fewer.remove(id);
+        return new Shortcuts(commands.stream().filter(command -> !command.id().equals(id)).toList(), fewer);
+    }
+
+    /** A shortcut as the settings file has it; empty if it cannot be read. */
+    private static Optional<KeyCombination> parse(String value) {
+        try {
+            return Optional.of(KeyCombination.valueOf(value.strip()));
+        } catch (IllegalArgumentException e) {
+            LOG.log(System.Logger.Level.WARNING, "Not a shortcut, the default stays: " + value, e);
+            return Optional.empty();
+        }
+    }
+
     // ---- Changes ----
 
     /** With {@code shortcut} for {@code command}; null removes its shortcut. */

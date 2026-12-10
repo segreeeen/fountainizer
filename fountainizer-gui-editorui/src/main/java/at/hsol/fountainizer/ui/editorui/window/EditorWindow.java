@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.window;
 
+import at.hsol.fountainizer.plugin.internal.Scope;
 import at.hsol.fountainizer.ui.editorui.backup.Session;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
@@ -100,6 +101,10 @@ public final class EditorWindow {
     private final Button newScript = new Button(Symbols.PLUS);
     /** The editor in the middle, the panes around it (spec, 4.18). */
     private final DockArea dock;
+    /** Where the values of plugins are shown in this window (plugin spec, 6.4); closed with the window. */
+    private final Scope scope = new Scope(this);
+    /** Notices over the editor (plugin spec, 7.7). */
+    private final Notices notices = new Notices();
     /** The preview (spec, 4.2) and the script details (4.20), the editor's own panes. */
     private final DockablePane previewPane;
     private final ScriptDetailsPane details;
@@ -160,7 +165,8 @@ public final class EditorWindow {
         newScript.setVisible(false); // until it has its place
         tabs.skinProperty().addListener((observable, oldSkin, skin) -> Platform.runLater(this::followLastTab));
 
-        StackPane content = new StackPane(tabs, emptyHint(), dropMarkerLayer, newScript);
+        StackPane.setAlignment(notices.node(), Pos.BOTTOM_RIGHT);
+        StackPane content = new StackPane(tabs, emptyHint(), dropMarkerLayer, newScript, notices.node());
         dock = new DockArea(stage, content);
         previewPane = new DockablePane(DockLayout.PREVIEW, Messages.get(MessageKey.PANE_PREVIEW), previewHolder,
                 List.of(htmlButton, pdfButton));
@@ -200,7 +206,10 @@ public final class EditorWindow {
                 ScriptDocument.of(newTab).requestFocus();
             }
         });
-        stage.setOnHidden(event -> workspace.windowClosed(this));
+        stage.setOnHidden(event -> {
+            workspace.windowClosed(this);
+            scope.close();
+        });
     }
 
     Stage stage() {
@@ -490,6 +499,8 @@ public final class EditorWindow {
                 action.state(this).ifPresent(state -> checked.setSelected(Boolean.TRUE.equals(state.getValue())));
             }
         });
+        action.enabled(target).ifPresent(enabled -> item.disableProperty().bind(
+                Bindings.createBooleanBinding(() -> Boolean.FALSE.equals(enabled.getValue()), enabled)));
         if (inMenuBar) {
             menuItems.putIfAbsent(action.command().id(), item); // the shortcut goes to its first entry only
         }
@@ -635,6 +646,16 @@ public final class EditorWindow {
 
     Workspace workspace() {
         return workspace;
+    }
+
+    /** Where the values of plugins are shown in this window (plugin spec, 6.4). */
+    public Scope scope() {
+        return scope;
+    }
+
+    /** Shows a short notice at the lower right of the window (plugin spec, 7.7). */
+    public void showNotice(Notices.Level level, String text) {
+        notices.show(level, text);
     }
 
     /** Whether the pane with this id ({@link DockLayout}) is shown in the window. */
