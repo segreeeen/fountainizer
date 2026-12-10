@@ -2,6 +2,7 @@ package at.hsol.fountainizer.plugin.internal;
 
 import at.hsol.fountainizer.plugin.Registration;
 import at.hsol.fountainizer.plugin.Value;
+import at.hsol.fountainizer.plugin.Variable;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -27,6 +28,11 @@ public final class Scope {
      * to {@link #GLOBAL}: see {@link #part()}.
      */
     private final boolean keepsAll;
+    /**
+     * For a draft ({@link #draft()}) and its parts: the value each setting has here, until {@link #commit()}; null
+     * for any other scope.
+     */
+    private final Map<VariableImpl<?>, Live<?>> drafts;
     private final Map<ValueImpl<?>, Live<?>> lives = new IdentityHashMap<>();
     /** What is closed together with the scope ({@link #closeWith}), such as its parts; by identity. */
     private final Set<Registration> closing = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -34,12 +40,13 @@ public final class Scope {
 
     /** @param context what the place is, for the editor's sources ({@link ScopedSource}) */
     public Scope(Object context) {
-        this(context, false);
+        this(context, false, null);
     }
 
-    private Scope(Object context, boolean keepsAll) {
+    private Scope(Object context, boolean keepsAll, Map<VariableImpl<?>, Live<?>> drafts) {
         this.context = Objects.requireNonNull(context);
         this.keepsAll = keepsAll;
+        this.drafts = drafts;
     }
 
     /**
@@ -49,7 +56,20 @@ public final class Scope {
      * for each build ({@code map} in the plugin's code); kept in {@link #GLOBAL}, they would never go away.
      */
     public Scope part() {
-        Scope part = new Scope(context, true);
+        return part(drafts);
+    }
+
+    /**
+     * A part, such as a settings tab or a dialog, that holds back changes to settings until {@link #commit()}: in it,
+     * each setting starts with its value now, and what is shown follows the setting as it is here. Changes to it
+     * through {@link #set} stay here. Its own parts share this.
+     */
+    public Scope draft() {
+        return part(new IdentityHashMap<>());
+    }
+
+    private Scope part(Map<VariableImpl<?>, Live<?>> partDrafts) {
+        Scope part = new Scope(context, true, partDrafts);
         Registration closingPart = part::close;
         closeWith(closingPart);
         part.closeWith(() -> forget(closingPart)); // a part closed by itself is not kept until this one closes
@@ -86,6 +106,9 @@ public final class Scope {
     @SuppressWarnings("unchecked")
     public synchronized <T> Live<T> live(Value<T> value) {
         ValueImpl<T> recipe = (ValueImpl<T>) value; // the only kind of value there is: Value is sealed
+        if (drafts != null && recipe instanceof VariableImpl<T> variable && variable.isSetting()) {
+            return draftOf(variable);
+        }
         if (recipe.hasOwnLive()) {
             return recipe.open(this); // never closed by a scope: a variable outlives the places it is shown in
         }
@@ -101,6 +124,41 @@ public final class Scope {
             lives.put(recipe, live);
         }
         return live;
+    }
+
+    /**
+     * Changes {@code variable}: in a draft, a setting only here, until {@link #commit()}; anything else at once.
+     */
+    public <T> void set(Variable<T> variable, T value) {
+        if (drafts != null && variable instanceof VariableImpl<T> impl && impl.isSetting()) {
+            draftOf(impl).publish(value);
+        } else {
+            variable.set(value);
+        }
+    }
+
+    /** Gives the settings the values they have in this draft, those that were changed here. */
+    @SuppressWarnings("unchecked")
+    public void commit() {
+        if (drafts == null) {
+            return;
+        }
+        Map<VariableImpl<?>, Live<?>> changed;
+        synchronized (drafts) {
+            changed = Map.copyOf(drafts);
+        }
+        changed.forEach((variable, draft) -> {
+            if (!Objects.equals(variable.get(), draft.value())) {
+                ((VariableImpl<Object>) variable).set(draft.value());
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> Live<T> draftOf(VariableImpl<T> variable) {
+        synchronized (drafts) { // shared with the parts of the draft
+            return (Live<T>) drafts.computeIfAbsent(variable, setting -> Live.known(variable.get()));
+        }
     }
 
     /** The place is gone: its instances stop following their sources. */

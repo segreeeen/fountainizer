@@ -3,8 +3,10 @@ package at.hsol.fountainizer.plugin;
 import at.hsol.fountainizer.plugin.action.Actions;
 import at.hsol.fountainizer.plugin.script.Scripts;
 import at.hsol.fountainizer.plugin.settings.PluginSettings;
+import at.hsol.fountainizer.plugin.settings.Secrets;
 import at.hsol.fountainizer.plugin.ui.Ui;
 
+import java.nio.file.Path;
 import java.util.ResourceBundle;
 import java.util.concurrent.Executor;
 
@@ -17,7 +19,7 @@ public interface PluginContext {
     /** Menu entries, toolbar buttons and shortcuts. */
     Actions actions();
 
-    /** The places in the window a plugin can add to: the bar under the editor, notices. */
+    /** What the plugin shows in the windows: menus, panes, views, settings tabs, dialogs, progress, notices. */
     Ui ui();
 
     /** The open scripts. */
@@ -25,6 +27,16 @@ public interface PluginContext {
 
     /** The plugin's own settings, saved in the editor's settings file. */
     PluginSettings settings();
+
+    /**
+     * The plugin's own folder, {@code ~/.fountainizer/plugin-data/<id>/}, for files it keeps, such as speech models
+     * (spec 8.8). It stays when the plugin is updated, and goes only when the user removes the plugin with its data.
+     * Made when it is first asked for.
+     */
+    Path dataDirectory();
+
+    /** The plugin's secrets, such as API keys, kept apart from its settings (spec 8.8). */
+    Secrets secrets();
 
     /**
      * The plugin's texts in the language the editor uses, from the {@code messages*.properties} files at the top

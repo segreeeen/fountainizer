@@ -614,6 +614,20 @@
     -fx-padding: 0.25em;
 }
 
+.editor-status-bar .plugin-progress-item {
+    -fx-font-size: 0.9em;
+    -fx-padding: 0 6;
+}
+
+.plugin-progress-item .progress-bar {
+    -fx-pref-width: 7em;
+}
+
+.plugin-progress-cancel {
+    -fx-padding: 0.1em;
+    -fx-background-color: transparent;
+}
+
 .plugin-dot {
     -fx-fill: -fx-text-base-color;
 }

@@ -522,13 +522,20 @@ PluginSettings settings = context.settings();
 Variable<Boolean> cloud = settings.getBooleanSetting("cloud", false);
 // mics: ein Value<List<Choice>> mit den Mikrofonen, den das Plugin nachführt; downloadModel: eine Aktion (7.1)
 context.ui().addSettingsTab(messages.getString("settings.tab"), Form.builder()
-        .addChoice(messages.getString("settings.language"), settings.getStringSetting("language", "de"), LANGUAGES)
-        .addChoice(messages.getString("settings.microphone"), settings.getStringSetting("microphone", ""), mics)
+        .add(messages.getString("settings.language"),
+                ChoiceField.of(settings.getStringSetting("language", "de"), LANGUAGES))
+        .add(messages.getString("settings.microphone"),
+                ChoiceField.of(settings.getStringSetting("microphone", ""), mics))
         .addCheckbox(messages.getString("settings.cloud"), cloud)
-        .addSecret(messages.getString("settings.apiKey"), "apiKey", field -> field.enabledWhen(cloud))
-        .addButton(messages.getString("settings.download"), downloadModel)
+        .add(messages.getString("settings.apiKey"), SecretField.of("apiKey").enabledWhen(cloud))
+        .add(Button.of(downloadModel))
         .build());
 ```
+
+- Ein Formular hat Zeilen: `add(beschriftung, baustein)` (links die Beschriftung, rechts das Feld), `add(baustein)`
+  (über die ganze Breite), `addCheckbox(text, variable)`, `addHeading(text)`, `addText(text)` (erklärend). Jeder
+  Baustein (7.8) kann ein Feld sein; `enabledWhen` und `visibleWhen` am Feld gelten für die ganze Zeile samt
+  Beschriftung.
 
 - Der Editor baut den Tab. Die Felder zeigen die Einstellungen und schreiben sie erst bei **OK**; bei **Abbrechen**
   bleibt alles, wie es war – wie bei den eingebauten Tabs.
@@ -555,7 +562,8 @@ Eigene Zeichnungen über dem Text gibt es nicht (6.3).
 
 - `ui().showNotice(level, text)` – ein Hinweis im Fenster vorne (Info, Warnung, Fehler), verschwindet von selbst oder
   per Klick.
-- `ui().showProgress(title)` – gibt einen `Progress` (Text, Anteil 0–1 oder unbestimmt, abbrechbar), angezeigt in der
+- `ui().showProgress(title)` bzw. `showProgress(title, onCancel)` – gibt ein `ProgressHandle` (Text, Anteil 0–1 oder
+  unbestimmt, mit `onCancel` abbrechbar; `Progress` heißt schon der Baustein der Fortschrittsanzeige), angezeigt in der
   Leiste unter dem Editor; z. B. für das Herunterladen eines Sprachmodells.
 - **Dialoge** baut der Editor aus Bausteinen, im Fenster vorne und in seinem Aussehen: `ui().confirm(text)`
   (Ja/Nein), `ui().askForText(frage, vorgabe)` (ein Text), `ui().showDialog(titel, component)` (eine beliebige

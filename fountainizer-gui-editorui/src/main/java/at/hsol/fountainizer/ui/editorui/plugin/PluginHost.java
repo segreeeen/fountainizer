@@ -92,6 +92,11 @@ public final class PluginHost {
         this.loader = new PluginLoader(layer != null ? layer : ModuleLayer.boot());
     }
 
+    /** The folder with the data folders of all plugins: {@code ~/.fountainizer/plugin-data}. */
+    Path dataDirectory() {
+        return dataDirectory;
+    }
+
     // ---- Start and stop ----
 
     /** Loads the plugins and starts them. Call once on the JavaFX thread, when the first window is shown. */

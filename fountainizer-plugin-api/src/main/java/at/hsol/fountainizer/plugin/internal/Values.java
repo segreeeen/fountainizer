@@ -19,7 +19,15 @@ public final class Values {
 
     /** A variable of the plugin whose thread is {@code owner}. */
     public static <T> Variable<T> variable(Executor owner, T initialValue) {
-        return new VariableImpl<>(Objects.requireNonNull(owner), initialValue);
+        return new VariableImpl<>(Objects.requireNonNull(owner), initialValue, false);
+    }
+
+    /**
+     * A setting of the plugin whose thread is {@code owner}: a variable that a settings tab or a dialog holds back
+     * until the user presses OK ({@link Scope#draft()}).
+     */
+    public static <T> Variable<T> setting(Executor owner, T initialValue) {
+        return new VariableImpl<>(Objects.requireNonNull(owner), initialValue, true);
     }
 
     /**

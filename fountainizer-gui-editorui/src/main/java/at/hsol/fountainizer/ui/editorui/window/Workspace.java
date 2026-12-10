@@ -33,6 +33,7 @@ import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Tab;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
@@ -287,9 +288,22 @@ public final class Workspace {
     /** Shows the settings; what is changed there applies at once. */
     void showSettings(EditorWindow window) {
         PluginsTab pluginsTab = new PluginsTab(plugins);
-        SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current(),
-                        Theme.pageSetupProperty().get(), pluginsTab.node())
-                .ifPresent(this::useSettings);
+        List<SettingsTab> tabs = extensions.settingsTabs().items();
+        List<SettingsTab.Page> pages = tabs.stream().map(tab -> tab.make().apply(window)).toList();
+        List<Tab> pluginTabs = new ArrayList<>();
+        for (int i = 0; i < tabs.size(); i++) {
+            pluginTabs.add(new Tab(tabs.get(i).name(), pages.get(i).node()));
+        }
+        try {
+            SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current(),
+                            Theme.pageSetupProperty().get(), pluginTabs, pluginsTab.node())
+                    .ifPresent(result -> {
+                        useSettings(result);
+                        pages.forEach(SettingsTab.Page::commit);
+                    });
+        } finally {
+            pages.forEach(SettingsTab.Page::dispose);
+        }
         if (pluginsTab.isRestartAsked()) {
             restart(); // now that the settings are closed: quitting from inside them would break their event loop
         }

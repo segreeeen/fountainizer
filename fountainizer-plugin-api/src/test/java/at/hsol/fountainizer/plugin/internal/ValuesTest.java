@@ -221,6 +221,36 @@ class ValuesTest {
     }
 
     @Test
+    void aDraftHoldsBackChangesToSettingsUntilItIsCommitted() {
+        Variable<Boolean> cloud = Values.setting(plugin, false);
+        Variable<String> other = Values.variable(plugin, "a");
+        Scope draft = first.draft();
+        Value<String> shown = cloud.map(on -> on ? "Cloud" : "lokal");
+        Live<String> inDraft = draft.part().live(shown); // a part of the draft, such as the content of a Dynamic
+        plugin.runAll();
+
+        draft.set(cloud, true);
+        draft.set(other, "b");
+        plugin.runAll();
+        assertEquals("Cloud", inDraft.value()); // the draft shows its own value at once
+        assertFalse(cloud.get()); // the setting waits for OK
+        assertEquals("b", other.get()); // what is not a setting is changed at once
+
+        draft.commit();
+        assertTrue(cloud.get());
+    }
+
+    @Test
+    void aDraftThatIsNotCommittedChangesNothing() {
+        Variable<Integer> count = Values.setting(plugin, 3);
+        Scope draft = first.draft();
+        draft.set(count, 7);
+        draft.close();
+
+        assertEquals(3, count.get());
+    }
+
+    @Test
     void constantsAreComputedAtOnce() {
         Value<String> text = Value.of(3).map(number -> number + " Wörter");
 

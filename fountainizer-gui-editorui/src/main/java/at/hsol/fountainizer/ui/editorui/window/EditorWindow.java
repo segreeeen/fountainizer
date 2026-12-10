@@ -173,7 +173,7 @@ public final class EditorWindow {
         dock = new DockArea(stage, content);
         previewPane = new DockablePane(DockLayout.PREVIEW, Messages.get(MessageKey.PANE_PREVIEW), previewHolder,
                 List.of(htmlButton, pdfButton));
-        details = new ScriptDetailsPane(workspace.extensions().detailsViews());
+        details = new ScriptDetailsPane(workspace.extensions().detailsViews(), this);
         details.attach(dock);
         showPanes();
         previewSwitch();

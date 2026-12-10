@@ -23,6 +23,7 @@ public sealed interface Component
         permits Column, Row, Grid, Scroll, Tabs, Section, Split,
         Text, Icon, Dot, Image, Level, Progress, Separator, Link,
         Button, Toggle, Checkbox, TextField, TextArea, NumberField, Slider, ChoiceField, FileField, FolderField,
+        SecretField, Form,
         ItemList, Table, Dynamic, Shaped {
 
     /**

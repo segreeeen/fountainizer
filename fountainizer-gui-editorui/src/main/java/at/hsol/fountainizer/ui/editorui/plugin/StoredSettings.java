@@ -82,7 +82,7 @@ final class StoredSettings implements PluginSettings {
             }
             return (Variable<T>) known.variable();
         }
-        Variable<T> variable = Values.variable(pluginThread, stored(key, defaultValue, read));
+        Variable<T> variable = Values.setting(pluginThread, stored(key, defaultValue, read));
         Scope.GLOBAL.live(variable).listen(false, value -> save(key, String.valueOf(value)));
         settings.put(key, new Setting(type, variable));
         return variable;

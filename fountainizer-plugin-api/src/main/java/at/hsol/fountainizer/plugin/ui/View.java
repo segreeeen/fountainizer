@@ -1,14 +1,19 @@
 package at.hsol.fountainizer.plugin.ui;
 
+import at.hsol.fountainizer.plugin.Value;
 import at.hsol.fountainizer.plugin.component.Component;
+import at.hsol.fountainizer.plugin.component.Form;
+import at.hsol.fountainizer.plugin.component.Item;
+import at.hsol.fountainizer.plugin.component.ItemList;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
- * What a pane of the plugin shows (spec 7.3): its name, its symbol, and a component of building blocks (spec 7.8)
- * that the editor builds in every window and keeps up to date. Build one with {@link #builder} and add it with
- * {@code Ui.addPane}.
+ * What a view in the script details or a pane of the plugin shows (spec 7.3): its name, its symbol, and a component
+ * of building blocks (spec 7.8) that the editor builds in every window and keeps up to date. Build one with
+ * {@link #builder} and add it with {@code Ui.addDetailsView} or {@code Ui.addPane}.
  *
  * <pre>{@code
  * context.ui().addPane(View.builder("sounds")
@@ -68,13 +73,13 @@ public final class View {
             this.id = id;
         }
 
-        /** The name in its header and in the menu "View". Required. */
+        /** The name on its tab, in its header and in the menu "View". Required. */
         public Builder setName(String name) {
             this.name = Objects.requireNonNull(name);
             return this;
         }
 
-        /** Its symbol. */
+        /** Its symbol, on its tab in the script details; without one, a symbol for all plugins. */
         public Builder setIcon(Icon icon) {
             this.icon = Objects.requireNonNull(icon);
             return this;
@@ -84,6 +89,16 @@ public final class View {
         public Builder showComponent(Component component) {
             this.component = Objects.requireNonNull(component);
             return this;
+        }
+
+        /** Shows {@code items} as a list like the scenes, with a filter field; short for an {@link ItemList}. */
+        public Builder showItems(Value<List<Item>> items) {
+            return showComponent(ItemList.of(items));
+        }
+
+        /** Shows {@code form}, as in a settings tab; any input is used at once. */
+        public Builder showForm(Form form) {
+            return showComponent(form);
         }
 
         /** @throws IllegalStateException without a name or without something to show */

@@ -16,6 +16,7 @@ import at.hsol.fountainizer.plugin.component.Dot;
 import at.hsol.fountainizer.plugin.component.Dynamic;
 import at.hsol.fountainizer.plugin.component.FileField;
 import at.hsol.fountainizer.plugin.component.FolderField;
+import at.hsol.fountainizer.plugin.component.Form;
 import at.hsol.fountainizer.plugin.component.Gap;
 import at.hsol.fountainizer.plugin.component.Grid;
 import at.hsol.fountainizer.plugin.component.Image;
@@ -27,6 +28,7 @@ import at.hsol.fountainizer.plugin.component.NumberField;
 import at.hsol.fountainizer.plugin.component.Progress;
 import at.hsol.fountainizer.plugin.component.Row;
 import at.hsol.fountainizer.plugin.component.Scroll;
+import at.hsol.fountainizer.plugin.component.SecretField;
 import at.hsol.fountainizer.plugin.component.Section;
 import at.hsol.fountainizer.plugin.component.Separator;
 import at.hsol.fountainizer.plugin.component.Slider;
@@ -60,6 +62,7 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
@@ -72,6 +75,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -86,6 +90,7 @@ import javafx.util.StringConverter;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -113,12 +118,38 @@ final class ComponentNodes {
     private final RunningPlugin plugin;
     private final EditorWindow window;
     private final Scope scope;
+    /**
+     * For a settings tab or a dialog: what OK does besides giving the settings their new values, such as keeping a
+     * secret typed in; shared with the content of a {@link Dynamic}. Null where inputs are used at once.
+     */
+    private final List<Runnable> commits;
 
-    /** For a part of {@code window}; dispose it when the part goes away. */
+    /** For a part of {@code window} whose inputs are used at once; dispose it when the part goes away. */
     ComponentNodes(RunningPlugin plugin, EditorWindow window) {
+        this(plugin, window, window.scope().part(), null);
+    }
+
+    /**
+     * For a settings tab or a dialog in {@code window}: inputs tied to settings, and secrets, are held back until
+     * {@link #commit()}.
+     */
+    static ComponentNodes holdingBack(RunningPlugin plugin, EditorWindow window) {
+        return new ComponentNodes(plugin, window, window.scope().draft(), new ArrayList<>());
+    }
+
+    private ComponentNodes(RunningPlugin plugin, EditorWindow window, Scope scope, List<Runnable> commits) {
         this.plugin = plugin;
         this.window = window;
-        this.scope = window.scope().part();
+        this.scope = scope;
+        this.commits = commits;
+    }
+
+    /** OK: what was held back is used now. Call on the JavaFX thread. */
+    void commit() {
+        scope.commit();
+        if (commits != null) {
+            commits.forEach(Runnable::run);
+        }
     }
 
     /**
@@ -183,6 +214,8 @@ final class ComponentNodes {
             case ChoiceField field -> choiceField(field);
             case FileField field -> fileField(field);
             case FolderField field -> folderField(field);
+            case SecretField field -> secretField(field);
+            case Form form -> form(form);
             case ItemList list -> itemList(list);
             case Table<?> table -> table(table);
             case Dynamic dynamic -> dynamic(dynamic);
@@ -458,7 +491,7 @@ final class ComponentNodes {
     private Node toggle(Toggle toggle) {
         ToggleButton button = styled(new ToggleButton(toggle.text()), "toggle");
         follow(toggle.on(), on -> button.setSelected(Boolean.TRUE.equals(on)));
-        button.setOnAction(event -> toggle.on().set(button.isSelected()));
+        button.setOnAction(event -> scope.set(toggle.on(), button.isSelected()));
         return button;
     }
 
@@ -466,7 +499,7 @@ final class ComponentNodes {
         CheckBox box = styled(new CheckBox(checkbox.text()), "checkbox");
         box.setWrapText(true);
         follow(checkbox.on(), on -> box.setSelected(Boolean.TRUE.equals(on)));
-        box.setOnAction(event -> checkbox.on().set(box.isSelected()));
+        box.setOnAction(event -> scope.set(checkbox.on(), box.isSelected()));
         return box;
     }
 
@@ -494,7 +527,7 @@ final class ComponentNodes {
                 field.setText(value);
             }
         });
-        field.textProperty().addListener((observable, old, typed) -> text.set(typed));
+        field.textProperty().addListener((observable, old, typed) -> scope.set(text, typed));
     }
 
     private Node numberField(NumberField field) {
@@ -505,7 +538,7 @@ final class ComponentNodes {
                 : Math.clamp(number, field.min(), field.max())));
         values.valueProperty().addListener((observable, old, number) -> {
             if (number != null) {
-                field.number().set(number);
+                scope.set(field.number(), number);
             }
         });
         return spinner;
@@ -516,7 +549,7 @@ final class ComponentNodes {
                 new javafx.scene.control.Slider(slider.min(), slider.max(), slider.min()), "slider");
         follow(slider.value(), value -> node.setValue(value == null ? slider.min()
                 : Math.clamp(value, slider.min(), slider.max())));
-        node.valueProperty().addListener((observable, old, value) -> slider.value().set(value.doubleValue()));
+        node.valueProperty().addListener((observable, old, value) -> scope.set(slider.value(), value.doubleValue()));
         return node;
     }
 
@@ -533,20 +566,24 @@ final class ComponentNodes {
                 return box.getItems().stream().filter(choice -> choice.text().equals(text)).findFirst().orElse(null);
             }
         });
-        Runnable showChosen = () -> {
-            String chosen = field.chosen().get();
-            box.setValue(box.getItems().stream().filter(choice -> choice.value().equals(chosen)).findFirst()
-                    .orElse(null));
-        };
+        // The value as this scope has it: on a settings tab or in a dialog that is the draft, not the setting
+        // itself, so it is taken from what the field follows, never read from the variable.
+        String[] chosenHere = {null};
+        Runnable showChosen = () -> box.setValue(box.getItems().stream()
+                .filter(choice -> choice.value().equals(chosenHere[0])).findFirst().orElse(null));
         follow(field.choices(), choices -> {
             box.getItems().setAll(choices == null ? List.of() : choices);
             showChosen.run();
         });
-        follow(field.chosen(), chosen -> showChosen.run());
-        box.setOnAction(event -> {
+        follow(field.chosen(), chosen -> {
+            chosenHere[0] = chosen;
+            showChosen.run();
+        });
+        box.setOnAction(event -> { // also when the value is set above: then it is the same, and nothing is written
             Choice chosen = box.getValue();
-            if (chosen != null) {
-                field.chosen().set(chosen.value());
+            if (chosen != null && !chosen.value().equals(chosenHere[0])) {
+                chosenHere[0] = chosen.value();
+                scope.set(field.chosen(), chosen.value());
             }
         });
         return box;
@@ -559,7 +596,7 @@ final class ComponentNodes {
             FileChooser chooser = new FileChooser();
             field.filterName().ifPresent(name -> chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
                     name, field.extensions().stream().map(extension -> "*." + extension).toList())));
-            startIn(field.path().get()).ifPresent(chooser::setInitialDirectory);
+            startIn(path.getText()).ifPresent(chooser::setInitialDirectory); // the field shows the draft, if any
             return chooser.showOpenDialog(window.stage());
         }, field.path());
     }
@@ -569,19 +606,19 @@ final class ComponentNodes {
         connect(path, field.path());
         return pathField("folder-field", path, () -> {
             DirectoryChooser chooser = new DirectoryChooser();
-            startIn(field.path().get()).ifPresent(chooser::setInitialDirectory);
+            startIn(path.getText()).ifPresent(chooser::setInitialDirectory); // the field shows the draft, if any
             return chooser.showDialog(window.stage());
         }, field.path());
     }
 
     /** A field for a path and a button that chooses one. */
-    private static Node pathField(String style, javafx.scene.control.TextField path,
+    private Node pathField(String style, javafx.scene.control.TextField path,
                                   java.util.function.Supplier<File> choose, Variable<String> variable) {
         javafx.scene.control.Button button = new javafx.scene.control.Button(Messages.get(MessageKey.PLUGIN_CHOOSE));
         button.setOnAction(event -> {
             File chosen = choose.get();
             if (chosen != null) {
-                variable.set(chosen.getPath());
+                scope.set(variable, chosen.getPath());
             }
         });
         HBox.setHgrow(path, Priority.ALWAYS);
@@ -599,6 +636,86 @@ final class ComponentNodes {
         File file = new File(path);
         File folder = file.isDirectory() ? file : file.getParentFile();
         return Optional.ofNullable(folder).filter(File::isDirectory);
+    }
+
+    /**
+     * A field for a secret: what is typed is not shown; empty, the secret stays as it is. It is kept when the field
+     * is left or Enter is pressed, or, in a settings tab or a dialog, with OK.
+     */
+    private Node secretField(SecretField field) {
+        PasswordField node = styled(new PasswordField(), "secret-field");
+        Runnable showKept = () -> node.setPromptText(Messages.get(plugin.secrets().get(field.key()).isPresent()
+                ? MessageKey.PLUGIN_SECRET_KEPT : MessageKey.PLUGIN_SECRET_NONE));
+        showKept.run();
+        if (commits != null) {
+            commits.add(() -> {
+                if (!node.getText().isEmpty()) {
+                    plugin.secrets().set(field.key(), node.getText());
+                }
+            });
+        } else {
+            Runnable keep = () -> {
+                if (!node.getText().isEmpty()) {
+                    plugin.secrets().set(field.key(), node.getText());
+                    node.clear();
+                    showKept.run();
+                }
+            };
+            node.setOnAction(event -> keep.run());
+            node.focusedProperty().addListener((observable, was, focused) -> {
+                if (!focused) {
+                    keep.run();
+                }
+            });
+        }
+        return node;
+    }
+
+    /**
+     * A form: labels in a column at the left, fields at the right, which take the width that is left. A field that
+     * is hidden or greyed out takes its label with it.
+     */
+    private Node form(Form form) {
+        GridPane grid = styled(new GridPane(), "form");
+        grid.getStyleClass().add(gap(Gap.MEDIUM));
+        ColumnConstraints labels = new ColumnConstraints();
+        ColumnConstraints fields = new ColumnConstraints();
+        fields.setHgrow(Priority.ALWAYS);
+        fields.setFillWidth(true);
+        grid.getColumnConstraints().setAll(labels, fields);
+        int row = 0;
+        for (Form.FormRow formRow : form.rows()) {
+            switch (formRow) {
+                case Form.Heading heading -> {
+                    Label label = styled(new Label(heading.text()), "text-heading");
+                    grid.add(label, 0, row, 2, 1);
+                }
+                case Form.Explanation explanation -> {
+                    Label label = styled(new Label(explanation.text()), "text-dimmed");
+                    label.setWrapText(true);
+                    label.setMinHeight(Region.USE_PREF_SIZE);
+                    grid.add(label, 0, row, 2, 1);
+                }
+                case Form.Field field -> {
+                    Node node = node(field.field());
+                    if (node instanceof Region region && !(node instanceof javafx.scene.control.ButtonBase)) {
+                        region.setMaxWidth(Double.MAX_VALUE);
+                    }
+                    if (field.label().isPresent()) {
+                        Label label = styled(new Label(field.label().get()), "form-label");
+                        label.visibleProperty().bind(node.visibleProperty());
+                        label.managedProperty().bind(node.managedProperty());
+                        label.disableProperty().bind(node.disableProperty());
+                        grid.add(label, 0, row);
+                        grid.add(node, 1, row);
+                    } else {
+                        grid.add(node, 0, row, 2, 1);
+                    }
+                }
+            }
+            row++;
+        }
+        return grid;
     }
 
     // ---- Lists and tables ----
@@ -772,16 +889,9 @@ final class ComponentNodes {
                 holder.getChildren().clear();
                 return;
             }
-            current[0] = new ComponentNodes(plugin, window, scope.part());
+            current[0] = new ComponentNodes(plugin, window, scope.part(), commits);
             holder.getChildren().setAll(current[0].build(content));
         });
         return holder;
-    }
-
-    /** For the content of a {@link Dynamic}: a part of this instance's scope, closed with it. */
-    private ComponentNodes(RunningPlugin plugin, EditorWindow window, Scope scope) {
-        this.plugin = plugin;
-        this.window = window;
-        this.scope = scope;
     }
 }

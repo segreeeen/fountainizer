@@ -28,6 +28,7 @@ public final class Extensions {
     private final Register<StatusItem> statusItems = new Register<>(this::changed);
     private final Register<PaneEntry> panes = new Register<>(this::changed);
     private final Register<DetailsView> detailsViews = new Register<>(this::changed);
+    private final Register<SettingsTab> settingsTabs = new Register<>(this::changed);
 
     /** With the editor's own actions and menus. */
     public static Extensions withBuiltInParts() {
@@ -94,5 +95,10 @@ public final class Extensions {
     /** The views of the script details, the editor's first. */
     public Register<DetailsView> detailsViews() {
         return detailsViews;
+    }
+
+    /** The tabs of plugins in the settings. */
+    public Register<SettingsTab> settingsTabs() {
+        return settingsTabs;
     }
 }

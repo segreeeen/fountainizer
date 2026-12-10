@@ -11,4 +11,8 @@ public interface DetailsContent {
     /** Shows what there is to know about {@code document}, the script in front; nothing for null. */
     default void follow(ScriptDocument document) {
     }
+
+    /** The view is gone from this window: what follows values stops. */
+    default void dispose() {
+    }
 }

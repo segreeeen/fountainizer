@@ -1,30 +1,62 @@
 package at.hsol.fountainizer.ui.editorui.plugin;
 
 import at.hsol.fountainizer.plugin.Registration;
+import at.hsol.fountainizer.plugin.Variable;
 import at.hsol.fountainizer.plugin.action.Place;
+import at.hsol.fountainizer.plugin.component.Component;
 import at.hsol.fountainizer.plugin.internal.MenuPlace;
 import at.hsol.fountainizer.plugin.internal.Scope;
+import at.hsol.fountainizer.plugin.internal.Values;
 import at.hsol.fountainizer.plugin.ui.NoticeLevel;
 import at.hsol.fountainizer.plugin.ui.PaneHandle;
+import at.hsol.fountainizer.plugin.ui.ProgressHandle;
 import at.hsol.fountainizer.plugin.ui.StatusItem;
 import at.hsol.fountainizer.plugin.ui.Ui;
 import at.hsol.fountainizer.plugin.ui.View;
+import at.hsol.fountainizer.ui.editorui.common.Icon;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
+import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.details.DetailsContent;
+import at.hsol.fountainizer.ui.editorui.details.DetailsView;
 import at.hsol.fountainizer.ui.editorui.dock.DockablePane;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
+import at.hsol.fountainizer.ui.editorui.window.EditorWindow;
 import at.hsol.fountainizer.ui.editorui.window.MenuEntry;
 import at.hsol.fountainizer.ui.editorui.window.Notices;
 import at.hsol.fountainizer.ui.editorui.window.PaneEntry;
+import at.hsol.fountainizer.ui.editorui.window.SettingsTab;
 import at.hsol.fountainizer.ui.editorui.window.WindowAction;
+
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.stage.DirectoryChooser;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 /**
  * What one plugin shows in the windows (plugin spec, 7): its menus and submenus, its panes, elements of the bar under
  * each editor, and notices. The
@@ -38,6 +70,10 @@ final class PluginUi implements Ui {
     private final Set<String> menuIds = ConcurrentHashMap.newKeySet();
     /** The ids of the plugin's panes, as the editor knows them. */
     private final Set<String> paneIds = ConcurrentHashMap.newKeySet();
+    /** The ids of the plugin's views in the script details, as the editor knows them. */
+    private final Set<String> viewIds = ConcurrentHashMap.newKeySet();
+    /** Counts the progress shown, to give each its own id in the bar. */
+    private final AtomicInteger progressCount = new AtomicInteger();
 
     PluginUi(RunningPlugin plugin) {
         this.plugin = plugin;
@@ -144,6 +180,245 @@ final class PluginUi implements Ui {
             public void close() {
                 added.close();
                 paneIds.remove(paneId);
+            }
+        };
+    }
+
+    @Override
+    public Registration addDetailsView(View view) {
+        String viewId = "plugin." + plugin.info().id() + "." + Objects.requireNonNull(view).id();
+        if (!viewIds.add(viewId)) {
+            throw new IllegalArgumentException("The plugin has a view " + view.id() + " already");
+        }
+        Supplier<Node> icon = view.icon().<Supplier<Node>>map(symbol -> () -> ComponentNodes.draw(symbol))
+                .orElse(Icon.PLUGIN::node);
+        DetailsView shown = new DetailsView(viewId, view.name(), icon, pane -> {
+            ComponentNodes nodes = new ComponentNodes(plugin, pane.window());
+            Node content = nodes.build(view.component());
+            return new DetailsContent() {
+                @Override
+                public Node node() {
+                    return content;
+                }
+
+                @Override
+                public void dispose() {
+                    nodes.dispose();
+                }
+            };
+        });
+        Registration added = plugin.parts().add(() -> plugin.extensions().detailsViews().add(plugin.origin(), shown));
+        return () -> {
+            added.close();
+            viewIds.remove(viewId);
+        };
+    }
+
+    @Override
+    public Registration addSettingsTab(String name, Component content) {
+        Objects.requireNonNull(content);
+        SettingsTab tab = new SettingsTab(Objects.requireNonNull(name), window -> {
+            ComponentNodes nodes = ComponentNodes.holdingBack(plugin, window);
+            Node node = nodes.build(content);
+            ScrollPane scroll = new ScrollPane(node);
+            scroll.setFitToWidth(true);
+            scroll.getStyleClass().add("plugin-scroll");
+            return new SettingsTab.Page() {
+                @Override
+                public Node node() {
+                    return scroll;
+                }
+
+                @Override
+                public void commit() {
+                    nodes.commit();
+                }
+
+                @Override
+                public void dispose() {
+                    nodes.dispose();
+                }
+            };
+        });
+        return plugin.parts().add(() -> plugin.extensions().settingsTabs().add(plugin.origin(), tab));
+    }
+
+    // ---- Dialogs: shown in the window in front, answered on the plugin's thread ----
+
+    @Override
+    public CompletableFuture<Boolean> confirm(String question) {
+        Objects.requireNonNull(question);
+        return ask(false, window -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION, null, ButtonType.YES, ButtonType.NO);
+            alert.initOwner(window.stage());
+            alert.setTitle(plugin.info().name());
+            alert.setHeaderText(question);
+            Theme.openAtContentSize(alert);
+            return alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
+        });
+    }
+
+    @Override
+    public CompletableFuture<Optional<String>> askForText(String question, String suggestion) {
+        Objects.requireNonNull(question);
+        return ask(Optional.empty(), window -> {
+            TextInputDialog dialog = new TextInputDialog(Objects.requireNonNullElse(suggestion, ""));
+            dialog.initOwner(window.stage());
+            dialog.setTitle(plugin.info().name());
+            dialog.setHeaderText(question);
+            Theme.openAtContentSize(dialog);
+            return dialog.showAndWait();
+        });
+    }
+
+    @Override
+    public CompletableFuture<Boolean> showDialog(String title, Component content) {
+        Objects.requireNonNull(title);
+        Objects.requireNonNull(content);
+        return ask(false, window -> {
+            ComponentNodes nodes = ComponentNodes.holdingBack(plugin, window);
+            try {
+                Dialog<ButtonType> dialog = new Dialog<>();
+                dialog.initOwner(window.stage());
+                dialog.setTitle(title);
+                dialog.getDialogPane().setContent(nodes.build(content));
+                dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+                dialog.setResizable(true);
+                Theme.openAtContentSize(dialog);
+                boolean ok = dialog.showAndWait().filter(ButtonType.OK::equals).isPresent();
+                if (ok) {
+                    nodes.commit();
+                }
+                return ok;
+            } finally {
+                nodes.dispose();
+            }
+        });
+    }
+
+    @Override
+    public CompletableFuture<Optional<Path>> chooseFile(String title) {
+        Objects.requireNonNull(title);
+        return chooseFile(title, List.of(), null);
+    }
+
+    @Override
+    public CompletableFuture<Optional<Path>> chooseFile(String title, String filterName, String... extensions) {
+        Objects.requireNonNull(title);
+        Objects.requireNonNull(filterName);
+        List<String> patterns = Stream.of(extensions).map(extension -> "*." + extension).toList();
+        if (patterns.isEmpty()) {
+            throw new IllegalArgumentException("A filter needs at least one extension");
+        }
+        return chooseFile(title, patterns, filterName);
+    }
+
+    private CompletableFuture<Optional<Path>> chooseFile(String title, List<String> patterns, String filterName) {
+        return ask(Optional.empty(), window -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle(title);
+            if (filterName != null) {
+                chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(filterName, patterns));
+            }
+            return Optional.ofNullable(chooser.showOpenDialog(window.stage())).map(File::toPath);
+        });
+    }
+
+    @Override
+    public CompletableFuture<Optional<Path>> chooseFolder(String title) {
+        Objects.requireNonNull(title);
+        return ask(Optional.empty(), window -> {
+            DirectoryChooser chooser = new DirectoryChooser();
+            chooser.setTitle(title);
+            return Optional.ofNullable(chooser.showDialog(window.stage())).map(File::toPath);
+        });
+    }
+
+    /**
+     * Asks in the window in front, on the JavaFX thread, and answers on the plugin's thread. Without a window, or
+     * if asking fails, the answer is {@code without}; a failure is also shown as an error of the plugin.
+     */
+    private <T> CompletableFuture<T> ask(T without, Function<EditorWindow, T> asking) {
+        CompletableFuture<T> answer = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            T result = without;
+            try {
+                result = plugin.sources().frontWindow().map(asking).orElse(without);
+            } catch (RuntimeException e) {
+                plugin.showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_ERROR, plugin.info().name(),
+                        e.getClass().getSimpleName() + ": " + e.getMessage()));
+            }
+            T given = result;
+            plugin.thread().execute(() -> answer.complete(given));
+        });
+        return answer;
+    }
+
+    // ---- Progress ----
+
+    @Override
+    public ProgressHandle showProgress(String title) {
+        return progress(Objects.requireNonNull(title), null);
+    }
+
+    @Override
+    public ProgressHandle showProgress(String title, Runnable onCancel) {
+        return progress(Objects.requireNonNull(title), Objects.requireNonNull(onCancel));
+    }
+
+    /** Shows the progress at the right of the bar under every editor, until it is closed. */
+    private ProgressHandle progress(String title, Runnable onCancel) {
+        Variable<String> text = Values.variable(plugin.thread(), "");
+        Variable<Double> done = Values.variable(plugin.thread(), ProgressHandle.UNKNOWN);
+        AtomicBoolean cancelled = new AtomicBoolean();
+        String id = "plugin." + plugin.info().id() + ".progress." + progressCount.incrementAndGet();
+        at.hsol.fountainizer.ui.editorui.editor.StatusItem shown =
+                new at.hsol.fountainizer.ui.editorui.editor.StatusItem(id, scope -> {
+                    Label titleLabel = new Label(title);
+                    Label textLabel = new Label();
+                    ProgressBar bar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
+                    HBox box = new HBox(titleLabel, textLabel, bar);
+                    box.getStyleClass().addAll("plugin-progress-item", "plugin-gap-small");
+                    box.setAlignment(Pos.CENTER_LEFT);
+                    // the variables outlive the bar: what follows them stops with the bar's scope
+                    scope.closeWith(OnFx.follow(scope.live(text),
+                            shownText -> textLabel.setText(Objects.toString(shownText, ""))));
+                    scope.closeWith(OnFx.follow(scope.live(done), value -> bar.setProgress(value == null || value < 0
+                            ? ProgressBar.INDETERMINATE_PROGRESS : Math.min(value, 1))));
+                    if (onCancel != null) {
+                        Button cancel = new Button(null, Icon.CROSS.node());
+                        cancel.getStyleClass().add("plugin-progress-cancel");
+                        cancel.setTooltip(new Tooltip(Messages.get(MessageKey.PLUGIN_PROGRESS_CANCEL)));
+                        cancel.setOnAction(event -> {
+                            if (cancelled.compareAndSet(false, true)) {
+                                plugin.thread().execute(onCancel);
+                            }
+                            cancel.setDisable(true);
+                        });
+                        box.getChildren().add(cancel);
+                    }
+                    return box;
+                });
+        Registration added = plugin.parts().add(() -> plugin.extensions().statusItems().add(plugin.origin(), shown));
+        return new ProgressHandle() {
+            @Override
+            public void setText(String newText) {
+                text.set(newText);
+            }
+
+            @Override
+            public void setDone(double newDone) {
+                done.set(newDone);
+            }
+
+            @Override
+            public boolean isCancelled() {
+                return cancelled.get();
+            }
+
+            @Override
+            public void close() {
+                added.close();
             }
         };
     }
