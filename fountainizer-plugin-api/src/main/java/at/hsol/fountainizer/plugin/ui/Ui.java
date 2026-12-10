@@ -35,6 +35,15 @@ public interface Ui {
      */
     Place addSubmenu(String id, String name, Place inside);
 
+    /**
+     * Adds a pane around the editor (spec 7.3) that shows {@code view}, in every window. It behaves like the
+     * editor's own panes: it can be docked at any side, float, be collapsed and hidden, and keeps its place. The menu
+     * "View" has an entry to show and hide it. At first it is docked at the right.
+     *
+     * @throws IllegalArgumentException if the plugin has a pane with the same id already
+     */
+    PaneHandle addPane(View view);
+
     /** Shows a notice in the window in front (spec 7.7); it goes away by itself or with a click. */
     void showNotice(NoticeLevel level, String text);
 }

@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.plugin.ui;
 
+import at.hsol.fountainizer.plugin.component.Component;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -13,9 +15,10 @@ import java.util.Objects;
  * Icon NOTES = Icon.of(frame("M3.5 1.5h9v13h-9z"), line("M5.5 5H10.5M5.5 8H10.5M5.5 11H8.5"));
  * }</pre>
  *
- * Coordinates that end in .5 put a line of 1 px on whole pixels, so that it stays sharp.
+ * Coordinates that end in .5 put a line of 1 px on whole pixels, so that it stays sharp. An icon is also a building
+ * block of its own ({@link Component}), in the size of the text around it.
  */
-public record Icon(List<Path> paths) {
+public record Icon(List<Path> paths) implements Component {
 
     /** What a path is in the symbol, and so how the editor colors it. */
     public enum Role {

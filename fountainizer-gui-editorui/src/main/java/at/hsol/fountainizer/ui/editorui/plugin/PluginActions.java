@@ -56,6 +56,11 @@ final class PluginActions implements Actions {
                 Messages.get(MessageKey.PLUGIN_SECTION, plugin.info().name()));
     }
 
+    /** The section of the plugin's commands among the shortcuts. */
+    Command.Section section() {
+        return section;
+    }
+
     @Override
     public Registration register(Action action) {
         PluginCommand command = new PluginCommand("plugin." + plugin.info().id() + "." + action.id(), action.name(),
@@ -147,16 +152,7 @@ final class PluginActions implements Actions {
 
     /** Makes the action's symbol for a button in the toolbar, drawn as the editor's own; null without one. */
     private static Supplier<Node> symbol(Action action) {
-        return action.icon().<Supplier<Node>>map(icon -> {
-            List<Icon.Part> parts = icon.paths().stream()
-                    .map(path -> new Icon.Part(path.svg(), switch (path.role()) {
-                        case FRAME -> Icon.Role.FRAME;
-                        case ACCENT -> Icon.Role.ACCENT;
-                        case LINE -> Icon.Role.LINE;
-                    }))
-                    .toList();
-            return () -> Icon.draw(parts);
-        }).orElse(null);
+        return action.icon().<Supplier<Node>>map(icon -> () -> ComponentNodes.draw(icon)).orElse(null);
     }
 
     /** Adds the action to the editor's registers; on the JavaFX thread. */

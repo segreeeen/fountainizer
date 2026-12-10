@@ -40,6 +40,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -82,8 +83,8 @@ public final class Workspace {
     private EditorSettings settings = EditorSettings.load(EditorHome.settings());
     private final Palettes palettes = new Palettes(EditorHome.palettes());
     private ExportSettings exportSettings = ExportSettings.load(EditorHome.settings());
-    /** Opens a written file in the program the system has for it. */
-    private final Consumer<Path> showFile;
+    /** Opens a file or an address in the program the system has for it, given as a URI. */
+    private final Consumer<String> showDocument;
     private final Backups backups = new Backups(settings, this::documents);
     /**
      * What was open when the user quit or closed the last window; saved when the application stops. A window
@@ -94,10 +95,11 @@ public final class Workspace {
     private File lastDirectory;
 
     /**
-     * @param showFile opens a file in the program the system has for it (an exported PDF, for example)
+     * @param showDocument opens a file or an address, given as a URI, in the program the system has for it (an
+     *                     exported PDF, a web page)
      */
-    public Workspace(Consumer<Path> showFile) {
-        this.showFile = showFile;
+    public Workspace(Consumer<String> showDocument) {
+        this.showDocument = showDocument;
         List<Palette> all = new ArrayList<>(Palettes.builtIn());
         all.addAll(palettes.custom());
         Theme.use(Palettes.selected(EditorHome.settings(), all));
@@ -112,6 +114,11 @@ public final class Workspace {
             int percent = zoom.intValue();
             settingsSaver.execute(() -> EditorZoom.save(EditorHome.settings(), percent));
         });
+    }
+
+    /** Opens {@code address} in the browser of the system. */
+    public void showAddress(URI address) {
+        showDocument.accept(address.toString());
     }
 
     Extensions extensions() {
@@ -244,7 +251,7 @@ public final class Workspace {
 
     private void exported(EditorWindow window, List<Path> written, ExportSettings settings) {
         if (settings.openAfterwards()) {
-            written.forEach(showFile);
+            written.forEach(file -> showDocument.accept(file.toUri().toString()));
             return;
         }
         Alert done = new Alert(Alert.AlertType.INFORMATION, Messages.get(MessageKey.EXPORT_DONE,

@@ -5,20 +5,29 @@ import at.hsol.fountainizer.plugin.action.Place;
 import at.hsol.fountainizer.plugin.internal.MenuPlace;
 import at.hsol.fountainizer.plugin.internal.Scope;
 import at.hsol.fountainizer.plugin.ui.NoticeLevel;
+import at.hsol.fountainizer.plugin.ui.PaneHandle;
 import at.hsol.fountainizer.plugin.ui.StatusItem;
 import at.hsol.fountainizer.plugin.ui.Ui;
+import at.hsol.fountainizer.plugin.ui.View;
+import at.hsol.fountainizer.ui.editorui.dock.DockablePane;
 import at.hsol.fountainizer.ui.editorui.window.MenuEntry;
 import at.hsol.fountainizer.ui.editorui.window.Notices;
+import at.hsol.fountainizer.ui.editorui.window.PaneEntry;
+import at.hsol.fountainizer.ui.editorui.window.WindowAction;
+import javafx.application.Platform;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * What one plugin shows in the windows (plugin spec, 7): its menus and submenus, elements of the bar under each
- * editor, and notices. The
+ * What one plugin shows in the windows (plugin spec, 7): its menus and submenus, its panes, elements of the bar under
+ * each editor, and notices. The
  * texts of an element are computed for the script of its editor, on the plugin's thread, and shown on the JavaFX
  * thread.
  */
@@ -27,6 +36,8 @@ final class PluginUi implements Ui {
     private final RunningPlugin plugin;
     /** The ids of the plugin's menus and submenus, as the editor knows them; called from the plugin's thread. */
     private final Set<String> menuIds = ConcurrentHashMap.newKeySet();
+    /** The ids of the plugin's panes, as the editor knows them. */
+    private final Set<String> paneIds = ConcurrentHashMap.newKeySet();
 
     PluginUi(RunningPlugin plugin) {
         this.plugin = plugin;
@@ -85,6 +96,56 @@ final class PluginUi implements Ui {
             label.setManaged(Boolean.TRUE.equals(visible));
         });
         return label;
+    }
+
+    @Override
+    public PaneHandle addPane(View view) {
+        String paneId = "plugin." + plugin.info().id() + "." + Objects.requireNonNull(view).id();
+        if (!paneIds.add(paneId)) {
+            throw new IllegalArgumentException("The plugin has a pane " + view.id() + " already");
+        }
+        PaneEntry entry = new PaneEntry(paneId, window -> {
+            ComponentNodes nodes = new ComponentNodes(plugin, window);
+            DockablePane pane = new DockablePane(paneId, view.name(), nodes.build(view.component()), List.of());
+            pane.onRemoved(nodes::dispose);
+            return pane;
+        });
+        // the entry in the menu "View" that shows and hides it, like those of the editor's own panes
+        WindowAction showing = WindowAction.switching(
+                new PluginCommand(paneId, view.name(), plugin.section(), Optional.empty()), view.name(),
+                window -> Optional.ofNullable(window.paneShownProperty(paneId))
+                        .orElseGet(SimpleBooleanProperty::new)); // until the window has made the pane
+        Registration added = plugin.parts().add(() -> {
+            var pane = plugin.extensions().panes().add(plugin.origin(), entry);
+            var menuEntry = plugin.menus().add(Place.VIEW_MENU, new MenuEntry.ActionItem(showing));
+            return () -> {
+                menuEntry.close();
+                pane.close();
+            };
+        });
+        return new PaneHandle() {
+            @Override
+            public void show() {
+                setShown(true);
+            }
+
+            @Override
+            public void hide() {
+                setShown(false);
+            }
+
+            private void setShown(boolean shown) {
+                Platform.runLater(() -> plugin.sources().frontWindow()
+                        .map(window -> window.paneShownProperty(paneId))
+                        .ifPresent(property -> property.set(shown)));
+            }
+
+            @Override
+            public void close() {
+                added.close();
+                paneIds.remove(paneId);
+            }
+        };
     }
 
     @Override

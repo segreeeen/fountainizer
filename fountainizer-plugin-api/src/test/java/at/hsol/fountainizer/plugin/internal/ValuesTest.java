@@ -176,6 +176,51 @@ class ValuesTest {
     }
 
     @Test
+    void aPartKeepsEvenValuesThatAreTheSameEverywhereAndStopsThemWithItself() {
+        Variable<Integer> count = Values.variable(plugin, 1);
+        Value<String> text = count.map(number -> number + " Personen");
+        Scope part = first.part();
+
+        Live<String> inPart = part.live(text);
+        plugin.runAll();
+        assertEquals("1 Personen", inPart.value());
+
+        part.close();
+        count.set(2);
+        // left to the global scope, as a window does, it would still be computed
+        assertEquals(0, plugin.runAll());
+        assertEquals("1 Personen", inPart.value());
+    }
+
+    @Test
+    void aPartOfAPlaceHasItsSourcesAndClosesWithThePlace() {
+        Scope part = first.part();
+        Value<Integer> length = title.map(String::length);
+        part.live(length);
+        assertEquals(1, titles.followers("first"));
+        List<String> closed = new ArrayList<>();
+        part.closeWith(() -> closed.add("follower"));
+
+        first.close();
+        assertEquals(0, titles.followers("first"));
+        assertEquals(List.of("follower"), closed);
+    }
+
+    @Test
+    void aPartClosedByItselfIsForgottenAndClosedOnlyOnce() {
+        List<String> closed = new ArrayList<>();
+        Scope part = first.part();
+        part.closeWith(() -> closed.add("follower"));
+        part.close();
+        first.close();
+        assertEquals(List.of("follower"), closed);
+
+        Scope late = first.part(); // a part of a closed place is closed at once
+        late.closeWith(() -> closed.add("late"));
+        assertEquals(List.of("follower", "late"), closed);
+    }
+
+    @Test
     void constantsAreComputedAtOnce() {
         Value<String> text = Value.of(3).map(number -> number + " Wörter");
 

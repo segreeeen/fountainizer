@@ -15,6 +15,7 @@ import at.hsol.fountainizer.plugin.ui.Ui;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
+import at.hsol.fountainizer.ui.editorui.settings.Command;
 import at.hsol.fountainizer.ui.editorui.window.Extensions;
 import at.hsol.fountainizer.ui.editorui.window.Notices;
 import javafx.application.Platform;
@@ -143,6 +144,11 @@ final class RunningPlugin implements PluginContext {
             menus = new PluginMenus(extensions().menus(), origin, info.name());
         }
         return menus;
+    }
+
+    /** The section of the plugin's commands among the shortcuts. */
+    Command.Section section() {
+        return actions.section();
     }
 
     EditorSources sources() {

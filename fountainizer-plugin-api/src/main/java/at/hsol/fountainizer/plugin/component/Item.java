@@ -1,0 +1,96 @@
+package at.hsol.fountainizer.plugin.component;
+
+import at.hsol.fountainizer.plugin.ui.Icon;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+/**
+ * An entry of an {@link ItemList} (spec 7.3): a text, and if wanted a second line, a symbol and a color. A click on
+ * it goes to a line of the script ({@link #jumpTo}) or calls code of the plugin ({@link #onSelect}).
+ *
+ * <pre>{@code
+ * Item.of(sound.text()).withDetail(sound.scene()).jumpTo(sound.line())
+ * }</pre>
+ */
+public final class Item {
+
+    private final String text;
+    private final String detail;
+    private final Icon icon;
+    private final Color color;
+    private final int line;
+    private final Runnable onSelect;
+
+    private Item(String text, String detail, Icon icon, Color color, int line, Runnable onSelect) {
+        this.text = Objects.requireNonNull(text);
+        this.detail = detail;
+        this.icon = icon;
+        this.color = color;
+        this.line = line;
+        this.onSelect = onSelect;
+    }
+
+    public static Item of(String text) {
+        return new Item(text, null, null, null, -1, null);
+    }
+
+    /** The same, with {@code detail} as a second, paler line. */
+    public Item withDetail(String detail) {
+        return new Item(text, Objects.requireNonNull(detail), icon, color, line, onSelect);
+    }
+
+    /** The same, with {@code icon} in front of the text. */
+    public Item withIcon(Icon icon) {
+        return new Item(text, detail, Objects.requireNonNull(icon), color, line, onSelect);
+    }
+
+    /** The same, with a dot in {@code color} in front of the text, such as the color of a person. */
+    public Item withColor(Color color) {
+        return new Item(text, detail, icon, Objects.requireNonNull(color), line, onSelect);
+    }
+
+    /**
+     * The same, going to {@code line} of the script in front when clicked: lines count from 0, as in the parser
+     * result. Instead of {@link #onSelect}.
+     *
+     * @throws IllegalArgumentException if {@code line} is below 0
+     */
+    public Item jumpTo(int line) {
+        if (line < 0) {
+            throw new IllegalArgumentException("Lines count from 0, not " + line);
+        }
+        return new Item(text, detail, icon, color, line, null);
+    }
+
+    /** The same, calling {@code onSelect} on the plugin's thread when clicked. Instead of {@link #jumpTo}. */
+    public Item onSelect(Runnable onSelect) {
+        return new Item(text, detail, icon, color, -1, Objects.requireNonNull(onSelect));
+    }
+
+    public String text() {
+        return text;
+    }
+
+    public Optional<String> detail() {
+        return Optional.ofNullable(detail);
+    }
+
+    public Optional<Icon> icon() {
+        return Optional.ofNullable(icon);
+    }
+
+    public Optional<Color> color() {
+        return Optional.ofNullable(color);
+    }
+
+    /** The line it goes to; empty if it calls {@link #onSelect()} or nothing. */
+    public OptionalInt line() {
+        return line < 0 ? OptionalInt.empty() : OptionalInt.of(line);
+    }
+
+    public Optional<Runnable> onSelect() {
+        return Optional.ofNullable(onSelect);
+    }
+}

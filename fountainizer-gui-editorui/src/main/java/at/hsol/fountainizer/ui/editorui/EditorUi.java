@@ -25,7 +25,7 @@ public class EditorUi extends Application {
     @Override
     public void start(Stage stage) {
         EditorFonts.load();
-        workspace = new Workspace(file -> getHostServices().showDocument(file.toUri().toString()));
+        workspace = new Workspace(getHostServices()::showDocument);
         EditorWindow window = workspace.firstWindow(stage);
         if (!workspace.restoreLastSession(window)) {
             workspace.emptyScript(window); // replaced by the first file that is opened

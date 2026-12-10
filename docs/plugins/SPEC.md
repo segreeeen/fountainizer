@@ -482,7 +482,7 @@ context.ui().addPane(...)                            // eigener Bereich, gleiche
 - Ein `Item` hat einen Text, optional eine zweite Zeile (`detail`), ein Symbol und eine Farbe (z. B. die einer
   Person): `withDetail`, `withIcon`, `withColor`. Ein Klick springt im Skript zu `jumpTo(zeile)` oder ruft
   `onSelect` auf dem Thread des Plugins auf.
-  Rechtsklick zeigt die Aktionen, die das Plugin der Liste gibt (`itemActions(...)`, mit dem Eintrag im
+  Rechtsklick zeigt die Aktionen, die das Plugin der Liste gibt (`withItemActions(...)`, mit dem Eintrag im
   `ActionContext`). Aussehen, Filterfeld und Tastatur sind die der eingebauten Listen (Szenen, Figuren, Notizen).
 - Eigene Bereiche verhalten sich wie die eingebauten: andocken an jede Seite, schweben, einklappen, Platz merken
   (die Kennung `plugin.<id>.<bereich>` steht im gespeicherten Layout). Fehlt das Plugin später, wird sein Platz im
@@ -586,15 +586,16 @@ Component participants(Value<List<Person>> people) {
 ```
 
 - **Anordnen:** `Column` (untereinander), `Row` (nebeneinander), `Grid` (Raster mit Spalten), `Scroll`
-  (scrollbar), `Tabs`, `Section` (aufklappbar, mit Überschrift), `Split` (zwei Teile mit verschiebbarer Grenze).
-  Abstände und Ausrichtung in den Stufen des Editors (klein, mittel, groß), nicht in Pixeln; was wächst, sagt
-  `grow()`.
+  (scrollbar), `Tabs`, `Section` (aufklappbar, mit Überschrift), `Split` (zwei Teile mit verschiebbarer Grenze:
+  `Split.sideBySide`, `Split.aboveEachOther`). Abstände und Ausrichtung in den Stufen des Editors (klein, mittel,
+  groß), nicht in Pixeln; was wächst, sagt `grow()`.
 - **Anzeigen:** `Text` (normal, Überschrift, gedämpft, Warnung, Fehler; fest oder aus einem `Value<String>`),
-  `Icon` (7.1), `Dot` (Farbpunkt), `Image` (aus einer Datei in der JAR des Plugins), `Level` (Pegel 0–1), `Progress`
-  (Anteil oder unbestimmt), `Separator`, `Link` (öffnet eine Adresse im Browser, mit Rückfrage).
+  `Icon` (7.1), `Dot` (Farbpunkt), `Image` (aus den Bytes einer Bilddatei, die das Plugin selbst aus seiner JAR
+  liest: `Image.of(bytes)`), `Level` (Pegel 0–1), `Progress` (Anteil oder unbestimmt), `Separator`, `Link` (öffnet
+  eine Adresse im Browser, mit Rückfrage).
 - **Eingeben:** `Button` (mit einer Aktion, 7.1, oder einem Rückruf), `Toggle`, `Checkbox`, `TextField` und
-  `TextArea`, `NumberField` (mit Grenzen), `Slider`, `Choice` (fest oder aus einem `Value<List<Choice>>`),
-  `FileField` und `FolderField`. Jedes Eingabefeld ist mit einer `Variable` verbunden (6.4): Es zeigt ihren Wert und
+  `TextArea`, `NumberField` (mit Grenzen), `Slider`, `ChoiceField` (fest oder aus einem `Value<List<Choice>>`;
+  `Choice` ist ein Eintrag zur Auswahl), `FileField` und `FolderField`. Jedes Eingabefeld ist mit einer `Variable` verbunden (6.4): Es zeigt ihren Wert und
   schreibt jede Eingabe hinein; das Plugin erfährt es über `onChange`.
 - **Listen und Tabellen:** `ItemList` (wie 7.3, mit Filterfeld, Klick und Rechtsklick) und `Table` (Spalten mit
   Überschrift, sortierbar, eine Zeile auswählbar), aus einem `Value<List<…>>`.

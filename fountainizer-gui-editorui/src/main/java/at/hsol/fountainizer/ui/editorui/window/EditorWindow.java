@@ -73,6 +73,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -215,7 +216,7 @@ public final class EditorWindow {
         });
     }
 
-    Stage stage() {
+    public Stage stage() {
         return stage;
     }
 
@@ -422,7 +423,8 @@ public final class EditorWindow {
         document.requestFocus();
     }
 
-    Optional<ScriptDocument> selected() {
+    /** The script in the selected tab; empty without tabs. */
+    public Optional<ScriptDocument> selected() {
         return Optional.ofNullable(tabs.getSelectionModel().getSelectedItem()).map(ScriptDocument::of);
     }
 
@@ -661,8 +663,13 @@ public final class EditorWindow {
         notices.show(level, text);
     }
 
+    /** Opens {@code address} in the browser of the system. */
+    public void showAddress(URI address) {
+        workspace.showAddress(address);
+    }
+
     /** Whether the pane with this id ({@link DockLayout}) is shown in the window. */
-    BooleanProperty paneShownProperty(String id) {
+    public BooleanProperty paneShownProperty(String id) {
         return dock.shownProperty(id);
     }
 

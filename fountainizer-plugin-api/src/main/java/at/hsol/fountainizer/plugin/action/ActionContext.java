@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.plugin.action;
 
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.plugin.component.Item;
 
 import java.util.Optional;
 
@@ -18,4 +19,9 @@ public interface ActionContext {
      * is no script, or if the editor has not parsed it yet.
      */
     Optional<ParserResult> parsedScript();
+
+    /** The entry of a list whose context menu the action was chosen in ({@code ItemList.withItemActions}). */
+    default Optional<Item> item() {
+        return Optional.empty();
+    }
 }

@@ -26,6 +26,7 @@ import javafx.scene.layout.VBox;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -60,6 +61,8 @@ public final class DockablePane {
     private final Map<DockLayout.Side, RadioMenuItem> sideItems = new EnumMap<>(DockLayout.Side.class);
     private final Button floatButton = new Button();
     private final Button hideButton = new Button(null, Icon.CROSS.node());
+    /** Runs when the pane is taken away for good ({@link DockArea#remove}). */
+    private Runnable onRemoved = () -> { };
 
     /**
      * @param id      as in {@link DockLayout#PANES}
@@ -116,6 +119,19 @@ public final class DockablePane {
 
     public void setTitle(String text) {
         title.setText(text);
+    }
+
+    /**
+     * Runs {@code onRemoved} when the pane is taken away for good, such as the pane of a plugin that stops; not when
+     * it is hidden or moved.
+     */
+    public void onRemoved(Runnable onRemoved) {
+        this.onRemoved = Objects.requireNonNull(onRemoved);
+    }
+
+    /** The pane is taken away for good. */
+    void removed() {
+        onRemoved.run();
     }
 
     public String id() {

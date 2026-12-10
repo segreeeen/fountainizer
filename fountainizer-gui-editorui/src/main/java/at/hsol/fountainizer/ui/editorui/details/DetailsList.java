@@ -47,10 +47,10 @@ import java.util.stream.Stream;
  *
  * @param <T> what an entry shows
  */
-final class DetailsList<T> {
+public final class DetailsList<T> {
 
     /** What a cell shows: made once per cell, then filled with the entry it shows. */
-    interface Entry<T> {
+    public interface Entry<T> {
 
         Node node();
 
@@ -85,7 +85,7 @@ final class DetailsList<T> {
      * @param chosen     goes to the entry clicked (or chosen with Enter)
      * @param matches    whether an entry matches what is typed in the filter (given in lower case, stripped)
      */
-    DetailsList(String styleClass, String none, Supplier<Entry<T>> entries, Consumer<T> chosen,
+    public DetailsList(String styleClass, String none, Supplier<Entry<T>> entries, Consumer<T> chosen,
                 BiPredicate<T, String> matches) {
         this.matches = matches;
         this.none = new Label(none);
@@ -129,7 +129,7 @@ final class DetailsList<T> {
         });
     }
 
-    Node node() {
+    public Node node() {
         return node;
     }
 
@@ -148,12 +148,12 @@ final class DetailsList<T> {
     }
 
     /** What of an entry stays when the list is shown anew (e.g. a key), so a chosen entry stays chosen. */
-    void identifiedBy(Function<T, Object> identity) {
+    public void identifiedBy(Function<T, Object> identity) {
         this.identity = identity;
     }
 
     /** The entries, as far as the filter lets them through; the ones chosen stay chosen if they are among them. */
-    void show(List<T> items) {
+    public void show(List<T> items) {
         all = List.copyOf(items);
         applyFilter();
     }
@@ -170,7 +170,7 @@ final class DetailsList<T> {
     }
 
     /** Whether {@code text} contains the query (given in lower case), case ignored. */
-    static boolean contains(String text, String query) {
+    public static boolean contains(String text, String query) {
         return text != null && text.toLowerCase(Locale.ROOT).contains(query);
     }
 
