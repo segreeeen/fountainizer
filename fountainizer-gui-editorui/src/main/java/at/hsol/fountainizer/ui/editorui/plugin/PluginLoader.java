@@ -202,9 +202,19 @@ final class PluginLoader {
      * @param granted the permissions the user granted to the plugin with an id (spec, 4.4)
      */
     List<Result> loadAll(Path directory, Predicate<String> enabled, Function<String, Set<String>> granted) {
+        return loadAll(folders(directory), enabled, granted);
+    }
+
+    /**
+     * The plugins in {@code folders}, in this order; of two with the same id, the first is loaded.
+     *
+     * @param enabled whether the plugin with an id is switched on
+     * @param granted the permissions the user granted to the plugin with an id (spec, 4.4)
+     */
+    List<Result> loadAll(List<Path> folders, Predicate<String> enabled, Function<String, Set<String>> granted) {
         List<Result> results = new ArrayList<>();
         Set<String> ids = new HashSet<>();
-        for (Path folder : folders(directory)) {
+        for (Path folder : folders) {
             Result result = load(folder, enabled, granted, ids);
             if (result instanceof Rejected rejected) {
                 LOG.log(System.Logger.Level.WARNING, "The plugin {0} was not loaded: {1}", rejected.name(),

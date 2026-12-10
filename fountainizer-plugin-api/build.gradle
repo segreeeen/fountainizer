@@ -1,9 +1,10 @@
 plugins {
     id 'java-library'
+    id 'maven-publish'
 }
 
 group = 'at.hsol'
-version = '0.1'
+version = '1.0.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
@@ -19,4 +20,17 @@ dependencies {
 
 test {
     useJUnitPlatform()
+}
+
+java {
+    withSourcesJar() // so that plugin authors see the documentation in their IDE
+}
+
+// Plugins compile against it (plugin spec, 4.2): ./gradlew publishToMavenLocal
+publishing {
+    publications {
+        maven(MavenPublication) {
+            from components.java
+        }
+    }
 }

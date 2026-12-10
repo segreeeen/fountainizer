@@ -41,6 +41,12 @@ import java.util.stream.Collectors;
 public final class PluginHost {
 
     private static final System.Logger LOG = System.getLogger(PluginHost.class.getName());
+    /**
+     * The system property with the folder of a plugin under development, laid out like an installed one: started
+     * with the editor in addition to those installed, always on, with the permissions it asks for (plugin spec, 4.2).
+     * {@code runFountainizer} of the Gradle plugin sets it.
+     */
+    public static final String DEVELOPMENT_PROPERTY = "fountainizer.devPlugin";
     /** How long the editor waits for each plugin to stop when it closes. */
     private static final long STOP_MILLIS = 1000;
 
@@ -97,7 +103,14 @@ public final class PluginHost {
         }
         savedSettings.stringPropertyNames().stream().filter(key -> key.startsWith("plugins."))
                 .forEach(key -> management.setProperty(key, savedSettings.getProperty(key)));
-        for (PluginLoader.Result result : loader.loadAll(directory, this::isOn, this::granted)) {
+        Optional<Path> development = developmentFolder();
+        List<Path> folders = new ArrayList<>();
+        development.ifPresent(folders::add); // first: it wins over an installed version of itself
+        folders.addAll(PluginLoader.folders(directory));
+        for (PluginLoader.Result result : loader.loadAll(folders,
+                id -> development.isPresent() && isDevelopment(id, development.get()) || isOn(id),
+                id -> development.isPresent() && isDevelopment(id, development.get())
+                        ? requested(development.get()) : granted(id))) {
             switch (result) {
                 case PluginLoader.Loaded loaded -> {
                     running.add(new RunningPlugin(loaded, this));
@@ -125,6 +138,24 @@ public final class PluginHost {
     /** The plugin in {@code folder} failed in its start and stays off (spec, 5.4). Call from any thread. */
     void startFailed(Path folder, String reason) {
         Platform.runLater(() -> started.put(folder, new Started(InstalledPlugin.Status.FAILED, reason)));
+    }
+
+    /** The folder of the plugin under development, if the editor was started with one. */
+    private static Optional<Path> developmentFolder() {
+        return Optional.ofNullable(System.getProperty(DEVELOPMENT_PROPERTY)).filter(folder -> !folder.isBlank())
+                .map(Path::of);
+    }
+
+    /** Whether {@code id} is the plugin under development in {@code folder}. */
+    private static boolean isDevelopment(String id, Path folder) {
+        return PluginLoader.jarIn(folder).flatMap(PluginHost::readInfo).map(PluginInfo::id).filter(id::equals)
+                .isPresent();
+    }
+
+    /** What the plugin in {@code folder} asks for: granted to a plugin under development. */
+    private static Set<String> requested(Path folder) {
+        return PluginLoader.jarIn(folder).flatMap(PluginHost::readInfo)
+                .<Set<String>>map(info -> Set.copyOf(info.permissions())).orElse(Set.of());
     }
 
     private boolean isOn(String id) {
