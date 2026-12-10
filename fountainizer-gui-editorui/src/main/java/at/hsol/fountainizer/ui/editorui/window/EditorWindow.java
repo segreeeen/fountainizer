@@ -29,6 +29,7 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -312,20 +313,33 @@ public final class EditorWindow {
                 stage.isMaximized(), selectedIndex, sessionTabs, dock.layout()));
     }
 
-    /** Puts the window where it was; the position only if it is still on a screen (one may be unplugged). */
+    /**
+     * Puts the window where it was, on the screen that holds its middle (another one if that screen is unplugged), and
+     * moved so far that its title bar is on that screen: a window whose title bar is off the screens can be neither
+     * moved nor used.
+     */
     void place(Session.Window state) {
         if (state.width() > 0 && state.height() > 0) {
-            stage.setWidth(state.width());
-            stage.setHeight(state.height());
-            boolean onAScreen = !Screen.getScreensForRectangle(
-                    state.x(), state.y(), state.width(), state.height()).isEmpty();
-            if (onAScreen) {
-                stage.setX(state.x());
-                stage.setY(state.y());
-            }
+            Rectangle2D area = screenFor(state).getVisualBounds();
+            double width = Math.min(state.width(), area.getWidth());
+            double height = Math.min(state.height(), area.getHeight());
+            stage.setWidth(width);
+            stage.setHeight(height);
+            stage.setX(Math.clamp(state.x(), area.getMinX(), area.getMaxX() - width));
+            stage.setY(Math.clamp(state.y(), area.getMinY(), area.getMaxY() - height));
         }
         stage.setMaximized(state.maximized());
         dock.use(state.layout());
+    }
+
+    /** The screen that holds the middle of the window, else the one it overlaps, else the main screen. */
+    private static Screen screenFor(Session.Window state) {
+        double middleX = state.x() + state.width() / 2;
+        double middleY = state.y() + state.height() / 2;
+        return Screen.getScreensForRectangle(middleX, middleY, 1, 1).stream().findFirst()
+                .or(() -> Screen.getScreensForRectangle(state.x(), state.y(), state.width(), state.height()).stream()
+                        .findFirst())
+                .orElse(Screen.getPrimary());
     }
 
     /** Closes the window and its tabs, without asking. */
