@@ -1,0 +1,143 @@
+package at.hsol.fountainizer.ui.editorui.window;
+
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
+import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
+import at.hsol.fountainizer.ui.editorui.editor.EditorZoom;
+import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
+import at.hsol.fountainizer.ui.editorui.extension.Origin;
+import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
+import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
+import javafx.beans.property.Property;
+import javafx.scene.control.TextInputControl;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/**
+ * The editor's own actions and menus. They are added to the {@link Extensions} like those of a plugin, as the first
+ * block of every place, and look exactly as they did before the places could be extended.
+ */
+final class BuiltInParts {
+
+    private final Extensions extensions;
+    private final Map<EditorAction, WindowAction> actions = new EnumMap<>(EditorAction.class);
+
+    private BuiltInParts(Extensions extensions) {
+        this.extensions = extensions;
+    }
+
+    static void addTo(Extensions extensions) {
+        BuiltInParts parts = new BuiltInParts(extensions);
+        parts.addActions();
+        parts.addMenus();
+    }
+
+    /**
+     * Every action that is done in a window. Completing a name and the actions on lines are left out: the editor
+     * runs them itself when their keys are pressed in it.
+     */
+    private void addActions() {
+        for (EditorAction action : EditorAction.values()) {
+            WindowAction windowAction = windowAction(action);
+            if (windowAction != null) {
+                actions.put(action, windowAction);
+                extensions.addAction(Origin.EDITOR, windowAction);
+            }
+        }
+    }
+
+    /** What {@code action} does in a window; null if the editor runs it itself. */
+    private static WindowAction windowAction(EditorAction action) {
+        return switch (action) {
+            case NEW -> running(action, window -> window.workspace().newScript(window));
+            case OPEN -> running(action, window -> window.workspace().open(window));
+            case SAVE -> onScript(action, (window, script) -> window.workspace().save(window, script));
+            case SAVE_AS -> onScript(action, (window, script) -> window.workspace().saveAs(window, script));
+            case EXPORT -> onScript(action, (window, script) -> window.workspace().export(window, script));
+            case PROPERTIES -> onScript(action, (window, script) -> window.workspace().showProperties(window, script));
+            case VERSIONS -> onScript(action, (window, script) -> window.workspace().showVersions(window, script));
+            case UNSAVED -> running(action, window -> window.workspace().showUnsavedScripts(window));
+            case CLOSE_TAB -> onScript(action, (window, script) -> window.workspace().close(script));
+            case SETTINGS -> running(action, window -> window.workspace().showSettings(window));
+            case QUIT -> running(action, window -> window.workspace().quit());
+            case BOLD, ITALIC, UNDERLINE, NOTE, BONEYARD, HEADING, CHARACTER, TRANSITION, CENTERED, LYRICS,
+                 PAGE_BREAK -> onScript(action, (window, script) -> script.run(action));
+            case ZOOM_IN -> running(action, window -> Theme.useEditorZoom(EditorZoom.larger(zoom())));
+            case ZOOM_OUT -> running(action, window -> Theme.useEditorZoom(EditorZoom.smaller(zoom())));
+            case ZOOM_RESET -> running(action, window -> Theme.useEditorZoom(EditorZoom.DEFAULT));
+            case FIND -> running(action, EditorWindow::openSearchBar);
+            case FIND_REPLACE -> running(action, EditorWindow::openFind);
+            case TOOLBAR -> switching(action, window -> window.barShownProperty(DockLayout.TOOLBAR));
+            case SEARCH -> switching(action, window -> window.barShownProperty(DockLayout.SEARCH));
+            case PREVIEW -> switching(action, window -> window.paneShownProperty(DockLayout.PREVIEW));
+            case DETAILS -> switching(action, window -> window.paneShownProperty(DockLayout.DETAILS));
+            case RESET_LAYOUT -> running(action, EditorWindow::resetLayout);
+            case COMPLETE_NAME, NEW_ELEMENT, NEW_LINE, MOVE_UP, MOVE_DOWN, SCROLL_UP, SCROLL_DOWN,
+                 SHOW_IN_DETAILS -> null;
+        };
+    }
+
+    private static int zoom() {
+        return Theme.editorZoomProperty().get();
+    }
+
+    private static WindowAction running(EditorAction action, Consumer<EditorWindow> run) {
+        return WindowAction.running(action, Messages.get(action.messageKey()), run);
+    }
+
+    /** An action on the script in front; without a script it does nothing. */
+    private static WindowAction onScript(EditorAction action, ScriptRun run) {
+        return running(action, window -> window.selected().ifPresent(script -> run.run(window, script)));
+    }
+
+    private static WindowAction switching(EditorAction action,
+                                          Function<EditorWindow, Property<Boolean>> state) {
+        return WindowAction.switching(action, Messages.get(action.messageKey()), state);
+    }
+
+    /** What an action does with the script in front of a window. */
+    @FunctionalInterface
+    private interface ScriptRun {
+        void run(EditorWindow window, ScriptDocument script);
+    }
+
+    /** The menus File, Edit and View (spec, 4.34, 4.45), in the order they always had. */
+    private void addMenus() {
+        Menus menus = extensions.menus();
+        menus.addToBar(Origin.EDITOR, Menus.FILE, Messages.get(MessageKey.MENU_FILE));
+        menus.addToBar(Origin.EDITOR, Menus.EDIT, Messages.get(MessageKey.MENU_EDIT));
+        menus.addToBar(Origin.EDITOR, Menus.VIEW, Messages.get(MessageKey.MENU_VIEW));
+
+        add(Menus.FILE, EditorAction.NEW, EditorAction.OPEN);
+        menus.add(Origin.EDITOR, Menus.FILE, new MenuEntry.Custom(EditorWindow::recentFilesMenu));
+        add(Menus.FILE, null, EditorAction.SAVE, EditorAction.SAVE_AS,
+                null, EditorAction.EXPORT, EditorAction.PROPERTIES,
+                null, EditorAction.VERSIONS, EditorAction.UNSAVED,
+                null, EditorAction.CLOSE_TAB,
+                null, EditorAction.SETTINGS,
+                null, EditorAction.QUIT);
+
+        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(window -> window.clipboardItem(
+                MessageKey.MENU_EDIT_CUT, "Shortcut+X", TextInputControl::cut, ScriptEditor::cut)));
+        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(window -> window.clipboardItem(
+                MessageKey.MENU_EDIT_COPY, "Shortcut+C", TextInputControl::copy, ScriptEditor::copy)));
+        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(window -> window.clipboardItem(
+                MessageKey.MENU_EDIT_PASTE, "Shortcut+V", TextInputControl::paste, ScriptEditor::paste)));
+        add(Menus.EDIT, null, EditorAction.FIND_REPLACE);
+
+        add(Menus.VIEW, EditorAction.TOOLBAR, EditorAction.SEARCH, EditorAction.PREVIEW, EditorAction.DETAILS,
+                null, EditorAction.RESET_LAYOUT);
+    }
+
+    /** Adds the actions to {@code menu} in this order; null stands for a line. */
+    private void add(String menu, EditorAction... entries) {
+        for (EditorAction action : entries) {
+            MenuEntry entry = action == null ? MenuEntry.SEPARATOR : new MenuEntry.ActionItem(actions.get(action));
+            extensions.menus().add(Origin.EDITOR, menu, entry);
+        }
+    }
+}

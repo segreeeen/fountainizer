@@ -149,11 +149,6 @@ public enum EditorAction implements Command {
         return this == NEW_ELEMENT || this == NEW_LINE;
     }
 
-    /** Whether the action is a button of the toolbar over the editor, run on the script of the selected tab. */
-    public boolean onScript() {
-        return group == Group.EMPHASIS || group == Group.ELEMENTS;
-    }
-
     /** The name of the action: its menu entry in the File and the View menu, else its name in the settings. */
     public MessageKey messageKey() {
         return messageKey;

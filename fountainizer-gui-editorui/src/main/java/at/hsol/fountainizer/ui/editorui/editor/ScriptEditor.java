@@ -756,7 +756,7 @@ public final class ScriptEditor {
         codeArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> lineKeys(script, event)); // after it: see lineKeys
     }
 
-    /** Does an action of the toolbar ({@link EditorAction#onScript()}) on the text: one step for undo. */
+    /** Does an action of the toolbar (emphasis or a Fountain element) on the text: one step for undo. */
     public void run(EditorAction action) {
         String text = codeArea.getText();
         int start = codeArea.getSelection().getStart();

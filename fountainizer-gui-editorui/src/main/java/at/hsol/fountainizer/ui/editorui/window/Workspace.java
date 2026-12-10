@@ -63,6 +63,8 @@ public final class Workspace {
     private static final double NEW_WINDOW_OFFSET = 40;
 
     private final List<EditorWindow> windows = new ArrayList<>();
+    /** What the windows show in their menus, and later what plugins add (plugin spec, 7.2). */
+    private final Extensions extensions = Extensions.withBuiltInParts();
     /** One after the other, so two saves never write a file at the same time: recent files and settings. */
     private final ExecutorService settingsSaver = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "settings-and-recent-files");
@@ -103,6 +105,10 @@ public final class Workspace {
             int percent = zoom.intValue();
             settingsSaver.execute(() -> EditorZoom.save(EditorHome.settings(), percent));
         });
+    }
+
+    Extensions extensions() {
+        return extensions;
     }
 
     /** Starts the backups; call once, when the first window is there. */

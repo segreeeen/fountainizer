@@ -11,7 +11,6 @@ import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
 import at.hsol.fountainizer.ui.editorui.dock.DockablePane;
 import at.hsol.fountainizer.ui.editorui.dock.ScriptToolbar;
 import at.hsol.fountainizer.ui.editorui.dock.TabDragging;
-import at.hsol.fountainizer.ui.editorui.editor.EditorZoom;
 import at.hsol.fountainizer.ui.editorui.editor.NameCompletion;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
@@ -22,7 +21,10 @@ import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
 import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
@@ -60,7 +62,6 @@ import javafx.stage.StageStyle;
 
 import java.nio.file.Path;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -96,22 +97,29 @@ public final class EditorWindow {
     private final ToggleButton pdfButton = new ToggleButton(Messages.get(MessageKey.PREVIEW_PDF));
     /** HTML or PDF, for every tab of the window. */
     private ScriptView.PreviewMode previewMode = ScriptView.PreviewMode.HTML;
-    /** The entries of the File menu, to give them the current shortcuts. */
-    private final Map<EditorAction, MenuItem> menuItems = new EnumMap<>(EditorAction.class);
+    /** The menus of the window, built from the {@link Extensions} of the application. */
+    private final MenuBar menuBar = new MenuBar();
+    /** The entries of the menu bar that are actions, by the id of the action, to give them their shortcuts. */
+    private final Map<String, MenuItem> menuItems = new HashMap<>();
     /** Search and replace for the script in front (spec, 4.30); made when first used. */
     private FindDialog find;
     /** The toolbar and the search bar of the window, at its edges or floating (spec, 4.31, 4.32). */
     private final ScriptToolbar toolbar =
-            new ScriptToolbar(action -> withSelected(document -> document.run(action)).run());
+            new ScriptToolbar(action -> selected().ifPresent(document -> document.run(action)));
     private final SearchBar searchBar = new SearchBar();
     private DockBars dockBars;
     /** Documents whose selection the toolbar follows while they are in front; each is asked only once. */
     private final Set<ScriptDocument> emphasisFollowed = Collections.newSetFromMap(new WeakHashMap<>());
-    /** The shortcuts of the toolbar actions and the zoom, as put into the scene; replaced when they change. */
+    /**
+     * The shortcuts of the actions that have no entry in the menu bar (the toolbar, the search bar, the zoom), as
+     * put into the scene; replaced when they change.
+     */
     private final Map<KeyCombination, Runnable> scriptAccelerators = new HashMap<>();
     /** Held here: the shortcuts know it only weakly, so a closed window can go. */
     private final ChangeListener<Shortcuts> shortcutsChanged = (observable, oldShortcuts, shortcuts) ->
             useShortcuts(shortcuts);
+    /** Held here: the extensions know it only weakly, so a closed window can go. */
+    private final InvalidationListener extensionsChanged = observable -> buildMenus();
 
     EditorWindow(Stage stage, Workspace workspace) {
         this.stage = stage;
@@ -152,9 +160,10 @@ public final class EditorWindow {
         searchBar.shown(dockBars.shownProperty(DockLayout.SEARCH).get(), null);
         toolbar.setEditing(false);
         stage.initStyle(StageStyle.EXTENDED); // the window's own title bar, in the palette's colors (spec, 4.24)
-        Scene scene = new Scene(new BorderPane(dockBars.node(), header(menuBar()), null, null, null), WIDTH, HEIGHT);
+        Scene scene = new Scene(new BorderPane(dockBars.node(), header(menuBar), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
-        useShortcuts(Shortcuts.current());
+        buildMenus();
+        workspace.extensions().revisionProperty().addListener(new WeakInvalidationListener(extensionsChanged));
         Shortcuts.property().addListener(new WeakChangeListener<>(shortcutsChanged));
         showTitle(null);
         tabs.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
@@ -381,11 +390,10 @@ public final class EditorWindow {
         document.requestFocus();
     }
 
-    private Optional<ScriptDocument> selected() {
+    Optional<ScriptDocument> selected() {
         return Optional.ofNullable(tabs.getSelectionModel().getSelectedItem()).map(ScriptDocument::of);
     }
 
-    /** The name of the selected script, also when it changes (a placeholder changes while typing). */
     /**
      * The title bar of the window, drawn by the editor (spec, 4.24): the menus at the left, the title in the middle,
      * the buttons of the system (minimize, maximize, close) at the right. Dragged at its free space and the title.
@@ -414,61 +422,60 @@ public final class EditorWindow {
 
     // ---- Menu ----
 
-    private MenuBar menuBar() {
+    /**
+     * Builds the menus of the menu bar from the {@link Extensions}, again whenever they change, and gives the
+     * actions their shortcuts.
+     */
+    private void buildMenus() {
+        menuItems.clear();
+        Menus menus = workspace.extensions().menus();
+        menuBar.getMenus().setAll(menus.bar().stream().map(menu -> menu(menu.name(), menu.id())).toList());
+        useShortcuts(Shortcuts.current());
+    }
+
+    private Menu menu(String name, String id) {
+        Menu menu = new Menu(name);
+        menu.getItems().setAll(workspace.extensions().menus().entries(id).stream().map(this::menuItem).toList());
+        return menu;
+    }
+
+    private MenuItem menuItem(MenuEntry entry) {
+        return switch (entry) {
+            case MenuEntry.ActionItem(WindowAction action) -> actionItem(action);
+            case MenuEntry.Submenu(String id, String name) -> menu(name, id);
+            case MenuEntry.Separator separator -> new SeparatorMenuItem();
+            case MenuEntry.Custom(var make) -> make.apply(this);
+        };
+    }
+
+    /** An action in a menu: with a check mark if it switches something of the window on and off. */
+    private MenuItem actionItem(WindowAction action) {
+        MenuItem item = action.state(this).<MenuItem>map(state -> {
+            CheckMenuItem checked = new CheckMenuItem(action.name());
+            checked.selectedProperty().bindBidirectional(state);
+            return checked;
+        }).orElseGet(() -> {
+            MenuItem plain = new MenuItem(action.name());
+            plain.setOnAction(event -> action.run(this));
+            return plain;
+        });
+        menuItems.putIfAbsent(action.command().id(), item); // the shortcut goes to its first entry only
+        return item;
+    }
+
+    /** The submenu "Zuletzt geöffnet" of the File menu, filled when it opens. */
+    MenuItem recentFilesMenu() {
         Menu recent = new Menu(Messages.get(MessageKey.MENU_FILE_RECENT));
         recent.setOnShowing(event -> fillRecentFiles(recent));
         recent.getItems().add(new MenuItem()); // a menu without entries does not open
-
-        Menu file = new Menu(Messages.get(MessageKey.MENU_FILE), null,
-                item(EditorAction.NEW, () -> workspace.newScript(this)),
-                item(EditorAction.OPEN, () -> workspace.open(this)),
-                recent,
-                new SeparatorMenuItem(),
-                item(EditorAction.SAVE, withSelected(document -> workspace.save(this, document))),
-                item(EditorAction.SAVE_AS, withSelected(document -> workspace.saveAs(this, document))),
-                new SeparatorMenuItem(),
-                item(EditorAction.EXPORT, withSelected(document -> workspace.export(this, document))),
-                item(EditorAction.PROPERTIES, withSelected(document -> workspace.showProperties(this, document))),
-                new SeparatorMenuItem(),
-                item(EditorAction.VERSIONS, withSelected(document -> workspace.showVersions(this, document))),
-                item(EditorAction.UNSAVED, () -> workspace.showUnsavedScripts(this)),
-                new SeparatorMenuItem(),
-                item(EditorAction.CLOSE_TAB, withSelected(workspace::close)),
-                new SeparatorMenuItem(),
-                item(EditorAction.SETTINGS, () -> workspace.showSettings(this)),
-                new SeparatorMenuItem(),
-                item(EditorAction.QUIT, workspace::quit));
-        CheckMenuItem preview = new CheckMenuItem(Messages.get(MessageKey.MENU_VIEW_PREVIEW));
-        preview.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.PREVIEW));
-        CheckMenuItem toolbarShown = new CheckMenuItem(Messages.get(MessageKey.MENU_VIEW_TOOLBAR));
-        toolbarShown.selectedProperty().bindBidirectional(dockBars.shownProperty(DockLayout.TOOLBAR));
-        CheckMenuItem searchShown = new CheckMenuItem(Messages.get(MessageKey.MENU_VIEW_SEARCH));
-        searchShown.selectedProperty().bindBidirectional(dockBars.shownProperty(DockLayout.SEARCH));
-        CheckMenuItem details = new CheckMenuItem(Messages.get(MessageKey.MENU_VIEW_DETAILS));
-        details.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.DETAILS));
-        MenuItem resetLayout = item(EditorAction.RESET_LAYOUT, () -> dock.use(DockLayout.defaults()));
-        // their shortcuts too (spec, 4.45)
-        menuItems.put(EditorAction.PREVIEW, preview);
-        menuItems.put(EditorAction.TOOLBAR, toolbarShown);
-        menuItems.put(EditorAction.SEARCH, searchShown);
-        menuItems.put(EditorAction.DETAILS, details);
-        Menu view = new Menu(Messages.get(MessageKey.MENU_VIEW), null, toolbarShown, searchShown, preview, details,
-                new SeparatorMenuItem(),
-                resetLayout);
-        Menu edit = new Menu(Messages.get(MessageKey.MENU_EDIT), null,
-                clipboardItem(MessageKey.MENU_EDIT_CUT, "Shortcut+X", TextInputControl::cut, ScriptEditor::cut),
-                clipboardItem(MessageKey.MENU_EDIT_COPY, "Shortcut+C", TextInputControl::copy, ScriptEditor::copy),
-                clipboardItem(MessageKey.MENU_EDIT_PASTE, "Shortcut+V", TextInputControl::paste, ScriptEditor::paste),
-                new SeparatorMenuItem(),
-                item(EditorAction.FIND_REPLACE, this::openFind));
-        return new MenuBar(file, edit, view);
+        return recent;
     }
 
     /**
      * Cut, copy or paste (spec, 4.34) for what has the focus: a text field, else the editor in front. The keys are
      * fixed; the editor and the fields handle them themselves, the menu entry is there when they do not.
      */
-    private MenuItem clipboardItem(MessageKey key, String keys, Consumer<TextInputControl> inField,
+    MenuItem clipboardItem(MessageKey key, String keys, Consumer<TextInputControl> inField,
                                    Consumer<ScriptEditor> inEditor) {
         MenuItem item = new MenuItem(Messages.get(key));
         item.setAccelerator(KeyCombination.valueOf(keys));
@@ -484,7 +491,7 @@ public final class EditorWindow {
     }
 
     /** Opens search and replace for the script in front (spec, 4.30). */
-    private void openFind() {
+    void openFind() {
         if (find == null) {
             find = new FindDialog(stage);
             find.onHidden(() -> searchBar.paused(false));
@@ -494,7 +501,7 @@ public final class EditorWindow {
     }
 
     /** Shows the search bar for the script in front (spec, 4.32). */
-    private void openSearchBar() {
+    void openSearchBar() {
         if (find != null) {
             find.close(); // only one of them marks
         }
@@ -535,51 +542,45 @@ public final class EditorWindow {
         }).toList());
     }
 
-    private Runnable withSelected(Consumer<ScriptDocument> action) {
-        return () -> selected().ifPresent(action);
+    Workspace workspace() {
+        return workspace;
     }
 
-    private MenuItem item(EditorAction action, Runnable run) {
-        MenuItem item = new MenuItem(Messages.get(action.messageKey()));
-        item.setOnAction(event -> run.run());
-        menuItems.put(action, item);
-        return item;
+    /** Whether the pane with this id ({@link DockLayout}) is shown in the window. */
+    BooleanProperty paneShownProperty(String id) {
+        return dock.shownProperty(id);
     }
 
-    /**
-     * Gives the menu entries and the toolbar actions their shortcuts (spec, 4.13). Completing a name asks
-     * {@link Shortcuts#current()} itself ({@link NameCompletion}).
-     */
-    /** What a zoom action does (spec, 4.21); none for other actions. */
-    private static Optional<Runnable> zoom(EditorAction action) {
-        return Optional.ofNullable(switch (action) {
-            case ZOOM_IN -> () -> Theme.useEditorZoom(EditorZoom.larger(Theme.editorZoomProperty().get()));
-            case ZOOM_OUT -> () -> Theme.useEditorZoom(EditorZoom.smaller(Theme.editorZoomProperty().get()));
-            case ZOOM_RESET -> () -> Theme.useEditorZoom(EditorZoom.DEFAULT);
-            default -> null;
-        });
+    /** Whether the bar with this id ({@link DockLayout}) is shown in the window. */
+    BooleanProperty barShownProperty(String id) {
+        return dockBars.shownProperty(id);
+    }
+
+    /** Puts the panes and bars where they were at first (spec, 4.45). */
+    void resetLayout() {
+        dock.use(DockLayout.defaults());
     }
 
     /**
-     * What an action does when its shortcut is pressed anywhere in the window: the toolbar actions on the script in
-     * front, the search bar (spec, 4.32), the zoom; none for the actions of the menu and of the editor.
+     * Gives the actions their shortcuts (spec, 4.13): an action with an entry in the menu bar as the shortcut of that
+     * entry, any other one in the whole window. Completing a name asks {@link Shortcuts#current()} itself
+     * ({@link NameCompletion}).
      */
-    private Optional<Runnable> byAccelerator(EditorAction action) {
-        if (action.onScript()) {
-            return Optional.of(withSelected(document -> document.run(action)));
-        }
-        return action == EditorAction.FIND ? Optional.of(this::openSearchBar) : zoom(action);
-    }
-
     private void useShortcuts(Shortcuts shortcuts) {
-        menuItems.forEach((action, item) -> item.setAccelerator(shortcuts.of(action).orElse(null))); // null: none
         Map<KeyCombination, Runnable> accelerators = stage.getScene().getAccelerators();
         scriptAccelerators.forEach(accelerators::remove);
         scriptAccelerators.clear();
-        Stream.of(EditorAction.values()).forEach(action -> shortcuts.of(action)
-                .ifPresent(shortcut -> byAccelerator(action).ifPresent(run -> scriptAccelerators.put(shortcut, run))));
-        EditorAction.KEYPAD_ZOOM.forEach((keys, action) ->
-                scriptAccelerators.putIfAbsent(keys, zoom(action).orElseThrow()));
+        for (WindowAction action : workspace.extensions().actions()) {
+            Optional<KeyCombination> shortcut = shortcuts.of(action.command());
+            MenuItem item = menuItems.get(action.command().id());
+            if (item != null) {
+                item.setAccelerator(shortcut.orElse(null)); // null: none
+            } else {
+                shortcut.ifPresent(keys -> scriptAccelerators.put(keys, () -> action.run(this)));
+            }
+        }
+        EditorAction.KEYPAD_ZOOM.forEach((keys, zoom) -> workspace.extensions().action(zoom.id())
+                .ifPresent(action -> scriptAccelerators.putIfAbsent(keys, () -> action.run(this))));
         accelerators.putAll(scriptAccelerators);
     }
 }
