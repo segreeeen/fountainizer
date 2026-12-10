@@ -31,12 +31,22 @@ Diese beiden Plugins werden **nicht** jetzt gebaut. Sie sind der Maßstab, an de
   SecurityManagers keine Abschottung innerhalb der JVM mehr. Das Framework macht sichtbar, was ein Plugin tun will
   (Abschnitt 4.4), und fängt seine Fehler ab (Abschnitt 5.4); vor bösartigem Code schützt es nicht. Das steht auch
   so in der Verwaltung der Plugins.
+- **Bausteine statt Zugriff:** Vor Versehen schützt das Framework dagegen sehr wohl. Plugins bauen mit den
+  Bausteinen des Frameworks, bekommen keinen Zugriff auf JavaFX und die Klassen des Editors, und ihr Code läuft nie
+  auf dem JavaFX-Thread (Abschnitt 6.3). Eigene JavaFX-Oberfläche gibt es nur in Steckplätzen, die das Framework
+  einbindet, mit eigener Berechtigung (Abschnitt 6.5).
 
 ## 3. Begriffe
 
 - **Plugin:** eine Erweiterung, eine JAR (Abschnitt 4.1).
 - **Plugin-API:** das Modul `fountainizer-plugin-api`, das einzige, was ein Plugin vom Editor sieht. Dazu kommen
-  die Typen von `fountainizer-api` (Parser-Ergebnis, Zeilentypen) und JavaFX für eigene Oberfläche.
+  die Typen von `fountainizer-api` (Parser-Ergebnis, Zeilentypen). JavaFX gehört nicht dazu (6.3).
+- **Baustein:** ein Teil der Oberfläche, den ein Plugin beschreibt und der Editor baut, zeichnet und aktuell hält,
+  z. B. eine Aktion, ein Text in der Leiste unter dem Editor, eine Liste, ein Formular (Abschnitt 7).
+- **Komponente:** ein Stück Oberfläche, das ein Plugin aus den Bausteinen des Baukastens zusammensetzt (7.8).
+- **Thread des Plugins:** der Thread, auf dem der Editor den Code eines Plugins aufruft (6.2).
+- **Steckplatz:** eine Fläche, die das Framework einbindet und in der ein Plugin eigene JavaFX-Oberfläche baut
+  (6.5).
 - **Parser-Erweiterung:** der Teil eines Plugins, der den Parser erweitert (Abschnitt 9). Er wirkt überall, wo
   editorUI parst: Editor, Vorschau, Export.
 - **Skript vorne:** das Skript im ausgewählten Tab des Fensters, das den Fokus hat.
@@ -62,7 +72,9 @@ Die JAR ist ein **benanntes Modul** (`module-info.java`) und enthält:
   intakt (eigene `module-info`, Signaturen, `META-INF/services`), was beim Zusammenschmelzen zu einer „Fat-JAR“
   verloren ginge.
 
-`fountainizer-plugin-api`, `fountainizer-api` und JavaFX bringt der Editor mit; sie gehören nicht in die JAR.
+`fountainizer-plugin-api` und `fountainizer-api` bringt der Editor mit; sie gehören nicht in die JAR, ebenso
+`fountainizer-plugin-api-fx` und JavaFX. Die Module des Editors darf ein Plugin nie verwenden, JavaFX nur in
+Steckplätzen mit der Berechtigung `javafx` (6.5).
 
 ### 4.2 Plugins bauen: das Gradle-Plugin
 
@@ -89,13 +101,15 @@ dependencies {
 
 Das Gradle-Plugin
 
-- stellt Java 25 ein und fügt `fountainizer-plugin-api` und `fountainizer-api` (in der passenden Version) und
-  JavaFX als `compileOnly` hinzu; `api` in den Angaben ergibt sich aus der Version des Gradle-Plugins,
+- stellt Java 25 ein und fügt `fountainizer-plugin-api` und `fountainizer-api` (in der passenden Version) als
+  `compileOnly` hinzu, bei der Berechtigung `javafx` auch `fountainizer-plugin-api-fx` und JavaFX in der Version des
+  Editors (6.5); `api` in den Angaben ergibt sich aus der Version des Gradle-Plugins,
 - erzeugt `META-INF/fountainizer-plugin.properties` aus dem Block `fountainizerPlugin` (`version` kommt aus der
   `version` des Projekts),
 - packt die Abhängigkeiten aus `bundle` (mit ihren eigenen Abhängigkeiten) nach `META-INF/lib/`,
 - prüft beim Bauen (`checkFountainizerPlugin`): Modul vorhanden, genau ein `provides … Plugin`, gültige `id`,
-  bekannte Berechtigungen, keine API-Klassen in der JAR,
+  bekannte Berechtigungen, keine API-Klassen in der JAR, kein `requires` auf ein Modul des Editors und auf JavaFX
+  nur mit der Berechtigung `javafx` (6.3, 6.5),
 - startet mit **`./gradlew runFountainizer`** den Editor mit dem Plugin, ohne es zu installieren: eigener
   Einstellungsordner unter `run/`, Berechtigungen automatisch genehmigt, Debugger anschließbar (wie `runClient`
   bei Forge). Den Editor dafür holt es als Abhängigkeit.
@@ -138,6 +152,8 @@ Ein Plugin nennt in `permissions` (4.1), was es braucht. Bekannt sind:
 | Berechtigung | Bedeutung | Durchgesetzt? |
 |---|---|---|
 | `native` | lädt nativen Code (z. B. eine Spracherkennung) | **ja**: ohne Genehmigung kein nativer Zugriff (5.2) |
+| `javafx` | baut eigene Oberfläche mit JavaFX in Steckplätzen (6.5); ein Fehler darin kann den Editor verlangsamen oder anhalten | **ja**: ohne Genehmigung wird ein Plugin, das JavaFX verlangt, nicht geladen (5.1) |
+| `web` | zeigt eigene Webseiten (HTML und JavaScript, 7.9); ein Fehler im JavaScript kann den Editor verlangsamen oder anhalten | **ja**: ohne Genehmigung zeigt der Editor keine Webseite des Plugins, sondern einen Hinweis |
 | `network` | verbindet sich mit dem Netz | nein, nur angezeigt |
 | `microphone` | nimmt Ton auf | nein, nur angezeigt |
 | `files` | liest oder schreibt Dateien außerhalb seines Datenordners | nein, nur angezeigt |
@@ -164,6 +180,11 @@ Damit hat jedes Plugin seinen eigenen Class-Loader: Zwei Plugins können verschi
 mitbringen. Ein Plugin sieht vom Editor nur, was `fountainizer-plugin-api` und `fountainizer-api` exportieren; die
 Packages von editorUI bleiben unsichtbar.
 
+JavaFX und die Module des Editors liegen im Eltern-Layer und wären deshalb auflösbar. Der Editor prüft darum vor
+dem Anlegen des Layers die Module des Plugins und seiner Bibliotheken: Verlangt eines davon (`requires`) ein Modul
+des Editors, oder ein Modul `javafx.*` bzw. `fountainizer-plugin-api-fx` ohne genehmigte Berechtigung `javafx`, wird
+das Plugin nicht geladen und in der Verwaltung als „nicht kompatibel“ gezeigt, mit Begründung (6.3, 6.5).
+
 Bibliotheken für Plugin-Frameworks (PF4J, OSGi, Layrry) werden nicht verwendet: `ModuleLayer` und `ServiceLoader`
 aus dem JDK passen zum JPMS-Aufbau des Projekts und erlauben nativen Zugriff je Plugin (5.2), was mit PF4J
 (Classpath, unbenannte Module) nur für alle Plugins zugleich ginge.
@@ -187,8 +208,10 @@ gilt das als Fehler des Plugins (5.4).
 - Der Build prüft das mit **japicmp**: Er vergleicht die Plugin-API mit der zuletzt veröffentlichten Version und
   schlägt fehl, wenn eine Änderung inkompatibel ist. (Bis 1.0 veröffentlicht ist, gibt es noch nichts zu
   vergleichen.)
-- Die API besteht aus Schnittstellen, Records und Enums. Teile der API sind JavaFX-Typen (`Node` für eigene
-  Oberfläche); das Versprechen gilt für die eigenen Typen, die JavaFX-Version folgt der des Editors.
+- Die API besteht aus Schnittstellen, Records und Enums und enthält keine JavaFX-Typen (6.3); das Versprechen gilt
+  damit für die ganze API. Neue Bausteine kommen mit neuen Nebenversionen.
+- `fountainizer-plugin-api-fx` (6.5) hat dieselbe Version und dasselbe Versprechen für seine eigenen Typen. Die
+  JavaFX-Version folgt der des Editors; was ein Plugin darin von JavaFX selbst verwendet, ist nicht versprochen.
 
 ### 5.4 Fehler in Plugins
 
@@ -198,13 +221,16 @@ gilt das als Fehler des Plugins (5.4).
   Meldung.
 - Eine Parser-Erweiterung, die eine Ausnahme wirft, wird für die Sitzung abgeschaltet; das Skript wird ohne sie
   geparst (wie ohne das Plugin, 9.6), mit Hinweis.
-- Dauert ein Aufruf auf dem FX-Thread auffällig lange (über 1 s), wird das protokolliert, mit dem Namen des
-  Plugins.
+- Plugin-Code läuft nie auf dem JavaFX-Thread (6.2); ein langsames Plugin hält den Editor nicht an. Dauert ein
+  Aufruf auf dem Thread eines Plugins auffällig lange (über 1 s), wird das protokolliert, mit dem Namen des
+  Plugins; hängt er (über 10 s), zeigt die Verwaltung das beim Plugin.
+- Fehler und Hänger in Steckplätzen (6.5) behandelt der Editor eigens: Eine Ausnahme ersetzt nur den Steckplatz,
+  ein Hänger des JavaFX-Threads wird dem Plugin zugeordnet.
 
 ## 6. Die Plugin-API: Grundlagen
 
 Neues Modul **`fountainizer-plugin-api`** (Packages unter `at.hsol.fountainizer.plugin`). editorUI implementiert
-es; Plugins hängen nur davon, von `fountainizer-api` und von JavaFX ab.
+es; Plugins hängen nur davon und von `fountainizer-api` ab.
 
 ### 6.1 Lebenszyklus
 
@@ -227,8 +253,8 @@ public interface Plugin {
 | `exports()` – eigene Exportformate | 8.7 |
 | `settings()`, `dataDirectory()`, `secrets()` | 8.8 |
 | `messages()` – die eigenen Texte des Plugins | 8.8 |
-| `background()` – ein `Executor` für Arbeit abseits des FX-Threads | 6.2 |
-| `runOnUi(Runnable)` | 6.2 |
+| `background()` – ein `Executor` für lange Arbeit | 6.2 |
+| `variable(anfang)` – ein eigener beobachtbarer Wert | 6.4 |
 
 Alles, was ein Plugin registriert, gibt eine `Registration` zurück (`AutoCloseable`): Schließen nimmt es wieder
 weg. Plugins, die sich nur beim Start registrieren, brauchen das nicht; es erlaubt aber, z. B. eine Ansicht nur bei
@@ -236,11 +262,101 @@ bestehender Verbindung zu zeigen.
 
 ### 6.2 Threads
 
-- Alle Aufrufe **vom Editor in das Plugin** (Aktionen, Ereignisse, Fabriken für Oberfläche) kommen auf dem
-  JavaFX-Thread. Ausnahme: Parser-Erweiterungen und Markierer (8.5) laufen im Hintergrund, wo geparst wird.
-- Alle Aufrufe **vom Plugin in den Editor** müssen auf dem JavaFX-Thread geschehen; aus anderen Threads führt
-  `runOnUi` dorthin. Ein Aufruf aus einem anderen Thread wirft eine `IllegalStateException` mit klarer Meldung.
-- Langes Arbeiten (Erkennung, Netz, Dateien) gehört in `background()` oder eigene Threads des Plugins.
+- Jedes Plugin hat einen **eigenen Thread**. Alle Aufrufe **vom Editor in das Plugin** – `start`, Aktionen,
+  Ereignisse, Rückrufe der Bausteine (z. B. `textFromScript`, 7.4) – kommen dort an, einer nach dem anderen, in der
+  Reihenfolge, in der sie entstanden sind. Ein Plugin braucht in sich daher keine Synchronisierung, solange es keine
+  eigenen Threads startet. Ausnahme: Parser-Erweiterungen und Markierer (8.5) laufen im Hintergrund, wo geparst wird
+  (9.1).
+- Plugin-Code läuft **nie auf dem JavaFX-Thread**. Was ein Plugin tut, kann die Oberfläche nicht anhalten. Ist es
+  beschäftigt, warten nur seine eigenen Aufrufe, und seine Bausteine zeigen so lange ihren letzten Stand.
+- Alle Aufrufe **vom Plugin in den Editor** gehen von jedem Thread aus. Der Editor führt sie selbst auf dem
+  JavaFX-Thread aus. Was ein Ergebnis braucht, das erst dort entsteht (z. B. die Antwort in einem Dialog, 7.7), gibt
+  ein `CompletableFuture` zurück; der Editor erfüllt es auf dem Thread des Plugins.
+- Lesen gibt den Stand, den der Editor zuletzt veröffentlicht hat (8.1). Ändern an Positionen nennt die Version des
+  Textes, auf die es sich bezieht (8.2), damit Tippen dazwischen nichts durcheinanderbringt.
+- Langes Arbeiten (Erkennung, Netz, Dateien) gehört in `background()` oder eigene Threads, damit der Thread des
+  Plugins für Aktionen frei bleibt (z. B. das Loslassen beim Halten-zum-Sprechen).
+
+### 6.3 Grundsatz: Bausteine statt Zugriff auf den Editor
+
+Ein Plugin erweitert den Editor mit den Bausteinen des Frameworks; es greift nicht in den Editor hinein. Das
+Framework soll sich sicher anfühlen: Was ein Plugin damit baut, fügt sich in den Editor ein und kann ihn nicht
+kaputt machen. Wer mehr will, als die Bausteine hergeben, schlägt einen neuen Baustein vor, der dann allen Plugins
+zur Verfügung steht, oder forkt das Projekt.
+
+- **Kein JavaFX im Normalfall.** Die Plugin-API enthält keine JavaFX-Typen. Ein Plugin bekommt keine `Node`, kein
+  `Window`, keinen `Dialog`, kein Stylesheet und keinen Zugang zum JavaFX-Thread. Oberfläche beschreibt es mit
+  Bausteinen (Texte, Symbole, Aktionen, Stellen, Listen, Formulare, Pegel, Markierungen, Dialoge) und setzt daraus
+  eigene Komponenten zusammen, bis hin zu einer Zeichenfläche (7.8); gebaut, angeordnet, eingefärbt und aktuell
+  gehalten wird sie vom Editor, im Aussehen des Editors (Palette, Schrift, Zoom). Der Baukasten soll so vollständig
+  sein, dass die meisten Plugins damit auskommen.
+- **Eigenes JavaFX** ist die Ausnahme: Reicht der Baukasten nicht, baut ein Plugin mit JavaFX in einem Steckplatz,
+  den das Framework einbindet, mit der Berechtigung `javafx` (6.5).
+- **Keine Klassen des Editors.** Ein Plugin sieht nur `fountainizer-plugin-api`, `fountainizer-api` und das JDK
+  (5.1).
+- **Durchgesetzt** beim Bauen (4.2) und beim Laden (5.1): Ein Plugin, das ein Modul des Editors verlangt, oder
+  JavaFX ohne die Berechtigung `javafx`, wird nicht geladen. Wie in Abschnitt 2 gesagt, schützt das vor Versehen,
+  nicht vor Absicht: Wer es ausnutzen will, findet einen Weg (z. B. über Reflection). Das Framework sorgt dafür,
+  dass der ehrliche Weg der sichere ist.
+- **Nativer Code** bleibt möglich, mit der Berechtigung `native` (4.4, 5.2); eine Spracherkennung ohne Netz braucht
+  ihn. Er, eigene JavaFX-Oberfläche (6.5) und Webseiten (7.9) sind die Stellen, an denen sich das Framework nicht
+  ganz selbst schützen kann; darum wird für jede vor dem Installieren gefragt.
+- **Neue Bausteine** kommen mit neuen Nebenversionen der API (5.3). Fehlt einem Plugin etwas, ist die Antwort ein
+  neuer Baustein, kein Zugang zu den Klassen darunter.
+
+### 6.4 Beobachtbare Werte
+
+Wo sich etwas ändern kann, verwendet die API eigene beobachtbare Werte statt JavaFX-Properties:
+
+- `Value<T>`: `get()` und `onChange(listener)`. Der Listener läuft auf dem Thread des Plugins (6.2);
+  `onChange` gibt eine `Registration` zurück.
+- `Variable<T>`: ein `Value<T>` mit `set(wert)`, von jedem Thread aus. `context.variable(anfang)` macht eine eigene,
+  z. B. für den Text „verbunden mit 3 Personen“ (7.4).
+- Einstellungen (8.8) sind `Variable`n, die der Editor speichert.
+
+Bausteine, die einen `Value` bekommen (Häkchen eines Umschalters, Text, Sichtbarkeit, Einträge einer Liste), führt
+der Editor bei jeder Änderung selbst nach.
+
+### 6.5 Eigene Komponenten: Steckplätze für JavaFX
+
+Reicht der Baukasten (7.8) nicht, z. B. für ein fertiges JavaFX-Control aus einer Bibliothek (ein Diagramm, ein
+Kalender) oder für Darstellung, die schneller sein muss, als die Zeichenfläche es erlaubt, baut ein Plugin eigene
+Oberfläche mit JavaFX – aber nur in einem **Steckplatz**, den das Framework einbindet. Das Plugin bekommt kein
+Fenster und keine Teile des Editors, nur seinen Steckplatz.
+
+```java
+context.ui().addPane(View.builder("waveform")
+        .name(messages.getString("pane.waveform"))
+        .fx(slot -> slot.setContent(new WaveformView(slot)))   // FxSlot: Inhalt setzen, Werte verbinden, aufräumen
+        .build());
+```
+
+- **Wo:** überall, wo eine Komponente stehen kann: Ansichten und Bereiche (7.3), Leiste unter dem Editor (7.4),
+  Einstellungstabs (7.5), Dialoge (7.7), und als Teil einer Komponente (`FxComponent.of(slot -> …)`, 7.8).
+  `.fx(...)` steht dort an Stelle der Komponente.
+- **Voraussetzungen:** die Berechtigung `javafx` (4.4) und das Modul `fountainizer-plugin-api-fx`. Es enthält den
+  Steckplatz (`FxSlot`) und die `fx`-Varianten der Builder und reicht `javafx.controls` weiter. Nur ein Plugin mit
+  beidem darf JavaFX verlangen (5.1); die übrige Plugin-API bleibt ohne JavaFX.
+- **Was das Framework absichert:**
+  - *Einbinden:* Der Editor setzt den Steckplatz an seine Stelle. Dort verhält er sich wie ein Baustein: andocken,
+    schweben, Platz merken, ausblenden.
+  - *Aussehen:* Der Steckplatz hat die Stylesheets und die Palette des Editors. JavaFX-Controls darin sehen von
+    selbst aus wie der Editor, auch nach einem Wechsel der Palette.
+  - *Lebenszyklus:* je Fenster gebaut; `slot.onDispose(...)` beim Schließen des Fensters oder Ausschalten des
+    Plugins, danach entfernt.
+  - *Fehler:* Eine Ausnahme aus Code des Plugins (erkannt am Class-Loader seines Layers, 5.1) ersetzt nur diesen
+    Steckplatz durch den Hinweis „Das Plugin ‚X‘ hatte einen Fehler“; der Editor läuft weiter.
+  - *Hänger:* Ein Wächter merkt, wenn der JavaFX-Thread länger als 2 s steht und dabei Code des Plugins läuft
+    (oder JavaScript einer seiner Webseiten, 7.9). Der
+    Editor nennt dann das Plugin und bietet an, es auszuschalten: Seine Steckplätze verschwinden, sobald der Thread
+    wieder frei ist, und es bleibt auch nach einem Neustart aus.
+  - *Threads:* Code im Steckplatz läuft auf dem JavaFX-Thread, der übrige Code des Plugins auf seinem eigenen
+    (6.2). Werte kommen über `Value`/`Variable` (6.4) herein: `slot.bind(value, consumer)` ruft den Consumer auf
+    dem JavaFX-Thread auf, wenn sich der Wert ändert. Aufrufe in die Plugin-API gehen aus dem Steckplatz wie von
+    jedem anderen Thread (6.2).
+- **Was es nicht absichert:** Wer eine `Node` hat, kommt über `getScene()` an das ganze Fenster, und Code im
+  Steckplatz kann den JavaFX-Thread anhalten; der Wächter erkennt den Schuldigen, stoppen kann er ihn nicht. Das ist
+  bekannt und wird beim Installieren so gesagt (4.4).
 
 ## 7. Die Plugin-API: Oberfläche
 
@@ -253,7 +369,7 @@ Place sounds = context.ui().menu("sounds", messages.getString("menu.sounds"));  
 
 context.actions().register(Action.builder("insertSound")
         .name(messages.getString("insertSound"))          // Text in Menü und Einstellungen
-        .icon(...)                                       // optional, für die Toolbar
+        .icon(SOUND_ICON)                                // optional, für die Toolbar (Icon, siehe unten)
         .defaultShortcut("Shortcut+Alt+G")               // optional
         .in(sounds, Place.TOOLBAR, Place.EDITOR_CONTEXT_MENU)   // ohne Menü: ins Menü „Plugins“
         .enabledWhen(ActionContext::hasScript)
@@ -270,12 +386,15 @@ context.actions().register(Action.builder("insertSound")
 - **Tastenkürzel** einstellbar im Tab „Tastenkürzel“ (4.13 der editorUI-Spezifikation), in einer eigenen Gruppe je
   Plugin. Kollidiert die Vorgabe eines Plugins mit einem vergebenen Kürzel, bekommt die Aktion keines und es gibt
   einen Hinweis.
-- **Umschalter:** `.toggle(BooleanProperty)` macht die Aktion zu einem Ein/Aus (Häkchen im Menü, gedrückter Knopf
-  in der Toolbar), z. B. „Spracheingabe an“.
+- **Symbol:** ein `Icon` aus SVG-Pfaden in den drei Rollen, mit denen der Editor seine eigenen Symbole zeichnet:
+  `Icon.of(frame("…"), accent("…"), line("…"))` – Rahmen in der Farbe des Textes, Hervorgehobenes in der Akzentfarbe
+  der Palette, Striche als Linien, auf einem Quadrat von 16 px. So passt es zu jeder Palette.
+- **Umschalter:** `.toggle(Variable<Boolean>)` (6.4) macht die Aktion zu einem Ein/Aus (Häkchen im Menü,
+  gedrückter Knopf in der Toolbar), z. B. „Spracheingabe an“; meist eine Einstellung (8.8).
 - **Drücken und Loslassen:** `.onPress(...)` und `.onRelease(...)` statt `onRun` für Halten-zum-Sprechen: Das
   Kürzel löst beim Drücken und beim Loslassen aus, Wiederholungen beim Halten nicht.
-- **`ActionContext`:** das Skript vorne (falls eines offen ist, 8.1), sein letztes Parser-Ergebnis
-  (`parsedScript()`), das Fenster (als `Window` für Dialoge).
+- **`ActionContext`:** das Skript vorne (falls eines offen ist, 8.1) und sein letztes Parser-Ergebnis
+  (`parsedScript()`). Dialoge öffnet der Editor im Fenster vorne (7.7).
 - **Eingebaute Aktionen** haben stabile Kennungen (`bold`, `newElement`, `save`, `undo`, `zoomIn` … – die Schlüssel
   der Tastenkürzel). `actions().run("bold")` löst sie im Skript vorne aus, wie ein Klick. Alle eingebauten Aktionen
   sind so erreichbar, auch Datei-Aktionen. Die Liste der Kennungen gehört zur API (ein Enum `BuiltInAction`).
@@ -290,11 +409,11 @@ context.actions().register(Action.builder("insertSound")
 | **Toolbar** | Aktionen als Knöpfe, in einer eigenen Gruppe am Ende. |
 | **Kontextmenü des Editors** | Aktionen. (Der Editor bekommt dafür ein Kontextmenü: Ausschneiden, Kopieren, Einfügen, danach die der Plugins.) |
 | **Kontextmenü eines Tabs** | Aktionen, nach „In neues Fenster“ und „Schließen“. |
-| **Skript-Details** | eigene Ansichten neben Szenen, Figuren, Notizen (7.3). |
+| **Skript-Details** | eigene Ansichten neben Szenen, Figuren, Notizen (7.3), mit eigenen Komponenten (7.8). |
 | **Eigene Bereiche** | andockbar oder schwebend wie die Skript-Details (7.3). |
 | **Leiste unter dem Editor** | kleine Anzeigen (7.4). |
 | **Einstellungen** | ein eigener Tab (7.5). |
-| **Über dem Editor** | Zeichnungen an Textstellen (7.6). |
+| **Im Text** | Cursor anderer Personen mit Namen (7.6), Markierungen (8.5). |
 | **Hinweise und Fortschritt** | 7.7. |
 | **Exportdialog** | eigene Formate (8.7). |
 
@@ -304,14 +423,26 @@ Die Vorschau ist nicht erweiterbar (Abschnitt 2).
 
 ```java
 context.ui().addDetailsView(View.builder("sounds")
-        .name(...).icon(...)
-        .content(window -> new SoundsView(window))   // einmal je Fenster
+        .name(messages.getString("view.sounds")).icon(SOUND_ICON)
+        .itemsFromScript(script -> sounds(script).stream()
+                .map(sound -> Item.of(sound.text()).detail(sound.scene()).jumpTo(sound.line()))
+                .toList())
         .build());
 context.ui().addPane(...)                            // eigener Bereich, gleiche Form
 ```
 
-- Die Fabrik wird **je Fenster** einmal aufgerufen und bekommt ein `PluginWindow`: das Skript vorne als Property
-  (`focusedScript()`), das sich beim Wechsel des Tabs ändert, und das `Window`.
+- Eine Ansicht zeigt eine Komponente (7.8), die der Editor in jedem Fenster baut und aktuell hält:
+  - `component(Component)` – eine beliebige Komponente aus dem Baukasten,
+  - `componentFromScript(script -> component)` – eine Komponente aus dem geparsten Skript im ausgewählten Tab; neu
+    gebaut, wenn der Tab wechselt und wenn das Skript neu geparst ist (wie 7.4),
+  - als Abkürzungen für das Häufigste: `itemsFromScript(script -> items)` und `items(Value<List<Item>>)` für eine
+    Liste (aus dem Skript, oder unabhängig davon, z. B. die Teilnehmer einer Sitzung), `form(Form)` für Felder wie
+    im Einstellungstab (7.5),
+  - `fx(...)` – eigenes JavaFX in einem Steckplatz (6.5).
+- Ein `Item` hat einen Text, optional eine zweite Zeile (`detail`), ein Symbol und eine Farbe (z. B. die einer
+  Person). Ein Klick springt im Skript zu `jumpTo(zeile)` oder ruft `onSelect` auf dem Thread des Plugins auf.
+  Rechtsklick zeigt die Aktionen, die das Plugin der Liste gibt (`itemActions(...)`, mit dem Eintrag im
+  `ActionContext`). Aussehen, Filterfeld und Tastatur sind die der eingebauten Listen (Szenen, Figuren, Notizen).
 - Eigene Bereiche verhalten sich wie die eingebauten: andocken an jede Seite, schweben, einklappen, Platz merken
   (die Kennung `plugin.<id>.<bereich>` steht im gespeicherten Layout). Fehlt das Plugin später, wird sein Platz im
   Layout übergangen.
@@ -326,32 +457,57 @@ aktuell und blendet es samt seinem Platz aus; das Plugin schreibt dafür keinen 
 ```java
 context.ui().addStatusItem(StatusItem.builder("words")
         .textFromScript(script -> messages.get(MessageKey.STATUS, WordCount.of(script).total()))
-        .visibleWhen(context.settings().booleanProperty("visible", true))
+        .visibleWhen(context.settings().booleanSetting("visible", true))
         .build());
 ```
 
 - `textFromScript(script -> text)`: ein Text aus dem geparsten Skript im ausgewählten Tab. Der Editor ruft die
   Funktion neu auf, wenn der Tab wechselt und wenn das Skript nach einer Änderung neu geparst ist; ohne offenes
   Skript bleibt das Element leer.
-- `text(ObservableValue<String>)`: ein Text, der nicht vom Skript abhängt, z. B. „verbunden mit 3 Personen“.
-- `node(window -> node)`: alles andere, z. B. ein Pegel; je Fenster einmal aufgerufen.
-- `visibleWhen(ObservableValue<Boolean>)`: nur sichtbar, solange der Wert wahr ist, z. B. eine Einstellung (8.8).
+- `text(Value<String>)`: ein Text, der nicht vom Skript abhängt, z. B. „verbunden mit 3 Personen“ (6.4).
+- `level(Value<Double>)`: zusätzlich ein Pegel von 0 bis 1, z. B. die Lautstärke beim Sprechen; zusammen mit einem
+  Text ergibt das „● hört zu“ mit Pegel.
+- `component(Component)`: eine kleine Komponente aus dem Baukasten (7.8), z. B. ein Symbol mit Text und Knopf;
+  `fx(...)` für eigenes JavaFX (6.5).
+- `visibleWhen(Value<Boolean>)`: nur sichtbar, solange der Wert wahr ist, z. B. eine Einstellung (8.8).
 
 ### 7.5 Einstellungen
 
-`ui().addSettingsTab(name, () -> node)`: ein eigener Tab im Einstellungsdialog. Der Tab bekommt einen
-`SettingsTab`-Rückruf für **Übernehmen** und **Abbrechen** wie die eingebauten Tabs. Gespeichert wird über
-`settings()` (8.8).
+`ui().addSettingsTab(name, form)`: ein eigener Tab im Einstellungsdialog, als Formular aus Feldern, die mit
+Einstellungen (8.8) verbunden sind.
 
-### 7.6 Zeichnen über dem Editor
+```java
+PluginSettings settings = context.settings();
+Variable<Boolean> cloud = settings.booleanSetting("cloud", false);
+// microphones: ein Value<List<Choice>>, den das Plugin nachführt; downloadModel: eine Aktion (7.1)
+context.ui().addSettingsTab(messages.getString("settings.tab"), Form.builder()
+        .choice(messages.getString("settings.language"), settings.stringSetting("language", "de"), LANGUAGES)
+        .choice(messages.getString("settings.microphone"), settings.stringSetting("microphone", ""), microphones)
+        .checkbox(messages.getString("settings.cloud"), cloud)
+        .secret(messages.getString("settings.apiKey"), "apiKey", field -> field.enabledWhen(cloud))
+        .button(messages.getString("settings.download"), downloadModel)
+        .build());
+```
 
-`ui().overlay(script)` gibt eine Ebene über dem Text des Editors:
+- Der Editor baut den Tab. Die Felder zeigen die Einstellungen und schreiben sie erst bei **OK**; bei **Abbrechen**
+  bleibt alles, wie es war – wie bei den eingebauten Tabs.
+- Felder: Ein/Aus, Zahl (mit Grenzen), Text, Auswahl (aus einer festen Liste oder einem `Value<List<Choice>>`, z. B.
+  den Mikrofonen, die gerade angeschlossen sind), Ordner, Datei, Geheimnis (gespeichert in `secrets()`, 8.8), Knopf
+  (löst eine Aktion aus, z. B. „Modell herunterladen“), erklärender Text, Überschrift. Jedes Feld kann von einem
+  Wert abhängen (`enabledWhen`, `visibleWhen`), z. B. der API-Schlüssel nur bei einem Cloud-Dienst.
+- Ein `Form` ist eine fertige Komponente (7.8). Statt seiner kann ein Tab jede Komponente zeigen
+  (`addSettingsTab(name, component)`): Eingaben darin, die mit Einstellungen verbunden sind, hält der Editor
+  ebenfalls bis **OK** zurück.
+- Dieselben Formulare dienen für Ansichten (7.3) und Dialoge (7.7).
 
-- `bounds(position)` – wo ein Zeichen auf dem Bildschirm steht (in Koordinaten der Ebene); leer, wenn die Stelle
-  gerade nicht sichtbar ist,
-- `add(node, anchor)` – ein Element, das an einer Textstelle hängt (8.3) und beim Tippen, Scrollen und Zoomen
-  mitwandert, z. B. der Cursor einer anderen Person mit Namensschild,
-- die Ebene fängt keine Mausklicks ab, außer das Element will es (`setMouseTransparent(false)`).
+### 7.6 Cursor anderer Personen
+
+`script.addCursor(anchor, name, color)` zeigt einen weiteren Cursor im Text, mit einem Namensschild in seiner
+Farbe, z. B. für gemeinsames Bearbeiten (10.2). Er hängt an einem Anker (8.3) und wandert beim Tippen, Scrollen und
+Zoomen mit; `move(anchor)` versetzt ihn, `close()` entfernt ihn. Die Auswahl einer anderen Person ist eine
+Markierung an Ankern (8.5).
+
+Eigene Zeichnungen über dem Text gibt es nicht (6.3).
 
 ### 7.7 Hinweise und Fortschritt
 
@@ -359,8 +515,93 @@ context.ui().addStatusItem(StatusItem.builder("words")
   per Klick.
 - `ui().progress(title)` – gibt einen `Progress` (Text, Anteil 0–1 oder unbestimmt, abbrechbar), angezeigt in der
   Leiste unter dem Editor; z. B. für das Herunterladen eines Sprachmodells.
-- Für eigene Dialoge gibt `ActionContext` und `PluginWindow` das Fenster als Besitzer; die Dialoge bekommen das
-  Aussehen des Editors (Palette, flacher Stil) über `ui().styled(dialog)`.
+- **Dialoge** baut der Editor aus Bausteinen, im Fenster vorne und in seinem Aussehen: `ui().confirm(text)`
+  (Ja/Nein), `ui().input(frage, vorgabe)` (ein Text), `ui().form(titel, form)` (ein Formular wie in 7.5),
+  `ui().dialog(titel, component, knöpfe)` (eine beliebige Komponente, 7.8), `ui().chooseFile(...)` und
+  `ui().chooseFolder(...)`. Sie geben ein `CompletableFuture` mit der Antwort zurück (6.2). Dialoge mit eigenem
+  JavaFX gehen nur über einen Steckplatz (6.5).
+
+### 7.8 Der Baukasten: eigene Komponenten
+
+Aus den Bausteinen des Baukastens setzt ein Plugin eigene Komponenten zusammen, als gewöhnliche Java-Methoden oder
+-Klassen, die eine `Component` zurückgeben. Komponenten lassen sich verschachteln und wiederverwenden. Der Editor
+baut sie, zeichnet sie im Aussehen des Editors und hält sie aktuell; das Plugin schreibt keinen JavaFX-Code.
+
+```java
+Component participant(Person person) {
+    return Row.of(
+            Dot.of(person.color()),
+            Text.of(person.name()),
+            Text.of(person.status()).dimmed());
+}
+
+Component participants(Value<List<Person>> people) {
+    return Column.of(
+            Text.heading(messages.getString("participants")),
+            Dynamic.of(people, list -> Column.of(list.stream().map(this::participant).toList())),
+            Button.of(messages.getString("invite"), inviteAction));
+}
+```
+
+- **Anordnen:** `Column` (untereinander), `Row` (nebeneinander), `Grid` (Raster mit Spalten), `Scroll`
+  (scrollbar), `Tabs`, `Section` (aufklappbar, mit Überschrift), `Split` (zwei Teile mit verschiebbarer Grenze).
+  Abstände und Ausrichtung in den Stufen des Editors (klein, mittel, groß), nicht in Pixeln; was wächst, sagt
+  `grow()`.
+- **Anzeigen:** `Text` (normal, Überschrift, gedämpft, Warnung, Fehler; fest oder aus einem `Value<String>`),
+  `Icon` (7.1), `Dot` (Farbpunkt), `Image` (aus einer Datei in der JAR des Plugins), `Level` (Pegel 0–1), `Progress`
+  (Anteil oder unbestimmt), `Separator`, `Link` (öffnet eine Adresse im Browser, mit Rückfrage).
+- **Eingeben:** `Button` (mit einer Aktion, 7.1, oder einem Rückruf), `Toggle`, `Checkbox`, `TextField` und
+  `TextArea`, `NumberField` (mit Grenzen), `Slider`, `Choice` (fest oder aus einem `Value<List<Choice>>`),
+  `FileField` und `FolderField`. Jedes Eingabefeld ist mit einer `Variable` verbunden (6.4): Es zeigt ihren Wert und
+  schreibt jede Eingabe hinein; das Plugin erfährt es über `onChange`.
+- **Listen und Tabellen:** `ItemList` (wie 7.3, mit Filterfeld, Klick und Rechtsklick) und `Table` (Spalten mit
+  Überschrift, sortierbar, eine Zeile auswählbar), aus einem `Value<List<…>>`.
+- **Webseite:** `Web` zeigt HTML mit CSS und JavaScript, z. B. ein Diagramm aus einer Web-Bibliothek oder eine
+  vorhandene Weboberfläche (7.9).
+- **Zeichenfläche:** `Canvas` für Eigenes, das sich nicht aus Bausteinen zusammensetzen lässt, z. B. eine
+  Wellenform beim Diktat oder eine Zeitleiste für Geräusche. Das Plugin beschreibt, was zu sehen ist, als
+  `Drawing`: Linien, Rechtecke, Kreise, Pfade (SVG), Text, in Farben der Palette (Rollen aus 4.10 der
+  editorUI-Spezifikation) oder eigenen Farben; der Inhalt kommt aus einem `Value<Drawing>` und wird neu gezeichnet,
+  wenn er sich ändert (höchstens einmal je Bild). Formen können eine Kennung haben. Maus und Tastatur
+  (Klicken, Ziehen, Loslassen, Rad, Tasten, mit Koordinaten in Einheiten der Fläche und der Kennung der Form
+  darunter) kommen als Ereignisse auf dem Thread des Plugins an.
+- **Ändern:** Jede Eigenschaft (Text, Sichtbarkeit, `enabledWhen`, Farbe, Einträge) kann fest sein oder aus einem
+  `Value` kommen; der Editor führt sie nach. Ändert sich der Aufbau selbst, baut
+  `Dynamic.of(value, wert -> komponente)` den Teil neu, wenn sich der Wert ändert.
+- **Was es nicht gibt:** eigene Stylesheets, Pixelmaße, eigene Schriften, Fenster. Fokus, Tastatur (Tab,
+  Eingabetaste, Escape), Zoom der Oberfläche und Farben bei einem Wechsel der Palette erledigt der Editor.
+- **Grenzen:** Ereignisse und Änderungen laufen über den Thread des Plugins (6.2); für Darstellung, die schneller
+  folgen muss (z. B. Ziehen mit sofortiger Rückmeldung bei sehr vielen Formen), oder für fertige JavaFX-Controls
+  gibt es den Steckplatz (6.5), auch als Teil einer Komponente (`FxComponent.of(slot -> …)`).
+- Der Baukasten wächst mit neuen Nebenversionen der API (5.3). Was mehrere Plugins brauchen, kommt als neuer
+  Baustein dazu.
+
+### 7.9 Webseiten
+
+Ein Plugin kann HTML einbinden, als Baustein `Web` im Baukasten (7.8): überall, wo eine Komponente stehen kann,
+z. B. als eigener Bereich. Es braucht dafür die Berechtigung `web` (4.4), aber kein JavaFX.
+
+```java
+WebComponent chart = Web.builder("web/chart.html")               // eine Datei aus der JAR des Plugins
+        .onMessage(message -> handle(message))                   // vom JavaScript, auf dem Thread des Plugins
+        .build();
+chart.post("{\"scenes\": 42}");                                  // ans JavaScript, von jedem Thread aus
+context.ui().addPane(View.builder("chart").name(...).component(chart).build());
+```
+
+- **Quelle:** eine HTML-Datei aus der JAR des Plugins, mit den Dateien daneben (CSS, JavaScript, Bilder), oder HTML
+  als Text. Seiten aus dem Netz (`Web.url(...)`) gehen nur mit der Berechtigung `network`.
+- **Brücke:** nur Nachrichten als Text (JSON empfohlen). Im JavaScript `fountainizer.post(text)` und
+  `fountainizer.onMessage(fn)`; im Plugin `onMessage(text -> …)` auf dem Thread des Plugins (6.2) und
+  `post(text)` von jedem Thread. Java-Objekte kommen nie ins JavaScript.
+- **Aussehen:** Der Editor gibt der Seite die Farben der Palette als CSS-Variablen (z. B. `--fz-text`,
+  `--fz-background`, `--fz-accent`; die Rollen aus 4.10 der editorUI-Spezifikation) und seine Schrift, und
+  aktualisiert sie bei einem Wechsel der Palette. So kann die Seite aussehen wie der Editor.
+- **Navigation:** Die Seite bleibt bei den Dateien des Plugins (bzw. ihrer Adresse im Netz). Links woandershin
+  öffnet der Editor im Browser, mit Rückfrage. Dateien des Rechners kann die Seite nicht lesen.
+- **Grenzen:** Angezeigt wird mit der WebView von JavaFX (WebKit, wie die Vorschau), nicht mit einem aktuellen
+  Browser; nicht jede neue Web-Funktion geht. JavaScript läuft dort auf dem JavaFX-Thread: Eine Endlosschleife hält
+  den Editor an. Der Wächter (6.5) ordnet das dem Plugin zu; darum die Berechtigung.
 
 ## 8. Die Plugin-API: Skripte
 
@@ -376,6 +617,7 @@ Ein Skript ist ein **`ScriptHandle`**:
 | | |
 |---|---|
 | `id()` | bleibt gleich, solange das Skript offen ist |
+| `snapshot()` | Text, Version, Cursor und Auswahl zu einem Zeitpunkt, zusammen gelesen, damit sie zueinander passen; die Version zählt jede Änderung des Textes (8.2) |
 | `title()`, `file()` | Titel im Tab; die Datei, falls es eine hat |
 | `text()` | der ganze Text, wie im Editor |
 | `parsed()` | das letzte Ergebnis des Parsers (`ParserResult`), im Hintergrund geparst; Ereignis `onParsed` |
@@ -384,13 +626,19 @@ Ein Skript ist ein **`ScriptHandle`**:
 | `cursor()`, `selection()` | Position des Cursors, Auswahl; setzen mit `select(from, to)`; Ereignisse bei Änderung |
 | `characterDetails()` | die Angaben zu Figuren (Geschlecht, Eigenschaften, Hintergrund, ignorierte Tippfehler) als Daten; ändern mit `setCharacterDetails(...)` als ein Schritt zum Rückgängigmachen; Ereignis bei Änderung |
 | `setEditable(boolean)` | nur lesen, z. B. für Zuschauer oder ohne Verbindung; im Tab sichtbar |
+| `addCursor(...)` | ein Cursor einer anderen Person (7.6) |
 | `isClosed()` | danach sind alle Aufrufe wirkungslos |
+
+Gelesen wird von jedem Thread aus; man bekommt den Stand, den der Editor zuletzt veröffentlicht hat. Ereignisse
+kommen auf dem Thread des Plugins (6.2), mit den Daten zum Zeitpunkt des Ereignisses.
 
 ### 8.2 Text ändern
 
-- `edit(TextEdit...)` – Ersetzungen (von, bis, neuer Text), zusammen **ein Schritt** zum Rückgängigmachen, wie die
-  Aktionen der Toolbar. Optional mit einem Rückruf für Rückgängig und Wiederholen (wie beim Umbenennen von
-  Figuren, `UndoHooks`).
+- `edit(version, TextEdit...)` – Ersetzungen (von, bis, neuer Text), zusammen **ein Schritt** zum
+  Rückgängigmachen, wie die Aktionen der Toolbar. Die Positionen beziehen sich auf den Text der genannten Version
+  (aus `snapshot()`, 8.1). Hat sich der Text seitdem geändert, weil der Benutzer dazwischen getippt hat, wird nichts
+  geändert und das Ergebnis (`CompletableFuture<Boolean>`) sagt es; das Plugin liest neu und versucht es wieder.
+  Optional mit einem Rückruf für Rückgängig und Wiederholen (wie beim Umbenennen von Figuren, `UndoHooks`).
 - `insertAtCursor(text)` – ersetzt die Auswahl oder fügt am Cursor ein; der Cursor steht danach dahinter.
 - Ein Skript mit `setEditable(false)` (auch durch ein anderes Plugin) lehnt Änderungen ab.
 
@@ -405,7 +653,9 @@ Für gemeinsames Bearbeiten muss ein Plugin **jede** Änderung genau kennen und 
 - **Herkunft** (`origin`): `TYPED` (Tastatur, Einfügen, Toolbar, Aktionen des Editors), `UNDO`, `REDO`,
   `PLUGIN` (mit der Kennung des Plugins), `REMOTE` (über `applyRemote`), `LOAD` (Text beim Öffnen ersetzt).
   Damit schickt ein Plugin für gemeinsames Bearbeiten fremde Änderungen nicht als eigene zurück.
-- `applyRemote(ChangeSet)` – spielt Änderungen von außen ein:
+- `applyRemote(version, ChangeSet)` – spielt Änderungen von außen ein. Die Positionen beziehen sich auf die
+  Version, die das Plugin zuletzt aus `changes()` kennt; lokale Änderungen, die inzwischen dazugekommen sind, rechnet
+  der Editor heraus (12.2):
   - sie sind **kein** Schritt zum Rückgängigmachen,
   - Cursor, Auswahl, vorläufiger Text (8.4), Anker, Markierungen und der Verlauf zum Rückgängigmachen werden durch
     sie hindurch verschoben (12.2),
@@ -442,13 +692,15 @@ c.commit("Anna geht zur Tür.");     // ein Schritt zum Rückgängigmachen, Herk
 Ein **Markierer** zeichnet Hinweise in den Text, z. B. zu lange Reden oder Wiederholungen.
 
 ```java
-context.parsing().addMarker((text, parsed) -> List.of(new Mark(from, to, "sounds-unknown", "Unbekanntes Geräusch")));
+context.parsing().addMarker((text, parsed) ->
+        List.of(new Mark(from, to, MarkStyle.wavy(PaletteRole.WARNING), "Unbekanntes Geräusch")));
 ```
 
 - Läuft im Hintergrund nach jedem Parsen, mit Text und Ergebnis dieses Parsens. Die Markierungen erscheinen über
   dem Highlighting, wie die Funde der Suche; der Text (`tooltip`) beim Darüberfahren mit der Maus.
-- Stilklassen eines Plugins stehen in einem eigenen Stylesheet, das es mitbringt (`ui().addStylesheet(url)`); es
-  darf die Farben der Palette verwenden (die Rollen aus 4.10 der editorUI-Spezifikation als CSS-Variablen).
+- Wie eine Markierung aussieht, wählt das Plugin aus festen Arten (`MarkStyle`: Wellenlinie, Unterstrich,
+  Hintergrund) mit einer Rolle der Palette (4.10 der editorUI-Spezifikation) oder einer eigenen Farbe. So passt sie
+  zu jeder Palette. Eigene Stylesheets gibt es nicht (6.3).
 - Für Markierungen, die nicht aus dem Parsen kommen (z. B. die Auswahl einer anderen Person):
   `script.marks()` – setzen und entfernen von Hand, an Ankern.
 
@@ -472,11 +724,11 @@ der Printer (`ByteArrayPrinter`, `StringPrinter`) lassen sich direkt verwenden.
 ### 8.8 Einstellungen, Daten, Geheimnisse, Texte
 
 - `settings()` – eigene Einstellungen; gespeichert in der Einstellungsdatei des Editors unter `plugin.<id>.`, also
-  mit der Sitzung, den Tastenkürzeln usw. Am einfachsten als Property: `booleanProperty(key, vorgabe)`,
-  `integerProperty`, `stringProperty` geben eine JavaFX-Property mit dem gespeicherten Wert (sonst der Vorgabe), und
-  jede Änderung wird gespeichert. Derselbe Schlüssel gibt immer dieselbe Property, so sehen alle Teile des Plugins
-  denselben Wert; ein Umschalter (7.1) bekommt sie direkt:
-  `.toggle(context.settings().booleanProperty("visible", true))`. Daneben `get`, `put`, `remove` für Text.
+  mit der Sitzung, den Tastenkürzeln usw. `booleanSetting(key, vorgabe)`, `integerSetting`, `stringSetting` geben
+  eine `Variable` (6.4) mit dem gespeicherten Wert (sonst der Vorgabe), und jede Änderung wird gespeichert. Derselbe
+  Schlüssel gibt immer dieselbe `Variable`, so sehen alle Teile des Plugins denselben Wert; ein Umschalter (7.1),
+  eine Sichtbarkeit (7.4) oder ein Feld (7.5) bekommt sie direkt:
+  `.toggle(context.settings().booleanSetting("visible", true))`.
 - `dataDirectory()` – `~/.fountainizer/plugin-data/<id>/`, z. B. für Sprachmodelle; bleibt bei Updates.
 - `secrets()` – Geheimnisse wie API-Schlüssel und Anmeldedaten, getrennt von den Einstellungen in
   `plugin-data/<id>/secrets.properties`, nur für den Benutzer lesbar (unter Linux und macOS Rechte 600; unter
@@ -601,10 +853,10 @@ nutzen; jede Zeile muss in den Abschnitten 6–9 abgedeckt sein.
 | Sprachbefehle („neue Szene“, „fett“, „rückgängig“) | eingebaute Aktionen mit Kennung (7.1) |
 | Figurennamen als Hinweis für die Erkennung | `outline()`, `onParsed` |
 | Halten zum Sprechen, Dauerzuhören | `onPress`/`onRelease`, Umschalter in der Toolbar (7.1) |
-| „● hört zu“, Pegel | Leiste unter dem Editor (7.4) |
-| Sprache, Mikrofon, Modell, Dienst wählen | eigener Tab in den Einstellungen (7.5), `settings()` |
+| „● hört zu“, Pegel | Leiste unter dem Editor: Text und Pegel (7.4) |
+| Sprache, Mikrofon, Modell, Dienst wählen | eigener Tab in den Einstellungen als Formular, Mikrofone als sich ändernde Auswahl (7.5), `settings()` |
 | Wechsel des Tabs beim Sprechen | Ereignis „Skript vorne gewechselt“ (8.1), vorläufiger Text bricht beim Schließen ab (8.4) |
-| Erkennung im Hintergrund | eigene Threads, `runOnUi` (6.2) |
+| Erkennung im Hintergrund | `background()` oder eigene Threads; die API geht von jedem Thread aus, ohne den Editor anzuhalten (6.2) |
 | Mikrofon freigeben | `stop()` (6.1) |
 
 ### 10.2 Gemeinsames Bearbeiten
@@ -615,10 +867,10 @@ Browsern. Der Server ist der Master; eine Anmeldung kommt später, zunächst rei
 | Braucht | Durch |
 |---|---|
 | jede lokale Änderung genau, ohne Echo | `changes()` mit Herkunft (8.3) |
-| fremde Änderungen einspielen | `applyRemote` (8.3) |
+| fremde Änderungen einspielen | `applyRemote` mit Version (8.3) |
 | nur eigene Änderungen rückgängig machen | Verlauf nur lokaler Änderungen, durch fremde verschoben (12.2) |
 | Startzustand beim Beitreten | `replaceAll` (8.3) |
-| Cursor und Auswahl der anderen | Anker (8.3), Zeichnen über dem Editor (7.6), Markierungen an Ankern (8.5) |
+| Cursor und Auswahl der anderen | Anker (8.3), Cursor anderer Personen (7.6), Markierungen an Ankern (8.5) |
 | eigener Cursor an die anderen | Ereignisse für Cursor und Auswahl (8.1) |
 | gemeinsames Skript ohne lokale Datei | Dokumente aus Plugins (8.9) |
 | Angaben zu Figuren teilen | `characterDetails()` mit Ereignis und Setzen (8.1) |
@@ -626,7 +878,7 @@ Browsern. Der Server ist der Master; eine Anmeldung kommt später, zunächst rei
 | Zuschauer, Verbindung weg | `setEditable(false)` (8.1) |
 | Verbindungsstatus | Leiste unter dem Editor (7.4), Hinweise (7.7) |
 | Verbindung, Anmeldung | Berechtigung `network`, `java.net.http`, `secrets()` |
-| Teilnehmerliste | eigene Ansicht oder eigener Bereich (7.3) |
+| Teilnehmerliste | Ansicht oder Bereich mit einer Liste, Farbe je Person (7.3) |
 | Diktat während gemeinsamer Bearbeitung | vorläufiger Text wandert mit fremden Änderungen (8.4) und wird erst beim Übernehmen als Änderung gemeldet |
 | Sitzung verlassen | Ereignis „geschlossen“ (8.1), `stop()` |
 
@@ -637,10 +889,10 @@ Als Test der API und als Vorlage für Autoren: **„Geräusche“** für Hörspi
 
 - eigener Zeilentyp: `GERÄUSCH: …` und `MUSIK: …`, eingerückt, kursiv gedruckt (9.2),
 - eigene Angabe der Titelseite: `Sprecher:` (9.3),
-- eine Ansicht in den Skript-Details: alle Geräusche und Musiken, mit Sprung zur Zeile (7.3),
+- eine Ansicht in den Skript-Details: alle Geräusche und Musiken als Liste, mit Sprung zur Zeile (7.3),
 - eine Aktion „Geräusch einfügen“ mit Tastenkürzel, in Menü und Toolbar (7.1),
 - ein Markierer: Geräusch ohne Beschreibung (8.5),
-- ein eigener Tab in den Einstellungen: Präfixe der Zeilen änderbar (7.5).
+- ein eigener Tab in den Einstellungen: Präfixe der Zeilen änderbar, als Formular (7.5).
 
 Es wird mit dem Gradle-Plugin gebaut (4.2), genau wie ein Plugin außerhalb des Repositorys, und ist damit
 zugleich der Test des Gradle-Plugins. Tests installieren die JAR und prüfen das Ergebnis im Editor.
@@ -668,7 +920,12 @@ Unabhängig von Plugins, aber Voraussetzung:
 
 ### 12.3 Weiteres
 
-- Ebene über dem Editor (7.6), Hinweise und Fortschritt (7.7).
+- Die Bausteine der Oberfläche (7): Symbole, Texte und Pegel in der Leiste unter dem Editor, Listen, Formulare,
+  Dialoge, Cursor anderer Personen (7.6), Hinweise und Fortschritt (7.7), der Baukasten mit Zeichenfläche (7.8),
+  Webseiten mit Nachrichten-Brücke und Palette als CSS-Variablen (7.9).
+- Ein Thread je Plugin; Aufrufe in den Editor von jedem Thread aus, Versionen des Textes (6.2, 8.2).
+- Steckplätze für JavaFX (6.5): Modul `fountainizer-plugin-api-fx`, Einbinden, Fehler je Steckplatz, Wächter für
+  den JavaFX-Thread.
 - Tab „Plugins“ in den Einstellungen (4.3), Laden beim Start (5).
 - Exportdialog mit Formaten aus Plugins (8.7).
 - Highlighting, Bildschirm-Layout, Seitenlayout und Suche für eigene Zeilentypen (9.2) und eigenes Markup (9.4).
@@ -677,7 +934,8 @@ Unabhängig von Plugins, aber Voraussetzung:
 
 ### 12.4 Laufzeitumgebung und Verpackung
 
-- Eine verpackte Laufzeit (jlink) enthält mindestens `java.desktop` und `java.net.http` und die Module für HTTPS, damit
+- Eine verpackte Laufzeit (jlink) enthält mindestens `java.desktop`, `java.net.http`, `javafx.web` (7.9) und die
+  Module für HTTPS, damit
   Plugins sich darauf verlassen können. Das gehört zur API (dokumentiert in der API-Beschreibung).
 - Das App-Paket für macOS deklariert den Zugriff aufs Mikrofon (`NSMicrophoneUsageDescription`), sonst bekommt kein
   Plugin Ton. Unterstützt werden Linux, Windows und macOS.
@@ -774,7 +1032,7 @@ Option `plugins …` (9.6) liest und schreibt nur editorUI.
 1. Aktionen und Ansichten offen machen (12.1) – ohne Plugins, mit Tests.
 2. Änderungsmodell, Anker, eigener Verlauf, fremde Änderungen (12.2) – ohne Plugins, mit Tests. Der größte Teil.
 3. Core: Parser-Erweiterungen (13.1–13.6), ein Commit je Punkt, nach Freigabe.
-4. `fountainizer-plugin-api` 1.0, Laden (5), Verwaltung (4.3), japicmp im Build.
+4. `fountainizer-plugin-api` 1.0 und `fountainizer-plugin-api-fx`, Laden (5), Verwaltung (4.3), japicmp im Build.
 5. Gradle-Plugin (4.2) und lokales Veröffentlichen (`publishToMavenLocal`).
 6. Oberfläche für Plugins (7), Skripte (8), Parser-Erweiterungen im Editor (9, 12.3).
 7. Beispiel-Plugin (11).
