@@ -11,7 +11,8 @@ import java.util.function.Function;
 
 /**
  * Something the user can do in a window: from a menu, from the toolbar or with its shortcut. It is a
- * {@link Command}, which gives its id and its shortcut, together with what it does in the window it is started in.
+ * {@link Command}, which gives its id and its shortcut, together with what it does with its {@link ActionTarget}: the
+ * window it was started in and the script it is for.
  * <p>
  * An action can show a state, as a check mark in a menu or a pressed button in the toolbar: what it switches on and
  * off ({@link #switching}), or something it does not set itself, such as whether the text at the cursor is bold
@@ -22,11 +23,11 @@ public final class WindowAction {
     private final Command command;
     private final String name;
     private final String tip;
-    private final Consumer<EditorWindow> run;
+    private final Consumer<ActionTarget> run;
     /** The state it shows in a window; null for an action without a state. */
     private final Function<EditorWindow, ? extends ObservableValue<Boolean>> state;
 
-    private WindowAction(Command command, String name, String tip, Consumer<EditorWindow> run,
+    private WindowAction(Command command, String name, String tip, Consumer<ActionTarget> run,
                          Function<EditorWindow, ? extends ObservableValue<Boolean>> state) {
         this.command = Objects.requireNonNull(command);
         this.name = Objects.requireNonNull(name);
@@ -39,9 +40,9 @@ public final class WindowAction {
      * An action that runs.
      *
      * @param name its text in a menu and on a button, with "…" if it opens a dialog
-     * @param run  what it does in the window it is started in
+     * @param run  what it does
      */
-    public static WindowAction running(Command command, String name, Consumer<EditorWindow> run) {
+    public static WindowAction running(Command command, String name, Consumer<ActionTarget> run) {
         return new WindowAction(command, name, name, run, null);
     }
 
@@ -53,8 +54,8 @@ public final class WindowAction {
     public static WindowAction switching(Command command, String name,
                                          Function<EditorWindow, ? extends Property<Boolean>> state) {
         Objects.requireNonNull(state);
-        return new WindowAction(command, name, name, window -> {
-            Property<Boolean> switched = state.apply(window);
+        return new WindowAction(command, name, name, target -> {
+            Property<Boolean> switched = state.apply(target.window());
             switched.setValue(!switched.getValue());
         }, state);
     }
@@ -65,7 +66,7 @@ public final class WindowAction {
      *
      * @param state what it shows in a window
      */
-    public static WindowAction showingState(Command command, String name, Consumer<EditorWindow> run,
+    public static WindowAction showingState(Command command, String name, Consumer<ActionTarget> run,
                                             Function<EditorWindow, ? extends ObservableValue<Boolean>> state) {
         return new WindowAction(command, name, name, run, Objects.requireNonNull(state));
     }
@@ -89,9 +90,9 @@ public final class WindowAction {
         return tip;
     }
 
-    /** Does the action in {@code window}. */
-    public void run(EditorWindow window) {
-        run.accept(window);
+    /** Does the action. */
+    public void run(ActionTarget target) {
+        run.accept(target);
     }
 
     /** The state the action shows in {@code window}; empty for an action without a state. */

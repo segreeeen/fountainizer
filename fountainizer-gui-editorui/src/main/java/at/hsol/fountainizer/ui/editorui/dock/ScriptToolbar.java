@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.dock;
 
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
+import at.hsol.fountainizer.ui.editorui.window.ActionTarget;
 import at.hsol.fountainizer.ui.editorui.window.EditorWindow;
 import at.hsol.fountainizer.ui.editorui.window.ToolbarEntry;
 import at.hsol.fountainizer.ui.editorui.window.WindowAction;
@@ -87,10 +88,10 @@ public final class ScriptToolbar implements DockBars.Bar {
     private ButtonBase button(ToolbarEntry.ActionButton entry, EditorWindow window) {
         WindowAction action = entry.action();
         ButtonBase button = action.state(window)
-                .<ButtonBase>map(state -> toggle(entry.text(), state, () -> action.run(window)))
+                .<ButtonBase>map(state -> toggle(entry.text(), state, () -> action.run(ActionTarget.inFront(window))))
                 .orElseGet(() -> {
                     Button plain = new Button(entry.text());
-                    plain.setOnAction(event -> action.run(window));
+                    plain.setOnAction(event -> action.run(ActionTarget.inFront(window)));
                     return plain;
                 });
         if (entry.styleClass() != null) {

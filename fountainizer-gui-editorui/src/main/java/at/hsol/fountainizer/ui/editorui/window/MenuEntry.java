@@ -26,9 +26,9 @@ public sealed interface MenuEntry {
     }
 
     /**
-     * An entry that is more than an action, such as the list of recent files. The editor makes it for each window
-     * itself; plugins cannot add such entries.
+     * An entry that is more than an action, such as the list of recent files. The editor makes it itself, each time
+     * for the window and the script the menu is for; plugins cannot add such entries.
      */
-    record Custom(Function<EditorWindow, MenuItem> make) implements MenuEntry {
+    record Custom(Function<ActionTarget, MenuItem> make) implements MenuEntry {
     }
 }

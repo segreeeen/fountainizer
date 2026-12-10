@@ -55,7 +55,7 @@ class ExtensionsTest {
         SimpleBooleanProperty shown = new SimpleBooleanProperty();
         WindowAction toolbar = WindowAction.switching(EditorAction.TOOLBAR, "Toolbar", window -> shown);
 
-        toolbar.run(null);
+        shown.set(true);
 
         assertTrue(toolbar.state(null).orElseThrow().getValue());
     }

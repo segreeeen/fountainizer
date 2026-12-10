@@ -17,6 +17,7 @@ import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.text.EmphasisScanner.Kind;
 import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.beans.property.Property;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextInputControl;
 
 import java.util.EnumMap;
@@ -100,22 +101,25 @@ final class BuiltInParts {
         return Theme.editorZoomProperty().get();
     }
 
+    /** An action on the window it is started in. */
     private static WindowAction running(EditorAction action, Consumer<EditorWindow> run) {
-        return WindowAction.running(action, Messages.get(action.messageKey()), run)
+        return WindowAction.running(action, Messages.get(action.messageKey()), target -> run.accept(target.window()))
                 .withTip(Messages.get(action.tipKey()));
     }
 
     /** Bold, italic or underline: its button shows whether the text at the cursor has it (spec, 4.12). */
     private static WindowAction showingEmphasis(EditorAction action, Kind kind) {
         return WindowAction.showingState(action, Messages.get(action.messageKey()),
-                        window -> window.selected().ifPresent(script -> script.run(action)),
+                        target -> target.script().ifPresent(script -> script.run(action)),
                         window -> window.emphasisShown(kind))
                 .withTip(Messages.get(action.tipKey()));
     }
 
-    /** An action on the script in front; without a script it does nothing. */
+    /** An action on the script it is for; without a script it does nothing. */
     private static WindowAction onScript(EditorAction action, ScriptRun run) {
-        return running(action, window -> window.selected().ifPresent(script -> run.run(window, script)));
+        return WindowAction.running(action, Messages.get(action.messageKey()),
+                        target -> target.script().ifPresent(script -> run.run(target.window(), script)))
+                .withTip(Messages.get(action.tipKey()));
     }
 
     private static WindowAction switching(EditorAction action,
@@ -123,13 +127,16 @@ final class BuiltInParts {
         return WindowAction.switching(action, Messages.get(action.messageKey()), state);
     }
 
-    /** What an action does with the script in front of a window. */
+    /** What an action does with its script, in the window it was started in. */
     @FunctionalInterface
     private interface ScriptRun {
         void run(EditorWindow window, ScriptDocument script);
     }
 
-    /** The menus File, Edit and View (spec, 4.34, 4.45), in the order they always had. */
+    /**
+     * The menus File, Edit and View (spec, 4.34, 4.45), in the order they always had, and the context menus of the
+     * editor and of a tab.
+     */
     private void addMenus() {
         Menus menus = extensions.menus();
         menus.addToBar(Origin.EDITOR, Menus.FILE, Messages.get(MessageKey.MENU_FILE));
@@ -137,7 +144,7 @@ final class BuiltInParts {
         menus.addToBar(Origin.EDITOR, Menus.VIEW, Messages.get(MessageKey.MENU_VIEW));
 
         add(Menus.FILE, EditorAction.NEW, EditorAction.OPEN);
-        menus.add(Origin.EDITOR, Menus.FILE, new MenuEntry.Custom(EditorWindow::recentFilesMenu));
+        menus.add(Origin.EDITOR, Menus.FILE, new MenuEntry.Custom(target -> target.window().recentFilesMenu()));
         add(Menus.FILE, null, EditorAction.SAVE, EditorAction.SAVE_AS,
                 null, EditorAction.EXPORT, EditorAction.PROPERTIES,
                 null, EditorAction.VERSIONS, EditorAction.UNSAVED,
@@ -145,16 +152,43 @@ final class BuiltInParts {
                 null, EditorAction.SETTINGS,
                 null, EditorAction.QUIT);
 
-        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(window -> window.clipboardItem(
+        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(target -> target.window().clipboardItem(
                 MessageKey.MENU_EDIT_CUT, "Shortcut+X", TextInputControl::cut, ScriptEditor::cut)));
-        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(window -> window.clipboardItem(
+        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(target -> target.window().clipboardItem(
                 MessageKey.MENU_EDIT_COPY, "Shortcut+C", TextInputControl::copy, ScriptEditor::copy)));
-        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(window -> window.clipboardItem(
+        menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(target -> target.window().clipboardItem(
                 MessageKey.MENU_EDIT_PASTE, "Shortcut+V", TextInputControl::paste, ScriptEditor::paste)));
         add(Menus.EDIT, null, EditorAction.FIND_REPLACE);
 
         add(Menus.VIEW, EditorAction.TOOLBAR, EditorAction.SEARCH, EditorAction.PREVIEW, EditorAction.DETAILS,
                 null, EditorAction.RESET_LAYOUT);
+
+        // the context menu of the editor (plugin spec, 7.2): the clipboard, for the editor it was opened in
+        onEditorScript(MessageKey.MENU_EDIT_CUT, ScriptEditor::cut);
+        onEditorScript(MessageKey.MENU_EDIT_COPY, ScriptEditor::copy);
+        onEditorScript(MessageKey.MENU_EDIT_PASTE, ScriptEditor::paste);
+
+        // the context menu of a tab (spec, 4.16), for the script of that tab
+        onTabScript(MessageKey.TAB_MOVE_TO_NEW_WINDOW, (window, script) -> window.workspace().moveToNewWindow(script));
+        onTabScript(MessageKey.TAB_CLOSE, (window, script) -> window.workspace().close(script));
+    }
+
+    /** An entry of the context menu of the editor, for the editor of the script the menu was opened for. */
+    private void onEditorScript(MessageKey name, Consumer<ScriptEditor> run) {
+        extensions.menus().add(Origin.EDITOR, Menus.EDITOR_CONTEXT, new MenuEntry.Custom(target ->
+                item(name, () -> target.script().ifPresent(script -> run.accept(script.editor())))));
+    }
+
+    /** An entry of the context menu of a tab, for the script of that tab. */
+    private void onTabScript(MessageKey name, ScriptRun run) {
+        extensions.menus().add(Origin.EDITOR, Menus.TAB_CONTEXT, new MenuEntry.Custom(target ->
+                item(name, () -> target.script().ifPresent(script -> run.run(target.window(), script)))));
+    }
+
+    private static MenuItem item(MessageKey name, Runnable run) {
+        MenuItem item = new MenuItem(Messages.get(name));
+        item.setOnAction(event -> run.run());
+        return item;
     }
 
     /** Emphasis and the Fountain elements (spec, 4.12), in the order they always had. */

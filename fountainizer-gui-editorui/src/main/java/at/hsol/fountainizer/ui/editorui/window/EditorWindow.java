@@ -42,6 +42,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -385,7 +386,10 @@ public final class EditorWindow {
         add(document, tabs.getTabs().size());
     }
 
+    /** Adds the script as a tab at {@code index} and shows it; its context menus work in this window from now on. */
     void add(ScriptDocument document, int index) {
+        document.tab().setContextMenu(contextMenu(Menus.TAB_CONTEXT, document));
+        document.editor().useContextMenu(contextMenu(Menus.EDITOR_CONTEXT, document));
         tabs.getTabs().add(Math.max(0, Math.min(index, tabs.getTabs().size())), document.tab());
         select(document);
     }
@@ -451,33 +455,58 @@ public final class EditorWindow {
         useShortcuts(Shortcuts.current());
     }
 
+    /** A menu of the menu bar, for the script in front. */
     private Menu menu(String name, String id) {
         Menu menu = new Menu(name);
-        menu.getItems().setAll(workspace.extensions().menus().entries(id).stream().map(this::menuItem).toList());
+        menu.getItems().setAll(items(id, ActionTarget.inFront(this), true));
         return menu;
     }
 
-    private MenuItem menuItem(MenuEntry entry) {
-        return switch (entry) {
-            case MenuEntry.ActionItem(WindowAction action) -> actionItem(action);
-            case MenuEntry.Submenu(String id, String name) -> menu(name, id);
+    /**
+     * The entries of the menu {@code id}, for {@code target}.
+     *
+     * @param inMenuBar whether they are for the menu bar: only there do the actions get their shortcuts
+     */
+    private List<MenuItem> items(String id, ActionTarget target, boolean inMenuBar) {
+        return workspace.extensions().menus().entries(id).stream().map(entry -> switch (entry) {
+            case MenuEntry.ActionItem(WindowAction action) -> actionItem(action, target, inMenuBar);
+            case MenuEntry.Submenu(String submenu, String submenuName) -> {
+                Menu inner = new Menu(submenuName);
+                inner.getItems().setAll(items(submenu, target, inMenuBar));
+                yield inner;
+            }
             case MenuEntry.Separator separator -> new SeparatorMenuItem();
-            case MenuEntry.Custom(var make) -> make.apply(this);
-        };
+            case MenuEntry.Custom(var make) -> make.apply(target);
+        }).toList();
     }
 
     /** An action in a menu: with a check mark if it shows a state, such as whether a pane is shown. */
-    private MenuItem actionItem(WindowAction action) {
+    private MenuItem actionItem(WindowAction action, ActionTarget target, boolean inMenuBar) {
         MenuItem item = action.state(this).<MenuItem>map(state -> checkItem(action.name(), state))
                 .orElseGet(() -> new MenuItem(action.name()));
         item.setOnAction(event -> {
-            action.run(this);
+            action.run(target);
             if (item instanceof CheckMenuItem checked) { // the state, not the click, says whether it is checked
                 action.state(this).ifPresent(state -> checked.setSelected(Boolean.TRUE.equals(state.getValue())));
             }
         });
-        menuItems.putIfAbsent(action.command().id(), item); // the shortcut goes to its first entry only
+        if (inMenuBar) {
+            menuItems.putIfAbsent(action.command().id(), item); // the shortcut goes to its first entry only
+        }
         return item;
+    }
+
+    /**
+     * The context menu {@code id} for {@code document}: the context menu of its editor or of its tab (plugin spec,
+     * 7.2). It is made again each time it opens, so it has what was added since. Its entries have no shortcuts: those
+     * belong to the menu bar.
+     */
+    private ContextMenu contextMenu(String id, ScriptDocument document) {
+        ContextMenu menu = new ContextMenu();
+        Runnable fill = () -> menu.getItems().setAll(items(id, ActionTarget.of(this, document), false));
+        fill.run(); // a context menu without entries does not open, so it is filled before
+        menu.setOnShowing(event -> fill.run());
+        return menu;
     }
 
     /** A menu entry whose check mark follows {@code state}. */
@@ -632,17 +661,18 @@ public final class EditorWindow {
         Map<KeyCombination, Runnable> accelerators = stage.getScene().getAccelerators();
         scriptAccelerators.forEach(accelerators::remove);
         scriptAccelerators.clear();
+        ActionTarget inFront = ActionTarget.inFront(this); // asks for the script in front when an action runs
         for (WindowAction action : workspace.extensions().actions()) {
             Optional<KeyCombination> shortcut = shortcuts.of(action.command());
             MenuItem item = menuItems.get(action.command().id());
             if (item != null) {
                 item.setAccelerator(shortcut.orElse(null)); // null: none
             } else {
-                shortcut.ifPresent(keys -> scriptAccelerators.put(keys, () -> action.run(this)));
+                shortcut.ifPresent(keys -> scriptAccelerators.put(keys, () -> action.run(inFront)));
             }
         }
         EditorAction.KEYPAD_ZOOM.forEach((keys, zoom) -> workspace.extensions().action(zoom.id())
-                .ifPresent(action -> scriptAccelerators.putIfAbsent(keys, () -> action.run(this))));
+                .ifPresent(action -> scriptAccelerators.putIfAbsent(keys, () -> action.run(inFront))));
         accelerators.putAll(scriptAccelerators);
     }
 }

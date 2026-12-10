@@ -94,6 +94,14 @@ class MenusTest {
     }
 
     @Test
+    void theEditorAndTheTabsHaveTheirContextMenus() {
+        Menus builtIn = Extensions.withBuiltInParts().menus();
+
+        assertEquals(List.of("custom", "custom", "custom"), names(builtIn, Menus.EDITOR_CONTEXT));
+        assertEquals(List.of("custom", "custom"), names(builtIn, Menus.TAB_CONTEXT));
+    }
+
+    @Test
     void everyActionHasItsOwnId() {
         List<WindowAction> actions = Extensions.withBuiltInParts().actions();
         Set<String> ids = new HashSet<>();
