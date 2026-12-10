@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.script;
 
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.plugin.internal.Scope;
 import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.ui.editorui.editor.EditorStatusBar;
@@ -87,9 +88,12 @@ public final class ScriptView {
         }
     };
 
-    /** @param statusItems the elements of the bar under the editor (spec, 4.33) */
-    ScriptView(Register<StatusItem> statusItems) {
-        statusBar = new EditorStatusBar(statusItems);
+    /**
+     * @param statusItems the elements of the bar under the editor (spec, 4.33)
+     * @param scope       where the values of plugins are shown for this script
+     */
+    ScriptView(Register<StatusItem> statusItems, Scope scope) {
+        statusBar = new EditorStatusBar(statusItems, scope);
         editorArea = new BorderPane(editor.node(), null, null, statusBar.node(), null);
         previewArea.setCenter(htmlPreview.node());
 

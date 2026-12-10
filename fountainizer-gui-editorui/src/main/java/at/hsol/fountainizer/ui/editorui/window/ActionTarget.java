@@ -15,10 +15,12 @@ public final class ActionTarget {
 
     private final EditorWindow window;
     private final Supplier<Optional<ScriptDocument>> script;
+    private final boolean inFront;
 
-    private ActionTarget(EditorWindow window, Supplier<Optional<ScriptDocument>> script) {
+    private ActionTarget(EditorWindow window, Supplier<Optional<ScriptDocument>> script, boolean inFront) {
         this.window = Objects.requireNonNull(window);
         this.script = script;
+        this.inFront = inFront;
     }
 
     /**
@@ -26,13 +28,13 @@ public final class ActionTarget {
      * as long as it is there; none while the window has no script.
      */
     public static ActionTarget inFront(EditorWindow window) {
-        return new ActionTarget(window, window::selected);
+        return new ActionTarget(window, window::selected, true);
     }
 
     /** {@code script} in {@code window}, such as the script of a tab whose context menu was opened. */
     public static ActionTarget of(EditorWindow window, ScriptDocument script) {
         Optional<ScriptDocument> fixed = Optional.of(script);
-        return new ActionTarget(window, () -> fixed);
+        return new ActionTarget(window, () -> fixed, false);
     }
 
     public EditorWindow window() {
@@ -41,5 +43,10 @@ public final class ActionTarget {
 
     public Optional<ScriptDocument> script() {
         return script.get();
+    }
+
+    /** Whether the target is whatever script is in front of the window, rather than one script. */
+    public boolean isInFront() {
+        return inFront;
     }
 }

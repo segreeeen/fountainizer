@@ -1,0 +1,28 @@
+package at.hsol.fountainizer.ui.editorui.plugin;
+
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
+import at.hsol.fountainizer.ui.editorui.common.Messages;
+
+import java.util.Map;
+
+/** The permissions a plugin can ask for (plugin spec, 4.4), each with a sentence that explains it. */
+final class Permissions {
+
+    private static final Map<String, MessageKey> KNOWN = Map.of(
+            "native", MessageKey.PERMISSION_NATIVE,
+            "javafx", MessageKey.PERMISSION_JAVAFX,
+            "web", MessageKey.PERMISSION_WEB,
+            "network", MessageKey.PERMISSION_NETWORK,
+            "microphone", MessageKey.PERMISSION_MICROPHONE,
+            "files", MessageKey.PERMISSION_FILES,
+            "edit", MessageKey.PERMISSION_EDIT);
+
+    private Permissions() {
+    }
+
+    /** What {@code permission} means; for one this editor does not know, that it does not know it. */
+    static String explanation(String permission) {
+        MessageKey key = KNOWN.get(permission);
+        return Messages.get(key != null ? key : MessageKey.PERMISSION_UNKNOWN);
+    }
+}

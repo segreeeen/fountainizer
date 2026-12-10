@@ -2,10 +2,11 @@ plugins {
     id 'java'
     id 'application'
     id 'org.openjfx.javafxplugin' version '0.1.0'
+    id 'maven-publish'
 }
 
 group = 'at.hsol'
-version = '0.1'
+version = '1.0.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
@@ -18,6 +19,7 @@ application {
 
 dependencies {
     implementation project(':fountainizer-api')
+    implementation project(':fountainizer-plugin-api')
     implementation project(':fountainizer-parser-fountain')
     implementation project(':fountainizer-printer-pdf')
     implementation project(':fountainizer-printer-html')
@@ -36,4 +38,15 @@ javafx {
 
 test {
     useJUnitPlatform()
+}
+
+// The editor as a whole, with all its libraries, for runFountainizer in the Gradle plugin for plugins (plugin spec,
+// 4.2): ./gradlew publishToMavenLocal
+publishing {
+    publications {
+        editor(MavenPublication) {
+            artifactId = 'fountainizer-editor'
+            artifact distZip
+        }
+    }
 }

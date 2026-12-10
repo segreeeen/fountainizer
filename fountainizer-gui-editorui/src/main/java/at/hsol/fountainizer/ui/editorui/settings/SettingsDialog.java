@@ -46,8 +46,8 @@ import java.util.Optional;
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * The settings of the editor, on three tabs: "General" with backups and what happens at the start (spec, 4.7 and
- * 4.8), "Colors" with the palette (spec, 4.10), "Shortcuts" (spec, 4.13).
+ * The settings of the editor, on tabs: "General" with backups and what happens at the start (spec, 4.7 and 4.8),
+ * "Colors" with the palette (spec, 4.10), "Page", "Shortcuts" (spec, 4.13) and "Plugins" (plugin spec, 4.3).
  */
 public final class SettingsDialog {
 
@@ -86,7 +86,7 @@ public final class SettingsDialog {
             new ChoiceBox<>(FXCollections.observableArrayList(EditorSettings.RestoreSession.values()));
 
     private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette,
-                           Shortcuts shortcuts, PageSetup page) {
+                           Shortcuts shortcuts, PageSetup page, Node plugins) {
         paletteEditor = new PaletteEditor(customPalettes, palette);
         shortcutEditor = new ShortcutEditor(shortcuts);
         pageEditor = new PageEditor(page);
@@ -128,7 +128,8 @@ public final class SettingsDialog {
         TabPane tabs = new TabPane(new Tab(Messages.get(MessageKey.SETTINGS_TAB_GENERAL), form()),
                 new Tab(Messages.get(MessageKey.SETTINGS_TAB_COLORS), paletteEditor.node()),
                 new Tab(Messages.get(MessageKey.SETTINGS_TAB_PAGE), pageEditor.node()),
-                new Tab(Messages.get(MessageKey.SETTINGS_TAB_SHORTCUTS), shortcutEditor.node()));
+                new Tab(Messages.get(MessageKey.SETTINGS_TAB_SHORTCUTS), shortcutEditor.node()),
+                new Tab(Messages.get(MessageKey.SETTINGS_TAB_PLUGINS), plugins));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         dialog.getDialogPane().setContent(tabs);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -148,10 +149,12 @@ public final class SettingsDialog {
      * @param palette        the palette in use
      * @param shortcuts      the shortcuts in use
      * @param page           the page setup in use
+     * @param plugins        the tab of the plugins (plugin spec, 4.3): what is done there is done at once
      */
     public static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
-                                 Palette palette, Shortcuts shortcuts, PageSetup page) {
-        return new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page).dialog.showAndWait();
+                                 Palette palette, Shortcuts shortcuts, PageSetup page, Node plugins) {
+        return new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page, plugins).dialog
+                .showAndWait();
     }
 
     private GridPane form() {

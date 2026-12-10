@@ -45,7 +45,7 @@ final class BuiltInParts {
         parts.addActions();
         parts.addMenus();
         parts.addToolbar();
-        extensions.statusItems().add(Origin.EDITOR, new StatusItem("zoom", () -> new ZoomControls().node()));
+        extensions.statusItems().add(Origin.EDITOR, new StatusItem("zoom", scope -> new ZoomControls().node()));
         parts.addPanes();
     }
 
@@ -142,6 +142,7 @@ final class BuiltInParts {
         menus.addToBar(Origin.EDITOR, Menus.FILE, Messages.get(MessageKey.MENU_FILE));
         menus.addToBar(Origin.EDITOR, Menus.EDIT, Messages.get(MessageKey.MENU_EDIT));
         menus.addToBar(Origin.EDITOR, Menus.VIEW, Messages.get(MessageKey.MENU_VIEW));
+        menus.addToBar(Origin.EDITOR, Menus.PLUGINS, Messages.get(MessageKey.MENU_PLUGINS)); // only with entries
 
         add(Menus.FILE, EditorAction.NEW, EditorAction.OPEN);
         menus.add(Origin.EDITOR, Menus.FILE, new MenuEntry.Custom(target -> target.window().recentFilesMenu()));

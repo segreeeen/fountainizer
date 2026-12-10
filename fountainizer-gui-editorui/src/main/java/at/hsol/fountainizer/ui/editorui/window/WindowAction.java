@@ -26,14 +26,18 @@ public final class WindowAction {
     private final Consumer<ActionTarget> run;
     /** The state it shows in a window; null for an action without a state. */
     private final Function<EditorWindow, ? extends ObservableValue<Boolean>> state;
+    /** Whether it can be used for a target; null for an action that always can. */
+    private final Function<ActionTarget, ? extends ObservableValue<Boolean>> enabled;
 
     private WindowAction(Command command, String name, String tip, Consumer<ActionTarget> run,
-                         Function<EditorWindow, ? extends ObservableValue<Boolean>> state) {
+                         Function<EditorWindow, ? extends ObservableValue<Boolean>> state,
+                         Function<ActionTarget, ? extends ObservableValue<Boolean>> enabled) {
         this.command = Objects.requireNonNull(command);
         this.name = Objects.requireNonNull(name);
         this.tip = Objects.requireNonNull(tip);
         this.run = Objects.requireNonNull(run);
         this.state = state;
+        this.enabled = enabled;
     }
 
     /**
@@ -43,7 +47,7 @@ public final class WindowAction {
      * @param run  what it does
      */
     public static WindowAction running(Command command, String name, Consumer<ActionTarget> run) {
-        return new WindowAction(command, name, name, run, null);
+        return new WindowAction(command, name, name, run, null, null);
     }
 
     /**
@@ -57,7 +61,7 @@ public final class WindowAction {
         return new WindowAction(command, name, name, target -> {
             Property<Boolean> switched = state.apply(target.window());
             switched.setValue(!switched.getValue());
-        }, state);
+        }, state, null);
     }
 
     /**
@@ -68,12 +72,20 @@ public final class WindowAction {
      */
     public static WindowAction showingState(Command command, String name, Consumer<ActionTarget> run,
                                             Function<EditorWindow, ? extends ObservableValue<Boolean>> state) {
-        return new WindowAction(command, name, name, run, Objects.requireNonNull(state));
+        return new WindowAction(command, name, name, run, Objects.requireNonNull(state), null);
     }
 
     /** The same action with another tooltip on its button; without one, the tooltip is its name. */
     public WindowAction withTip(String tip) {
-        return new WindowAction(command, name, tip, run, state);
+        return new WindowAction(command, name, tip, run, state, enabled);
+    }
+
+    /**
+     * The same action, usable only while {@code enabled} is true for its target; at other times its menu entries and
+     * buttons are greyed out and its shortcut does nothing.
+     */
+    public WindowAction enabledWhen(Function<ActionTarget, ? extends ObservableValue<Boolean>> enabled) {
+        return new WindowAction(command, name, tip, run, state, Objects.requireNonNull(enabled));
     }
 
     public Command command() {
@@ -90,9 +102,20 @@ public final class WindowAction {
         return tip;
     }
 
-    /** Does the action. */
+    /** Does the action, if it can be used for {@code target}. */
     public void run(ActionTarget target) {
-        run.accept(target);
+        if (isEnabled(target)) {
+            run.accept(target);
+        }
+    }
+
+    /** Whether it can be used for {@code target}; empty for an action that always can. */
+    public Optional<ObservableValue<Boolean>> enabled(ActionTarget target) {
+        return enabled == null ? Optional.empty() : Optional.of(enabled.apply(target));
+    }
+
+    private boolean isEnabled(ActionTarget target) {
+        return enabled(target).map(value -> !Boolean.FALSE.equals(value.getValue())).orElse(true);
     }
 
     /** The state the action shows in {@code window}; empty for an action without a state. */

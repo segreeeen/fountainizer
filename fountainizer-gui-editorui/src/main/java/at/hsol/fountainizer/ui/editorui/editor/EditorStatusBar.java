@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
+import at.hsol.fountainizer.plugin.internal.Scope;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
@@ -24,11 +25,14 @@ public final class EditorStatusBar {
     private final Label position = new Label();
     private final HBox node;
     private final Register<StatusItem> items;
+    private final Scope scope;
     /** Held here: the register knows it only weakly, so a closed tab can go. */
     private final InvalidationListener itemsChanged = observable -> showItems();
 
-    public EditorStatusBar(Register<StatusItem> items) {
+    /** @param scope where the values of plugins are shown: the scope of the script of the editor */
+    public EditorStatusBar(Register<StatusItem> items, Scope scope) {
         this.items = items;
+        this.scope = scope;
         position.getStyleClass().add("status-position");
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
@@ -51,6 +55,6 @@ public final class EditorStatusBar {
     /** Makes the nodes of the elements for this bar, again whenever the register changes. */
     private void showItems() {
         node.getChildren().remove(FIXED_CHILDREN, node.getChildren().size());
-        node.getChildren().addAll(items.items().stream().map(item -> item.make().get()).toList());
+        node.getChildren().addAll(items.items().stream().map(item -> item.make().apply(scope)).toList());
     }
 }

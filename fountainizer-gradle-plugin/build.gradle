@@ -1,0 +1,52 @@
+plugins {
+    id 'java-gradle-plugin'
+    id 'maven-publish'
+}
+
+group = 'at.hsol'
+version = '1.0.0-SNAPSHOT' // the same as the plugin API and the editor it brings to plugins
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// Gradle may run on an older Java than the plugins it builds
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+}
+
+gradlePlugin {
+    plugins {
+        fountainizerPlugin {
+            id = 'at.hsol.fountainizer.plugin'
+            implementationClass = 'at.hsol.fountainizer.gradle.FountainizerPluginPlugin'
+            displayName = 'Fountainizer plugin'
+            description = 'Builds, checks and runs plugins for the Fountainizer editor'
+        }
+    }
+}
+
+// The versions the plugin gives to plugin projects: this one for the API and the editor, and the API version a
+// plugin states in its properties
+processResources {
+    def versions = [version: project.version.toString(), api: '1.0']
+    inputs.properties(versions)
+    filesMatching('**/versions.properties') {
+        expand(versions)
+    }
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.8.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.8.1'
+}
+
+test {
+    useJUnitPlatform()
+}

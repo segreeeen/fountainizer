@@ -1,0 +1,202 @@
+package at.hsol.fountainizer.ui.editorui.plugin;
+
+import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.plugin.Plugin;
+import at.hsol.fountainizer.plugin.PluginContext;
+import at.hsol.fountainizer.plugin.PluginInfo;
+import at.hsol.fountainizer.plugin.Value;
+import at.hsol.fountainizer.plugin.Variable;
+import at.hsol.fountainizer.plugin.action.Actions;
+import at.hsol.fountainizer.plugin.internal.Scope;
+import at.hsol.fountainizer.plugin.internal.Values;
+import at.hsol.fountainizer.plugin.script.Scripts;
+import at.hsol.fountainizer.plugin.settings.PluginSettings;
+import at.hsol.fountainizer.plugin.ui.Ui;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
+import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.extension.Origin;
+import at.hsol.fountainizer.ui.editorui.window.Extensions;
+import at.hsol.fountainizer.ui.editorui.window.Notices;
+import javafx.application.Platform;
+
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Properties;
+import java.util.ResourceBundle;
+import java.util.ServiceLoader;
+import java.util.concurrent.Executor;
+
+/**
+ * One plugin in the editor: its thread, the context it is started with (plugin spec, 6.1), and everything it added.
+ * An error of the plugin is caught and shown (5.4); one in {@link Plugin#start} takes away everything the plugin added
+ * and leaves it off for the session.
+ */
+final class RunningPlugin implements PluginContext {
+
+    private static final System.Logger LOG = System.getLogger(RunningPlugin.class.getName());
+    /** Errors of a plugin are shown at most this often; the log has all of them. */
+    private static final long NOTICE_PAUSE_MILLIS = 30_000;
+
+    private final PluginInfo info;
+    private final Path folder;
+    private final ServiceLoader.Provider<Plugin> provider;
+    private final Origin origin;
+    private final PluginHost host;
+    private final PluginThread thread;
+    private final Executor background;
+    private final EditorParts parts = new EditorParts();
+    private final PluginActions actions;
+    private final PluginUi ui;
+    private final Value<Optional<ParserResult>> selectedParserResult;
+    private final StoredSettings settings;
+    private final ResourceBundle messages;
+    /** Set on the plugin's thread once it is made. */
+    private Plugin plugin;
+    private volatile long lastNotice;
+
+    RunningPlugin(PluginLoader.Loaded loaded, PluginHost host) {
+        this.info = loaded.info();
+        this.folder = loaded.folder();
+        this.provider = loaded.plugin();
+        this.origin = Origin.plugin(info.id());
+        this.host = host;
+        this.thread = new PluginThread(info.id(), info.name(), this::failed);
+        this.background = work -> host.background().execute(() -> {
+            try {
+                work.run();
+            } catch (Throwable e) {
+                failed(e);
+            }
+        });
+        this.actions = new PluginActions(this);
+        this.ui = new PluginUi(this);
+        this.selectedParserResult = Values.scoped(thread, Scope.GLOBAL, host.sources()::selectedParserResult);
+        this.settings = new StoredSettings(info.id(), host.savedSettings(), host.settingsFile(), host.settingsSaver(),
+                thread);
+        this.messages = PluginMessages.load(provider.type().getModule(), Locale.getDefault());
+    }
+
+    // ---- Lifecycle ----
+
+    /** Makes the plugin and starts it, on its thread. */
+    void start() {
+        thread.execute(() -> {
+            try {
+                plugin = provider.get();
+                plugin.start(this);
+            } catch (Throwable e) {
+                LOG.log(System.Logger.Level.ERROR, "The plugin " + info.id() + " failed to start", e);
+                Platform.runLater(parts::removeAll);
+                host.startFailed(folder, text(e));
+                showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_START_FAILED, info.name(), text(e)));
+                plugin = null;
+                thread.stop(0); // what is still waiting runs, nothing more
+            }
+        });
+    }
+
+    /** Stops the plugin, on its thread, and waits a moment for it; the editor is closing. */
+    void stop(long millis) {
+        thread.execute(() -> {
+            if (plugin != null) {
+                plugin.stop();
+            }
+        });
+        thread.stop(millis);
+    }
+
+    /** What the plugin threw, other than when it starts: shown, but the plugin goes on. */
+    private void failed(Throwable e) {
+        LOG.log(System.Logger.Level.ERROR, "The plugin " + info.id() + " had an error", e);
+        long now = System.currentTimeMillis();
+        if (now - lastNotice > NOTICE_PAUSE_MILLIS) {
+            lastNotice = now;
+            showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_ERROR, info.name(), text(e)));
+        }
+    }
+
+    private static String text(Throwable e) {
+        return e.getMessage() != null ? e.getClass().getSimpleName() + ": " + e.getMessage()
+                : e.getClass().getSimpleName();
+    }
+
+    // ---- For the parts of the plugin ----
+
+    Origin origin() {
+        return origin;
+    }
+
+    PluginThread thread() {
+        return thread;
+    }
+
+    EditorParts parts() {
+        return parts;
+    }
+
+    EditorSources sources() {
+        return host.sources();
+    }
+
+    Extensions extensions() {
+        return host.extensions();
+    }
+
+    /** The editor's settings as they were read at the start, with the shortcuts of the plugin's actions. */
+    Properties savedSettings() {
+        return host.savedSettings();
+    }
+
+    /** Shows a notice in the window in front. Call from any thread. */
+    void showNotice(Notices.Level level, String text) {
+        host.showNotice(level, text);
+    }
+
+    // ---- The context of the plugin ----
+
+    @Override
+    public PluginInfo info() {
+        return info;
+    }
+
+    @Override
+    public Actions actions() {
+        return actions;
+    }
+
+    @Override
+    public Ui ui() {
+        return ui;
+    }
+
+    @Override
+    public Scripts scripts() {
+        return () -> selectedParserResult;
+    }
+
+    @Override
+    public PluginSettings settings() {
+        return settings;
+    }
+
+    @Override
+    public ResourceBundle messages() {
+        return messages;
+    }
+
+    @Override
+    public Executor background() {
+        return background;
+    }
+
+    @Override
+    public Executor pluginThread() {
+        return thread;
+    }
+
+    @Override
+    public <T> Variable<T> createVariable(T initialValue) {
+        return Values.variable(thread, initialValue);
+    }
+}

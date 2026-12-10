@@ -1,0 +1,88 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'me.champeau.gradle.japicmp' version '0.4.6'
+}
+
+group = 'at.hsol'
+version = '1.0.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+    // The versions of the API published so far, for japicmp (below): for now only in Maven Local
+    mavenLocal {
+        content {
+            includeGroup 'at.hsol'
+        }
+    }
+}
+
+dependencies {
+    // ParserResult and the other types of the parser are part of the plugin API (spec, 6.3)
+    api project(':fountainizer-api')
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.8.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.8.1' // Gradle 9 no longer brings it
+}
+
+test {
+    useJUnitPlatform()
+}
+
+java {
+    withSourcesJar() // so that plugin authors see the documentation in their IDE
+}
+
+// Plugins compile against it (plugin spec, 4.2): ./gradlew publishToMavenLocal
+publishing {
+    publications {
+        maven(MavenPublication) {
+            from components.java
+        }
+    }
+}
+
+// Compatibility within a major version (plugin spec, 5.3): japicmp compares the API with the version last published,
+// named in gradle.properties as pluginApiBaseline. Until 1.0 is published there is nothing to compare, and the
+// check is skipped; it can also be tried once with -PpluginApiBaseline=<version>.
+def baseline = providers.gradleProperty('pluginApiBaseline').getOrElse('')
+def baselineApi = configurations.detachedConfiguration()
+if (!baseline.isEmpty()) {
+    baselineApi.dependencies.add(dependencies.create("at.hsol:fountainizer-plugin-api:$baseline"))
+}
+
+// What both comparisons share: the API before and now, without the package internal, which only the editor reads
+def compareWithBaseline = { task ->
+    task.onlyIf('pluginApiBaseline is set') { !baseline.isEmpty() }
+    task.oldClasspath.from(baselineApi)
+    task.newClasspath.from(tasks.named('jar'), configurations.runtimeClasspath)
+    task.oldArchives.from(baselineApi.incoming.artifactView {
+        componentFilter { it instanceof ModuleComponentIdentifier && it.module == 'fountainizer-plugin-api' }
+    }.files)
+    task.newArchives.from(tasks.named('jar'))
+    task.packageExcludes = ['at.hsol.fountainizer.plugin.internal']
+    task.onlyModified = true
+}
+
+// Nothing a plugin already uses may go away or change so that compiled plugins break
+def checkApiBinary = tasks.register('checkApiBinaryCompatibility', me.champeau.gradle.japicmp.JapicmpTask) {
+    description = 'Fails if the plugin API breaks plugins compiled against pluginApiBaseline'
+    compareWithBaseline(it)
+    failOnModification = true
+    onlyBinaryIncompatibleModified = true
+    txtOutputFile = layout.buildDirectory.file('reports/japicmp/binary.txt')
+}
+
+// What plugins implement themselves may only get default methods: a new abstract method there is source
+// incompatible. The interfaces the editor implements may get abstract methods.
+def checkApiImplemented = tasks.register('checkApiForPlugins', me.champeau.gradle.japicmp.JapicmpTask) {
+    description = 'Fails if an interface that plugins implement gets a method without default'
+    compareWithBaseline(it)
+    classIncludes = ['at.hsol.fountainizer.plugin.Plugin', 'at.hsol.fountainizer.plugin.Registration']
+    failOnSourceIncompatibility = true
+    txtOutputFile = layout.buildDirectory.file('reports/japicmp/implemented.txt')
+}
+
+tasks.named('check') {
+    dependsOn checkApiBinary, checkApiImplemented
+}
