@@ -254,7 +254,7 @@ public interface Plugin {
 | `settings()`, `dataDirectory()`, `secrets()` | 8.8 |
 | `messages()` – die eigenen Texte des Plugins | 8.8 |
 | `background()` – ein `Executor` für lange Arbeit | 6.2 |
-| `variable(anfang)` – ein eigener beobachtbarer Wert | 6.4 |
+| `createVariable(anfang)` – ein eigener beobachtbarer Wert | 6.4 |
 
 Alles, was ein Plugin registriert, gibt eine `Registration` zurück (`AutoCloseable`): Schließen nimmt es wieder
 weg. Plugins, die sich nur beim Start registrieren, brauchen das nicht; es erlaubt aber, z. B. eine Ansicht nur bei
@@ -263,7 +263,7 @@ bestehender Verbindung zu zeigen.
 ### 6.2 Threads
 
 - Jedes Plugin hat einen **eigenen Thread**. Alle Aufrufe **vom Editor in das Plugin** – `start`, Aktionen,
-  Ereignisse, Rückrufe der Bausteine (z. B. `textFromScript`, 7.4) – kommen dort an, einer nach dem anderen, in der
+  Ereignisse, Umrechnungen von Werten (`map`, 6.4) – kommen dort an, einer nach dem anderen, in der
   Reihenfolge, in der sie entstanden sind. Ein Plugin braucht in sich daher keine Synchronisierung, solange es keine
   eigenen Threads startet. Ausnahme: Parser-Erweiterungen und Markierer (8.5) laufen im Hintergrund, wo geparst wird
   (9.1).
@@ -310,12 +310,35 @@ Wo sich etwas ändern kann, verwendet die API eigene beobachtbare Werte statt Ja
 
 - `Value<T>`: `get()` und `onChange(listener)`. Der Listener läuft auf dem Thread des Plugins (6.2);
   `onChange` gibt eine `Registration` zurück.
-- `Variable<T>`: ein `Value<T>` mit `set(wert)`, von jedem Thread aus. `context.variable(anfang)` macht eine eigene,
-  z. B. für den Text „verbunden mit 3 Personen“ (7.4).
+- `Variable<T>`: ein `Value<T>` mit `set(wert)`, von jedem Thread aus. `context.createVariable(anfang)` macht eine
+  eigene, z. B. für den Text „verbunden mit 3 Personen“ (7.4).
 - Einstellungen (8.8) sind `Variable`n, die der Editor speichert.
+- `value.map(wert -> neuerWert)` rechnet einen Wert in einen anderen um, z. B. ein Parser-Ergebnis in den Text
+  „1234 Wörter“. Die Umrechnung läuft auf dem Thread des Plugins, jedes Mal, wenn sich der Wert ändert.
 
-Bausteine, die einen `Value` bekommen (Häkchen eines Umschalters, Text, Sichtbarkeit, Einträge einer Liste), führt
-der Editor bei jeder Änderung selbst nach.
+**Drei getrennte Dinge.** Bausteine *zeigen* Werte (Häkchen eines Umschalters, Text, Sichtbarkeit, Einträge einer
+Liste) und führen sie bei jeder Änderung selbst nach. Woher ein Wert kommt, ist eine *Quelle*: eine Einstellung,
+eine eigene `Variable` oder eine Quelle des Editors wie `scripts().selectedParserResult()` (8.1). Was aus ihm wird,
+ist eine *Umrechnung* mit `map`. Kein Baustein kennt Skripte; darum gibt es auch keine Bausteine „aus dem Skript“.
+
+```java
+// Quelle: das Parser-Ergebnis des ausgewählten Skripts
+Value<Optional<ParserResult>> parsed = context.scripts().selectedParserResult();
+// Umrechnung: daraus der Text „1234 Wörter“, ohne Skript leer
+Value<String> words = parsed.map(result -> result
+        .map(r -> messages.get(MessageKey.STATUS, WordCount.of(r).total()))
+        .orElse(""));
+// Anzeige: die Leiste unter dem Editor zeigt den Text und folgt ihm
+context.ui().addStatusItem(StatusItem.builder("words").showText(words).build());
+```
+
+### 6.6 Namen in der API
+
+- Was etwas tut oder einstellt, heißt mit einem Verb: `setName`, `showText`, `showIn`, `toggleWith`, `addMenu`,
+  `createAnchor`, `askForText`. Ereignisse heißen `on…` (`onRun`, `onChange`), Bedingungen `…When`
+  (`enabledWhen`, `visibleWhen`).
+- Was einen Wert liest, heißt wie der Wert, wie bei Records: `text()`, `settings()`, `selectedParserResult()`.
+- Fabriken heißen `of` oder `builder`; Kopien mit einer Änderung `with…` (`Item.withDetail`).
 
 ### 6.5 Eigene Komponenten: Steckplätze für JavaFX
 
@@ -326,7 +349,7 @@ Fenster und keine Teile des Editors, nur seinen Steckplatz.
 
 ```java
 context.ui().addPane(View.builder("waveform")
-        .name(messages.getString("pane.waveform"))
+        .setName(messages.getString("pane.waveform"))
         .fx(slot -> slot.setContent(new WaveformView(slot)))   // FxSlot: Inhalt setzen, Werte verbinden, aufräumen
         .build());
 ```
@@ -365,31 +388,38 @@ context.ui().addPane(View.builder("waveform")
 Eine Aktion ist etwas, das man auslösen kann: über Menü, Toolbar, Kontextmenü oder Tastenkürzel.
 
 ```java
-Place sounds = context.ui().menu("sounds", messages.getString("menu.sounds"));    // optional: eigenes Menü
+Place sounds = context.ui().addMenu("sounds", messages.getString("menu.sounds")); // optional: eigenes Menü
 
 context.actions().register(Action.builder("insertSound")
-        .name(messages.getString("insertSound"))          // Text in Menü und Einstellungen
-        .icon(SOUND_ICON)                                // optional, für die Toolbar (Icon, siehe unten)
-        .defaultShortcut("Shortcut+Alt+G")               // optional
-        .in(sounds, Place.TOOLBAR, Place.EDITOR_CONTEXT_MENU)   // ohne Menü: ins Menü „Plugins“
+        .setName(messages.getString("insertSound"))       // Text in Menü und Einstellungen
+        .setIcon(SOUND_ICON)                             // optional, für die Toolbar (Icon, siehe unten)
+        .setDefaultShortcut(Shortcut.of(Key.G, Modifier.SHORTCUT, Modifier.ALT))   // optional
+        .showIn(sounds, Place.TOOLBAR, Place.EDITOR_CONTEXT_MENU)   // ohne Menü: ins Menü „Plugins“
         .enabledWhen(ActionContext::hasScript)
         .onRun(ctx -> ...)
         .build());
 ```
 
-- **Stellen:** `.in(...)` nennt, wo die Aktion erscheint: eingebaute Stellen (`Place.FILE_MENU`, `EDIT_MENU`,
+- **Stellen:** `.showIn(...)` nennt, wo die Aktion erscheint: eingebaute Stellen (`Place.FILE_MENU`, `EDIT_MENU`,
   `VIEW_MENU`, `PLUGINS_MENU`, `TOOLBAR`, `EDITOR_CONTEXT_MENU`, `TAB_CONTEXT_MENU`) und eigene Menüs (7.2). Steht
   die Aktion danach in keinem Menü der Menüleiste, kommt sie ins Menü „Plugins“: Jede Aktion steht so in einem Menü,
   mit ihrem Tastenkürzel daneben.
 - **Kennung:** `plugin.<plugin-id>.<action-id>`. Unter dieser Kennung steht das Tastenkürzel in den Einstellungen,
   wie die eingebauten (`saveAs` …).
+- **Kürzel als Konstanten:** Ein Tastenkürzel ist kein Text, sondern `Shortcut.of(Key, Modifier...)` mit den
+  Enums `Key` (Buchstaben, Ziffern, F1–F12, Eingabe, Escape, Pfeile usw.; nur Tasten, die auf jeder unterstützten
+  Tastaturbelegung gleich sind) und `Modifier` (`SHORTCUT` – Strg, auf dem Mac Cmd –, `ALT`, `SHIFT`). Ein
+  Tippfehler fällt so beim Kompilieren auf, nicht erst im Editor. Ein Kürzel darf das Tippen nicht stören:
+  Buchstaben, Ziffern, Zeichen und Tasten wie Eingabe oder Pfeile brauchen `SHORTCUT` oder `ALT`; nur F1–F12 dürfen
+  allein stehen. Sonst wirft `Shortcut.of` eine Ausnahme. In der Einstellungsdatei steht das Kürzel weiter als Text
+  wie die eingebauten (`Shortcut+Alt+G`); das rechnet der Editor um.
 - **Tastenkürzel** einstellbar im Tab „Tastenkürzel“ (4.13 der editorUI-Spezifikation), in einer eigenen Gruppe je
   Plugin. Kollidiert die Vorgabe eines Plugins mit einem vergebenen Kürzel, bekommt die Aktion keines und es gibt
   einen Hinweis.
 - **Symbol:** ein `Icon` aus SVG-Pfaden in den drei Rollen, mit denen der Editor seine eigenen Symbole zeichnet:
   `Icon.of(frame("…"), accent("…"), line("…"))` – Rahmen in der Farbe des Textes, Hervorgehobenes in der Akzentfarbe
   der Palette, Striche als Linien, auf einem Quadrat von 16 px. So passt es zu jeder Palette.
-- **Umschalter:** `.toggle(Variable<Boolean>)` (6.4) macht die Aktion zu einem Ein/Aus (Häkchen im Menü,
+- **Umschalter:** `.toggleWith(Variable<Boolean>)` (6.4) macht die Aktion zu einem Ein/Aus (Häkchen im Menü,
   gedrückter Knopf in der Toolbar), z. B. „Spracheingabe an“; meist eine Einstellung (8.8).
 - **Drücken und Loslassen:** `.onPress(...)` und `.onRelease(...)` statt `onRun` für Halten-zum-Sprechen: Das
   Kürzel löst beim Drücken und beim Loslassen aus, Wiederholungen beim Halten nicht.
@@ -404,7 +434,7 @@ context.actions().register(Action.builder("insertSound")
 | Stelle | Was ein Plugin hinzufügt |
 |---|---|
 | **Menüs „Datei“, „Bearbeiten“, „Ansicht“** | Aktionen und Untermenüs, am Ende des Menüs nach einer Trennlinie, in einem Block je Plugin. Die eingebauten Einträge bleiben, wo sie sind. |
-| **Eigene Menüs** | `ui().menu(id, name)`: ein Menü in der Menüleiste, nach „Ansicht“ und vor „Plugins“. `ui().menu(id, name, inside)`: ein Untermenü in einem eingebauten oder eigenen Menü oder in einem Kontextmenü. Kennung `plugin.<plugin-id>.<id>`; ein Menü ohne Einträge ist nicht zu sehen. |
+| **Eigene Menüs** | `ui().addMenu(id, name)`: ein Menü in der Menüleiste, nach „Ansicht“ und vor „Plugins“. `ui().addSubmenu(id, name, inside)`: ein Untermenü in einem eingebauten oder eigenen Menü oder in einem Kontextmenü. Kennung `plugin.<plugin-id>.<id>`; ein Menü ohne Einträge ist nicht zu sehen. |
 | **Menü „Plugins“** | Aktionen, die in keinem anderen Menü der Menüleiste stehen; je Plugin ein Untermenü, wenn es mehr als eine hat. Das Menü erscheint nur, wenn es Einträge hat. |
 | **Toolbar** | Aktionen als Knöpfe, in einer eigenen Gruppe am Ende. |
 | **Kontextmenü des Editors** | Aktionen. (Der Editor bekommt dafür ein Kontextmenü: Ausschneiden, Kopieren, Einfügen, danach die der Plugins.) |
@@ -422,25 +452,29 @@ Die Vorschau ist nicht erweiterbar (Abschnitt 2).
 ### 7.3 Ansichten und Bereiche
 
 ```java
+Value<List<Item>> sounds = context.scripts().selectedParserResult()
+        .map(result -> result.map(Sounds::of).orElse(List.of()).stream()
+                .map(sound -> Item.of(sound.text()).withDetail(sound.scene()).jumpTo(sound.line()))
+                .toList());
 context.ui().addDetailsView(View.builder("sounds")
-        .name(messages.getString("view.sounds")).icon(SOUND_ICON)
-        .itemsFromScript(script -> sounds(script).stream()
-                .map(sound -> Item.of(sound.text()).detail(sound.scene()).jumpTo(sound.line()))
-                .toList())
+        .setName(messages.getString("view.sounds"))
+        .setIcon(SOUND_ICON)
+        .showItems(sounds)
         .build());
 context.ui().addPane(...)                            // eigener Bereich, gleiche Form
 ```
 
 - Eine Ansicht zeigt eine Komponente (7.8), die der Editor in jedem Fenster baut und aktuell hält:
-  - `component(Component)` – eine beliebige Komponente aus dem Baukasten,
-  - `componentFromScript(script -> component)` – eine Komponente aus dem geparsten Skript im ausgewählten Tab; neu
-    gebaut, wenn der Tab wechselt und wenn das Skript neu geparst ist (wie 7.4),
-  - als Abkürzungen für das Häufigste: `itemsFromScript(script -> items)` und `items(Value<List<Item>>)` für eine
-    Liste (aus dem Skript, oder unabhängig davon, z. B. die Teilnehmer einer Sitzung), `form(Form)` für Felder wie
+  - `showComponent(Component)` – eine beliebige Komponente aus dem Baukasten,
+  - als Abkürzungen für das Häufigste: `showItems(Value<List<Item>>)` für eine Liste, `showForm(Form)` für Felder wie
     im Einstellungstab (7.5),
   - `fx(...)` – eigenes JavaFX in einem Steckplatz (6.5).
+- Was vom Skript abhängt, kommt aus der Quelle `scripts().selectedParserResult()` mit `map` (6.4), wie im Beispiel;
+  in jedem Fenster steht sie für dessen ausgewähltes Skript (8.1). Eine Liste, die nicht vom Skript abhängt (z. B.
+  die Teilnehmer einer Sitzung), kommt aus einer eigenen `Variable`.
 - Ein `Item` hat einen Text, optional eine zweite Zeile (`detail`), ein Symbol und eine Farbe (z. B. die einer
-  Person). Ein Klick springt im Skript zu `jumpTo(zeile)` oder ruft `onSelect` auf dem Thread des Plugins auf.
+  Person): `withDetail`, `withIcon`, `withColor`. Ein Klick springt im Skript zu `jumpTo(zeile)` oder ruft
+  `onSelect` auf dem Thread des Plugins auf.
   Rechtsklick zeigt die Aktionen, die das Plugin der Liste gibt (`itemActions(...)`, mit dem Eintrag im
   `ActionContext`). Aussehen, Filterfeld und Tastatur sind die der eingebauten Listen (Szenen, Figuren, Notizen).
 - Eigene Bereiche verhalten sich wie die eingebauten: andocken an jede Seite, schweben, einklappen, Platz merken
@@ -455,20 +489,20 @@ context.ui().addPane(...)                            // eigener Bereich, gleiche
 aktuell und blendet es samt seinem Platz aus; das Plugin schreibt dafür keinen JavaFX-Code.
 
 ```java
+Value<String> words = context.scripts().selectedParserResult()
+        .map(result -> result.map(r -> messages.get(MessageKey.STATUS, WordCount.of(r).total())).orElse(""));
 context.ui().addStatusItem(StatusItem.builder("words")
-        .textFromScript(script -> messages.get(MessageKey.STATUS, WordCount.of(script).total()))
-        .visibleWhen(context.settings().booleanSetting("visible", true))
+        .showText(words)
+        .visibleWhen(context.settings().getBooleanSetting("visible", true))
         .build());
 ```
 
-- `textFromScript(script -> text)`: ein Text aus dem geparsten Skript im ausgewählten Tab. Der Editor ruft die
-  Funktion neu auf, wenn der Tab wechselt und wenn das Skript nach einer Änderung neu geparst ist; ohne offenes
-  Skript bleibt das Element leer.
-- `text(Value<String>)`: ein Text, der nicht vom Skript abhängt, z. B. „verbunden mit 3 Personen“ (6.4).
-- `level(Value<Double>)`: zusätzlich ein Pegel von 0 bis 1, z. B. die Lautstärke beim Sprechen; zusammen mit einem
-  Text ergibt das „● hört zu“ mit Pegel.
-- `component(Component)`: eine kleine Komponente aus dem Baukasten (7.8), z. B. ein Symbol mit Text und Knopf;
-  `fx(...)` für eigenes JavaFX (6.5).
+- `showText(Value<String>)`: ein Text, z. B. die Wortzahl aus dem ausgewählten Skript (wie oben) oder „verbunden mit
+  3 Personen“ aus einer eigenen `Variable` (6.4).
+- `showLevel(Value<Double>)`: ein Pegel von 0 bis 1, z. B. die Lautstärke beim Sprechen; zusammen mit einem Text
+  ergibt das „● hört zu“ mit Pegel.
+- `showComponent(Component)`: statt Text und Pegel eine kleine Komponente aus dem Baukasten (7.8), z. B. ein Symbol
+  mit Knopf; `fx(...)` für eigenes JavaFX (6.5).
 - `visibleWhen(Value<Boolean>)`: nur sichtbar, solange der Wert wahr ist, z. B. eine Einstellung (8.8).
 
 ### 7.5 Einstellungen
@@ -478,14 +512,14 @@ Einstellungen (8.8) verbunden sind.
 
 ```java
 PluginSettings settings = context.settings();
-Variable<Boolean> cloud = settings.booleanSetting("cloud", false);
-// microphones: ein Value<List<Choice>>, den das Plugin nachführt; downloadModel: eine Aktion (7.1)
+Variable<Boolean> cloud = settings.getBooleanSetting("cloud", false);
+// mics: ein Value<List<Choice>> mit den Mikrofonen, den das Plugin nachführt; downloadModel: eine Aktion (7.1)
 context.ui().addSettingsTab(messages.getString("settings.tab"), Form.builder()
-        .choice(messages.getString("settings.language"), settings.stringSetting("language", "de"), LANGUAGES)
-        .choice(messages.getString("settings.microphone"), settings.stringSetting("microphone", ""), microphones)
-        .checkbox(messages.getString("settings.cloud"), cloud)
-        .secret(messages.getString("settings.apiKey"), "apiKey", field -> field.enabledWhen(cloud))
-        .button(messages.getString("settings.download"), downloadModel)
+        .addChoice(messages.getString("settings.language"), settings.getStringSetting("language", "de"), LANGUAGES)
+        .addChoice(messages.getString("settings.microphone"), settings.getStringSetting("microphone", ""), mics)
+        .addCheckbox(messages.getString("settings.cloud"), cloud)
+        .addSecret(messages.getString("settings.apiKey"), "apiKey", field -> field.enabledWhen(cloud))
+        .addButton(messages.getString("settings.download"), downloadModel)
         .build());
 ```
 
@@ -511,13 +545,13 @@ Eigene Zeichnungen über dem Text gibt es nicht (6.3).
 
 ### 7.7 Hinweise und Fortschritt
 
-- `ui().notify(level, text)` – ein Hinweis im Fenster vorne (Info, Warnung, Fehler), verschwindet von selbst oder
+- `ui().showNotice(level, text)` – ein Hinweis im Fenster vorne (Info, Warnung, Fehler), verschwindet von selbst oder
   per Klick.
-- `ui().progress(title)` – gibt einen `Progress` (Text, Anteil 0–1 oder unbestimmt, abbrechbar), angezeigt in der
+- `ui().showProgress(title)` – gibt einen `Progress` (Text, Anteil 0–1 oder unbestimmt, abbrechbar), angezeigt in der
   Leiste unter dem Editor; z. B. für das Herunterladen eines Sprachmodells.
 - **Dialoge** baut der Editor aus Bausteinen, im Fenster vorne und in seinem Aussehen: `ui().confirm(text)`
-  (Ja/Nein), `ui().input(frage, vorgabe)` (ein Text), `ui().form(titel, form)` (ein Formular wie in 7.5),
-  `ui().dialog(titel, component, knöpfe)` (eine beliebige Komponente, 7.8), `ui().chooseFile(...)` und
+  (Ja/Nein), `ui().askForText(frage, vorgabe)` (ein Text), `ui().showDialog(titel, component)` (eine beliebige
+  Komponente, z. B. ein Formular wie in 7.5, mit OK und Abbrechen), `ui().chooseFile(...)` und
   `ui().chooseFolder(...)`. Sie geben ein `CompletableFuture` mit der Antwort zurück (6.2). Dialoge mit eigenem
   JavaFX gehen nur über einen Steckplatz (6.5).
 
@@ -532,7 +566,7 @@ Component participant(Person person) {
     return Row.of(
             Dot.of(person.color()),
             Text.of(person.name()),
-            Text.of(person.status()).dimmed());
+            Text.dimmed(person.status()));
 }
 
 Component participants(Value<List<Person>> people) {
@@ -586,7 +620,7 @@ WebComponent chart = Web.builder("web/chart.html")               // eine Datei a
         .onMessage(message -> handle(message))                   // vom JavaScript, auf dem Thread des Plugins
         .build();
 chart.post("{\"scenes\": 42}");                                  // ans JavaScript, von jedem Thread aus
-context.ui().addPane(View.builder("chart").name(...).component(chart).build());
+context.ui().addPane(View.builder("chart").setName(...).showComponent(chart).build());
 ```
 
 - **Quelle:** eine HTML-Datei aus der JAR des Plugins, mit den Dateien daneben (CSS, JavaScript, Bilder), oder HTML
@@ -610,6 +644,10 @@ context.ui().addPane(View.builder("chart").name(...).component(chart).build());
 `scripts()` gibt:
 
 - `all()` – alle offenen Skripte, `focused()` – das Skript vorne (leer, wenn keines offen ist),
+- `selectedParserResult()` – das Parser-Ergebnis des ausgewählten Skripts als Quelle für Bausteine (6.4): In einem
+  Fenster gezeigt, steht es für das Skript im ausgewählten Tab **dieses** Fensters (jedes Fenster hat sein eigenes);
+  mit `get()` außerhalb eines Fensters gelesen, für das Skript vorne. Leer, solange kein Skript offen oder noch nicht
+  geparst ist; es ändert sich, wenn der Tab wechselt und wenn das Skript nach einer Änderung neu geparst ist,
 - Ereignisse: geöffnet, geschlossen, Skript vorne gewechselt.
 
 Ein Skript ist ein **`ScriptHandle`**:
@@ -646,7 +684,7 @@ kommen auf dem Thread des Plugins (6.2), mit den Daten zum Zeitpunkt des Ereigni
 
 Für gemeinsames Bearbeiten muss ein Plugin **jede** Änderung genau kennen und fremde Änderungen einspielen können.
 
-- `changes()` meldet jede Änderung des Textes, in der Reihenfolge, jede genau einmal, als
+- `onChange(listener)` meldet jede Änderung des Textes, in der Reihenfolge, jede genau einmal, als
   `Change(from, removedLength, inserted, origin)` (Positionen im Text vor der Änderung; mehrere Ersetzungen
   eines Schritts kommen zusammen als `ChangeSet`). Gemeldet wird auf der untersten Ebene: Tippen, Einfügen,
   Toolbar, Umbenennen, Rückgängig, Plugins – alles.
@@ -654,7 +692,7 @@ Für gemeinsames Bearbeiten muss ein Plugin **jede** Änderung genau kennen und 
   `PLUGIN` (mit der Kennung des Plugins), `REMOTE` (über `applyRemote`), `LOAD` (Text beim Öffnen ersetzt).
   Damit schickt ein Plugin für gemeinsames Bearbeiten fremde Änderungen nicht als eigene zurück.
 - `applyRemote(version, ChangeSet)` – spielt Änderungen von außen ein. Die Positionen beziehen sich auf die
-  Version, die das Plugin zuletzt aus `changes()` kennt; lokale Änderungen, die inzwischen dazugekommen sind, rechnet
+  Version, die das Plugin zuletzt aus `onChange` kennt; lokale Änderungen, die inzwischen dazugekommen sind, rechnet
   der Editor heraus (12.2):
   - sie sind **kein** Schritt zum Rückgängigmachen,
   - Cursor, Auswahl, vorläufiger Text (8.4), Anker, Markierungen und der Verlauf zum Rückgängigmachen werden durch
@@ -663,7 +701,7 @@ Für gemeinsames Bearbeiten muss ein Plugin **jede** Änderung genau kennen und 
     Einspielen).
 - `replaceAll(text)` – ersetzt den ganzen Text ohne Verlauf (Herkunft `LOAD`), z. B. beim Beitreten zu einer
   gemeinsamen Sitzung.
-- **Anker:** `anchor(position, Gravity)` gibt einen `Anchor`, der mit dem Text wandert; `position()` sagt, wo er
+- **Anker:** `createAnchor(position, Gravity)` gibt einen `Anchor`, der mit dem Text wandert; `position()` sagt, wo er
   jetzt steht. `Gravity.LEFT` bleibt vor Text, der genau an seiner Stelle eingefügt wird, `RIGHT` dahinter (wie in
   energa). Wird der Text um den Anker gelöscht, steht er an der Stelle der Löschung. Anker gelten, bis das Skript
   geschlossen oder der Anker freigegeben wird (`release()`).
@@ -724,11 +762,12 @@ der Printer (`ByteArrayPrinter`, `StringPrinter`) lassen sich direkt verwenden.
 ### 8.8 Einstellungen, Daten, Geheimnisse, Texte
 
 - `settings()` – eigene Einstellungen; gespeichert in der Einstellungsdatei des Editors unter `plugin.<id>.`, also
-  mit der Sitzung, den Tastenkürzeln usw. `booleanSetting(key, vorgabe)`, `integerSetting`, `stringSetting` geben
+  mit der Sitzung, den Tastenkürzeln usw. `getBooleanSetting(key, vorgabe)`, `getIntegerSetting`, `getStringSetting`
+  geben
   eine `Variable` (6.4) mit dem gespeicherten Wert (sonst der Vorgabe), und jede Änderung wird gespeichert. Derselbe
   Schlüssel gibt immer dieselbe `Variable`, so sehen alle Teile des Plugins denselben Wert; ein Umschalter (7.1),
   eine Sichtbarkeit (7.4) oder ein Feld (7.5) bekommt sie direkt:
-  `.toggle(context.settings().booleanSetting("visible", true))`.
+  `.toggleWith(context.settings().getBooleanSetting("visible", true))`.
 - `dataDirectory()` – `~/.fountainizer/plugin-data/<id>/`, z. B. für Sprachmodelle; bleibt bei Updates.
 - `secrets()` – Geheimnisse wie API-Schlüssel und Anmeldedaten, getrennt von den Einstellungen in
   `plugin-data/<id>/secrets.properties`, nur für den Benutzer lesbar (unter Linux und macOS Rechte 600; unter
@@ -846,7 +885,7 @@ nutzen; jede Zeile muss in den Abschnitten 6–9 abgedeckt sein.
 | Mikrofon (`javax.sound.sampled`) | `java.desktop` in der Laufzeitumgebung (12.4); Berechtigung `microphone`; unter macOS `NSMicrophoneUsageDescription` im App-Paket (12.4) |
 | Offline-Erkennung mit nativem Code (Vosk, whisper.cpp) | Berechtigung `native` (5.2) |
 | Cloud-Dienst | `java.net.http` in der Laufzeitumgebung (12.4), Berechtigung `network`, API-Schlüssel in `secrets()` |
-| Sprachmodelle herunterladen und ablegen | `dataDirectory()`, `ui().progress(...)` |
+| Sprachmodelle herunterladen und ablegen | `dataDirectory()`, `ui().showProgress(...)` |
 | Text erscheint beim Sprechen | vorläufiger Text (8.4) |
 | am Cursor einfügen | `compose()` / `insertAtCursor` (8.2) |
 | wissen, wo man ist | `lineTypeAt`, `outline()` (8.1) |
@@ -866,7 +905,7 @@ Browsern. Der Server ist der Master; eine Anmeldung kommt später, zunächst rei
 
 | Braucht | Durch |
 |---|---|
-| jede lokale Änderung genau, ohne Echo | `changes()` mit Herkunft (8.3) |
+| jede lokale Änderung genau, ohne Echo | `onChange` mit Herkunft (8.3) |
 | fremde Änderungen einspielen | `applyRemote` mit Version (8.3) |
 | nur eigene Änderungen rückgängig machen | Verlauf nur lokaler Änderungen, durch fremde verschoben (12.2) |
 | Startzustand beim Beitreten | `replaceAll` (8.3) |
