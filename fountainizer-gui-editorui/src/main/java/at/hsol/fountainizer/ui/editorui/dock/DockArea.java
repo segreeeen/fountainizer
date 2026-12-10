@@ -109,15 +109,32 @@ public final class DockArea {
         return root;
     }
 
+    /** Adds a pane, where the layout has it; a pane the layout does not know yet is where it is by default. */
     public void add(DockablePane pane) {
         String id = pane.id();
         panes.put(id, pane);
+        layout = layout.knowing(List.of(id));
         pane.onActions(side -> dockAt(id, side, Integer.MAX_VALUE), () -> toggleFloating(id),
                 () -> setShown(id, false));
         makeDraggable(pane);
         BooleanProperty paneShown = new SimpleBooleanProperty(layout.placement(id).shown());
         paneShown.addListener((observable, wasShown, isShown) -> setShown(id, isShown));
         shown.put(id, paneShown);
+        rebuild();
+    }
+
+    /**
+     * Takes a pane away, such as the pane of a plugin that is gone. The layout keeps its place, for when it comes
+     * again.
+     */
+    public void remove(String id) {
+        if (panes.remove(id) == null) {
+            return;
+        }
+        shown.remove(id);
+        if (floatingWindows.containsKey(id)) {
+            closeFloatingWindow(id);
+        }
         rebuild();
     }
 
@@ -139,8 +156,9 @@ public final class DockArea {
         return current;
     }
 
+    /** Puts {@code newLayout} to use; panes it does not know are where they are by default. */
     public void use(DockLayout newLayout) {
-        layout = newLayout;
+        layout = newLayout.knowing(panes.keySet());
         rebuild();
         usedListeners.forEach(Runnable::run);
     }

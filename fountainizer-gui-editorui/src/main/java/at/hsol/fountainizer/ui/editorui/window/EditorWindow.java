@@ -70,12 +70,14 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -97,6 +99,11 @@ public final class EditorWindow {
     private final Button newScript = new Button(Symbols.PLUS);
     /** The editor in the middle, the panes around it (spec, 4.18). */
     private final DockArea dock;
+    /** The preview (spec, 4.2) and the script details (4.20), the editor's own panes. */
+    private final DockablePane previewPane;
+    private final ScriptDetailsPane details;
+    /** The ids of the panes in {@link #dock} that came from the {@link Extensions}. */
+    private final Set<String> paneIds = new HashSet<>();
     /** In the preview pane: the preview of the tab in front. */
     private final StackPane previewHolder = new StackPane();
     private final ToggleButton htmlButton = new ToggleButton(Messages.get(MessageKey.PREVIEW_HTML));
@@ -154,11 +161,11 @@ public final class EditorWindow {
 
         StackPane content = new StackPane(tabs, emptyHint(), dropMarkerLayer, newScript);
         dock = new DockArea(stage, content);
-        dock.add(new DockablePane(DockLayout.PREVIEW, Messages.get(MessageKey.PANE_PREVIEW), previewHolder,
-                List.of(htmlButton, pdfButton)));
-        ScriptDetailsPane details = new ScriptDetailsPane();
+        previewPane = new DockablePane(DockLayout.PREVIEW, Messages.get(MessageKey.PANE_PREVIEW), previewHolder,
+                List.of(htmlButton, pdfButton));
+        details = new ScriptDetailsPane(workspace.extensions().detailsViews());
         details.attach(dock);
-        dock.add(details.pane());
+        showPanes();
         previewSwitch();
         dockBars = new DockBars(stage, dock);
         dockBars.add(DockLayout.TOOLBAR, toolbar, EnumSet.allOf(DockLayout.Side.class));
@@ -436,6 +443,7 @@ public final class EditorWindow {
      * gives the actions their shortcuts.
      */
     private void buildParts() {
+        showPanes();
         toolbar.show(workspace.extensions().toolbar(), this);
         menuItems.clear();
         Menus menus = workspace.extensions().menus();
@@ -480,6 +488,35 @@ public final class EditorWindow {
         checked.getProperties().put(ChangeListener.class, follow); // kept as long as the entry is there
         state.addListener(new WeakChangeListener<>(follow));
         return checked;
+    }
+
+    /**
+     * Puts the panes of the {@link Extensions} into the window: those that are new are made and added, those that
+     * are gone are taken away. The layout keeps the place of a pane that is gone.
+     */
+    private void showPanes() {
+        List<PaneEntry> entries = workspace.extensions().panes().items();
+        Set<String> registered = entries.stream().map(PaneEntry::id).collect(Collectors.toSet());
+        List.copyOf(paneIds).stream().filter(id -> !registered.contains(id)).forEach(id -> {
+            dock.remove(id);
+            paneIds.remove(id);
+        });
+        entries.stream().filter(entry -> !paneIds.contains(entry.id())).forEach(entry -> {
+            DockablePane pane = entry.make().apply(this);
+            if (!pane.id().equals(entry.id())) {
+                throw new IllegalStateException("The pane " + pane.id() + " was made for " + entry.id());
+            }
+            dock.add(pane);
+            paneIds.add(entry.id());
+        });
+    }
+
+    DockablePane previewPane() {
+        return previewPane;
+    }
+
+    DockablePane detailsPane() {
+        return details.pane();
     }
 
     /** The submenu "Zuletzt geöffnet" of the File menu, filled when it opens. */

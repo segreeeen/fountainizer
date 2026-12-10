@@ -5,6 +5,7 @@ import at.hsol.fountainizer.ui.editorui.dock.DockArea;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -43,7 +44,10 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
     public static final String PREVIEW = "preview";
     /** The script details: notes and more, as views to switch between (spec, 4.20). */
     public static final String DETAILS = "details";
-    /** The panes there are, in the order they are listed. */
+    /**
+     * The editor's own panes, in the order they are listed. Other panes, those of plugins, are known by their
+     * placement in {@link #panes}; they come after these, by id.
+     */
     static final List<String> PANES = List.of(PREVIEW, DETAILS);
     /** The views of {@link #DETAILS}; the scenes are shown by default. */
     public static final String SCENES_VIEW = "scenes";
@@ -230,6 +234,7 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
         return panes.getOrDefault(pane, defaultPlacement(pane));
     }
 
+    /** The script details at the left, showing the scenes; any other pane at the right. */
     private static Placement defaultPlacement(String pane) {
         return pane.equals(DETAILS) ? new Placement(Side.LEFT, 0, false, true, false, SCENES_VIEW, null)
                 : new Placement(Side.RIGHT, 0, false, true, false, null, null);
@@ -240,9 +245,22 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
         return Optional.ofNullable(sizes.get(side));
     }
 
+    /** The panes the layout knows: the editor's own, then the others by id. */
+    private List<String> ids() {
+        return Stream.concat(PANES.stream(), panes.keySet().stream().filter(id -> !PANES.contains(id)).sorted())
+                .toList();
+    }
+
+    /** With the panes {@code ids} known, those that were not where they are by default. */
+    public DockLayout knowing(Collection<String> ids) {
+        Map<String, Placement> known = new LinkedHashMap<>(panes);
+        ids.forEach(id -> known.putIfAbsent(id, defaultPlacement(id)));
+        return new DockLayout(known, sizes, characterSort, bars);
+    }
+
     /** The panes docked and shown at {@code side}, from the left or the top. */
     List<String> docked(Side side) {
-        return PANES.stream()
+        return ids().stream()
                 .filter(pane -> {
                     Placement placement = placement(pane);
                     return placement.shown() && !placement.floating() && placement.side() == side;
@@ -253,7 +271,7 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
 
     /** The panes shown in a window of their own. */
     public List<String> floating() {
-        return PANES.stream().filter(pane -> placement(pane).shown() && placement(pane).floating()).toList();
+        return ids().stream().filter(pane -> placement(pane).shown() && placement(pane).floating()).toList();
     }
 
     /** With {@code pane} docked and shown at {@code side}, at {@code index} among the panes there. */
@@ -338,7 +356,7 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
      * </pre>
      */
     public void write(Properties properties, String prefix) {
-        PANES.forEach(pane -> writePane(properties, prefix + "pane." + pane + ".", placement(pane)));
+        ids().forEach(pane -> writePane(properties, prefix + "pane." + pane + ".", placement(pane)));
         properties.setProperty(prefix + "pane." + DETAILS + ".characters.sort",
                 characterSort.name().toLowerCase(Locale.ROOT));
         sizes.forEach((side, size) ->
@@ -365,10 +383,21 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
                 .ifPresent(bounds -> properties.setProperty(key + "bounds", bounds.format()));
     }
 
-    /** The layout written by {@link #write}; what is missing or cannot be read is as by default. */
+    /**
+     * The layout written by {@link #write}; what is missing or cannot be read is as by default. Panes that are not
+     * the editor's own are read too, so that the pane of a plugin that is missing keeps its place for later.
+     */
     public static DockLayout read(Properties properties, String prefix) {
-        Map<String, Placement> panes = PANES.stream().collect(Collectors.toMap(Function.identity(),
-                pane -> readPane(properties, prefix + "pane." + pane + ".", defaultPlacement(pane)),
+        String panePrefix = prefix + "pane.";
+        String sideSuffix = ".side";
+        Stream<String> others = properties.stringPropertyNames().stream()
+                .filter(key -> key.startsWith(panePrefix) && key.endsWith(sideSuffix))
+                .map(key -> key.substring(panePrefix.length(), key.length() - sideSuffix.length()))
+                .filter(id -> !id.isEmpty() && !PANES.contains(id))
+                .sorted();
+        Map<String, Placement> panes = Stream.concat(PANES.stream(), others).collect(Collectors.toMap(
+                Function.identity(),
+                pane -> readPane(properties, panePrefix + pane + ".", defaultPlacement(pane)),
                 (first, second) -> first, LinkedHashMap::new));
         Map<Side, Double> sizes = new EnumMap<>(Side.class);
         Stream.of(Side.values()).forEach(side ->

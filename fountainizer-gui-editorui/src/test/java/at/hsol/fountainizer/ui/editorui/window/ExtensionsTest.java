@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.window;
 
+import at.hsol.fountainizer.ui.editorui.details.DetailsView;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
 import at.hsol.fountainizer.ui.editorui.extension.Registration;
@@ -57,6 +58,14 @@ class ExtensionsTest {
         toolbar.run(null);
 
         assertTrue(toolbar.state(null).orElseThrow().getValue());
+    }
+
+    @Test
+    void theEditorHasThePreviewAndTheScriptDetailsWithTheirViews() {
+        assertEquals(List.of("preview", "details"),
+                extensions.panes().items().stream().map(PaneEntry::id).toList());
+        assertEquals(List.of("scenes", "characters", "notes"),
+                extensions.detailsViews().items().stream().map(DetailsView::id).toList());
     }
 
     private static List<String> names(List<ToolbarEntry> entries) {

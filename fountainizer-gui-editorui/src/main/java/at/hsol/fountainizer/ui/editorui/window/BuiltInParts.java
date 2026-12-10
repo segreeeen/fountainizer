@@ -1,13 +1,17 @@
 package at.hsol.fountainizer.ui.editorui.window;
 
+import at.hsol.fountainizer.ui.editorui.common.Icon;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.details.DetailsView;
+import at.hsol.fountainizer.ui.editorui.details.ScriptDetailsPane;
 import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
 import at.hsol.fountainizer.ui.editorui.editor.EditorZoom;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.editor.ZoomControls;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
+import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.text.EmphasisScanner.Kind;
@@ -21,7 +25,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * The editor's own actions, menus, toolbar buttons and the zoom in the bar under the editor. They are added to the
+ * The editor's own actions, menus, toolbar buttons, the zoom in the bar under the editor, and its panes with the
+ * views of the script details. They are added to the
  * {@link Extensions} like those of a plugin, as the first block of every place, and look exactly as they did before
  * the places could be extended.
  */
@@ -40,6 +45,7 @@ final class BuiltInParts {
         parts.addMenus();
         parts.addToolbar();
         extensions.statusItems().add(Origin.EDITOR, new StatusItem("zoom", () -> new ZoomControls().node()));
+        parts.addPanes();
     }
 
     /**
@@ -174,6 +180,19 @@ final class BuiltInParts {
         for (EditorAction action : toolbarActions) {
             button(action, Messages.get(action.messageKey()), null);
         }
+    }
+
+    /** The preview and the script details with their views (spec, 4.2, 4.20). */
+    private void addPanes() {
+        extensions.panes().add(Origin.EDITOR, new PaneEntry(DockLayout.PREVIEW, EditorWindow::previewPane));
+        extensions.panes().add(Origin.EDITOR, new PaneEntry(DockLayout.DETAILS, EditorWindow::detailsPane));
+        Register<DetailsView> views = extensions.detailsViews();
+        views.add(Origin.EDITOR, new DetailsView(DockLayout.SCENES_VIEW, Messages.get(MessageKey.VIEW_SCENES),
+                Icon.SCENES::node, ScriptDetailsPane::scenes));
+        views.add(Origin.EDITOR, new DetailsView(DockLayout.CHARACTERS_VIEW,
+                Messages.get(MessageKey.VIEW_CHARACTERS), Icon.CHARACTERS::node, ScriptDetailsPane::characters));
+        views.add(Origin.EDITOR, new DetailsView(DockLayout.NOTES_VIEW, Messages.get(MessageKey.VIEW_NOTES),
+                Icon.NOTES::node, ScriptDetailsPane::notes));
     }
 
     /** Adds the actions to {@code menu} in this order; null stands for a line. */

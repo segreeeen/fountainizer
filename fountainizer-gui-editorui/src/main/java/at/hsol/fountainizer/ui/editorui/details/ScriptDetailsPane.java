@@ -1,16 +1,13 @@
 package at.hsol.fountainizer.ui.editorui.details;
 
-import at.hsol.fountainizer.ui.editorui.common.Icon;
-import at.hsol.fountainizer.ui.editorui.common.MessageKey;
-import at.hsol.fountainizer.ui.editorui.common.Messages;
-import at.hsol.fountainizer.ui.editorui.details.CharactersView;
-import at.hsol.fountainizer.ui.editorui.details.NotesView;
-import at.hsol.fountainizer.ui.editorui.details.ScenesView;
 import at.hsol.fountainizer.ui.editorui.dock.DockArea;
 import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
 import at.hsol.fountainizer.ui.editorui.dock.DockablePane;
+import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.ToggleButton;
@@ -20,13 +17,19 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Supplier;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 /**
  * The pane "Skript-Details" (spec, 4.20): views of what there is to know about the script (scenes, characters,
- * notes, later perhaps statistics …) to switch between, with a bar of their tabs at the outer edge of the pane.
+ * notes, and those of plugins) to switch between, with a bar of their tabs at the outer edge of the pane. The views
+ * come from a register of {@link DetailsView}s; each makes its content for this pane when it is first needed.
  * A click on a tab shows its view; a click on the tab of the view that is shown collapses the docked pane to the
  * bar, a click on a tab opens it again. Which view is shown and whether it is collapsed is part of the
  * {@link DockLayout} of the window.
@@ -36,31 +39,42 @@ public final class ScriptDetailsPane {
     private static final String BAR_STYLE_CLASS = "view-tabs";
     private static final double QUARTER_TURN = 90;
 
-    /**
-     * One view.
-     *
-     * @param id      as in the layout ({@link DockLayout.Placement#view()})
-     * @param nameKey its name, on its tab and in the header
-     * @param icon    makes its symbol, for its tab
-     * @param content what it shows
-     */
-    private record View(String id, MessageKey nameKey, Supplier<Node> icon, Node content) {
-    }
-
+    /** The editor's own views; they know of each other (a character in a scene leads to the characters). */
     private final ScenesView scenes = new ScenesView();
     private final CharactersView characters = new CharactersView();
     private final NotesView notes = new NotesView();
-    private final List<View> views = List.of(
-            new View(DockLayout.SCENES_VIEW, MessageKey.VIEW_SCENES, Icon.SCENES::node, scenes.node()),
-            new View(DockLayout.CHARACTERS_VIEW, MessageKey.VIEW_CHARACTERS, Icon.CHARACTERS::node, characters.node()),
-            new View(DockLayout.NOTES_VIEW, MessageKey.VIEW_NOTES, Icon.NOTES::node, notes.node()));
+    private final Register<DetailsView> views;
+    /** The content each view made for this pane, by the id of the view. */
+    private final Map<String, DetailsContent> contents = new HashMap<>();
+    /** The script in front; null without one. */
+    private ScriptDocument followed;
     private final StackPane content = new StackPane();
     private final DockablePane pane = new DockablePane(DockLayout.DETAILS, "", content, List.of())
             .withTabs(this::bar);
     private DockArea dock;
+    /** Held here: the register knows it only weakly, so a closed window can go. */
+    private final InvalidationListener viewsChanged = observable -> viewsChanged();
 
-    public ScriptDetailsPane() {
+    /** @param views the views to show, the editor's and those of plugins */
+    public ScriptDetailsPane(Register<DetailsView> views) {
+        this.views = views;
         scenes.onCharacter(this::showCharacter);
+        views.revisionProperty().addListener(new WeakInvalidationListener(viewsChanged));
+    }
+
+    /** The view "Szenen", for its entry in the register. */
+    public DetailsContent scenes() {
+        return scenes;
+    }
+
+    /** The view "Figuren", for its entry in the register. */
+    public DetailsContent characters() {
+        return characters;
+    }
+
+    /** The view "Notizen", for its entry in the register. */
+    public DetailsContent notes() {
+        return notes;
     }
 
     public DockablePane pane() {
@@ -120,9 +134,26 @@ public final class ScriptDetailsPane {
 
     /** The views show what there is to know about {@code document}, the script in front; nothing for null. */
     public void follow(ScriptDocument document) {
-        scenes.follow(document);
-        characters.follow(document);
-        notes.follow(document);
+        followed = document;
+        contents.values().forEach(shown -> shown.follow(document));
+    }
+
+    /** The content of {@code view} in this pane; made the first time, and then follows the script in front. */
+    private DetailsContent content(DetailsView view) {
+        return contents.computeIfAbsent(view.id(), id -> {
+            DetailsContent made = view.make().apply(this);
+            made.follow(followed);
+            return made;
+        });
+    }
+
+    /** A view came or went: the content of a view that went is dropped, and the tabs are made again. */
+    private void viewsChanged() {
+        Set<String> registered = views.items().stream().map(DetailsView::id).collect(Collectors.toSet());
+        contents.keySet().retainAll(registered);
+        if (dock != null) {
+            dock.change(UnaryOperator.identity());
+        }
     }
 
     /** The area the pane is in: a click on a tab changes its layout. */
@@ -132,9 +163,9 @@ public final class ScriptDetailsPane {
 
     /** The bar of the tabs for where the pane is; shows the view of the layout. */
     private Node bar(DockLayout.Placement placement) {
-        View shown = view(placement.view());
-        pane.setTitle(Messages.get(shown.nameKey()));
-        content.getChildren().setAll(shown.content());
+        Optional<DetailsView> shown = view(placement.view());
+        pane.setTitle(shown.map(DetailsView::name).orElse(""));
+        content.getChildren().setAll(shown.map(view -> content(view).node()).stream().toList());
         if (dock != null) { // the order of the characters is kept with the layout of the window (spec, 4.26)
             characters.sorting(dock.layout().characterSort(),
                     sort -> dock.keep(layout -> layout.withCharacterSort(sort)));
@@ -143,11 +174,11 @@ public final class ScriptDetailsPane {
         boolean vertical = !placement.floating() && !placement.side().horizontal();
         Pane bar = vertical ? new VBox() : new HBox();
         bar.getStyleClass().addAll(BAR_STYLE_CLASS, vertical ? "vertical" : "horizontal");
-        views.forEach(view -> {
-            ToggleButton tab = new ToggleButton(Messages.get(view.nameKey()), view.icon().get());
-            tab.setSelected(!placement.collapsedDocked() && view == shown);
+        views.items().forEach(view -> {
+            ToggleButton tab = new ToggleButton(view.name(), view.icon().get());
+            tab.setSelected(!placement.collapsedDocked() && shown.filter(view::equals).isPresent());
             tab.setFocusTraversable(false);
-            tab.setTooltip(new Tooltip(Messages.get(view.nameKey())));
+            tab.setTooltip(new Tooltip(view.name()));
             tab.setOnAction(event -> clicked(view));
             if (vertical) {
                 // read from the bottom up at the left, from the top down at the right; the symbol stays upright
@@ -162,7 +193,7 @@ public final class ScriptDetailsPane {
         return bar;
     }
 
-    private void clicked(View view) {
+    private void clicked(DetailsView view) {
         DockLayout.Placement placement = dock.placement(DockLayout.DETAILS);
         boolean showing = !placement.collapsedDocked() && view.id().equals(placement.view());
         if (showing && !placement.floating()) {
@@ -172,8 +203,9 @@ public final class ScriptDetailsPane {
         }
     }
 
-    /** The view with that id; the first one for an id that is not (or no longer) known. */
-    private View view(String id) {
-        return views.stream().filter(view -> view.id().equals(id)).findFirst().orElse(views.getFirst());
+    /** The view with that id; the first one for an id that is not (or no longer) known; none without views. */
+    private Optional<DetailsView> view(String id) {
+        List<DetailsView> all = views.items();
+        return all.stream().filter(view -> view.id().equals(id)).findFirst().or(() -> all.stream().findFirst());
     }
 }

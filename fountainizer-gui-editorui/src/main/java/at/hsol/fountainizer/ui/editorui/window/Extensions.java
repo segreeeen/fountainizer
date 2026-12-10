@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.window;
 
+import at.hsol.fountainizer.ui.editorui.details.DetailsView;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.extension.Blocks;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
@@ -14,8 +15,8 @@ import java.util.Optional;
 /**
  * The places of the windows that can be extended (plugin spec, 7.2), and the actions that can be shown there. There
  * is one for the whole application. The editor adds its own parts first ({@link BuiltInParts}), plugins add theirs
- * after. Each window builds its menus and its toolbar from here, and builds them again when something changes; each
- * editor builds the bar under it.
+ * after. Each window builds its menus, its toolbar, its panes and its script details from here, and builds them again
+ * when something changes; each editor builds the bar under it.
  */
 public final class Extensions {
 
@@ -25,6 +26,8 @@ public final class Extensions {
     private final Menus menus = new Menus(this::changed);
     private final Register<ToolbarEntry> toolbar = new Register<>(this::changed);
     private final Register<StatusItem> statusItems = new Register<>(this::changed);
+    private final Register<PaneEntry> panes = new Register<>(this::changed);
+    private final Register<DetailsView> detailsViews = new Register<>(this::changed);
 
     /** With the editor's own actions and menus. */
     public static Extensions withBuiltInParts() {
@@ -81,5 +84,15 @@ public final class Extensions {
     /** The elements at the right of the bar under the editor, the editor's first. */
     public Register<StatusItem> statusItems() {
         return statusItems;
+    }
+
+    /** The panes around the editor, the editor's first. */
+    public Register<PaneEntry> panes() {
+        return panes;
+    }
+
+    /** The views of the script details, the editor's first. */
+    public Register<DetailsView> detailsViews() {
+        return detailsViews;
     }
 }
