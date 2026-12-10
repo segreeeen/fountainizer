@@ -26,7 +26,7 @@ funktioniert und woran wir es prüfen. Er ersetzt die grobe Reihenfolge in Absch
 
 | Phase | Inhalt | Spezifikation | Ergebnis | Größe |
 |---|---|---|---|---|
-| 0 | Vorbereitung | – | Spezifikation auf `master`, Dummy aufgeräumt | klein |
+| 0 | Vorbereitung | – | Spezifikation und Plan auf `master` | klein |
 | 1 | editorUI offen machen: Register | 12.1 | Menüs, Toolbar, Leisten, Ansichten aus Registern; neues Kontextmenü | mittel |
 | 2 | Durchstich: API-Grundgerüst, Laden, Gradle-Plugin | 4, 5, 6, 7.1, 7.4, 8.8 | **Die Wortzahl läuft im Editor** | groß |
 | 3 | Bausteine der Oberfläche | 7.2–7.8 (ohne Zeichenfläche) | Ansichten, Bereiche, Formulare, Einstellungstabs, Dialoge, Baukasten | groß |
@@ -44,7 +44,7 @@ Abhängigkeiten:
           │    │        ├─▶ 8 ─▶ 9
           │    └─▶ 4 ───┤
           │             │
-     5 ───┴────▶ 6 ─────┘        (5 kann jederzeit nach 0 laufen, unabhängig von 1–4)
+     5 ───┴────▶ 6 ─────┘        (5 läuft früh nebenher: ab 0, gleichzeitig mit 1 und 2)
 ```
 
 ## 3. Die Phasen im Einzelnen
@@ -52,11 +52,11 @@ Abhängigkeiten:
 ### Phase 0 – Vorbereitung
 
 - Spezifikation und Plan nach `master` mergen (nur `docs/`).
-- Entscheiden, was aus dem Dummy wird: Die Wortzahl wird in Phase 2 das erste echte Plugin. Vorschlag: Sie zieht
-  als Test-Plugin ins Repository (`fountainizer-plugin-wordcount`, neben dem Beispiel aus Phase 8), die Attrappen
-  (`stub-api/`, `buildSrc/`) fallen weg, sobald es die echten Module gibt.
+- Der Dummy mit der Wortzahl bleibt ein **eigenes Repository** (`fountainizer-plugin-dummy`), wie ein Plugin eines
+  fremden Autors. In Phase 2 wird er auf die echten Module umgestellt (aus `mavenLocal()`); die Attrappen
+  (`stub-api/`, `buildSrc/`) fallen dann weg.
 
-**Fertig, wenn:** `master` enthält Spezifikation und Plan; Entscheidung zum Dummy getroffen.
+**Fertig, wenn:** `master` enthält Spezifikation und Plan.
 
 ### Phase 1 – editorUI offen machen (12.1)
 
@@ -109,8 +109,9 @@ von Hand in den Ordner legen), dann der Rest.
 3. Ansichten in den Skript-Details und eigene Bereiche (7.3), Formulare und Einstellungstabs mit OK/Abbrechen
    (7.5), Dialoge (7.7), Fortschritt (7.7), Geheimnisse und Datenordner (8.8).
 
-**Fertig, wenn:** Ein Test-Plugin zeigt jede Art von Baustein einmal (eine „Galerie“), in heller und dunkler
-Palette und bei Zoom; Felix hat sie durchgesehen. Die Wortzahl bekommt testweise einen Einstellungstab.
+**Fertig, wenn:** Ein Test-Plugin zeigt jede Art von Baustein einmal (eine „Galerie“; ein Werkzeug für die
+Entwicklung, nicht im Repository), in heller und dunkler Palette und bei Zoom; Felix hat sie
+durchgesehen. Die Wortzahl bekommt testweise einen Einstellungstab.
 
 ### Phase 4 – Änderungsmodell und eigener Verlauf (12.2, 8.1–8.4)
 
@@ -138,7 +139,9 @@ RichTextFX (Stile, Faltungen, Cursor). Darum die Tests vor dem Umbau.
 
 ### Phase 5 – Core: Parser-Erweiterungen (13)
 
-Unabhängig von den Phasen 1–4; kann jederzeit nach Phase 0 laufen. Ein Commit je Punkt, jeder vorher gezeigt:
+Unabhängig von den Phasen 1–4 und darum **früh, nebenher**: Sie beginnt nach Phase 0, auf eigenem Branch,
+gleichzeitig mit den Phasen 1 und 2, und ist vor Phase 6 fertig. So fallen Probleme im Core früh auf, und Phase 6
+muss nicht warten. Ein Commit je Punkt, jeder vorher gezeigt:
 13.1 Parser mit Erweiterungen erzeugen, 13.2 eigene Zeilentypen, 13.3 Titelseite, 13.4 Markup, 13.5 Nachbearbeiten,
 13.6 Drucken eigener Typen.
 
@@ -192,9 +195,8 @@ Spezifikation). Maven Central kann später dazukommen, ohne dass sich an Plugins
 
 ## 5. Offene Entscheidungen
 
-- **Dummy:** Wortzahl ins Repository als Test-Plugin, oder als eigenes Repository daneben (Phase 0)?
-- **Galerie-Plugin:** Gehört es ins Repository (als Test und Vorführung für Autoren) oder bleibt es ein Werkzeug
-  für die Entwicklung?
 - **Protokoll für gemeinsames Bearbeiten** (CodeMirror oder energa): erst im eigenen Projekt, siehe Spezifikation 15.
   Für den Plan heißt das nur: Phase 9 prüft beide Wege gegen die API.
-- **Phase 5 parallel:** Soll der Core-Teil früh nebenher laufen, oder der Reihe nach nach Phase 4?
+
+Entschieden (2026-12-10): Der Dummy bleibt ein eigenes Repository; die Galerie ist ein Werkzeug für die Entwicklung,
+nicht im Repository; der Core-Teil (Phase 5) läuft früh nebenher.
