@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.theme;
 
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.theme.Palette;
 import at.hsol.fountainizer.ui.editorui.theme.PaletteRole;
@@ -73,10 +74,10 @@ public final class PaletteEditor {
     private final ComboBox<Palette> chooser = new ComboBox<>(palettes);
     private final Map<PaletteRole, ColorPicker> pickers = new EnumMap<>(PaletteRole.class);
     private final Map<PaletteRole, TextField> hexFields = new EnumMap<>(PaletteRole.class);
-    private final Button copy = new Button(Messages.get("palette.copy"));
-    private final Button rename = new Button(Messages.get("palette.rename"));
-    private final Button delete = new Button(Messages.get("palette.delete"));
-    private final Button reset = new Button(Messages.get("palette.reset"));
+    private final Button copy = new Button(Messages.get(MessageKey.PALETTE_COPY));
+    private final Button rename = new Button(Messages.get(MessageKey.PALETTE_RENAME));
+    private final Button delete = new Button(Messages.get(MessageKey.PALETTE_DELETE));
+    private final Button reset = new Button(Messages.get(MessageKey.PALETTE_RESET));
     private final VBox preview = new VBox();
     private final Set<String> changed = new LinkedHashSet<>();
     private final Set<String> deleted = new LinkedHashSet<>();
@@ -96,7 +97,7 @@ public final class PaletteEditor {
             }
         });
         copy.setOnAction(event -> add(chooser.getValue().copy(Palettes.newId(),
-                uniqueName(Messages.get("palette.copyName", chooser.getValue().name())))));
+                uniqueName(Messages.get(MessageKey.PALETTE_COPY_NAME, chooser.getValue().name())))));
         rename.setOnAction(event -> rename());
         delete.setOnAction(event -> delete());
         reset.setOnAction(event -> template(chooser.getValue())
@@ -130,7 +131,8 @@ public final class PaletteEditor {
         }
         if (palette.builtIn()) {
             // built-in palettes stay as they are: the change goes to an own copy
-            palette = palette.copy(Palettes.newId(), uniqueName(Messages.get("palette.ownName", palette.name())));
+            String name = uniqueName(Messages.get(MessageKey.PALETTE_OWN_NAME, palette.name()));
+            palette = palette.copy(Palettes.newId(), name);
             palettes.add(palette);
         }
         replace(palette.with(role, color));
@@ -152,10 +154,11 @@ public final class PaletteEditor {
     private void rename() {
         Palette palette = chooser.getValue();
         TextInputDialog dialog = new TextInputDialog(palette.name());
-        dialog.setTitle(Messages.get("palette.rename.title"));
+        dialog.setTitle(Messages.get(MessageKey.PALETTE_RENAME_TITLE));
         dialog.setHeaderText(null);
-        dialog.setContentText(Messages.get("palette.rename.label"));
+        dialog.setContentText(Messages.get(MessageKey.PALETTE_RENAME_LABEL));
         dialog.initOwner(node.getScene().getWindow());
+        Theme.openAtContentSize(dialog);
         dialog.showAndWait().map(String::strip).filter(name -> !name.isEmpty())
                 .ifPresent(name -> replace(palette.named(name)));
     }
@@ -202,9 +205,10 @@ public final class PaletteEditor {
     }
 
     private Node layout() {
-        HBox top = new HBox(GAP, new Label(Messages.get("palette.label")), chooser, copy, rename, delete, reset);
+        Label paletteLabel = new Label(Messages.get(MessageKey.PALETTE_LABEL));
+        HBox top = new HBox(GAP, paletteLabel, chooser, copy, rename, delete, reset);
         top.setAlignment(Pos.CENTER_LEFT);
-        Label note = DialogParts.note("palette.note");
+        Label note = DialogParts.note(MessageKey.PALETTE_NOTE);
 
         GridPane colors = new GridPane();
         colors.setHgap(GAP);
@@ -234,7 +238,7 @@ public final class PaletteEditor {
 
         preview.setPrefWidth(PREVIEW_WIDTH);
         preview.setMinWidth(PREVIEW_WIDTH);
-        VBox previewBox = new VBox(GAP / 2, DialogParts.section("palette.preview"), preview);
+        VBox previewBox = new VBox(GAP / 2, DialogParts.section(MessageKey.PALETTE_PREVIEW), preview);
         HBox main = new HBox(2 * GAP, colors, previewBox);
 
         VBox box = new VBox(GAP, top, note, main);
@@ -273,7 +277,7 @@ public final class PaletteEditor {
 
     /** A few script lines as the editor shows them, on a window in the palette's colors. */
     private void showPreview(Palette palette) {
-        Label tab = new Label(Messages.get("palette.preview.tab"));
+        Label tab = new Label(Messages.get(MessageKey.PALETTE_PREVIEW_TAB));
         textFill(tab, palette.color(PaletteRole.UI_TEXT));
         tab.setPadding(new Insets(GAP / 2, GAP, GAP / 2, GAP));
         tab.setBorder(new Border(new BorderStroke(null, null, palette.color(PaletteRole.ACCENT), null,
@@ -284,22 +288,22 @@ public final class PaletteEditor {
         lines.setBackground(background(palette.color(PaletteRole.EDITOR_BACKGROUND)));
         int number = 1;
         lines.getChildren().add(line(palette, number++, false, text(palette, PaletteRole.HEADING,
-                "palette.preview.heading", FontWeight.BOLD, FontPosture.REGULAR)));
+                MessageKey.PALETTE_PREVIEW_HEADING, FontWeight.BOLD, FontPosture.REGULAR)));
         lines.getChildren().add(line(palette, number++, false));
         lines.getChildren().add(line(palette, number++, false, text(palette, PaletteRole.ACTION,
-                "palette.preview.action", FontWeight.NORMAL, FontPosture.REGULAR)));
+                MessageKey.PALETTE_PREVIEW_ACTION, FontWeight.NORMAL, FontPosture.REGULAR)));
         lines.getChildren().add(line(palette, number++, false));
         lines.getChildren().add(line(palette, number++, true, text(palette, PaletteRole.CHARACTER,
-                "palette.preview.character", FontWeight.BOLD, FontPosture.REGULAR), caret(palette)));
+                MessageKey.PALETTE_PREVIEW_CHARACTER, FontWeight.BOLD, FontPosture.REGULAR), caret(palette)));
         lines.getChildren().add(line(palette, number++, false, text(palette, PaletteRole.PARENTHETICAL,
-                "palette.preview.parenthetical", FontWeight.NORMAL, FontPosture.ITALIC)));
+                MessageKey.PALETTE_PREVIEW_PARENTHETICAL, FontWeight.NORMAL, FontPosture.ITALIC)));
         lines.getChildren().add(line(palette, number++, false, dialogue(palette)));
         lines.getChildren().add(line(palette, number++, false));
         lines.getChildren().add(line(palette, number++, false, text(palette, PaletteRole.TRANSITION,
-                "palette.preview.transition", FontWeight.BOLD, FontPosture.REGULAR)));
+                MessageKey.PALETTE_PREVIEW_TRANSITION, FontWeight.BOLD, FontPosture.REGULAR)));
         lines.getChildren().add(line(palette, number++, false));
         lines.getChildren().add(line(palette, number, false, text(palette, PaletteRole.COMMENT,
-                "palette.preview.comment", FontWeight.NORMAL, FontPosture.ITALIC)));
+                MessageKey.PALETTE_PREVIEW_COMMENT, FontWeight.NORMAL, FontPosture.ITALIC)));
 
         VBox window = new VBox(GAP / 2, tab, lines);
         window.setPadding(new Insets(GAP / 2));
@@ -329,7 +333,7 @@ public final class PaletteEditor {
         return line;
     }
 
-    private static Label text(Palette palette, PaletteRole role, String key, FontWeight weight,
+    private static Label text(Palette palette, PaletteRole role, MessageKey key, FontWeight weight,
                               FontPosture posture) {
         return text(palette.color(role), Messages.get(key), weight, posture);
     }
@@ -344,7 +348,7 @@ public final class PaletteEditor {
 
     /** The dialogue line, with the part between | selected. */
     private static Node[] dialogue(Palette palette) {
-        String[] parts = Messages.get("palette.preview.dialogue").split("\\|");
+        String[] parts = Messages.get(MessageKey.PALETTE_PREVIEW_DIALOGUE).split("\\|");
         Color color = palette.color(PaletteRole.DIALOGUE);
         Label selected = text(color, parts[1], FontWeight.NORMAL, FontPosture.REGULAR);
         selected.setBackground(background(palette.color(PaletteRole.SELECTION)));

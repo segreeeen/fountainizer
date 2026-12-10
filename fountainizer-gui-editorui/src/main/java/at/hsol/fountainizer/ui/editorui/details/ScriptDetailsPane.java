@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.details;
 
 import at.hsol.fountainizer.ui.editorui.common.Icon;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.details.CharactersView;
 import at.hsol.fountainizer.ui.editorui.details.NotesView;
@@ -43,16 +44,16 @@ public final class ScriptDetailsPane {
      * @param icon    makes its symbol, for its tab
      * @param content what it shows
      */
-    private record View(String id, String nameKey, Supplier<Node> icon, Node content) {
+    private record View(String id, MessageKey nameKey, Supplier<Node> icon, Node content) {
     }
 
     private final ScenesView scenes = new ScenesView();
     private final CharactersView characters = new CharactersView();
     private final NotesView notes = new NotesView();
     private final List<View> views = List.of(
-            new View(DockLayout.SCENES_VIEW, "view.scenes", Icon.SCENES::node, scenes.node()),
-            new View(DockLayout.CHARACTERS_VIEW, "view.characters", Icon.CHARACTERS::node, characters.node()),
-            new View(DockLayout.NOTES_VIEW, "view.notes", Icon.NOTES::node, notes.node()));
+            new View(DockLayout.SCENES_VIEW, MessageKey.VIEW_SCENES, Icon.SCENES::node, scenes.node()),
+            new View(DockLayout.CHARACTERS_VIEW, MessageKey.VIEW_CHARACTERS, Icon.CHARACTERS::node, characters.node()),
+            new View(DockLayout.NOTES_VIEW, MessageKey.VIEW_NOTES, Icon.NOTES::node, notes.node()));
     private final StackPane content = new StackPane();
     private final DockablePane pane = new DockablePane(DockLayout.DETAILS, "", content, List.of())
             .withTabs(this::bar);

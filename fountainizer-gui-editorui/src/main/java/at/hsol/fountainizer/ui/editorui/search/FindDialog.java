@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.search;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.search.Finder;
@@ -44,16 +45,16 @@ public final class FindDialog {
     private final Stage stage = new Stage();
     private final TextField search = new TextField();
     private final TextField replacement = new TextField();
-    private final CheckBox caseSensitive = new CheckBox(Messages.get("find.caseSensitive"));
-    private final CheckBox wholeWords = new CheckBox(Messages.get("find.wholeWords"));
+    private final CheckBox caseSensitive = new CheckBox(Messages.get(MessageKey.FIND_CASE_SENSITIVE));
+    private final CheckBox wholeWords = new CheckBox(Messages.get(MessageKey.FIND_WHOLE_WORDS));
     private final Map<TextSearch.Element, CheckBox> elements = new EnumMap<>(TextSearch.Element.class);
     private final Label status = new Label();
     private Runnable hiddenListener = () -> { };
     private final Finder finder = new Finder(this::query, () -> stage.isShowing(), this::showStatus);
 
     public FindDialog(Stage owner) {
-        search.setPromptText(Messages.get("find.search.prompt"));
-        replacement.setPromptText(Messages.get("find.replace.prompt"));
+        search.setPromptText(Messages.get(MessageKey.FIND_SEARCH_PROMPT));
+        replacement.setPromptText(Messages.get(MessageKey.FIND_REPLACE_PROMPT));
         HBox.setHgrow(search, Priority.ALWAYS);
         status.getStyleClass().add("find-status");
         status.setMinWidth(Region.USE_PREF_SIZE);
@@ -63,8 +64,8 @@ public final class FindDialog {
         ColumnConstraints grow = new ColumnConstraints();
         grow.setHgrow(Priority.ALWAYS);
         fields.getColumnConstraints().addAll(labels, grow);
-        fields.addRow(0, new Label(Messages.get("find.search")), new HBox(GAP, search, status));
-        fields.addRow(1, new Label(Messages.get("find.replace")), replacement);
+        fields.addRow(0, new Label(Messages.get(MessageKey.FIND_SEARCH)), new HBox(GAP, search, status));
+        fields.addRow(1, new Label(Messages.get(MessageKey.FIND_REPLACE)), replacement);
         ((HBox) search.getParent()).setAlignment(Pos.CENTER_LEFT);
 
         FlowPane elementBoxes = new FlowPane(GAP * 1.5, GAP / 2);
@@ -74,24 +75,24 @@ public final class FindDialog {
             elements.put(element, box);
             elementBoxes.getChildren().add(box);
         });
-        Label only = new Label(Messages.get("find.elements"));
+        Label only = new Label(Messages.get(MessageKey.FIND_ELEMENTS));
         only.getStyleClass().add("find-elements-label");
         HBox options = new HBox(GAP * 2, caseSensitive, wholeWords);
 
-        Button previous = new Button(Messages.get("find.previous"));
+        Button previous = new Button(Messages.get(MessageKey.FIND_PREVIOUS));
         previous.setOnAction(event -> finder.step(false));
-        Button next = new Button(Messages.get("find.next"));
+        Button next = new Button(Messages.get(MessageKey.FIND_NEXT));
         next.setOnAction(event -> finder.step(true));
-        Button replace = new Button(Messages.get("find.replaceOne"));
+        Button replace = new Button(Messages.get(MessageKey.FIND_REPLACE_ONE));
         replace.setOnAction(event -> finder.replaceCurrent(replacement.getText()));
-        Button replaceAll = new Button(Messages.get("find.replaceAll"));
+        Button replaceAll = new Button(Messages.get(MessageKey.FIND_REPLACE_ALL));
         replaceAll.setOnAction(event -> {
             int count = finder.replaceAll(replacement.getText());
             if (count > 0) {
-                status.setText(Messages.get("find.replaced", count));
+                status.setText(Messages.get(MessageKey.FIND_REPLACED, count));
             }
         });
-        Button close = new Button(Messages.get("dialog.close"));
+        Button close = new Button(Messages.get(MessageKey.DIALOG_CLOSE));
         close.setOnAction(event -> stage.close());
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
@@ -119,7 +120,7 @@ public final class FindDialog {
         });
 
         stage.setScene(new Scene(root));
-        stage.setTitle(Messages.get("find.title"));
+        stage.setTitle(Messages.get(MessageKey.FIND_TITLE));
         stage.initOwner(owner);
         stage.setResizable(true);
         stage.setOnHidden(event -> {

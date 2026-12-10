@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.theme;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.theme.Palette;
 
 import java.util.Locale;
@@ -10,41 +11,51 @@ import java.util.Locale;
  */
 public enum PaletteRole {
 
-    WINDOW_BACKGROUND(Section.INTERFACE),
-    UI_TEXT(Section.INTERFACE),
-    ACCENT(Section.INTERFACE),
-    EDITOR_BACKGROUND(Section.EDITOR),
-    EDITOR_TEXT(Section.EDITOR),
-    SELECTION(Section.EDITOR),
-    CARET(Section.EDITOR),
-    CURRENT_LINE(Section.EDITOR),
-    LINE_NUMBER_BACKGROUND(Section.EDITOR),
-    LINE_NUMBER_TEXT(Section.EDITOR),
-    HEADING(Section.LINE_TYPES),
-    CHARACTER(Section.LINE_TYPES),
-    DIALOGUE(Section.LINE_TYPES),
-    PARENTHETICAL(Section.LINE_TYPES),
-    TRANSITION(Section.LINE_TYPES),
-    ACTION(Section.LINE_TYPES),
-    LYRICS(Section.LINE_TYPES),
-    CENTERED(Section.LINE_TYPES),
-    PAGE_BREAK(Section.LINE_TYPES),
-    TITLE_PAGE(Section.LINE_TYPES),
-    COMMENT(Section.LINE_TYPES);
+    WINDOW_BACKGROUND(Section.INTERFACE, MessageKey.PALETTE_ROLE_WINDOW_BACKGROUND),
+    UI_TEXT(Section.INTERFACE, MessageKey.PALETTE_ROLE_UI_TEXT),
+    ACCENT(Section.INTERFACE, MessageKey.PALETTE_ROLE_ACCENT),
+    EDITOR_BACKGROUND(Section.EDITOR, MessageKey.PALETTE_ROLE_EDITOR_BACKGROUND),
+    EDITOR_TEXT(Section.EDITOR, MessageKey.PALETTE_ROLE_EDITOR_TEXT),
+    SELECTION(Section.EDITOR, MessageKey.PALETTE_ROLE_SELECTION),
+    CARET(Section.EDITOR, MessageKey.PALETTE_ROLE_CARET),
+    CURRENT_LINE(Section.EDITOR, MessageKey.PALETTE_ROLE_CURRENT_LINE),
+    LINE_NUMBER_BACKGROUND(Section.EDITOR, MessageKey.PALETTE_ROLE_LINE_NUMBER_BACKGROUND),
+    LINE_NUMBER_TEXT(Section.EDITOR, MessageKey.PALETTE_ROLE_LINE_NUMBER_TEXT),
+    HEADING(Section.LINE_TYPES, MessageKey.ELEMENT_HEADING),
+    CHARACTER(Section.LINE_TYPES, MessageKey.ELEMENT_CHARACTER),
+    DIALOGUE(Section.LINE_TYPES, MessageKey.ELEMENT_DIALOGUE),
+    PARENTHETICAL(Section.LINE_TYPES, MessageKey.ELEMENT_PARENTHETICAL),
+    TRANSITION(Section.LINE_TYPES, MessageKey.ELEMENT_TRANSITION),
+    ACTION(Section.LINE_TYPES, MessageKey.ELEMENT_ACTION),
+    LYRICS(Section.LINE_TYPES, MessageKey.ELEMENT_LYRICS),
+    CENTERED(Section.LINE_TYPES, MessageKey.ELEMENT_CENTERED),
+    PAGE_BREAK(Section.LINE_TYPES, MessageKey.PALETTE_ROLE_PAGE_BREAK),
+    TITLE_PAGE(Section.LINE_TYPES, MessageKey.PALETTE_ROLE_TITLE_PAGE),
+    COMMENT(Section.LINE_TYPES, MessageKey.PALETTE_ROLE_COMMENT);
 
     /** Where a role is shown in the settings. */
     enum Section {
-        INTERFACE, EDITOR, LINE_TYPES;
+        INTERFACE(MessageKey.PALETTE_SECTION_INTERFACE),
+        EDITOR(MessageKey.PALETTE_SECTION_EDITOR),
+        LINE_TYPES(MessageKey.PALETTE_SECTION_LINE_TYPES);
 
-        String messageKey() {
-            return "palette.section." + name().toLowerCase(Locale.ROOT);
+        private final MessageKey messageKey;
+
+        Section(MessageKey messageKey) {
+            this.messageKey = messageKey;
+        }
+
+        MessageKey messageKey() {
+            return messageKey;
         }
     }
 
     private final Section section;
+    private final MessageKey messageKey;
 
-    PaletteRole(Section section) {
+    PaletteRole(Section section, MessageKey messageKey) {
         this.section = section;
+        this.messageKey = messageKey;
     }
 
     Section section() {
@@ -61,7 +72,7 @@ public enum PaletteRole {
         return "-fe-" + key();
     }
 
-    String messageKey() {
-        return "palette.role." + key();
+    MessageKey messageKey() {
+        return messageKey;
     }
 }

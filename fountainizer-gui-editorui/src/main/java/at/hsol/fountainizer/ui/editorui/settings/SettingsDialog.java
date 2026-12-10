@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.settings;
 
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.settings.EditorSettings;
 import at.hsol.fountainizer.ui.editorui.settings.PageEditor;
@@ -8,6 +9,7 @@ import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
 import at.hsol.fountainizer.ui.editorui.settings.ShortcutEditor;
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
 import at.hsol.fountainizer.ui.editorui.theme.Palette;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import at.hsol.fountainizer.ui.editorui.theme.PaletteEditor;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -39,7 +41,6 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
@@ -70,15 +71,15 @@ public final class SettingsDialog {
     private final PaletteEditor paletteEditor;
     private final ShortcutEditor shortcutEditor;
     private final PageEditor pageEditor;
-    private final CheckBox autosave = new CheckBox(Messages.get("settings.autosave"));
-    private final CheckBox screenplayLayout = new CheckBox(Messages.get("settings.screenplayLayout"));
-    private final CheckBox askPropertiesOnNew = new CheckBox(Messages.get("settings.askPropertiesOnNew"));
-    private final CheckBox scrollTogether = new CheckBox(Messages.get("settings.scrollTogether"));
+    private final CheckBox autosave = new CheckBox(Messages.get(MessageKey.SETTINGS_AUTOSAVE));
+    private final CheckBox screenplayLayout = new CheckBox(Messages.get(MessageKey.SETTINGS_SCREENPLAY_LAYOUT));
+    private final CheckBox askPropertiesOnNew = new CheckBox(Messages.get(MessageKey.SETTINGS_ASK_PROPERTIES_ON_NEW));
+    private final CheckBox scrollTogether = new CheckBox(Messages.get(MessageKey.SETTINGS_SCROLL_TOGETHER));
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
     private final Spinner<Integer> linesBelowCursor = new Spinner<>();
     private final ToggleGroup keep = new ToggleGroup();
-    private final RadioButton keepForEver = new RadioButton(Messages.get("settings.keep.forEver"));
-    private final RadioButton keepForDays = new RadioButton(Messages.get("settings.keep.forDays"));
+    private final RadioButton keepForEver = new RadioButton(Messages.get(MessageKey.SETTINGS_KEEP_FOR_EVER));
+    private final RadioButton keepForDays = new RadioButton(Messages.get(MessageKey.SETTINGS_KEEP_FOR_DAYS));
     private final Spinner<Integer> keepDays = new Spinner<>();
     private final TextField backupDirectory = new TextField();
     private final ChoiceBox<EditorSettings.RestoreSession> restoreSession =
@@ -113,8 +114,7 @@ public final class SettingsDialog {
         restoreSession.setConverter(new StringConverter<>() {
             @Override
             public String toString(EditorSettings.RestoreSession answer) {
-                return answer == null
-                        ? "" : Messages.get("settings.restoreSession." + answer.name().toLowerCase(Locale.ROOT));
+                return answer == null ? "" : Messages.get(answer.messageKey());
             }
 
             @Override
@@ -123,18 +123,19 @@ public final class SettingsDialog {
             }
         });
 
-        dialog.setTitle(Messages.get("settings.title"));
+        dialog.setTitle(Messages.get(MessageKey.SETTINGS_TITLE));
         dialog.initOwner(owner);
-        TabPane tabs = new TabPane(new Tab(Messages.get("settings.tab.general"), form()),
-                new Tab(Messages.get("settings.tab.colors"), paletteEditor.node()),
-                new Tab(Messages.get("settings.tab.page"), pageEditor.node()),
-                new Tab(Messages.get("settings.tab.shortcuts"), shortcutEditor.node()));
+        TabPane tabs = new TabPane(new Tab(Messages.get(MessageKey.SETTINGS_TAB_GENERAL), form()),
+                new Tab(Messages.get(MessageKey.SETTINGS_TAB_COLORS), paletteEditor.node()),
+                new Tab(Messages.get(MessageKey.SETTINGS_TAB_PAGE), pageEditor.node()),
+                new Tab(Messages.get(MessageKey.SETTINGS_TAB_SHORTCUTS), shortcutEditor.node()));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         dialog.getDialogPane().setContent(tabs);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         Node ok = dialog.getDialogPane().lookupButton(ButtonType.OK);
         ok.disableProperty().bind(Bindings.createBooleanBinding(
                 () -> folder(backupDirectory.getText()).isEmpty(), backupDirectory.textProperty()));
+        Theme.openAtContentSize(dialog);
         dialog.setResultConverter(button -> button == ButtonType.OK
                 ? new Result(settings(), paletteEditor.changes(), shortcutEditor.shortcuts(), pageEditor.pageSetup())
                 : null);
@@ -154,7 +155,7 @@ public final class SettingsDialog {
     }
 
     private GridPane form() {
-        Button choose = new Button(Messages.get("settings.backupDirectory.choose"));
+        Button choose = new Button(Messages.get(MessageKey.SETTINGS_BACKUP_DIRECTORY_CHOOSE));
         choose.setOnAction(event -> chooseFolder());
 
         GridPane form = new GridPane();
@@ -162,32 +163,32 @@ public final class SettingsDialog {
         form.setVgap(GAP);
         form.setPadding(new Insets(GAP));
         int row = 0;
-        form.add(DialogParts.section("settings.editor"), 0, row++, 3, 1);
+        form.add(DialogParts.section(MessageKey.SETTINGS_EDITOR), 0, row++, 3, 1);
         form.add(screenplayLayout, 0, row++, 3, 1);
-        form.add(note("settings.screenplayLayout.note"), 0, row++, 3, 1);
-        form.add(new Label(Messages.get("settings.linesBelowCursor")), 0, row);
-        form.add(withUnit(linesBelowCursor, "settings.linesBelowCursor.unit"), 1, row++, 2, 1);
-        form.add(note("settings.linesBelowCursor.note"), 0, row++, 3, 1);
+        form.add(note(MessageKey.SETTINGS_SCREENPLAY_LAYOUT_NOTE), 0, row++, 3, 1);
+        form.add(new Label(Messages.get(MessageKey.SETTINGS_LINES_BELOW_CURSOR)), 0, row);
+        form.add(withUnit(linesBelowCursor, MessageKey.SETTINGS_LINES_BELOW_CURSOR_UNIT), 1, row++, 2, 1);
+        form.add(note(MessageKey.SETTINGS_LINES_BELOW_CURSOR_NOTE), 0, row++, 3, 1);
         form.add(scrollTogether, 0, row++, 3, 1);
-        form.add(note("settings.scrollTogether.note"), 0, row++, 3, 1);
+        form.add(note(MessageKey.SETTINGS_SCROLL_TOGETHER_NOTE), 0, row++, 3, 1);
         form.add(askPropertiesOnNew, 0, row++, 3, 1);
-        Label backups = DialogParts.spacedAbove(DialogParts.section("settings.backups"));
+        Label backups = DialogParts.spacedAbove(DialogParts.section(MessageKey.SETTINGS_BACKUPS));
         form.add(backups, 0, row++, 3, 1);
         form.add(autosave, 0, row++, 3, 1);
-        form.add(new Label(Messages.get("settings.editsPerVersion")), 0, row);
-        form.add(withUnit(editsPerVersion, "settings.editsPerVersion.unit"), 1, row++, 2, 1);
-        form.add(new Label(Messages.get("settings.keep")), 0, row);
+        form.add(new Label(Messages.get(MessageKey.SETTINGS_EDITS_PER_VERSION)), 0, row);
+        form.add(withUnit(editsPerVersion, MessageKey.SETTINGS_EDITS_PER_VERSION_UNIT), 1, row++, 2, 1);
+        form.add(new Label(Messages.get(MessageKey.SETTINGS_KEEP)), 0, row);
         form.add(keepForEver, 1, row++, 2, 1);
-        HBox forDays = withUnit(keepDays, "settings.keep.days");
+        HBox forDays = withUnit(keepDays, MessageKey.SETTINGS_KEEP_DAYS);
         forDays.getChildren().addFirst(keepForDays);
         form.add(forDays, 1, row++, 2, 1);
-        form.add(new Label(Messages.get("settings.backupDirectory")), 0, row);
+        form.add(new Label(Messages.get(MessageKey.SETTINGS_BACKUP_DIRECTORY)), 0, row);
         form.add(backupDirectory, 1, row);
         form.add(choose, 2, row++);
-        form.add(note("settings.backupDirectory.note"), 1, row++, 2, 1);
-        Label start = DialogParts.spacedAbove(DialogParts.section("settings.start"));
+        form.add(note(MessageKey.SETTINGS_BACKUP_DIRECTORY_NOTE), 1, row++, 2, 1);
+        Label start = DialogParts.spacedAbove(DialogParts.section(MessageKey.SETTINGS_START));
         form.add(start, 0, row++, 3, 1);
-        form.add(new Label(Messages.get("settings.restoreSession")), 0, row);
+        form.add(new Label(Messages.get(MessageKey.SETTINGS_RESTORE_SESSION)), 0, row);
         form.add(restoreSession, 1, row, 2, 1);
         GridPane.setHgrow(backupDirectory, Priority.ALWAYS);
         return form;
@@ -195,7 +196,7 @@ public final class SettingsDialog {
 
     private void chooseFolder() {
         DirectoryChooser chooser = new DirectoryChooser();
-        chooser.setTitle(Messages.get("settings.backupDirectory"));
+        chooser.setTitle(Messages.get(MessageKey.SETTINGS_BACKUP_DIRECTORY));
         folder(backupDirectory.getText()).map(Path::toFile).filter(File::isDirectory)
                 .ifPresent(chooser::setInitialDirectory);
         File chosen = chooser.showDialog(dialog.getDialogPane().getScene().getWindow());
@@ -233,14 +234,14 @@ public final class SettingsDialog {
     }
 
     /** The number field with its unit right behind it: "30 days". */
-    private static HBox withUnit(Spinner<Integer> spinner, String unitKey) {
+    private static HBox withUnit(Spinner<Integer> spinner, MessageKey unitKey) {
         HBox box = new HBox(GAP, spinner, new Label(Messages.get(unitKey)));
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
 
 
-    private static Label note(String key) {
+    private static Label note(MessageKey key) {
         return DialogParts.note(key, NOTE_WIDTH);
     }
 }

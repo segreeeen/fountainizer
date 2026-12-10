@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui.print;
 
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.print.CharacterDetailsChoice;
 import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
@@ -31,15 +32,15 @@ final class PrintOptionsForm {
 
     private static final double CHARACTER_LIST_WIDTH = 220;
 
-    private final CheckBox titlePage = new CheckBox(Messages.get("export.titlePage"));
-    private final CheckBox characterPage = new CheckBox(Messages.get("export.characterPage"));
-    private final RadioButton sortByName = new RadioButton(Messages.get("export.sort.name"));
-    private final RadioButton sortByTakes = new RadioButton(Messages.get("export.sort.takes"));
+    private final CheckBox titlePage = new CheckBox(Messages.get(MessageKey.EXPORT_TITLE_PAGE));
+    private final CheckBox characterPage = new CheckBox(Messages.get(MessageKey.EXPORT_CHARACTER_PAGE));
+    private final RadioButton sortByName = new RadioButton(Messages.get(MessageKey.EXPORT_SORT_NAME));
+    private final RadioButton sortByTakes = new RadioButton(Messages.get(MessageKey.EXPORT_SORT_TAKES));
     private final CharacterDetailsChoice characterDetails =
             new CharacterDetailsChoice(GAP, DialogParts.INDENT, characterPage.selectedProperty());
-    private final CheckBox takeNumbers = new CheckBox(Messages.get("export.takeNumbers"));
-    private final CheckBox pageNumbers = new CheckBox(Messages.get("export.pageNumbers"));
-    private final CheckBox highlight = new CheckBox(Messages.get("export.highlight"));
+    private final CheckBox takeNumbers = new CheckBox(Messages.get(MessageKey.EXPORT_TAKE_NUMBERS));
+    private final CheckBox pageNumbers = new CheckBox(Messages.get(MessageKey.EXPORT_PAGE_NUMBERS));
+    private final CheckBox highlight = new CheckBox(Messages.get(MessageKey.EXPORT_HIGHLIGHT));
     private final ComboBox<String> highlightCharacter = new ComboBox<>();
 
     /**
@@ -66,7 +67,7 @@ final class PrintOptionsForm {
         highlightCharacter.getItems().setAll(characters);
         highlightCharacter.setPrefWidth(CHARACTER_LIST_WIDTH);
         highlightCharacter.setPromptText(Messages.get(characters.isEmpty()
-                ? "export.highlight.noCharacters" : "export.highlight.choose"));
+                ? MessageKey.EXPORT_HIGHLIGHT_NO_CHARACTERS : MessageKey.EXPORT_HIGHLIGHT_CHOOSE));
         highlightCharacter.setValue(chosen.orElse(null));
         highlight.setSelected(chosen.isPresent());
         highlight.setDisable(characters.isEmpty());
@@ -83,7 +84,7 @@ final class PrintOptionsForm {
      * {@code columnSpan} columns; gives the next free row.
      */
     int addTo(GridPane form, int row, int column, int columnSpan) {
-        HBox sort = DialogParts.indented(new HBox(GAP, new Label(Messages.get("export.sort")), sortByName,
+        HBox sort = DialogParts.indented(new HBox(GAP, new Label(Messages.get(MessageKey.EXPORT_SORT)), sortByName,
                 sortByTakes));
         sort.setAlignment(Pos.CENTER_LEFT);
         HBox highlightRow = new HBox(GAP, highlight, highlightCharacter);

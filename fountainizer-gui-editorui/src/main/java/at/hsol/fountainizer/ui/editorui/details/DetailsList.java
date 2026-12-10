@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.details;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
@@ -72,7 +73,7 @@ final class DetailsList<T> {
     private final TextField filter = new TextField();
     private final VBox node = new VBox(filter, listPane);
     private final Label none;
-    private final Label noMatch = new Label(Messages.get("details.filter.none"));
+    private final Label noMatch = new Label(Messages.get(MessageKey.DETAILS_FILTER_NONE));
     private final BiPredicate<T, String> matches;
     /** All entries, before the filter. */
     private List<T> all = List.of();
@@ -93,7 +94,7 @@ final class DetailsList<T> {
             placeholder.getStyleClass().add("details-none");
         });
         list.setPlaceholder(this.none);
-        filter.setPromptText(Messages.get("details.filter"));
+        filter.setPromptText(Messages.get(MessageKey.DETAILS_FILTER));
         filter.getStyleClass().add("details-filter");
         filter.textProperty().addListener((observable, old, text) -> applyFilter());
         filter.setOnKeyPressed(event -> {

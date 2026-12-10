@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.window;
 
 import at.hsol.fountainizer.ui.editorui.backup.Session;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Symbols;
 import at.hsol.fountainizer.ui.editorui.details.ScriptDetailsPane;
@@ -28,6 +29,7 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -90,8 +92,8 @@ public final class EditorWindow {
     private final DockArea dock;
     /** In the preview pane: the preview of the tab in front. */
     private final StackPane previewHolder = new StackPane();
-    private final ToggleButton htmlButton = new ToggleButton(Messages.get("preview.html"));
-    private final ToggleButton pdfButton = new ToggleButton(Messages.get("preview.pdf"));
+    private final ToggleButton htmlButton = new ToggleButton(Messages.get(MessageKey.PREVIEW_HTML));
+    private final ToggleButton pdfButton = new ToggleButton(Messages.get(MessageKey.PREVIEW_PDF));
     /** HTML or PDF, for every tab of the window. */
     private ScriptView.PreviewMode previewMode = ScriptView.PreviewMode.HTML;
     /** The entries of the File menu, to give them the current shortcuts. */
@@ -127,7 +129,7 @@ public final class EditorWindow {
 
         newScript.getStyleClass().add("new-script-button");
         newScript.setFocusTraversable(false);
-        newScript.setTooltip(new Tooltip(Messages.get("tab.new.tip")));
+        newScript.setTooltip(new Tooltip(Messages.get(MessageKey.TAB_NEW_TIP)));
         newScript.setOnAction(event -> workspace.newScript(this));
         StackPane.setAlignment(newScript, Pos.TOP_LEFT);
         newScript.setVisible(false); // until it has its place
@@ -135,7 +137,7 @@ public final class EditorWindow {
 
         StackPane content = new StackPane(tabs, emptyHint(), dropMarkerLayer, newScript);
         dock = new DockArea(stage, content);
-        dock.add(new DockablePane(DockLayout.PREVIEW, Messages.get("pane.preview"), previewHolder,
+        dock.add(new DockablePane(DockLayout.PREVIEW, Messages.get(MessageKey.PANE_PREVIEW), previewHolder,
                 List.of(htmlButton, pdfButton)));
         ScriptDetailsPane details = new ScriptDetailsPane();
         details.attach(dock);
@@ -263,12 +265,12 @@ public final class EditorWindow {
      * "+" does.
      */
     private Node emptyHint() {
-        Label title = new Label(Messages.get("editor.empty.title"));
+        Label title = new Label(Messages.get(MessageKey.EDITOR_EMPTY_TITLE));
         title.getStyleClass().add("empty-hint-title");
-        Label text = new Label(Messages.get("editor.empty.text"));
+        Label text = new Label(Messages.get(MessageKey.EDITOR_EMPTY_TEXT));
         text.getStyleClass().add("empty-hint-text");
         text.setWrapText(true);
-        Button create = new Button(Messages.get("editor.empty.new"));
+        Button create = new Button(Messages.get(MessageKey.EDITOR_EMPTY_NEW));
         create.getStyleClass().add("empty-hint-button");
         create.setDefaultButton(false);
         create.setOnAction(event -> workspace.newScript(this));
@@ -311,20 +313,33 @@ public final class EditorWindow {
                 stage.isMaximized(), selectedIndex, sessionTabs, dock.layout()));
     }
 
-    /** Puts the window where it was; the position only if it is still on a screen (one may be unplugged). */
+    /**
+     * Puts the window where it was, on the screen that holds its middle (another one if that screen is unplugged), and
+     * moved so far that its title bar is on that screen: a window whose title bar is off the screens can be neither
+     * moved nor used.
+     */
     void place(Session.Window state) {
         if (state.width() > 0 && state.height() > 0) {
-            stage.setWidth(state.width());
-            stage.setHeight(state.height());
-            boolean onAScreen = !Screen.getScreensForRectangle(
-                    state.x(), state.y(), state.width(), state.height()).isEmpty();
-            if (onAScreen) {
-                stage.setX(state.x());
-                stage.setY(state.y());
-            }
+            Rectangle2D area = screenFor(state).getVisualBounds();
+            double width = Math.min(state.width(), area.getWidth());
+            double height = Math.min(state.height(), area.getHeight());
+            stage.setWidth(width);
+            stage.setHeight(height);
+            stage.setX(Math.clamp(state.x(), area.getMinX(), area.getMaxX() - width));
+            stage.setY(Math.clamp(state.y(), area.getMinY(), area.getMaxY() - height));
         }
         stage.setMaximized(state.maximized());
         dock.use(state.layout());
+    }
+
+    /** The screen that holds the middle of the window, else the one it overlaps, else the main screen. */
+    private static Screen screenFor(Session.Window state) {
+        double middleX = state.x() + state.width() / 2;
+        double middleY = state.y() + state.height() / 2;
+        return Screen.getScreensForRectangle(middleX, middleY, 1, 1).stream().findFirst()
+                .or(() -> Screen.getScreensForRectangle(state.x(), state.y(), state.width(), state.height()).stream()
+                        .findFirst())
+                .orElse(Screen.getPrimary());
     }
 
     /** Closes the window and its tabs, without asking. */
@@ -389,21 +404,22 @@ public final class EditorWindow {
     private void showTitle(Tab selected) {
         stage.titleProperty().unbind();
         if (selected == null) {
-            stage.setTitle(Messages.get("window.title.empty"));
+            stage.setTitle(Messages.get(MessageKey.WINDOW_TITLE_EMPTY));
             return;
         }
         ReadOnlyStringProperty name = ScriptDocument.of(selected).nameProperty();
-        stage.titleProperty().bind(Bindings.createStringBinding(() -> Messages.get("window.title", name.get()), name));
+        stage.titleProperty().bind(
+                Bindings.createStringBinding(() -> Messages.get(MessageKey.WINDOW_TITLE, name.get()), name));
     }
 
     // ---- Menu ----
 
     private MenuBar menuBar() {
-        Menu recent = new Menu(Messages.get("menu.file.recent"));
+        Menu recent = new Menu(Messages.get(MessageKey.MENU_FILE_RECENT));
         recent.setOnShowing(event -> fillRecentFiles(recent));
         recent.getItems().add(new MenuItem()); // a menu without entries does not open
 
-        Menu file = new Menu(Messages.get("menu.file"), null,
+        Menu file = new Menu(Messages.get(MessageKey.MENU_FILE), null,
                 item(EditorAction.NEW, () -> workspace.newScript(this)),
                 item(EditorAction.OPEN, () -> workspace.open(this)),
                 recent,
@@ -422,13 +438,13 @@ public final class EditorWindow {
                 item(EditorAction.SETTINGS, () -> workspace.showSettings(this)),
                 new SeparatorMenuItem(),
                 item(EditorAction.QUIT, workspace::quit));
-        CheckMenuItem preview = new CheckMenuItem(Messages.get("menu.view.preview"));
+        CheckMenuItem preview = new CheckMenuItem(Messages.get(MessageKey.MENU_VIEW_PREVIEW));
         preview.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.PREVIEW));
-        CheckMenuItem toolbarShown = new CheckMenuItem(Messages.get("menu.view.toolbar"));
+        CheckMenuItem toolbarShown = new CheckMenuItem(Messages.get(MessageKey.MENU_VIEW_TOOLBAR));
         toolbarShown.selectedProperty().bindBidirectional(dockBars.shownProperty(DockLayout.TOOLBAR));
-        CheckMenuItem searchShown = new CheckMenuItem(Messages.get("menu.view.search"));
+        CheckMenuItem searchShown = new CheckMenuItem(Messages.get(MessageKey.MENU_VIEW_SEARCH));
         searchShown.selectedProperty().bindBidirectional(dockBars.shownProperty(DockLayout.SEARCH));
-        CheckMenuItem details = new CheckMenuItem(Messages.get("menu.view.details"));
+        CheckMenuItem details = new CheckMenuItem(Messages.get(MessageKey.MENU_VIEW_DETAILS));
         details.selectedProperty().bindBidirectional(dock.shownProperty(DockLayout.DETAILS));
         MenuItem resetLayout = item(EditorAction.RESET_LAYOUT, () -> dock.use(DockLayout.defaults()));
         // their shortcuts too (spec, 4.45)
@@ -436,13 +452,13 @@ public final class EditorWindow {
         menuItems.put(EditorAction.TOOLBAR, toolbarShown);
         menuItems.put(EditorAction.SEARCH, searchShown);
         menuItems.put(EditorAction.DETAILS, details);
-        Menu view = new Menu(Messages.get("menu.view"), null, toolbarShown, searchShown, preview, details,
+        Menu view = new Menu(Messages.get(MessageKey.MENU_VIEW), null, toolbarShown, searchShown, preview, details,
                 new SeparatorMenuItem(),
                 resetLayout);
-        Menu edit = new Menu(Messages.get("menu.edit"), null,
-                clipboardItem("menu.edit.cut", "Shortcut+X", TextInputControl::cut, ScriptEditor::cut),
-                clipboardItem("menu.edit.copy", "Shortcut+C", TextInputControl::copy, ScriptEditor::copy),
-                clipboardItem("menu.edit.paste", "Shortcut+V", TextInputControl::paste, ScriptEditor::paste),
+        Menu edit = new Menu(Messages.get(MessageKey.MENU_EDIT), null,
+                clipboardItem(MessageKey.MENU_EDIT_CUT, "Shortcut+X", TextInputControl::cut, ScriptEditor::cut),
+                clipboardItem(MessageKey.MENU_EDIT_COPY, "Shortcut+C", TextInputControl::copy, ScriptEditor::copy),
+                clipboardItem(MessageKey.MENU_EDIT_PASTE, "Shortcut+V", TextInputControl::paste, ScriptEditor::paste),
                 new SeparatorMenuItem(),
                 item(EditorAction.FIND_REPLACE, this::openFind));
         return new MenuBar(file, edit, view);
@@ -452,7 +468,7 @@ public final class EditorWindow {
      * Cut, copy or paste (spec, 4.34) for what has the focus: a text field, else the editor in front. The keys are
      * fixed; the editor and the fields handle them themselves, the menu entry is there when they do not.
      */
-    private MenuItem clipboardItem(String key, String keys, Consumer<TextInputControl> inField,
+    private MenuItem clipboardItem(MessageKey key, String keys, Consumer<TextInputControl> inField,
                                    Consumer<ScriptEditor> inEditor) {
         MenuItem item = new MenuItem(Messages.get(key));
         item.setAccelerator(KeyCombination.valueOf(keys));
@@ -506,7 +522,7 @@ public final class EditorWindow {
     private void fillRecentFiles(Menu recent) {
         List<Path> files = workspace.recentFiles();
         if (files.isEmpty()) {
-            MenuItem none = new MenuItem(Messages.get("menu.file.recent.none"));
+            MenuItem none = new MenuItem(Messages.get(MessageKey.MENU_FILE_RECENT_NONE));
             none.setDisable(true);
             recent.getItems().setAll(none);
             return;

@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.details;
 
 import at.hsol.fountainizer.core.api.parser.Note;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.details.DetailsList;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
@@ -26,7 +27,7 @@ final class NotesView {
     private static final int MAX_TEXT = 160;
     private static final String ELLIPSIS = "…";
 
-    private final DetailsList<Note> list = new DetailsList<>("notes-list", Messages.get("notes.none"),
+    private final DetailsList<Note> list = new DetailsList<>("notes-list", Messages.get(MessageKey.NOTES_NONE),
             NoteEntry::new, this::goTo, (note, query) -> DetailsList.numbered(number(note), note.getText(), query));
     private final ChangeListener<List<Note>> notesChanged = (observable, oldNotes, notes) -> show(notes);
     /** All notes of the script, for their numbers (the filter shows only some of them). */
@@ -103,8 +104,9 @@ final class NotesView {
         @Override
         public void show(Note note, int index) {
             number.setText(Integer.toString(number(note)));
-            line.setText(Messages.get("details.line", note.getLine() + 1)); // as the line numbers of the editor
-            text.setText(note.getText().isBlank() ? Messages.get("notes.empty") : shortText(note.getText()));
+            // as the line numbers of the editor
+            line.setText(Messages.get(MessageKey.DETAILS_LINE, note.getLine() + 1));
+            text.setText(note.getText().isBlank() ? Messages.get(MessageKey.NOTES_EMPTY) : shortText(note.getText()));
         }
     }
 }

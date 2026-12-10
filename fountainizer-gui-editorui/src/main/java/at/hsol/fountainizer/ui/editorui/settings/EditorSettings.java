@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.settings;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.settings.EditorHome;
 import at.hsol.fountainizer.ui.editorui.settings.SettingsFile;
 
@@ -40,9 +41,19 @@ public record EditorSettings(Path backupDirectory, boolean autosave, int editsPe
     /** Whether the last session is restored at the start. */
     public enum RestoreSession {
         /** The user is asked every time. */
-        ASK,
-        ALWAYS,
-        NEVER
+        ASK(MessageKey.SETTINGS_RESTORE_SESSION_ASK),
+        ALWAYS(MessageKey.SETTINGS_RESTORE_SESSION_ALWAYS),
+        NEVER(MessageKey.SETTINGS_RESTORE_SESSION_NEVER);
+
+        private final MessageKey messageKey;
+
+        RestoreSession(MessageKey messageKey) {
+            this.messageKey = messageKey;
+        }
+
+        public MessageKey messageKey() {
+            return messageKey;
+        }
     }
 
     static final int DEFAULT_EDITS_PER_VERSION = 1000;

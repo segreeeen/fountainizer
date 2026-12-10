@@ -71,7 +71,7 @@ public final class ListWithTextDialog<T> {
                 });
             }
         });
-        Button close = new Button(Messages.get("dialog.close"));
+        Button close = new Button(Messages.get(MessageKey.DIALOG_CLOSE));
         close.setCancelButton(true);
         close.setOnAction(event -> close());
         buttons.getChildren().add(close);

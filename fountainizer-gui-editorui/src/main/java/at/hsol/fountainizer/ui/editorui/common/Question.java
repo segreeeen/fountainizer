@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.common;
 
 import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -56,6 +57,7 @@ public final class Question {
     /** Shows the question and waits; true if the user answers yes. */
     public boolean ask() {
         alert.getButtonTypes().setAll(yes, no);
+        Theme.openAtContentSize(alert);
         return alert.showAndWait().filter(yes::equals).isPresent();
     }
 }

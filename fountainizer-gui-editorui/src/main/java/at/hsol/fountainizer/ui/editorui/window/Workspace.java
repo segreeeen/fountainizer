@@ -6,6 +6,7 @@ import at.hsol.fountainizer.ui.editorui.backup.Session;
 import at.hsol.fountainizer.ui.editorui.backup.SessionDialog;
 import at.hsol.fountainizer.ui.editorui.backup.UnsavedScriptsDialog;
 import at.hsol.fountainizer.ui.editorui.backup.VersionsDialog;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Question;
 import at.hsol.fountainizer.ui.editorui.common.ScriptFiles;
@@ -186,7 +187,7 @@ public final class Workspace {
         CompletableFuture.supplyAsync(() -> Exporter.export(text, request.base(), request.settings()))
                 .thenAcceptAsync(written -> exported(window, written, request.settings()), Platform::runLater)
                 .exceptionallyAsync(error -> {
-                    showError(window, "error.export", request.base(), error);
+                    showError(window, MessageKey.ERROR_EXPORT, request.base(), error);
                     return null;
                 }, Platform::runLater);
     }
@@ -196,10 +197,11 @@ public final class Workspace {
             written.forEach(showFile);
             return;
         }
-        Alert done = new Alert(Alert.AlertType.INFORMATION, Messages.get("export.done",
+        Alert done = new Alert(Alert.AlertType.INFORMATION, Messages.get(MessageKey.EXPORT_DONE,
                 written.stream().map(Path::toString).collect(Collectors.joining("\n"))));
         done.setHeaderText(null);
         done.initOwner(window.stage());
+        Theme.openAtContentSize(done);
         done.show();
     }
 
@@ -210,9 +212,9 @@ public final class Workspace {
             return true;
         }
         String names = existing.stream().map(path -> path.getFileName().toString())
-                .collect(Collectors.joining(Messages.get("export.files.and")));
-        return Question.of(window.stage(), Messages.get("export.overwrite.header"),
-                        Messages.get("export.overwrite", names))
+                .collect(Collectors.joining(Messages.get(MessageKey.EXPORT_FILES_AND)));
+        return Question.of(window.stage(), Messages.get(MessageKey.EXPORT_OVERWRITE_HEADER),
+                        Messages.get(MessageKey.EXPORT_OVERWRITE, names))
                 .yes(ButtonType.YES)
                 .ask();
     }
@@ -398,7 +400,7 @@ public final class Workspace {
     }
 
     void open(EditorWindow window) {
-        FileChooser chooser = fileChooser("menu.file.open");
+        FileChooser chooser = fileChooser(MessageKey.MENU_FILE_OPEN);
         List<File> files = chooser.showOpenMultipleDialog(window.stage());
         if (files != null) {
             files.forEach(file -> open(window, file.toPath()));
@@ -448,7 +450,7 @@ public final class Workspace {
                 .exceptionallyAsync(error -> {
                     recentFiles.remove(normalized);
                     saveRecentFiles();
-                    showError(window, "error.open", normalized, error);
+                    showError(window, MessageKey.ERROR_OPEN, normalized, error);
                     return null;
                 }, Platform::runLater);
     }
@@ -461,10 +463,10 @@ public final class Workspace {
         ScriptDocument document = newerChanges.document();
         BackupStore.UnsavedChanges newer = newerChanges.changes();
         Question question = Question.of(window.stage(),
-                        Messages.get("newerChanges.header", document.nameProperty().get()),
-                        Messages.get("newerChanges.text", VersionsDialog.TIME.format(newer.lastEdited())))
-                .yes(Messages.get("newerChanges.load"))
-                .no(Messages.get("newerChanges.keep"));
+                        Messages.get(MessageKey.NEWER_CHANGES_HEADER, document.nameProperty().get()),
+                        Messages.get(MessageKey.NEWER_CHANGES_TEXT, VersionsDialog.TIME.format(newer.lastEdited())))
+                .yes(Messages.get(MessageKey.NEWER_CHANGES_LOAD))
+                .no(Messages.get(MessageKey.NEWER_CHANGES_KEEP));
         window.select(document);
         if (question.ask()) {
             document.replaceText(newer.text());
@@ -476,7 +478,7 @@ public final class Workspace {
     }
 
     void saveAs(EditorWindow window, ScriptDocument document) {
-        FileChooser chooser = fileChooser("menu.file.saveAs");
+        FileChooser chooser = fileChooser(MessageKey.MENU_FILE_SAVE_AS);
         chooser.setInitialFileName(document.file().map(Path::getFileName).map(Path::toString)
                 .orElse(document.nameProperty().get() + ".fountain"));
         File file = chooser.showSaveDialog(window.stage());
@@ -497,7 +499,7 @@ public final class Workspace {
                     remember(file);
                 }, Platform::runLater)
                 .exceptionallyAsync(error -> {
-                    showError(window, "error.save", file, error);
+                    showError(window, MessageKey.ERROR_SAVE, file, error);
                     return null;
                 }, Platform::runLater);
     }
@@ -572,9 +574,9 @@ public final class Workspace {
             event.consume(); // closed here, the same way as from the menu
             close(document);
         });
-        MenuItem toNewWindow = new MenuItem(Messages.get("tab.moveToNewWindow"));
+        MenuItem toNewWindow = new MenuItem(Messages.get(MessageKey.TAB_MOVE_TO_NEW_WINDOW));
         toNewWindow.setOnAction(event -> moveToNewWindow(document));
-        MenuItem close = new MenuItem(Messages.get("tab.close"));
+        MenuItem close = new MenuItem(Messages.get(MessageKey.TAB_CLOSE));
         close.setOnAction(event -> close(document));
         document.tab().setContextMenu(new ContextMenu(toNewWindow, close));
         TabDragging.makeDraggable(document, this);
@@ -596,12 +598,12 @@ public final class Workspace {
         return windows.stream().filter(window -> window.documents().contains(document)).findFirst();
     }
 
-    private FileChooser fileChooser(String titleKey) {
+    private FileChooser fileChooser(MessageKey titleKey) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(Messages.withoutEllipsis(titleKey));
         chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter(Messages.get("filter.fountain"), "*.fountain", "*.txt"),
-                new FileChooser.ExtensionFilter(Messages.get("filter.all"), "*"));
+                new FileChooser.ExtensionFilter(Messages.get(MessageKey.FILTER_FOUNTAIN), "*.fountain", "*.txt"),
+                new FileChooser.ExtensionFilter(Messages.get(MessageKey.FILTER_ALL), "*"));
         if (lastDirectory != null && lastDirectory.isDirectory()) {
             chooser.setInitialDirectory(lastDirectory);
         }
@@ -625,10 +627,11 @@ public final class Workspace {
         });
     }
 
-    private static void showError(EditorWindow window, String messageKey, Path file, Throwable error) {
+    private static void showError(EditorWindow window, MessageKey messageKey, Path file, Throwable error) {
         Throwable cause = error.getCause() != null ? error.getCause() : error;
         Alert alert = new Alert(Alert.AlertType.ERROR, Messages.get(messageKey, file, cause.getMessage()));
         alert.initOwner(window.stage());
+        Theme.openAtContentSize(alert);
         alert.showAndWait();
     }
 }

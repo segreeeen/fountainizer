@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Symbols;
 import at.hsol.fountainizer.ui.editorui.editor.EditorZoom;
@@ -57,7 +58,7 @@ public final class EditorStatusBar {
 
     /** Shows where the cursor is; {@code line} and {@code column} from 0, shown from 1 as the line numbers. */
     public void showPosition(int line, int column) {
-        position.setText(Messages.get("status.position", line + 1, column + 1));
+        position.setText(Messages.get(MessageKey.STATUS_POSITION, line + 1, column + 1));
     }
 
     /**
@@ -75,13 +76,14 @@ public final class EditorStatusBar {
 
         MenuButton size = new MenuButton();
         size.getStyleClass().add("toolbar-zoom");
-        size.textProperty().bind(Bindings.createStringBinding(() -> Messages.get("toolbar.zoom", zoom.get()), zoom));
+        size.textProperty().bind(
+                Bindings.createStringBinding(() -> Messages.get(MessageKey.TOOLBAR_ZOOM, zoom.get()), zoom));
         size.setFocusTraversable(false);
         size.setMinWidth(Region.USE_PREF_SIZE);
-        size.setTooltip(new Tooltip(Messages.get("toolbar.zoom.tip")));
+        size.setTooltip(new Tooltip(Messages.get(MessageKey.TOOLBAR_ZOOM_TIP)));
         ToggleGroup steps = new ToggleGroup();
         EditorZoom.steps().forEach(step -> {
-            RadioMenuItem item = new RadioMenuItem(Messages.get("toolbar.zoom", step));
+            RadioMenuItem item = new RadioMenuItem(Messages.get(MessageKey.TOOLBAR_ZOOM, step));
             item.setToggleGroup(steps);
             item.setUserData(step);
             item.setOnAction(event -> Theme.useEditorZoom(step));

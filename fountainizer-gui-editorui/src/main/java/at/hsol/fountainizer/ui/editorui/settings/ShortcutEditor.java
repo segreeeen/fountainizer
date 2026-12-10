@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.settings;
 
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Question;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
@@ -77,13 +78,13 @@ final class ShortcutEditor {
         scroll.setFitToWidth(true);
         scroll.setPrefViewportHeight(LIST_HEIGHT); // the whole list would make the dialog higher than a screen
 
-        Button allDefaults = new Button(Messages.get("shortcuts.allDefaults"));
+        Button allDefaults = new Button(Messages.get(MessageKey.SHORTCUTS_ALL_DEFAULTS));
         allDefaults.setOnAction(event -> {
             stopRecording();
             shortcuts = Shortcuts.defaults();
             showAll();
         });
-        Label hint = DialogParts.note("shortcuts.hint");
+        Label hint = DialogParts.note(MessageKey.SHORTCUTS_HINT);
         DialogParts.note(message);
         HBox buttons = new HBox(GAP, allDefaults);
         VBox bottom = new VBox(GAP, message, buttons);
@@ -142,7 +143,7 @@ final class ShortcutEditor {
     }
 
     private Button defaultButton(EditorAction action) {
-        Button button = new Button(Messages.get("shortcuts.default"));
+        Button button = new Button(Messages.get(MessageKey.SHORTCUTS_DEFAULT));
         button.setOnAction(event -> {
             stopRecording();
             KeyCombination standard = action.defaultShortcut();
@@ -160,7 +161,7 @@ final class ShortcutEditor {
         stopRecording();
         recording = action;
         Button field = fields.get(action);
-        field.setText(Messages.get("shortcuts.press"));
+        field.setText(Messages.get(MessageKey.SHORTCUTS_PRESS));
         field.getStyleClass().add(RECORDING);
         field.requestFocus();
         message.setText("");
@@ -189,12 +190,12 @@ final class ShortcutEditor {
         Optional<KeyCombination> pressed = Shortcuts.recorded(event, action);
         if (pressed.isEmpty()) {
             if (!event.getCode().isModifierKey()) {
-                message.setText(Messages.get("shortcuts.needsModifier"));
+                message.setText(Messages.get(MessageKey.SHORTCUTS_NEEDS_MODIFIER));
             }
             return; // a modifier alone: the user is still pressing the combination
         }
         if (Shortcuts.isReserved(pressed.get())) {
-            message.setText(Messages.get("shortcuts.reserved", pressed.get().getDisplayText()));
+            message.setText(Messages.get(MessageKey.SHORTCUTS_RESERVED, pressed.get().getDisplayText()));
             return; // still recording: another combination can be pressed
         }
         stopRecording();
@@ -204,7 +205,7 @@ final class ShortcutEditor {
     /** Gives {@code shortcut} to {@code action}, if it may have it; asks if another action has it. */
     private void take(EditorAction action, KeyCombination shortcut) {
         if (Shortcuts.isReserved(shortcut)) {
-            message.setText(Messages.get("shortcuts.reserved", shortcut.getDisplayText()));
+            message.setText(Messages.get(MessageKey.SHORTCUTS_RESERVED, shortcut.getDisplayText()));
             return;
         }
         Optional<EditorAction> other = shortcuts.actionWith(shortcut, action);
@@ -215,10 +216,11 @@ final class ShortcutEditor {
     }
 
     private boolean moveAsked(KeyCombination shortcut, EditorAction other, EditorAction action) {
-        return Question.of(node.getScene().getWindow(), Messages.get("shortcuts.taken", shortcut.getDisplayText()),
-                        Messages.get("shortcuts.taken.text", name(other), name(action)))
-                .titled(Messages.get("settings.title"))
-                .yes(Messages.get("shortcuts.taken.move"))
+        return Question.of(node.getScene().getWindow(),
+                        Messages.get(MessageKey.SHORTCUTS_TAKEN, shortcut.getDisplayText()),
+                        Messages.get(MessageKey.SHORTCUTS_TAKEN_TEXT, name(other), name(action)))
+                .titled(Messages.get(MessageKey.SETTINGS_TITLE))
+                .yes(Messages.get(MessageKey.SHORTCUTS_TAKEN_MOVE))
                 .ask();
     }
 
@@ -232,7 +234,7 @@ final class ShortcutEditor {
         fields.forEach((action, field) -> {
             if (action != recording) {
                 String text = shortcuts.displayText(action);
-                field.setText(text.isEmpty() ? Messages.get("shortcuts.none") : text);
+                field.setText(text.isEmpty() ? Messages.get(MessageKey.SHORTCUTS_NONE) : text);
             }
         });
         defaults.forEach((action, button) -> button.setDisable(shortcuts.isDefault(action)));

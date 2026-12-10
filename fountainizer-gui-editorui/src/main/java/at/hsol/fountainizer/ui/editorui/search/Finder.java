@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.search;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
@@ -147,10 +148,10 @@ final class Finder {
             return "";
         }
         if (matches.isEmpty()) {
-            return Messages.get("find.none");
+            return Messages.get(MessageKey.FIND_NONE);
         }
-        return current < 0 ? Messages.get("find.count", matches.size())
-                : Messages.get("find.position", current + 1, matches.size());
+        return current < 0 ? Messages.get(MessageKey.FIND_COUNT, matches.size())
+                : Messages.get(MessageKey.FIND_POSITION, current + 1, matches.size());
     }
 
     /** Whether something is searched for and nothing is found. */

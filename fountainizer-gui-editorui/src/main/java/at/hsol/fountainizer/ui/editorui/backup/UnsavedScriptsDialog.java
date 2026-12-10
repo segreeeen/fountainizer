@@ -6,6 +6,7 @@ import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
 import at.hsol.fountainizer.ui.editorui.backup.Backups;
 import at.hsol.fountainizer.ui.editorui.backup.VersionsDialog;
 import at.hsol.fountainizer.ui.editorui.common.ListWithTextDialog;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Question;
 import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
@@ -26,13 +27,14 @@ public final class UnsavedScriptsDialog {
 
     private UnsavedScriptsDialog(Stage owner, Backups backups, Consumer<BackupStore.UnsavedScript> open) {
         this.backups = backups;
-        dialog = new ListWithTextDialog<>(owner, Messages.get("unsaved.title"), Messages.get("unsaved.none"),
+        dialog = new ListWithTextDialog<>(owner, Messages.get(MessageKey.UNSAVED_TITLE),
+                Messages.get(MessageKey.UNSAVED_NONE),
                 this::label, (script, result) -> result.accept(script.text()));
-        dialog.addAction(Messages.get("unsaved.open"), (script, text) -> {
+        dialog.addAction(Messages.get(MessageKey.UNSAVED_OPEN), (script, text) -> {
             open.accept(script);
             dialog.close();
         });
-        dialog.addAction(Messages.get("unsaved.discard"), (script, text) -> discard(script));
+        dialog.addAction(Messages.get(MessageKey.UNSAVED_DISCARD), (script, text) -> discard(script));
     }
 
     /** Shows the unsaved scripts; they are found in the background. {@code open} opens one in a tab. */
@@ -48,9 +50,9 @@ public final class UnsavedScriptsDialog {
 
     private void discard(BackupStore.UnsavedScript script) {
         String question = script.file() == null
-                ? Messages.get("unsaved.discard.deleted", name(script))
-                : Messages.get("unsaved.discard.kept", name(script));
-        if (Question.of(dialog.stage(), Messages.get("unsaved.discard.header"), question).ask()) {
+                ? Messages.get(MessageKey.UNSAVED_DISCARD_DELETED, name(script))
+                : Messages.get(MessageKey.UNSAVED_DISCARD_KEPT, name(script));
+        if (Question.of(dialog.stage(), Messages.get(MessageKey.UNSAVED_DISCARD_HEADER), question).ask()) {
             backups.discard(script, this::refresh);
         }
     }

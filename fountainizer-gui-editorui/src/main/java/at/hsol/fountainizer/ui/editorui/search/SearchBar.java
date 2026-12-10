@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.search;
 
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Symbols;
 import at.hsol.fountainizer.ui.editorui.dock.DockBars;
@@ -35,7 +36,7 @@ public final class SearchBar implements DockBars.Bar {
 
     private final TextField field = new TextField();
     private final Label status = new Label();
-    private final CheckBox matchCase = new CheckBox(Messages.get("search.case"));
+    private final CheckBox matchCase = new CheckBox(Messages.get(MessageKey.SEARCH_CASE));
     private final HBox node;
     private final Finder finder;
     private boolean open;
@@ -45,18 +46,18 @@ public final class SearchBar implements DockBars.Bar {
 
     public SearchBar() {
         finder = new Finder(this::query, () -> open && !paused, this::showStatus);
-        field.setPromptText(Messages.get("search.prompt"));
+        field.setPromptText(Messages.get(MessageKey.SEARCH_PROMPT));
         field.setPrefWidth(FIELD_WIDTH);
         field.getStyleClass().add("search-field");
         status.getStyleClass().add("find-status");
         status.setMinWidth(Region.USE_PREF_SIZE);
         Button up = new Button(Symbols.PREVIOUS);
-        up.setTooltip(new Tooltip(Messages.get("search.previous.tip")));
+        up.setTooltip(new Tooltip(Messages.get(MessageKey.SEARCH_PREVIOUS_TIP)));
         up.setOnAction(event -> finder.step(false));
         Button down = new Button(Symbols.NEXT);
-        down.setTooltip(new Tooltip(Messages.get("search.next.tip")));
+        down.setTooltip(new Tooltip(Messages.get(MessageKey.SEARCH_NEXT_TIP)));
         down.setOnAction(event -> finder.step(true));
-        matchCase.setTooltip(new Tooltip(Messages.get("find.caseSensitive")));
+        matchCase.setTooltip(new Tooltip(Messages.get(MessageKey.FIND_CASE_SENSITIVE)));
         Stream.of(up, down, matchCase).forEach(control -> control.setFocusTraversable(false));
         node = new HBox(DialogParts.SMALL_GAP, field, status, up, down, matchCase);
         node.setAlignment(Pos.CENTER_LEFT);

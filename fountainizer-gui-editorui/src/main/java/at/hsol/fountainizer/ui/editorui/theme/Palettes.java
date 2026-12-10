@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.theme;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.settings.SettingsFile;
 import at.hsol.fountainizer.ui.editorui.theme.Palette;
@@ -37,6 +38,8 @@ public final class Palettes {
     private static final String EXTENSION = ".properties";
     private static final String CUSTOM_PREFIX = "custom-";
     private static final System.Logger LOG = System.getLogger(Palettes.class.getName());
+    /** Built-in palettes named in the language of the editor; the others have their name in palettes.properties. */
+    private static final Map<String, MessageKey> TRANSLATED_NAMES = Map.of(DEFAULT, MessageKey.PALETTE_PAPER);
     private static final List<Palette> BUILT_IN = readBuiltIn();
 
     private final Path directory;
@@ -71,7 +74,7 @@ public final class Palettes {
         return Arrays.stream(properties.getProperty("order").split(","))
                 .map(String::strip)
                 .map(id -> Palette.fromProperties(id, properties, id + ".", true, null,
-                        properties.containsKey(id + ".name") ? null : Messages.get("palette." + id)))
+                        TRANSLATED_NAMES.containsKey(id) ? Messages.get(TRANSLATED_NAMES.get(id)) : null))
                 .toList();
     }
 

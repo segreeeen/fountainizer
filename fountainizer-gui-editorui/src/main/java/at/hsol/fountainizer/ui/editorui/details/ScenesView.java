@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.details;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.details.DetailsList;
 import at.hsol.fountainizer.ui.editorui.details.OpenEntries;
@@ -31,7 +32,7 @@ import java.util.stream.Collectors;
 public final class ScenesView {
 
     private final DetailsList<ScriptOutline.Scene> list = new DetailsList<>("scenes-list",
-            Messages.get("scenes.none"), SceneEntry::new, this::goTo,
+            Messages.get(MessageKey.SCENES_NONE), SceneEntry::new, this::goTo,
             (scene, query) -> DetailsList.numbered(scene.number(), scene.heading(), query)
                     || scene.characters().stream().anyMatch(c -> DetailsList.contains(c.name(), query)));
     /** The scenes opened, by their numbers. */
@@ -78,7 +79,7 @@ public final class ScenesView {
     /** Who speaks in a scene: "EDWARD (3), WILL (1)". */
     public static String speakers(ScriptOutline.Scene scene) {
         if (scene.characters().isEmpty()) {
-            return Messages.get("scenes.nobody");
+            return Messages.get(MessageKey.SCENES_NOBODY);
         }
         return scene.characters().stream().map(ScenesView::speaker).collect(Collectors.joining(", "));
     }
@@ -137,7 +138,7 @@ public final class ScenesView {
         private void showSpeakers(ScriptOutline.Scene scene) {
             speakers.getChildren().clear();
             if (scene.characters().isEmpty()) {
-                speakers.getChildren().add(new Label(Messages.get("scenes.nobody")));
+                speakers.getChildren().add(new Label(Messages.get(MessageKey.SCENES_NOBODY)));
                 return;
             }
             scene.characters().forEach(character -> {
@@ -169,7 +170,7 @@ public final class ScenesView {
             number.setText(Integer.toString(scene.number()));
             heading.setText(scene.heading());
             tooltip.setText(scene.heading());
-            line.setText(Messages.get("details.line", scene.line() + 1)); // as the line numbers of the editor
+            line.setText(Messages.get(MessageKey.DETAILS_LINE, scene.line() + 1)); // as the line numbers of the editor
         }
     }
 }

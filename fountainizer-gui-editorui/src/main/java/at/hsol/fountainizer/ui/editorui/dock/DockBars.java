@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.dock;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Symbols;
 import at.hsol.fountainizer.ui.editorui.dock.DockArea;
@@ -83,7 +84,7 @@ public final class DockBars {
             this.bar = bar;
             this.sides = sides;
             grip.getStyleClass().add("dock-bar-grip");
-            grip.setTooltip(new Tooltip(Messages.get("dockbar.grip.tip")));
+            grip.setTooltip(new Tooltip(Messages.get(MessageKey.DOCKBAR_GRIP_TIP)));
             arrow.getStyleClass().add("dock-bar-arrow");
             arrow.setOnMouseClicked(event -> {
                 if (event.getButton() == MouseButton.PRIMARY) {
@@ -261,9 +262,10 @@ public final class DockBars {
             item.setOnAction(event -> place(entry.id, placement(entry.id).at(side)));
             menu.getItems().add(item);
         });
-        MenuItem floating = new MenuItem(Messages.get(placement.floating() ? "dockbar.dock" : "dockbar.float"));
+        MenuItem floating =
+                new MenuItem(Messages.get(placement.floating() ? MessageKey.DOCKBAR_DOCK : MessageKey.DOCKBAR_FLOAT));
         floating.setOnAction(event -> place(entry.id, placement(entry.id).floating(!placement.floating())));
-        MenuItem hide = new MenuItem(Messages.get("dockbar.hide"));
+        MenuItem hide = new MenuItem(Messages.get(MessageKey.DOCKBAR_HIDE));
         hide.setOnAction(event -> place(entry.id, placement(entry.id).shown(false)));
         menu.getItems().addAll(new SeparatorMenuItem(), floating, hide);
         return menu;

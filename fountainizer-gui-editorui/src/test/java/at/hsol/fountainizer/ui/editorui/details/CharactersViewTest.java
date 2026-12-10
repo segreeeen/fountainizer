@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.details;
 
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.details.CharactersView;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
@@ -29,8 +30,9 @@ class CharactersViewTest {
 
     @Test
     void anEntryShowsHowManyTakesAndFromWhichToWhich() {
-        assertEquals(Messages.get("characters.takes", 84) + " · 1–312", CharactersView.takes(character(84, 1, 312)));
-        assertEquals(Messages.get("characters.takes", 1) + " · 7", CharactersView.takes(character(1, 7, 7)));
+        assertEquals(Messages.get(MessageKey.CHARACTERS_TAKES, 84) + " · 1–312",
+                CharactersView.takes(character(84, 1, 312)));
+        assertEquals(Messages.get(MessageKey.CHARACTERS_TAKES, 1) + " · 7", CharactersView.takes(character(1, 7, 7)));
     }
 
     private static ScriptOutline.Character character(int takes, int first, int last) {

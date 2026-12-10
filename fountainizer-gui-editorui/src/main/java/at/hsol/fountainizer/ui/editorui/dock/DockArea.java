@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.dock;
 
 import at.hsol.fountainizer.ui.editorui.common.DragStart;
+import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.details.ScriptDetailsPane;
 import at.hsol.fountainizer.ui.editorui.dock.DockBars;
@@ -343,7 +344,7 @@ public final class DockArea {
         stage.initOwner(owner);
         stage.initStyle(StageStyle.EXTENDED); // the pane's header is its title bar (DockablePane, spec 4.24)
         stage.titleProperty().bind(Bindings.createStringBinding(
-                () -> Messages.get("dock.window.title", pane.titleProperty().get(), owner.getTitle()),
+                () -> Messages.get(MessageKey.DOCK_WINDOW_TITLE, pane.titleProperty().get(), owner.getTitle()),
                 pane.titleProperty(), owner.titleProperty()));
         pane.showWindowTitle(stage.titleProperty());
         Theme.colorSystemButtons(stage);
