@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.plugin.action;
 
 import at.hsol.fountainizer.plugin.Variable;
+import at.hsol.fountainizer.plugin.ui.Icon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,8 @@ import java.util.function.Predicate;
  * Something the user can start: from a menu, the toolbar, a context menu or a keyboard shortcut (spec 7.1). Build one
  * with {@link #builder} and register it with {@code PluginContext.actions().register(...)}.
  * <p>
- * An action either runs ({@link Builder#onRun}) or switches something on and off ({@link Builder#toggleWith}).
+ * An action either runs ({@link Builder#onRun}), switches something on and off ({@link Builder#toggleWith}), or
+ * notices when its shortcut is pressed and released ({@link Builder#onPress}, {@link Builder#onRelease}).
  */
 public final class Action {
 
@@ -24,6 +26,9 @@ public final class Action {
     private final Predicate<ActionContext> enabledWhen;
     private final Consumer<ActionContext> onRun;
     private final Variable<Boolean> toggle;
+    private final Consumer<ActionContext> onPress;
+    private final Consumer<ActionContext> onRelease;
+    private final Icon icon;
 
     private Action(Builder builder) {
         id = builder.id;
@@ -34,6 +39,9 @@ public final class Action {
         enabledWhen = builder.enabledWhen;
         onRun = builder.onRun;
         toggle = builder.toggle;
+        onPress = builder.onPress;
+        onRelease = builder.onRelease;
+        icon = builder.icon;
     }
 
     private static List<Place> withPluginsMenu(List<Place> places) {
@@ -80,6 +88,29 @@ public final class Action {
         return Optional.ofNullable(toggle);
     }
 
+    /**
+     * Whether the action notices pressing and releasing ({@link #onPress()}, {@link #onRelease()}) instead of
+     * running or switching.
+     */
+    public boolean isHeld() {
+        return onPress != null || onRelease != null;
+    }
+
+    /** What happens when its shortcut is pressed; empty if nothing does. */
+    public Optional<Consumer<ActionContext>> onPress() {
+        return Optional.ofNullable(onPress);
+    }
+
+    /** What happens when its shortcut is released; empty if nothing does. */
+    public Optional<Consumer<ActionContext>> onRelease() {
+        return Optional.ofNullable(onRelease);
+    }
+
+    /** Its symbol in the toolbar; without one, its button shows its name. */
+    public Optional<Icon> icon() {
+        return Optional.ofNullable(icon);
+    }
+
     public static final class Builder {
 
         private final String id;
@@ -89,6 +120,9 @@ public final class Action {
         private Predicate<ActionContext> enabledWhen = context -> true;
         private Consumer<ActionContext> onRun;
         private Variable<Boolean> toggle;
+        private Consumer<ActionContext> onPress;
+        private Consumer<ActionContext> onRelease;
+        private Icon icon;
 
         private Builder(String id) {
             this.id = Objects.requireNonNull(id);
@@ -111,6 +145,15 @@ public final class Action {
          */
         public Builder setDefaultShortcut(Shortcut shortcut) {
             this.defaultShortcut = Objects.requireNonNull(shortcut);
+            return this;
+        }
+
+        /**
+         * The symbol of the action's button in the toolbar, drawn in the colors of the palette. Without one, the
+         * button shows the action's name.
+         */
+        public Builder setIcon(Icon icon) {
+            this.icon = Objects.requireNonNull(icon);
             return this;
         }
 
@@ -147,13 +190,39 @@ public final class Action {
             return this;
         }
 
-        /** @throws IllegalStateException without a name, or without exactly one of onRun and toggleWith */
+        /**
+         * What happens when the user presses the action's shortcut, for holding a key down, such as to speak while
+         * it is held. Holding the key down does not repeat it. A click in a menu presses and releases at once; a
+         * button in the toolbar is pressed and released with the mouse. Runs on the plugin's thread (spec 6.2).
+         */
+        public Builder onPress(Consumer<ActionContext> handler) {
+            this.onPress = Objects.requireNonNull(handler);
+            return this;
+        }
+
+        /**
+         * What happens when the user releases the action's shortcut, after {@link #onPress}. Also when the window
+         * loses the focus while the key is held, so that every press has its release. Runs on the plugin's thread.
+         */
+        public Builder onRelease(Consumer<ActionContext> handler) {
+            this.onRelease = Objects.requireNonNull(handler);
+            return this;
+        }
+
+        /**
+         * @throws IllegalStateException without a name, or unless the action does exactly one of: run
+         *                               ({@link #onRun}), switch ({@link #toggleWith}), or notice pressing and
+         *                               releasing ({@link #onPress}, {@link #onRelease})
+         */
         public Action build() {
             if (name == null) {
                 throw new IllegalStateException("The action " + id + " has no name");
             }
-            if ((onRun == null) == (toggle == null)) {
-                throw new IllegalStateException("The action " + id + " needs either onRun or toggleWith");
+            boolean held = onPress != null || onRelease != null;
+            int kinds = (onRun != null ? 1 : 0) + (toggle != null ? 1 : 0) + (held ? 1 : 0);
+            if (kinds != 1) {
+                throw new IllegalStateException("The action " + id
+                        + " needs exactly one of onRun, toggleWith, or onPress and onRelease");
             }
             return new Action(this);
         }

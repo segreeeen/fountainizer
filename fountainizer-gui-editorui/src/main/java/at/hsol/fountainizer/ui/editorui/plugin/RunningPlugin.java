@@ -51,6 +51,8 @@ final class RunningPlugin implements PluginContext {
     private final Value<Optional<ParserResult>> selectedParserResult;
     private final StoredSettings settings;
     private final ResourceBundle messages;
+    /** Made on the JavaFX thread, when it is first needed there. */
+    private PluginMenus menus;
     /** Set on the plugin's thread once it is made. */
     private Plugin plugin;
     private volatile long lastNotice;
@@ -133,6 +135,14 @@ final class RunningPlugin implements PluginContext {
 
     EditorParts parts() {
         return parts;
+    }
+
+    /** Where the plugin's menu entries go; on the JavaFX thread. */
+    PluginMenus menus() {
+        if (menus == null) {
+            menus = new PluginMenus(extensions().menus(), origin, info.name());
+        }
+        return menus;
     }
 
     EditorSources sources() {

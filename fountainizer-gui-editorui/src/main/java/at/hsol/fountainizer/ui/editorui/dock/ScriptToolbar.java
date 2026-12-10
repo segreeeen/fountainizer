@@ -17,6 +17,7 @@ import javafx.scene.control.Separator;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToolBar;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Region;
 
 import java.util.HashMap;
@@ -90,11 +91,12 @@ public final class ScriptToolbar implements DockBars.Bar {
         WindowAction action = entry.action();
         ButtonBase button = action.state(window)
                 .<ButtonBase>map(state -> toggle(entry.text(), state, () -> action.run(ActionTarget.inFront(window))))
-                .orElseGet(() -> {
-                    Button plain = new Button(entry.text());
-                    plain.setOnAction(event -> action.run(ActionTarget.inFront(window)));
-                    return plain;
-                });
+                .orElseGet(() -> action.isHeld() ? held(entry.text(), action, window) : plain(entry.text(), action,
+                        window));
+        if (entry.symbol() != null) {
+            button.setText(null); // the name is in the tooltip
+            button.setGraphic(entry.symbol().get());
+        }
         action.enabled(ActionTarget.inFront(window)).ifPresent(enabled -> button.disableProperty().bind(
                 Bindings.createBooleanBinding(() -> Boolean.FALSE.equals(enabled.getValue()), enabled)));
         if (entry.styleClass() != null) {
@@ -105,6 +107,33 @@ public final class ScriptToolbar implements DockBars.Bar {
         Tooltip tooltip = new Tooltip();
         tooltips.put(tooltip, action);
         button.setTooltip(tooltip);
+        return button;
+    }
+
+    private static Button plain(String text, WindowAction action, EditorWindow window) {
+        Button button = new Button(text);
+        button.setOnAction(event -> action.run(ActionTarget.inFront(window)));
+        return button;
+    }
+
+    /** A button for an action that is held: pressed with the mouse button, released with it. */
+    private static Button held(String text, WindowAction action, EditorWindow window) {
+        Button button = new Button(text);
+        ActionTarget[] pressed = new ActionTarget[1]; // the target it was pressed for, until it is released
+        button.setOnMousePressed(event -> {
+            if (event.getButton() == MouseButton.PRIMARY && pressed[0] == null) {
+                ActionTarget target = ActionTarget.inFront(window);
+                if (action.press(target)) {
+                    pressed[0] = target;
+                }
+            }
+        });
+        button.setOnMouseReleased(event -> {
+            if (event.getButton() == MouseButton.PRIMARY && pressed[0] != null) {
+                action.release(pressed[0]);
+                pressed[0] = null;
+            }
+        });
         return button;
     }
 

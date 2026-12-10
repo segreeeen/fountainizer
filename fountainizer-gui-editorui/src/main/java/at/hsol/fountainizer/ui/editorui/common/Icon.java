@@ -47,20 +47,36 @@ public enum Icon {
         this.parts = List.of(parts);
     }
 
-    /** One path of a symbol, with the style class that colors it. */
-    private record Part(String path, String styleClass) {
+    /** How a path of a symbol is colored, by the style class it gets. */
+    public enum Role {
+        /** An outline in the color of the text. */
+        FRAME("dock-icon-frame"),
+        /** Filled in the accent color of the palette. */
+        ACCENT("dock-icon-accent"),
+        /** Strokes in the color of the text. */
+        LINE("dock-icon-line");
+
+        private final String styleClass;
+
+        Role(String styleClass) {
+            this.styleClass = styleClass;
+        }
+    }
+
+    /** One path of a symbol, in SVG notation, with how it is colored. */
+    public record Part(String path, Role role) {
     }
 
     private static Part frame(String path) {
-        return new Part(path, "dock-icon-frame");
+        return new Part(path, Role.FRAME);
     }
 
     private static Part accent(String path) {
-        return new Part(path, "dock-icon-accent");
+        return new Part(path, Role.ACCENT);
     }
 
     private static Part line(String path) {
-        return new Part(path, "dock-icon-line");
+        return new Part(path, Role.LINE);
     }
 
     /** The symbol for a pane docked at {@code side}. */
@@ -75,13 +91,21 @@ public enum Icon {
 
     /** A new node of the symbol, on a square of {@link #SIZE}, so every symbol takes the same room. */
     public Node node() {
+        return draw(parts);
+    }
+
+    /**
+     * A symbol that is not one of the editor's, such as a plugin's: drawn the same way, on a square of
+     * {@link #SIZE}.
+     */
+    public static Node draw(List<Part> parts) {
         Rectangle room = new Rectangle(0, 0, SIZE, SIZE);
         room.setFill(null);
         room.setStroke(null);
         Stream<Node> paths = parts.stream().map(part -> {
             SVGPath path = new SVGPath();
             path.setContent(part.path());
-            path.getStyleClass().add(part.styleClass());
+            path.getStyleClass().add(part.role().styleClass);
             return path;
         });
         return new Group(Stream.concat(Stream.of(room), paths).toArray(Node[]::new));
