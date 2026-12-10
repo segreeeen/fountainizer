@@ -1,0 +1,755 @@
+# Plugin-Framework – Spezifikation
+
+Status: Entwurf, wird gemeinsam verfeinert. Noch nichts davon ist umgesetzt.
+
+## 1. Ziel
+
+editorUI bekommt ein Plugin-Framework: Plugins erweitern die Fenster des Editors, lesen und ändern Skripte,
+greifen auf den Parser zu und erweitern ihn um eigene Syntax. Plugins kann **jeder** schreiben; installiert werden
+sie über eine Verwaltung in den Einstellungen.
+
+Das Framework muss so vollständig sein, dass sich damit (ohne weitere Änderungen am Editor) unter anderem bauen
+lässt:
+
+- eine **Spracheingabe**: Diktat und Sprachbefehle, offline oder über einen Cloud-Dienst (Abschnitt 10.1),
+- **gemeinsames Bearbeiten** über den Server von `fountainizer-service-ui`, gleichzeitig mit dem Browser
+  (Abschnitt 10.2).
+
+Diese beiden Plugins werden **nicht** jetzt gebaut. Sie sind der Maßstab, an dem das Framework geprüft wird.
+
+## 2. Abgrenzung
+
+- Gebaut wird **nur das Framework** und ein kleines Beispiel-Plugin (Abschnitt 11). Spracheingabe und gemeinsames
+  Bearbeiten kommen danach, jeweils mit eigener Spezifikation.
+- Plugins gibt es **nur für editorUI**. simplegui und service-ui laden keine Plugins.
+- Plugins sind **Java**-Code (JPMS-Module oder einfache JARs). Keine Skriptsprachen.
+- Plugins werden beim **Start** geladen. Installieren, Entfernen, Ein- und Ausschalten wirken nach einem Neustart.
+- Plugins dürfen nicht voneinander abhängen.
+- Plugins erweitern **alles außer der Vorschau**: Die Vorschau zeigt, was gedruckt wird; eigene Zeilentypen
+  erscheinen dort über den Druck (Abschnitt 9.5), nicht über eigene Erweiterungen der Vorschau.
+- **Keine Sandbox:** Ein Plugin ist Code mit allen Rechten des Editors. Java hat seit dem Wegfall des
+  SecurityManagers keine Abschottung innerhalb der JVM mehr. Das Framework macht sichtbar, was ein Plugin tun will
+  (Abschnitt 4.4), und fängt seine Fehler ab (Abschnitt 5.4); vor bösartigem Code schützt es nicht. Das steht auch
+  so in der Verwaltung der Plugins.
+
+## 3. Begriffe
+
+- **Plugin:** eine Erweiterung, eine JAR (Abschnitt 4.1).
+- **Plugin-API:** das Modul `fountainizer-plugin-api`, das einzige, was ein Plugin vom Editor sieht. Dazu kommen
+  die Typen von `fountainizer-api` (Parser-Ergebnis, Zeilentypen) und JavaFX für eigene Oberfläche.
+- **Parser-Erweiterung:** der Teil eines Plugins, der den Parser erweitert (Abschnitt 9). Er wirkt überall, wo
+  editorUI parst: Editor, Vorschau, Export.
+- **Skript vorne:** das Skript im ausgewählten Tab des Fensters, das den Fokus hat.
+
+## 4. Plugins installieren und verwalten
+
+### 4.1 Ein Plugin ist eine JAR
+
+Es gibt kein eigenes Paketformat. Ein Plugin ist **eine gewöhnliche JAR**, wie bei Mods für Minecraft Forge:
+Man legt ein Gradle-Projekt an, bindet die Plugin-API ein, baut, und die JAR aus `build/libs/` ist das Plugin.
+
+Die JAR ist ein **benanntes Modul** (`module-info.java`) und enthält:
+
+- die Klassen des Plugins; genau eine Klasse bietet den Dienst an:
+  `provides at.hsol.fountainizer.plugin.Plugin with …;`
+- `META-INF/fountainizer-plugin.properties` – die Angaben zum Plugin:
+  - `id` (eindeutig, z. B. `at.example.sounds`; nur Kleinbuchstaben, Ziffern, Punkt, Bindestrich),
+  - `name`, `version` (z. B. `1.2.0`), `author`, `description`, optional `website`,
+  - `api` – die Version der Plugin-API, gegen die es gebaut ist (z. B. `1.0`),
+  - `permissions` – was es braucht (Abschnitt 4.4), mit Komma getrennt,
+- optional `META-INF/lib/*.jar` – Bibliotheken, die das Plugin mitbringt (JAR in JAR, wie Forges „JarJar“).
+  Sie werden beim Installieren ausgepackt und liegen mit dem Plugin im selben Layer (5.1). Das hält die Bibliotheken
+  intakt (eigene `module-info`, Signaturen, `META-INF/services`), was beim Zusammenschmelzen zu einer „Fat-JAR“
+  verloren ginge.
+
+`fountainizer-plugin-api`, `fountainizer-api` und JavaFX bringt der Editor mit; sie gehören nicht in die JAR.
+
+### 4.2 Plugins bauen: das Gradle-Plugin
+
+Damit Autoren nichts davon von Hand schreiben, gibt es ein **Gradle-Plugin** `at.hsol.fountainizer.plugin` (wie
+ForgeGradle). Ein Plugin-Projekt besteht damit aus `settings.gradle`, `build.gradle`, `module-info.java` und dem Code:
+
+```groovy
+plugins {
+    id 'at.hsol.fountainizer.plugin' version '1.0.0'
+}
+
+fountainizerPlugin {
+    id = 'at.example.sounds'
+    name = 'Geräusche'
+    author = 'Jemand'
+    description = 'Geräusche und Musik für Hörspiele'
+    permissions = ['network']
+}
+
+dependencies {
+    bundle 'org.example:irgendwas:2.1'   // kommt nach META-INF/lib/
+}
+```
+
+Das Gradle-Plugin
+
+- stellt Java 25 ein und fügt `fountainizer-plugin-api` und `fountainizer-api` (in der passenden Version) und
+  JavaFX als `compileOnly` hinzu; `api` in den Angaben ergibt sich aus der Version des Gradle-Plugins,
+- erzeugt `META-INF/fountainizer-plugin.properties` aus dem Block `fountainizerPlugin` (`version` kommt aus der
+  `version` des Projekts),
+- packt die Abhängigkeiten aus `bundle` (mit ihren eigenen Abhängigkeiten) nach `META-INF/lib/`,
+- prüft beim Bauen (`checkFountainizerPlugin`): Modul vorhanden, genau ein `provides … Plugin`, gültige `id`,
+  bekannte Berechtigungen, keine API-Klassen in der JAR,
+- startet mit **`./gradlew runFountainizer`** den Editor mit dem Plugin, ohne es zu installieren: eigener
+  Einstellungsordner unter `run/`, Berechtigungen automatisch genehmigt, Debugger anschließbar (wie `runClient`
+  bei Forge). Den Editor dafür holt es als Abhängigkeit.
+
+Wer das Gradle-Plugin nicht will, baut die JAR mit jedem anderen Werkzeug; das Format oben ist alles, was zählt.
+
+Das Gradle-Plugin liegt im Repository als eigener, eingebundener Build `fountainizer-gradle-plugin`. Plugin-API,
+`fountainizer-api`, der Editor und das Gradle-Plugin werden vorerst nur **lokal** veröffentlicht
+(`./gradlew publishToMavenLocal`); Autoren klonen das Repository, veröffentlichen lokal und tragen `mavenLocal()` in
+ihre `settings.gradle` ein. Maven Central kann später dazukommen, ohne dass sich an Plugins etwas ändert.
+
+### 4.3 Die Verwaltung
+
+Neuer Tab **„Plugins“** in den Einstellungen:
+
+- Liste der installierten Plugins: Name, Version, Autor, Beschreibung, Status (aktiv, aus, nicht kompatibel,
+  Fehler beim Start), die genehmigten Berechtigungen.
+- **Installieren …** wählt eine JAR. Installiert wird **nur aus einer Datei**, es gibt keinen
+  Katalog und keine Suche nach Updates.
+  - Die Verwaltung zeigt die **Prüfsumme** der Datei (SHA-256) und hat ein Feld, in das man die Prüfsumme
+    einfügen kann, die der Autor veröffentlicht hat. Ist das Feld ausgefüllt und weicht ab, wird nicht installiert.
+    Bleibt es leer, wird mit einem deutlichen Hinweis installiert, dass die Herkunft nicht geprüft ist.
+  - Ist die JAR kein gültiges Plugin (4.1), wird nicht installiert, mit Begründung.
+  - Vor dem Installieren werden die Berechtigungen gezeigt und erfragt (4.4).
+  - Ein Plugin mit derselben `id` wird ersetzt (Update aus einer neueren Datei); eine ältere Version zu
+    installieren, fragt nach.
+  - Passt die `api`-Version nicht (5.3), wird nicht installiert, mit Begründung.
+- **Ein/Aus** je Plugin, **Entfernen** (mit Rückfrage, ob seine Daten und Einstellungen auch weg sollen).
+- Jede Änderung zeigt den Hinweis „Wirkt nach einem Neustart“ mit einer Schaltfläche **Jetzt neu starten**
+  (die Sitzung bleibt erhalten, wie beim Beenden).
+
+Installiert wird nach `~/.fountainizer/plugins/<id>/`: die JAR selbst und daneben `lib/` mit den ausgepackten
+Bibliotheken aus `META-INF/lib/`. Daten der Plugins liegen getrennt in
+`~/.fountainizer/plugin-data/<id>/`, damit ein Update sie behält.
+
+### 4.4 Berechtigungen
+
+Ein Plugin nennt in `permissions` (4.1), was es braucht. Bekannt sind:
+
+| Berechtigung | Bedeutung | Durchgesetzt? |
+|---|---|---|
+| `native` | lädt nativen Code (z. B. eine Spracherkennung) | **ja**: ohne Genehmigung kein nativer Zugriff (5.2) |
+| `network` | verbindet sich mit dem Netz | nein, nur angezeigt |
+| `microphone` | nimmt Ton auf | nein, nur angezeigt |
+| `files` | liest oder schreibt Dateien außerhalb seines Datenordners | nein, nur angezeigt |
+| `edit` | ändert den Text von Skripten | nein, nur angezeigt |
+
+Beim Installieren werden die Berechtigungen mit einem Satz Erklärung gezeigt; das Plugin wird nur installiert, wenn
+man zustimmt. Bekommt ein Update neue Berechtigungen, wird erneut gefragt. Unbekannte Berechtigungen werden
+angezeigt, aber nicht verweigert (ein neueres Plugin auf einem älteren Editor).
+
+## 5. Laden
+
+### 5.1 Ablauf beim Start
+
+Nach dem Laden der Einstellungen und vor dem ersten Fenster:
+
+1. Jedes eingeschaltete Plugin wird geprüft: JAR und Bibliotheken vorhanden, `api`-Version passt (5.3).
+2. Jedes Plugin bekommt einen **eigenen `ModuleLayer`**, dessen Eltern-Layer der des Editors ist. Darin liegen die
+   Plugin-JAR und die Bibliotheken aus `lib/`; Bibliotheken ohne `module-info` werden automatische Module.
+3. Aus dem Layer wird das Plugin mit `ServiceLoader.load(layer, Plugin.class)` geholt und mit `start(context)`
+   gestartet (6.1).
+4. Parser-Erweiterungen werden gesammelt, bevor das erste Skript geparst wird.
+
+Damit hat jedes Plugin seinen eigenen Class-Loader: Zwei Plugins können verschiedene Versionen derselben Bibliothek
+mitbringen. Ein Plugin sieht vom Editor nur, was `fountainizer-plugin-api` und `fountainizer-api` exportieren; die
+Packages von editorUI bleiben unsichtbar.
+
+Bibliotheken für Plugin-Frameworks (PF4J, OSGi, Layrry) werden nicht verwendet: `ModuleLayer` und `ServiceLoader`
+aus dem JDK passen zum JPMS-Aufbau des Projekts und erlauben nativen Zugriff je Plugin (5.2), was mit PF4J
+(Classpath, unbenannte Module) nur für alle Plugins zugleich ginge.
+
+### 5.2 Nativer Code
+
+Seit Java 22 ist das Laden nativer Bibliotheken eingeschränkt. Für ein Plugin mit genehmigter Berechtigung
+`native` schaltet der Editor beim Anlegen des Layers den nativen Zugriff für dessen Module frei
+(`ModuleLayer.Controller.enableNativeAccess`). Ohne Genehmigung bleibt er gesperrt; versucht das Plugin es doch,
+gilt das als Fehler des Plugins (5.4).
+
+### 5.3 Versionen der Plugin-API
+
+- Die Plugin-API hat eine eigene Version `MAJOR.MINOR`, unabhängig von der des Editors. Diese Spezifikation
+  beschreibt **1.0**.
+- **Versprochen ab der ersten Version:** Innerhalb einer Hauptversion (1.x) bleibt die API abwärtskompatibel. Neue
+  Methoden in Schnittstellen, die Plugins implementieren, kommen nur als `default`-Methoden. Entfernt oder
+  inkompatibel geändert wird nur mit einer neuen Hauptversion.
+- Ein Plugin mit `api = 1.x` läuft auf jedem Editor mit API `1.y`, `y ≥ x`. Ein Plugin für eine neuere Nebenversion
+  oder eine andere Hauptversion wird nicht geladen und in der Verwaltung als „nicht kompatibel“ gezeigt.
+- Der Build prüft das mit **japicmp**: Er vergleicht die Plugin-API mit der zuletzt veröffentlichten Version und
+  schlägt fehl, wenn eine Änderung inkompatibel ist. (Bis 1.0 veröffentlicht ist, gibt es noch nichts zu
+  vergleichen.)
+- Die API besteht aus Schnittstellen, Records und Enums. Teile der API sind JavaFX-Typen (`Node` für eigene
+  Oberfläche); das Versprechen gilt für die eigenen Typen, die JavaFX-Version folgt der des Editors.
+
+### 5.4 Fehler in Plugins
+
+- Jeder Aufruf in ein Plugin (Start, Aktionen, Ereignisse, Parser-Erweiterungen …) ist abgesichert: Eine Ausnahme
+  wird protokolliert und als Hinweis gezeigt („Das Plugin ‚X‘ hatte einen Fehler: …“), der Editor läuft weiter.
+- Scheitert `start`, bleibt das Plugin für diese Sitzung aus; die Verwaltung zeigt „Fehler beim Start“ mit der
+  Meldung.
+- Eine Parser-Erweiterung, die eine Ausnahme wirft, wird für die Sitzung abgeschaltet; das Skript wird ohne sie
+  geparst (wie ohne das Plugin, 9.6), mit Hinweis.
+- Dauert ein Aufruf auf dem FX-Thread auffällig lange (über 1 s), wird das protokolliert, mit dem Namen des
+  Plugins.
+
+## 6. Die Plugin-API: Grundlagen
+
+Neues Modul **`fountainizer-plugin-api`** (Packages unter `at.hsol.fountainizer.plugin`). editorUI implementiert
+es; Plugins hängen nur davon, von `fountainizer-api` und von JavaFX ab.
+
+### 6.1 Lebenszyklus
+
+```java
+public interface Plugin {
+    void start(PluginContext context);   // alles registrieren
+    default void stop() { }              // beim Beenden des Editors: Mikrofon freigeben, Verbindungen schließen
+}
+```
+
+`PluginContext` gibt Zugang zu allem Weiteren:
+
+| Teil | Abschnitt |
+|---|---|
+| `info()` – die Angaben aus `fountainizer-plugin.properties` | 4.1 |
+| `actions()` | 7.1 |
+| `ui()` – Menüs, Toolbar, Kontextmenü, Ansichten, Statusleiste, Einstellungen, Hinweise | 7.2 |
+| `scripts()` – die offenen Skripte, auch aus Plugins geöffnete | 8.1, 8.9 |
+| `parsing()` – parsen und Parser-Erweiterungen | 8.6, 9 |
+| `exports()` – eigene Exportformate | 8.7 |
+| `settings()`, `dataDirectory()`, `secrets()` | 8.8 |
+| `messages()` – die eigenen Texte des Plugins | 8.8 |
+| `background()` – ein `Executor` für Arbeit abseits des FX-Threads | 6.2 |
+| `runOnUi(Runnable)` | 6.2 |
+
+Alles, was ein Plugin registriert, gibt eine `Registration` zurück (`AutoCloseable`): Schließen nimmt es wieder
+weg. Plugins, die sich nur beim Start registrieren, brauchen das nicht; es erlaubt aber, z. B. eine Ansicht nur bei
+bestehender Verbindung zu zeigen.
+
+### 6.2 Threads
+
+- Alle Aufrufe **vom Editor in das Plugin** (Aktionen, Ereignisse, Fabriken für Oberfläche) kommen auf dem
+  JavaFX-Thread. Ausnahme: Parser-Erweiterungen und Markierer (8.5) laufen im Hintergrund, wo geparst wird.
+- Alle Aufrufe **vom Plugin in den Editor** müssen auf dem JavaFX-Thread geschehen; aus anderen Threads führt
+  `runOnUi` dorthin. Ein Aufruf aus einem anderen Thread wirft eine `IllegalStateException` mit klarer Meldung.
+- Langes Arbeiten (Erkennung, Netz, Dateien) gehört in `background()` oder eigene Threads des Plugins.
+
+## 7. Die Plugin-API: Oberfläche
+
+### 7.1 Aktionen
+
+Eine Aktion ist etwas, das man auslösen kann: über Menü, Toolbar, Kontextmenü oder Tastenkürzel.
+
+```java
+context.actions().register(Action.builder("insertSound")
+        .name(messages.getString("insertSound"))          // Text in Menü und Einstellungen
+        .icon(...)                                       // optional, für die Toolbar
+        .defaultShortcut("Shortcut+Alt+G")               // optional
+        .placements(Placement.PLUGIN_MENU, Placement.TOOLBAR, Placement.EDITOR_CONTEXT_MENU)
+        .enabledWhen(ActionContext::hasScript)
+        .onRun(ctx -> ...)
+        .build());
+```
+
+- **Kennung:** `plugin.<plugin-id>.<action-id>`. Unter dieser Kennung steht das Tastenkürzel in den Einstellungen,
+  wie die eingebauten (`saveAs` …).
+- **Tastenkürzel** einstellbar im Tab „Tastenkürzel“ (4.13 der editorUI-Spezifikation), in einer eigenen Gruppe je
+  Plugin. Kollidiert die Vorgabe eines Plugins mit einem vergebenen Kürzel, bekommt die Aktion keines und es gibt
+  einen Hinweis.
+- **Umschalter:** `.toggle(BooleanProperty)` macht die Aktion zu einem Ein/Aus (Häkchen im Menü, gedrückter Knopf
+  in der Toolbar), z. B. „Spracheingabe an“.
+- **Drücken und Loslassen:** `.onPress(...)` und `.onRelease(...)` statt `onRun` für Halten-zum-Sprechen: Das
+  Kürzel löst beim Drücken und beim Loslassen aus, Wiederholungen beim Halten nicht.
+- **`ActionContext`:** das Skript vorne (falls eines offen ist, 8.1), das Fenster (als `Window` für Dialoge).
+- **Eingebaute Aktionen** haben stabile Kennungen (`bold`, `newElement`, `save`, `undo`, `zoomIn` … – die Schlüssel
+  der Tastenkürzel). `actions().run("bold")` löst sie im Skript vorne aus, wie ein Klick. Alle eingebauten Aktionen
+  sind so erreichbar, auch Datei-Aktionen. Die Liste der Kennungen gehört zur API (ein Enum `BuiltInAction`).
+
+### 7.2 Erweiterbare Stellen
+
+| Stelle | Was ein Plugin hinzufügt |
+|---|---|
+| **Menü „Plugins“** | Aktionen; je Plugin ein Untermenü, wenn es mehr als eine hat. Das Menü erscheint nur, wenn es Einträge hat. |
+| **Toolbar** | Aktionen als Knöpfe, in einer eigenen Gruppe am Ende. |
+| **Kontextmenü des Editors** | Aktionen. (Der Editor bekommt dafür ein Kontextmenü: Ausschneiden, Kopieren, Einfügen, danach die der Plugins.) |
+| **Skript-Details** | eigene Ansichten neben Szenen, Figuren, Notizen (7.3). |
+| **Eigene Bereiche** | andockbar oder schwebend wie die Skript-Details (7.3). |
+| **Leiste unter dem Editor** | kleine Anzeigen (7.4). |
+| **Einstellungen** | ein eigener Tab (7.5). |
+| **Über dem Editor** | Zeichnungen an Textstellen (7.6). |
+| **Hinweise und Fortschritt** | 7.7. |
+| **Exportdialog** | eigene Formate (8.7). |
+
+Die Vorschau ist nicht erweiterbar (Abschnitt 2).
+
+### 7.3 Ansichten und Bereiche
+
+```java
+context.ui().addDetailsView(View.builder("sounds")
+        .name(...).icon(...)
+        .content(window -> new SoundsView(window))   // einmal je Fenster
+        .build());
+context.ui().addPane(...)                            // eigener Bereich, gleiche Form
+```
+
+- Die Fabrik wird **je Fenster** einmal aufgerufen und bekommt ein `PluginWindow`: das Skript vorne als Property
+  (`focusedScript()`), das sich beim Wechsel des Tabs ändert, und das `Window`.
+- Eigene Bereiche verhalten sich wie die eingebauten: andocken an jede Seite, schweben, einklappen, Platz merken
+  (die Kennung `plugin.<id>.<bereich>` steht im gespeicherten Layout). Fehlt das Plugin später, wird sein Platz im
+  Layout übergangen.
+- Ein Bereich kann sich zeigen oder verstecken lassen (`PaneHandle.show()`, `hide()`).
+
+### 7.4 Leiste unter dem Editor
+
+`ui().addStatusItem(id, window -> node)`: ein kleines Element rechts in der Leiste unter dem Editor (editorUI 4.33),
+z. B. „● hört zu“ mit Pegel, oder „verbunden mit 3 Personen“. Je Fenster eins; es kann sich ausblenden.
+
+### 7.5 Einstellungen
+
+`ui().addSettingsTab(name, () -> node)`: ein eigener Tab im Einstellungsdialog. Der Tab bekommt einen
+`SettingsTab`-Rückruf für **Übernehmen** und **Abbrechen** wie die eingebauten Tabs. Gespeichert wird über
+`settings()` (8.8).
+
+### 7.6 Zeichnen über dem Editor
+
+`ui().overlay(script)` gibt eine Ebene über dem Text des Editors:
+
+- `bounds(position)` – wo ein Zeichen auf dem Bildschirm steht (in Koordinaten der Ebene); leer, wenn die Stelle
+  gerade nicht sichtbar ist,
+- `add(node, anchor)` – ein Element, das an einer Textstelle hängt (8.3) und beim Tippen, Scrollen und Zoomen
+  mitwandert, z. B. der Cursor einer anderen Person mit Namensschild,
+- die Ebene fängt keine Mausklicks ab, außer das Element will es (`setMouseTransparent(false)`).
+
+### 7.7 Hinweise und Fortschritt
+
+- `ui().notify(level, text)` – ein Hinweis im Fenster vorne (Info, Warnung, Fehler), verschwindet von selbst oder
+  per Klick.
+- `ui().progress(title)` – gibt einen `Progress` (Text, Anteil 0–1 oder unbestimmt, abbrechbar), angezeigt in der
+  Leiste unter dem Editor; z. B. für das Herunterladen eines Sprachmodells.
+- Für eigene Dialoge gibt `ActionContext` und `PluginWindow` das Fenster als Besitzer; die Dialoge bekommen das
+  Aussehen des Editors (Palette, flacher Stil) über `ui().styled(dialog)`.
+
+## 8. Die Plugin-API: Skripte
+
+### 8.1 Offene Skripte
+
+`scripts()` gibt:
+
+- `all()` – alle offenen Skripte, `focused()` – das Skript vorne (leer, wenn keines offen ist),
+- Ereignisse: geöffnet, geschlossen, Skript vorne gewechselt.
+
+Ein Skript ist ein **`ScriptHandle`**:
+
+| | |
+|---|---|
+| `id()` | bleibt gleich, solange das Skript offen ist |
+| `title()`, `file()` | Titel im Tab; die Datei, falls es eine hat |
+| `text()` | der ganze Text, wie im Editor |
+| `parsed()` | das letzte Ergebnis des Parsers (`ParserResult`), im Hintergrund geparst; Ereignis `onParsed` |
+| `outline()` | Szenen und Figuren als fertige Daten (Name, Takes, Zeilen), wie die Skript-Details sie zeigen |
+| `lineTypeAt(position)` | Zeilentyp an einer Stelle, auch eigene Typen (9.2) |
+| `cursor()`, `selection()` | Position des Cursors, Auswahl; setzen mit `select(from, to)`; Ereignisse bei Änderung |
+| `characterDetails()` | die Angaben zu Figuren (Geschlecht, Eigenschaften, Hintergrund, ignorierte Tippfehler) als Daten; ändern mit `setCharacterDetails(...)` als ein Schritt zum Rückgängigmachen; Ereignis bei Änderung |
+| `setEditable(boolean)` | nur lesen, z. B. für Zuschauer oder ohne Verbindung; im Tab sichtbar |
+| `isClosed()` | danach sind alle Aufrufe wirkungslos |
+
+### 8.2 Text ändern
+
+- `edit(TextEdit...)` – Ersetzungen (von, bis, neuer Text), zusammen **ein Schritt** zum Rückgängigmachen, wie die
+  Aktionen der Toolbar. Optional mit einem Rückruf für Rückgängig und Wiederholen (wie beim Umbenennen von
+  Figuren, `UndoHooks`).
+- `insertAtCursor(text)` – ersetzt die Auswahl oder fügt am Cursor ein; der Cursor steht danach dahinter.
+- Ein Skript mit `setEditable(false)` (auch durch ein anderes Plugin) lehnt Änderungen ab.
+
+### 8.3 Änderungen, Herkunft und Anker
+
+Für gemeinsames Bearbeiten muss ein Plugin **jede** Änderung genau kennen und fremde Änderungen einspielen können.
+
+- `changes()` meldet jede Änderung des Textes, in der Reihenfolge, jede genau einmal, als
+  `Change(from, removedLength, inserted, origin)` (Positionen im Text vor der Änderung; mehrere Ersetzungen
+  eines Schritts kommen zusammen als `ChangeSet`). Gemeldet wird auf der untersten Ebene: Tippen, Einfügen,
+  Toolbar, Umbenennen, Rückgängig, Plugins – alles.
+- **Herkunft** (`origin`): `TYPED` (Tastatur, Einfügen, Toolbar, Aktionen des Editors), `UNDO`, `REDO`,
+  `PLUGIN` (mit der Kennung des Plugins), `REMOTE` (über `applyRemote`), `LOAD` (Text beim Öffnen ersetzt).
+  Damit schickt ein Plugin für gemeinsames Bearbeiten fremde Änderungen nicht als eigene zurück.
+- `applyRemote(ChangeSet)` – spielt Änderungen von außen ein:
+  - sie sind **kein** Schritt zum Rückgängigmachen,
+  - Cursor, Auswahl, vorläufiger Text (8.4), Anker, Markierungen und der Verlauf zum Rückgängigmachen werden durch
+    sie hindurch verschoben (12.2),
+  - sie gehen auch, wenn das Skript nur lesbar ist (`setEditable(false)` gilt für den Benutzer, nicht für das
+    Einspielen).
+- `replaceAll(text)` – ersetzt den ganzen Text ohne Verlauf (Herkunft `LOAD`), z. B. beim Beitreten zu einer
+  gemeinsamen Sitzung.
+- **Anker:** `anchor(position, Gravity)` gibt einen `Anchor`, der mit dem Text wandert; `position()` sagt, wo er
+  jetzt steht. `Gravity.LEFT` bleibt vor Text, der genau an seiner Stelle eingefügt wird, `RIGHT` dahinter (wie in
+  energa). Wird der Text um den Anker gelöscht, steht er an der Stelle der Löschung. Anker gelten, bis das Skript
+  geschlossen oder der Anker freigegeben wird (`release()`).
+
+### 8.4 Vorläufiger Text
+
+Für Diktat: Erkennungen liefern Vermutungen, die sich ändern, bevor ein Satz fertig ist.
+
+```java
+Composition c = script.compose();   // am Cursor; ersetzt die Auswahl erst beim Übernehmen
+c.update("Anna geht zur");          // vorläufig: anders dargestellt, nicht im Verlauf
+c.update("Anna geht zur Tür");
+c.commit("Anna geht zur Tür.");     // ein Schritt zum Rückgängigmachen, Herkunft PLUGIN
+```
+
+- Vorläufiger Text steht im Editor an der Stelle (Stilklasse `composition`: unterstrichen, gedämpft), wird aber
+  **nicht** geparst, nicht gespeichert, nicht gesichert, ist kein Schritt im Verlauf und wird nicht als Änderung
+  gemeldet (8.3). Für andere Teile des Editors (Suche, Vorschau, Speichern) gibt es ihn nicht.
+- Seine Stelle hängt an einem Anker: Tippt der Benutzer davor oder kommen fremde Änderungen, wandert er mit.
+- Es gibt höchstens einen vorläufigen Text je Skript. `compose()` bei bestehendem bricht den alten ab.
+- Abbruch: `cancel()`, sowie automatisch, wenn das Skript geschlossen wird oder der Benutzer die Auswahl ändert oder
+  in den vorläufigen Text klickt; das Plugin erfährt es (`onCancelled`).
+
+### 8.5 Markierungen
+
+Ein **Markierer** zeichnet Hinweise in den Text, z. B. zu lange Reden oder Wiederholungen.
+
+```java
+context.parsing().addMarker((text, parsed) -> List.of(new Mark(from, to, "sounds-unknown", "Unbekanntes Geräusch")));
+```
+
+- Läuft im Hintergrund nach jedem Parsen, mit Text und Ergebnis dieses Parsens. Die Markierungen erscheinen über
+  dem Highlighting, wie die Funde der Suche; der Text (`tooltip`) beim Darüberfahren mit der Maus.
+- Stilklassen eines Plugins stehen in einem eigenen Stylesheet, das es mitbringt (`ui().addStylesheet(url)`); es
+  darf die Farben der Palette verwenden (die Rollen aus 4.10 der editorUI-Spezifikation als CSS-Variablen).
+- Für Markierungen, die nicht aus dem Parsen kommen (z. B. die Auswahl einer anderen Person):
+  `script.marks()` – setzen und entfernen von Hand, an Ankern.
+
+### 8.6 Parsen
+
+- `parsing().parse(text)` parst beliebigen Text mit den Optionen des Editors und allen aktiven
+  Parser-Erweiterungen, z. B. um eine Änderung vorab zu prüfen.
+- `parsing().parse(text, options)` mit eigenen `Options`.
+- Parser-Erweiterungen: Abschnitt 9.
+
+### 8.7 Exportformate
+
+```java
+context.exports().register(ExportFormat.of("fdx", "Final Draft", "fdx",
+        (parsed, options) -> bytes));
+```
+
+Erscheint im Exportdialog als weiteres Format mit eigenem Häkchen, wie PDF und HTML. Die vorhandenen Schnittstellen
+der Printer (`ByteArrayPrinter`, `StringPrinter`) lassen sich direkt verwenden.
+
+### 8.8 Einstellungen, Daten, Geheimnisse, Texte
+
+- `settings()` – eigene Einstellungen, als Schlüssel und Wert; gespeichert in der Einstellungsdatei des Editors
+  unter `plugin.<id>.`, also mit der Sitzung, den Tastenkürzeln usw.
+- `dataDirectory()` – `~/.fountainizer/plugin-data/<id>/`, z. B. für Sprachmodelle; bleibt bei Updates.
+- `secrets()` – Geheimnisse wie API-Schlüssel und Anmeldedaten, getrennt von den Einstellungen in
+  `plugin-data/<id>/secrets.properties`, nur für den Benutzer lesbar (unter Linux und macOS Rechte 600; unter
+  Windows im Benutzerprofil). Ein Schlüsselbund des Betriebssystems wird nicht verwendet.
+- `messages()` – die Texte des Plugins (`ResourceBundle` aus seinem Paket), in der Sprache des Editors.
+
+### 8.9 Dokumente aus Plugins
+
+- `scripts().open(DocumentSource)` öffnet ein Skript, das nicht aus einer Datei kommt: mit Starttext, Titel und
+  einem Merkmal im Tab (z. B. ein Symbol „geteilt“ mit Text beim Darüberfahren).
+- **Speichern** (Strg+S) fragt die Quelle: Sie kann es selbst erledigen (z. B. „ist schon auf dem Server“) oder
+  „Speichern unter“ anbieten lassen. Lokal gespeichert entsteht eine **unabhängige Kopie**: Der Tab bleibt das
+  geteilte Skript, die Datei hat damit nichts mehr zu tun.
+- Sicherungen (4.7 der editorUI-Spezifikation) laufen auch für solche Skripte, unter einem Schlüssel aus der Quelle.
+- Beim Wiederherstellen der Sitzung (editorUI 4.8) fragt der Editor die Quelle, ob sie das Skript wieder öffnen kann
+  (z. B. erneut beitreten); sonst wird die letzte Sicherung als ungespeichertes Skript geöffnet.
+
+## 9. Parser-Erweiterungen
+
+Plugins erweitern den Fountain-Parser. Eine Parser-Erweiterung wirkt beim Parsen für Editor, Vorschau und Export
+von editorUI. Die Änderungen am Core dafür stehen in Abschnitt 13.
+
+```java
+context.parsing().addExtension(ParserExtension.builder("sounds")
+        .lineType(...)        // 9.2
+        .titlePageField(...)  // 9.3
+        .inlineMarkup(...)    // 9.4
+        .postProcess(...)     // 9.5
+        .build());
+```
+
+### 9.1 Reihenfolge und Grenzen
+
+- Parser-Erweiterungen laufen in der Reihenfolge der Plugins (alphabetisch nach `id`), damit das Ergebnis immer
+  gleich ist.
+- Sie sehen nur Text und Ergebnis, keinen Zustand des Editors; sie laufen im Hintergrund (6.2) und müssen bei
+  gleichem Text das gleiche Ergebnis liefern.
+
+### 9.2 Eigene Zeilentypen
+
+Eine Erweiterung erkennt eigene Elemente, z. B. `GERÄUSCH: Tür knarrt` in einem Hörspiel:
+
+- **Erkennen:** eine Regel bekommt die Zeile und ihre Nachbarn (Text der Zeile, Typ und Text der Zeile davor,
+  Text der Zeile danach – Kommentarzeilen übersprungen –, ob davor und danach eine Leerzeile steht) und sagt, ob es
+  ihr Typ ist, und wie lang das Markup-Zeichen am Anfang ist (z. B. `GERÄUSCH:`). Regeln laufen **vor** den
+  eingebauten (dann gewinnt die Regel) oder **statt Handlung** (nur Zeilen, die sonst Handlung wären). Die erste
+  Regel, die passt, gewinnt (Reihenfolge 9.1).
+- **Dialog:** Eine Zeile eines eigenen Typs **beendet einen Dialogblock**, wie eine Zeile Handlung. Was danach
+  folgt, ist kein Dialog mehr, bis wieder eine Figur kommt.
+- **Typ:** `CustomLineType` mit Kennung (`<plugin-id>.<name>`), Namen (für Einstellungen und Suche), und wie er
+  gedruckt wird: Einrückung links und rechts, Abstand davor und danach, Ausrichtung (wie `PageLayout.Spacing`),
+  Großbuchstaben ja/nein, fett/kursiv/unterstrichen, ob das Markup-Zeichen der Zeile (z. B. `GERÄUSCH:`) gedruckt
+  wird.
+- Im Ergebnis hat die Zeile den Typ `LineType.CUSTOM` und den eigenen Typ (`Line.getCustomType()`), Abschnitt 13.2.
+- **Im Editor:** Highlighting (eine Farbe je eigenem Typ aus der Palette des Plugins oder eine vorgegebene
+  Palettenrolle), Bildschirm-Layout wie gedruckt (4.11 der editorUI-Spezifikation), Suche nach Elementen (dort 4.30)
+  kennt die eigenen Typen.
+- **Seitenlayout:** Die Abstände des Typs sind Vorgaben; der Tab „Seite“ (editorUI 4.14) zeigt eigene Typen in einer
+  eigenen Gruppe und erlaubt, sie zu ändern, wie die eingebauten.
+
+### 9.3 Eigene Angaben auf der Titelseite
+
+Eine Erweiterung meldet eigene Schlüssel der Titelseite an (z. B. `Sprecher:`), mit Platz auf der gedruckten
+Titelseite (links, rechts, mittig – genau die Plätze der eingebauten, die Zeilen stehen also auch in
+`Content.getTitlepageLines()` und werden ohne Änderung an den Druckern gedruckt) oder
+„nicht drucken“. Der Parser erkennt die Titelseite dann auch, wenn sie mit einem solchen Schlüssel beginnt. Im
+Ergebnis stehen sie in `Content.getCustomTitlePageFields()` (13.3). Der Dialog der Skript-Eigenschaften
+(editorUI 4.17) zeigt sie als weitere Felder.
+
+### 9.4 Eigenes Markup in der Zeile
+
+Eine Erweiterung meldet ein Markup innerhalb von Zeilen an, durch Anfangs- und Endzeichen (z. B. `{{` und `}}`):
+
+- wie es gedruckt wird: fett, kursiv, unterstrichen, Großbuchstaben, oder gar nicht (dann nur im Editor sichtbar,
+  wie ein Kommentar),
+- im Ergebnis als Teil des `StylizedText` mit der Kennung des Markups (13.4),
+- im Editor eingefärbt; die Zeichen bleiben sichtbar wie alles Markup.
+
+Eingebautes Markup (`*`, `_`, `[[ ]]`, `/* */`) geht vor; ein eigenes darf keines davon verwenden.
+
+### 9.5 Ergebnis nachbearbeiten
+
+Eine Erweiterung bekommt das fertige Ergebnis und darf es **mit wenigen, festen Änderungen** bearbeiten
+(`ResultProcessor.process(ParserResult, ResultEditor)`), z. B. um Metadaten zu ergänzen oder Zeilen umzudeuten:
+
+- eine Zeile einem eigenen Typ zuordnen oder zurück zu Handlung (die Zählungen in `MetaData` werden angepasst),
+- den Text einer Zeile ändern,
+- eigene Angaben ablegen (`putExtra(key, value)`, im Ergebnis unter `MetaData.getExtras()`).
+
+Zeilen zu Figur oder Szenenüberschrift zu machen ist nicht möglich: Das bräuchte die ganze Buchführung über Figuren
+und Szenen neu. Ein Ergebnis zu kopieren ist nicht vorgesehen; das Plugin muss die Implementierung des Parsers nicht
+kennen. Nachbearbeiten läuft nach allen eingebauten Schritten und nach den Regeln aus 9.2–9.4.
+
+### 9.6 Skripte, die ein fehlendes Plugin brauchen
+
+- Ein Skript nennt die Plugins, deren Syntax es verwendet, in seinen Optionen auf der Titelseite (4.17 der
+  editorUI-Spezifikation): `Fountainizer: …, plugins at.example.sounds`. Der Editor trägt das selbst ein, sobald
+  eine Parser-Erweiterung im Skript etwas erkannt hat, und nimmt es wieder heraus, wenn nichts mehr davon vorkommt.
+- Fehlt beim Öffnen ein genanntes Plugin (nicht installiert oder aus), öffnet sich das Skript trotzdem: Zeilen
+  eigener Typen sind dann **Handlung**, eigene Angaben der Titelseite werden nicht gedruckt, eigenes Markup bleibt
+  als Text stehen. Über dem Editor steht ein Hinweis: „Dieses Skript verwendet das Plugin ‚at.example.sounds‘, das
+  nicht installiert ist. Einige Zeilen werden anders dargestellt.“
+- Der Text wird dabei nicht verändert; mit dem Plugin sieht das Skript wieder aus wie vorher.
+
+## 10. Prüfung an zwei Plugins
+
+Das Framework ist vollständig, wenn sich diese beiden Plugins damit bauen lassen. Hier steht, welche Teile sie
+nutzen; jede Zeile muss in den Abschnitten 6–9 abgedeckt sein.
+
+### 10.1 Spracheingabe
+
+| Braucht | Durch |
+|---|---|
+| Mikrofon (`javax.sound.sampled`) | `java.desktop` in der Laufzeitumgebung (12.4); Berechtigung `microphone`; unter macOS `NSMicrophoneUsageDescription` im App-Paket (12.4) |
+| Offline-Erkennung mit nativem Code (Vosk, whisper.cpp) | Berechtigung `native` (5.2) |
+| Cloud-Dienst | `java.net.http` in der Laufzeitumgebung (12.4), Berechtigung `network`, API-Schlüssel in `secrets()` |
+| Sprachmodelle herunterladen und ablegen | `dataDirectory()`, `ui().progress(...)` |
+| Text erscheint beim Sprechen | vorläufiger Text (8.4) |
+| am Cursor einfügen | `compose()` / `insertAtCursor` (8.2) |
+| wissen, wo man ist | `lineTypeAt`, `outline()` (8.1) |
+| Sprachbefehle („neue Szene“, „fett“, „rückgängig“) | eingebaute Aktionen mit Kennung (7.1) |
+| Figurennamen als Hinweis für die Erkennung | `outline()`, `onParsed` |
+| Halten zum Sprechen, Dauerzuhören | `onPress`/`onRelease`, Umschalter in der Toolbar (7.1) |
+| „● hört zu“, Pegel | Leiste unter dem Editor (7.4) |
+| Sprache, Mikrofon, Modell, Dienst wählen | eigener Tab in den Einstellungen (7.5), `settings()` |
+| Wechsel des Tabs beim Sprechen | Ereignis „Skript vorne gewechselt“ (8.1), vorläufiger Text bricht beim Schließen ab (8.4) |
+| Erkennung im Hintergrund | eigene Threads, `runOnUi` (6.2) |
+| Mikrofon freigeben | `stop()` (6.1) |
+
+### 10.2 Gemeinsames Bearbeiten
+
+Über den Server von `fountainizer-service-ui`, als weiterer Client mit dem Protokoll des Browsers, gleichzeitig mit
+Browsern. Der Server ist der Master; eine Anmeldung kommt später, zunächst reichen Name und Link.
+
+| Braucht | Durch |
+|---|---|
+| jede lokale Änderung genau, ohne Echo | `changes()` mit Herkunft (8.3) |
+| fremde Änderungen einspielen | `applyRemote` (8.3) |
+| nur eigene Änderungen rückgängig machen | Verlauf nur lokaler Änderungen, durch fremde verschoben (12.2) |
+| Startzustand beim Beitreten | `replaceAll` (8.3) |
+| Cursor und Auswahl der anderen | Anker (8.3), Zeichnen über dem Editor (7.6), Markierungen an Ankern (8.5) |
+| eigener Cursor an die anderen | Ereignisse für Cursor und Auswahl (8.1) |
+| gemeinsames Skript ohne lokale Datei | Dokumente aus Plugins (8.9) |
+| Angaben zu Figuren teilen | `characterDetails()` mit Ereignis und Setzen (8.1) |
+| lokal speichern = unabhängige Kopie | Dokumente aus Plugins: Speichern geht an das Plugin (8.9) |
+| Zuschauer, Verbindung weg | `setEditable(false)` (8.1) |
+| Verbindungsstatus | Leiste unter dem Editor (7.4), Hinweise (7.7) |
+| Verbindung, Anmeldung | Berechtigung `network`, `java.net.http`, `secrets()` |
+| Teilnehmerliste | eigene Ansicht oder eigener Bereich (7.3) |
+| Diktat während gemeinsamer Bearbeitung | vorläufiger Text wandert mit fremden Änderungen (8.4) und wird erst beim Übernehmen als Änderung gemeldet |
+| Sitzung verlassen | Ereignis „geschlossen“ (8.1), `stop()` |
+
+## 11. Beispiel-Plugin
+
+Als Test der API und als Vorlage für Autoren: **„Geräusche“** für Hörspiele, als eigenes Gradle-Modul
+`fountainizer-plugin-example`:
+
+- eigener Zeilentyp: `GERÄUSCH: …` und `MUSIK: …`, eingerückt, kursiv gedruckt (9.2),
+- eigene Angabe der Titelseite: `Sprecher:` (9.3),
+- eine Ansicht in den Skript-Details: alle Geräusche und Musiken, mit Sprung zur Zeile (7.3),
+- eine Aktion „Geräusch einfügen“ mit Tastenkürzel, in Menü und Toolbar (7.1),
+- ein Markierer: Geräusch ohne Beschreibung (8.5),
+- ein eigener Tab in den Einstellungen: Präfixe der Zeilen änderbar (7.5).
+
+Es wird mit dem Gradle-Plugin gebaut (4.2), genau wie ein Plugin außerhalb des Repositorys, und ist damit
+zugleich der Test des Gradle-Plugins. Tests installieren die JAR und prüfen das Ergebnis im Editor.
+
+## 12. Nötige Änderungen in editorUI
+
+Unabhängig von Plugins, aber Voraussetzung:
+
+### 12.1 Aktionen und Ansichten offen machen
+
+- `EditorAction` bleibt das Enum der eingebauten Aktionen; dazu eine gemeinsame Schnittstelle für eingebaute und
+  Plugin-Aktionen. `Shortcuts` speichert nach Kennung; das Format der Einstellungsdatei bleibt gleich.
+- Skript-Details, Bereiche, Menüs, Toolbar und Leiste unter dem Editor werden aus Registern aufgebaut; die
+  eingebauten tragen sich dort selbst ein.
+- Neues Kontextmenü im Editor (Ausschneiden, Kopieren, Einfügen).
+
+### 12.2 Änderungsmodell und eigener Verlauf
+
+- Jede Änderung des Textes läuft über ein Modell mit Herkunft (8.3) und Ankern.
+- **Eigener Verlauf zum Rückgängigmachen** statt dem von RichTextFX: Er enthält nur lokale Änderungen und wird
+  durch fremde Änderungen hindurch verschoben, wie in CodeMirror. Rückgängig nimmt also die letzte **eigene**
+  Änderung zurück, auch wenn danach andere geschrieben haben. Ohne Plugins verhält er sich genau wie heute
+  (Zusammenfassen beim Tippen, eigene Schritte für Toolbar und Umbenennen, `UndoHooks`).
+- Vorläufiger Text (8.4) als Teil des Editors.
+
+### 12.3 Weiteres
+
+- Ebene über dem Editor (7.6), Hinweise und Fortschritt (7.7).
+- Tab „Plugins“ in den Einstellungen (4.3), Laden beim Start (5).
+- Exportdialog mit Formaten aus Plugins (8.7).
+- Highlighting, Bildschirm-Layout, Seitenlayout und Suche für eigene Zeilentypen (9.2) und eigenes Markup (9.4).
+- Skript-Eigenschaften mit eigenen Angaben der Titelseite (9.3).
+- Hinweis auf fehlende Plugins (9.6).
+
+### 12.4 Laufzeitumgebung und Verpackung
+
+- Eine verpackte Laufzeit (jlink) enthält mindestens `java.desktop` und `java.net.http` und die Module für HTTPS, damit
+  Plugins sich darauf verlassen können. Das gehört zur API (dokumentiert in der API-Beschreibung).
+- Das App-Paket für macOS deklariert den Zugriff aufs Mikrofon (`NSMicrophoneUsageDescription`), sonst bekommt kein
+  Plugin Ton. Unterstützt werden Linux, Windows und macOS.
+
+## 13. Nötige Änderungen am Core
+
+Nach `CLAUDE.md` ändern diese Punkte den Core und brauchen vorher eine Freigabe. Alle sind abwärtskompatibel:
+Ohne Parser-Erweiterungen bleibt jedes Ergebnis und jeder Druck wie heute; simplegui und service-ui ändern sich
+nicht. Der Nachweis sind die bestehenden Tests von Parser und Druckern, die unverändert grün bleiben.
+
+Alle Schnittstellen für Erweiterungen liegen in `fountainizer-api`, im neuen Package
+`at.hsol.fountainizer.core.api.parser.extension`; `fountainizer-plugin-api` reicht sie mit `requires transitive`
+an Plugins weiter. Jeder Punkt wird ein eigener Commit, mit Tests über eine Test-Erweiterung im Parser.
+
+### 13.1 Parser mit Erweiterungen erzeugen (`fountainizer-api`, `fountainizer-parser-fountain`)
+
+- API: `ParserExtension`, ein unveränderliches Record: Kennung, Zeilenregeln (13.2), Angaben der Titelseite (13.3),
+  Markup (13.4), Nachbearbeitungen (13.5); dazu ein Builder.
+- `FountainParserFactory` bekommt `create(Options options, List<ParserExtension> extensions)` neben dem
+  bestehenden `create(Options)`. Kein `ServiceLoader`: editorUI hängt ohnehin direkt vom Parser ab.
+- `FountainParser` hält die Liste (nach Kennung sortiert, 9.1) und gibt sie an die Schritte weiter, die sie
+  brauchen. Weil der Parser sie nicht verändert, bleibt Parsen im Hintergrund sicher.
+
+### 13.2 Eigene Zeilentypen (`fountainizer-api`, `fountainizer-parser-fountain`)
+
+- API:
+  - `LineType` bekommt den Wert **`CUSTOM`**. `LineType` bleibt ein Enum (`EnumMap`, `switch` und `PageLayout`
+    hängen daran); ein zusätzlicher Wert bricht wenig, eine Schnittstelle statt des Enums sehr viel.
+  - `Line` bekommt `default Optional<CustomLineType> getCustomType()` (leer für alle eingebauten Typen).
+  - `CustomLineType` (Record): Kennung, Name, Vorgabe-`Spacing`, Großbuchstaben, fett/kursiv/unterstrichen,
+    Markup-Zeichen drucken ja/nein.
+  - `LineRule`: `Optional<Match> test(LineContext)` und eine Stelle `BEFORE_BUILTIN` oder `INSTEAD_OF_ACTION`.
+    `LineContext` enthält, was 9.2 nennt; `Match` den Typ und die Länge des Markup-Zeichens.
+  - `MetaData` bekommt `default Map<String, Integer> getCustomCounts()` (Anzahl je eigenem Typ).
+- Parser:
+  - `LineClassifier.getType` fragt die Regeln `BEFORE_BUILTIN` gleich nach der Prüfung auf `EMPTY`, die Regeln
+    `INSTEAD_OF_ACTION` unmittelbar vor `return LineType.ACTION`.
+  - `ParserLine` bekommt das Feld für den eigenen Typ.
+  - `Formatter` setzt den Druck des Typs gleich im Text um: Markup-Zeichen entfernen, Großbuchstaben, Hervorhebung
+    in den Teilen des `StylizedText`. Drucker brauchen vom Typ dann nur noch Abstände und Ausrichtung.
+  - `continuesDialogueBlock` bleibt, wie es ist: Eine eigene Zeile beendet den Dialogblock (9.2).
+- `PageLayout`: Das Record bekommt eine vierte Komponente `Map<String, Spacing> customSpacings` (leer als Vorgabe);
+  der bisherige Konstruktor mit drei Komponenten bleibt. Neu: `spacing(Line)` (eingebaut oder eigen, sonst die
+  Vorgabe des Typs) und `withCustomSpacing(id, spacing)`.
+- Bestehende `switch`-Anweisungen über `LineType` im Core bekommen einen Zweig für `CUSTOM`.
+
+### 13.3 Eigene Angaben der Titelseite (`fountainizer-api`, `fountainizer-parser-fountain`)
+
+- API: `TitlePageField(key, Place)`, `Place` = `LEFT`, `RIGHT`, `CENTERED`, `HIDDEN`. Die drei sichtbaren Plätze
+  entsprechen `TITLEPAGE_LEFT`, `TITLEPAGE_RIGHT` und `TITLEPAGE_CENTERED`.
+- `TitleParser` nimmt die Schlüssel der Erweiterungen zu seinen festen hinzu, auch bei der Prüfung der ersten
+  Zeile. Die Zeilen landen wie die eingebauten in `getTitlepageLines()`; **die Drucker ändern sich dafür nicht**.
+- `Content` bekommt `default Map<String, List<Line>> getCustomTitlePageFields()` (leer ohne Erweiterungen), nach
+  Schlüssel, für den Dialog im Editor.
+
+### 13.4 Eigenes Markup in der Zeile (`fountainizer-api`, `fountainizer-parser-fountain`)
+
+- API: `InlineMarkup(id, open, close, style)`, `style` = fett, kursiv, unterstrichen, Großbuchstaben, verborgen. Der
+  Builder lehnt Zeichen ab, die mit `*`, `_`, `[[` oder `/*` kollidieren.
+- `EmphasizedText.parse`: zuerst die eigenen Bereiche im Rohtext finden, dann Hervorhebungen wie bisher über den
+  ganzen Text paaren, zuletzt die Teile an den Grenzen der eigenen Bereiche teilen. So geht beides:
+  `*{{x}}*` und `{{*x*}}`.
+- `StylizedTextPart` bekommt `default Optional<String> getMarkupId()`. Der Stil wird in die bestehenden Merkmale des
+  Teils geschrieben; „verborgen“ wird `isComment() = true`, was die Drucker schon heute überspringen. **Die Drucker
+  ändern sich dafür nicht.**
+
+### 13.5 Ergebnis nachbearbeiten (`fountainizer-api`, `fountainizer-parser-fountain`)
+
+- API: `ResultProcessor` mit `process(ParserResult, ResultEditor)`. `ResultEditor` bietet nur:
+  `retype(line, CustomLineType)` bzw. zurück zu `ACTION` (Zählungen werden angepasst), `setText(line, text)`,
+  `putExtra(key, value)`.
+- `MetaData` bekommt `default Map<String, Object> getExtras()` (leer ohne Erweiterungen).
+- Kein Kopieren von Ergebnissen: Die Zeilen sind über `prev`/`next` verkettet und die Zählungen hängen an den Typen.
+- Die Nachbearbeitungen laufen als letzter `Pass` der `Pipeline`, nach `BodyParser`.
+
+### 13.6 Drucken eigener Typen (`fountainizer-printer-pdf`, `fountainizer-printer-html`)
+
+Nur für eigene Zeilentypen; Titelseite (13.3) und Markup (13.4) brauchen nichts.
+
+- PDF: `LineTypeMarginDecorator` bekommt einen Zweig für `CUSTOM` (der `switch` ist vollständig, der Compiler
+  verlangt ihn). `PdfLineWrapper`/`Paragraph` nehmen Abstände und Ausrichtung für `CUSTOM` aus
+  `pageLayout.spacing(line)`. `StandardPager` behandelt eigene Zeilen beim Umbrechen wie Handlung.
+- HTML: Heute fällt ein unbekannter Typ auf `default -> null` und würde nicht gedruckt. Neu ist `case CUSTOM` mit
+  `<p class="custom custom-<id>">` und Abständen aus dem Seitenlayout (`HtmlPageLayout`).
+- Außerhalb des Core: Der JSON-Drucker gibt zusätzlich die Kennung des eigenen Typs aus.
+
+### 13.7 Die Liste der Plugins im Skript
+
+Keine Änderung am Core nötig: `TitleParser` kennt den Schlüssel `fountainizer` schon und druckt ihn nicht. Die
+Option `plugins …` (9.6) liest und schreibt nur editorUI.
+
+## 14. Reihenfolge der Umsetzung
+
+1. Aktionen und Ansichten offen machen (12.1) – ohne Plugins, mit Tests.
+2. Änderungsmodell, Anker, eigener Verlauf, fremde Änderungen (12.2) – ohne Plugins, mit Tests. Der größte Teil.
+3. Core: Parser-Erweiterungen (13.1–13.6), ein Commit je Punkt, nach Freigabe.
+4. `fountainizer-plugin-api` 1.0, Laden (5), Verwaltung (4.3), japicmp im Build.
+5. Gradle-Plugin (4.2) und lokales Veröffentlichen (`publishToMavenLocal`).
+6. Oberfläche für Plugins (7), Skripte (8), Parser-Erweiterungen im Editor (9, 12.3).
+7. Beispiel-Plugin (11).
+8. Durchgehen von 10.1 und 10.2 gegen die fertige API; was fehlt, kommt vor der Veröffentlichung von 1.0 dazu.
+
+## 15. Offene Fragen
+
+- Zurzeit keine.
