@@ -46,6 +46,7 @@ import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.model.PlainTextChange;
 import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 import java.nio.charset.StandardCharsets;
@@ -92,6 +93,18 @@ public final class ScriptEditor {
 
     private final ScriptArea codeArea = new ScriptArea();
     private final UndoHooks undoHooks = new UndoHooks(codeArea.getUndoManager());
+    /** The version of the text: each step of changes counts one up (plugin spec, 8.3). */
+    private long version;
+    /** Where the next changes come from; {@link ChangeOrigin#TYPED} unless set for a while ({@link #changing}). */
+    private ChangeOrigin origin = ChangeOrigin.TYPED;
+    /** The plugin the next changes come from, if {@link #origin} is one of a plugin. */
+    private Optional<String> originPlugin = Optional.empty();
+    /** Those told of every step of changes, on the JavaFX thread. */
+    private final List<Consumer<ChangeSet>> changeListeners = new ArrayList<>();
+    /** The steps that plugins still need, to move positions they give in an older version. */
+    private final ChangeHistory history = new ChangeHistory(0);
+    /** What was published last, for reading from any thread. */
+    private volatile TextSnapshot snapshot = new TextSnapshot("", 0, 0, 0, 0);
     /** Strg over a scene heading or a character line: it is a link (spec, 4.37). */
     private final LinkHover linkHover = new LinkHover(codeArea, this::showHighlightingAgain);
     /** The highlighting last shown, without the places found ({@link #showMatches}). */
@@ -235,6 +248,9 @@ public final class ScriptEditor {
             sizeChanged(oldHeight.doubleValue());
         });
         codeArea.plainTextChanges().subscribe(change -> keepEndSpaceOnLastLine());
+        codeArea.multiPlainChanges().subscribe(this::changed);
+        codeArea.caretPositionProperty().addListener((observable, oldPosition, position) -> publishSnapshot());
+        codeArea.selectionProperty().addListener((observable, oldSelection, selection) -> publishSnapshot());
         node.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (!event.getCode().isModifierKey()) {
                 keepLinesBelowCursor = true;
@@ -385,6 +401,17 @@ public final class ScriptEditor {
             if (text != null && !text.isEmpty()) {
                 replaceSelection(text.replace("\r\n", "\n").replace('\r', '\n'));
             }
+        }
+
+        /** Undo, with its changes marked as such (plugin spec, 8.3); also for its keys. */
+        @Override
+        public void undo() {
+            changing(ChangeOrigin.UNDO, Optional.empty(), super::undo);
+        }
+
+        @Override
+        public void redo() {
+            changing(ChangeOrigin.REDO, Optional.empty(), super::redo);
         }
 
         /** Shows all of the cursor's line, as RichTextFX follows the cursor. */
@@ -608,6 +635,78 @@ public final class ScriptEditor {
         return text.getLayoutBounds().getWidth() / MEASURED.length();
     }
 
+    // ---- Changes, their origin and version (plugin spec, 8.3) ----
+
+    /** Makes the changes of {@code change} with {@code changeOrigin}; then the origin is as it was. */
+    public void changing(ChangeOrigin changeOrigin, Optional<String> pluginId, Runnable change) {
+        ChangeOrigin before = origin;
+        Optional<String> pluginBefore = originPlugin;
+        origin = Objects.requireNonNull(changeOrigin);
+        originPlugin = Objects.requireNonNull(pluginId);
+        try {
+            change.run();
+        } finally {
+            origin = before;
+            originPlugin = pluginBefore;
+        }
+    }
+
+    /**
+     * One step of changes from RichTextFX: a key, a replacement, all of a replace all, an undo. It gets the next
+     * version, goes into the history, is published, and everyone listening is told.
+     */
+    private void changed(List<PlainTextChange> plainChanges) {
+        List<TextChange> changes = plainChanges.stream()
+                .filter(change -> !change.isIdentity())
+                .map(change -> new TextChange(change.getPosition(), change.getRemoved().length(),
+                        change.getInserted()))
+                .toList();
+        if (changes.isEmpty()) {
+            return;
+        }
+        ChangeSet step = new ChangeSet(version + 1, changes, origin, originPlugin);
+        version = step.version();
+        history.add(step);
+        publishSnapshot();
+        List.copyOf(changeListeners).forEach(listener -> listener.accept(step));
+    }
+
+    /**
+     * Publishes the text, its version, the cursor and the selection together. The text is read anew only after a
+     * change: a long script is not copied on every move of the cursor.
+     */
+    private void publishSnapshot() {
+        TextSnapshot last = snapshot;
+        String text = last.version() == version ? last.text() : codeArea.getText();
+        snapshot = new TextSnapshot(text, version, codeArea.getCaretPosition(),
+                codeArea.getSelection().getStart(), codeArea.getSelection().getEnd());
+    }
+
+    /** {@code listener} is told of every step of changes, on the JavaFX thread, right after it. */
+    public void onChange(Consumer<ChangeSet> listener) {
+        changeListeners.add(Objects.requireNonNull(listener));
+    }
+
+    /** Stops telling {@code listener}. */
+    public void removeChangeListener(Consumer<ChangeSet> listener) {
+        changeListeners.remove(listener);
+    }
+
+    /** The version of the text now. */
+    public long version() {
+        return version;
+    }
+
+    /** The text, its version, the cursor and the selection, as published last; from any thread. */
+    public TextSnapshot snapshot() {
+        return snapshot;
+    }
+
+    /** The steps kept for those who give positions in an older version. On the JavaFX thread. */
+    public ChangeHistory history() {
+        return history;
+    }
+
     /** The editor to put into a window. */
     public Node node() {
         return node;
@@ -615,7 +714,7 @@ public final class ScriptEditor {
 
     /** Replaces the whole text, e.g. after opening a file. Undo cannot go back before this text. */
     public void setText(String text) {
-        codeArea.replaceText(text);
+        changing(ChangeOrigin.LOAD, Optional.empty(), () -> codeArea.replaceText(text));
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
         undoHooks.forgetHistory();
@@ -833,6 +932,15 @@ public final class ScriptEditor {
     /** The menu that opens with a right click in the editor; the window gives it (plugin spec, 7.2). */
     public void useContextMenu(ContextMenu menu) {
         codeArea.setContextMenu(menu);
+    }
+
+    /** Undo and redo, as Strg+Z and Strg+Y do. */
+    public void undo() {
+        codeArea.undo();
+    }
+
+    public void redo() {
+        codeArea.redo();
     }
 
     /** Cut, copy and paste with the system clipboard, as Strg+X, C and V do. */
