@@ -4,8 +4,6 @@ import at.hsol.fountainizer.ui.editorui.common.DialogParts;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Question;
-import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
-import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -20,22 +18,22 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * The tab "Shortcuts" of the settings (spec, 4.13): every action with its shortcut, grouped like the menu and the
+ * The tab "Shortcuts" of the settings (spec, 4.13): every command with its shortcut, in sections like the menu and the
  * toolbar.
  * <ul>
- *   <li>A click into the field of an action records: the next combination pressed becomes its shortcut. Delete or
+ *   <li>A click into the field of a command records: the next combination pressed becomes its shortcut. Delete or
  *   Backspace removes it, Esc stops without a change. While recording, the keys go to the field only (Enter does
  *   not close the dialog); a combination that is not allowed is explained, and recording goes on.</li>
- *   <li>If another action has the combination, the user is asked whether to move it; that action has none then.
+ *   <li>If another command has the combination, the user is asked whether to move it; that command has none then.
  *   </li>
- *   <li>"Default" for one action, "All to default" for all.</li>
+ *   <li>"Default" for one command, "All to default" for all.</li>
  * </ul>
  * Nothing is used before the dialog is confirmed: the result is {@link #shortcuts()}.
  */
@@ -46,12 +44,12 @@ final class ShortcutEditor {
     private static final String RECORDING = "recording";
 
     private final BorderPane node = new BorderPane();
-    private final Map<EditorAction, Button> fields = new EnumMap<>(EditorAction.class);
-    private final Map<EditorAction, Button> defaults = new EnumMap<>(EditorAction.class);
+    private final Map<Command, Button> fields = new LinkedHashMap<>();
+    private final Map<Command, Button> defaults = new LinkedHashMap<>();
     private final Label message = new Label();
     private Shortcuts shortcuts;
-    /** The action whose shortcut is being recorded; null if none is. */
-    private EditorAction recording;
+    /** The command whose shortcut is being recorded; null if none is. */
+    private Command recording;
 
     ShortcutEditor(Shortcuts current) {
         this.shortcuts = current;
@@ -60,19 +58,19 @@ final class ShortcutEditor {
         list.setVgap(GAP);
         list.setPadding(new Insets(GAP));
         int row = 0;
-        EditorAction.Group group = null;
-        for (EditorAction action : EditorAction.values()) { // a loop: rows, and a title where a group begins
-            if (action.group() != group) {
-                group = action.group();
-                Label section = DialogParts.section(group.messageKey());
+        Command.Section section = null;
+        for (Command command : current.commands()) { // a loop: rows, and a title where a section begins
+            if (!command.section().equals(section)) {
+                section = command.section();
+                Label title = DialogParts.section(section.title());
                 if (row > 0) {
-                    DialogParts.spacedAbove(section);
+                    DialogParts.spacedAbove(title);
                 }
-                list.add(section, 0, row++, 3, 1);
+                list.add(title, 0, row++, 3, 1);
             }
-            list.add(new Label(name(action)), 0, row);
-            list.add(field(action), 1, row);
-            list.add(defaultButton(action), 2, row++);
+            list.add(new Label(command.label()), 0, row);
+            list.add(field(command), 1, row);
+            list.add(defaultButton(command), 2, row++);
         }
         ScrollPane scroll = new ScrollPane(list);
         scroll.setFitToWidth(true);
@@ -81,7 +79,7 @@ final class ShortcutEditor {
         Button allDefaults = new Button(Messages.get(MessageKey.SHORTCUTS_ALL_DEFAULTS));
         allDefaults.setOnAction(event -> {
             stopRecording();
-            shortcuts = Shortcuts.defaults();
+            shortcuts = Shortcuts.defaults(shortcuts.commands());
             showAll();
         });
         Label hint = DialogParts.note(MessageKey.SHORTCUTS_HINT);
@@ -107,60 +105,51 @@ final class ShortcutEditor {
         return shortcuts;
     }
 
-    /** The name of the action, as in the menu but without "…". */
-    private static String name(EditorAction action) {
-        return Messages.withoutEllipsis(action.messageKey());
-    }
-
-    private Button field(EditorAction action) {
+    private Button field(Command command) {
         Button field = new Button();
         field.getStyleClass().add("shortcut-field");
         field.setMinWidth(FIELD_WIDTH);
-        field.setOnAction(event -> startRecording(action));
+        field.setOnAction(event -> startRecording(command));
         field.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (recording == action) {
+            if (recording == command) {
                 event.consume(); // also Enter and Esc, which would close the dialog
-                keyPressed(action, event);
+                keyPressed(command, event);
             }
         });
         field.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
-            if (recording == action) {
+            if (recording == command) {
                 event.consume();
             }
         });
         field.addEventFilter(KeyEvent.KEY_TYPED, event -> {
-            if (recording == action) {
+            if (recording == command) {
                 event.consume();
             }
         });
         field.focusedProperty().addListener((observable, wasFocused, focused) -> {
-            if (!focused && recording == action) {
+            if (!focused && recording == command) {
                 stopRecording();
             }
         });
-        fields.put(action, field);
+        fields.put(command, field);
         return field;
     }
 
-    private Button defaultButton(EditorAction action) {
+    private Button defaultButton(Command command) {
         Button button = new Button(Messages.get(MessageKey.SHORTCUTS_DEFAULT));
         button.setOnAction(event -> {
             stopRecording();
-            KeyCombination standard = action.defaultShortcut();
-            if (standard == null) {
-                change(action, null);
-            } else {
-                take(action, standard);
-            }
+            command.defaultShortcut().ifPresentOrElse(standard -> take(command, standard),
+                    () -> change(command, null));
         });
-        defaults.put(action, button);
+        defaults.put(command, button);
         return button;
     }
 
-    private void startRecording(EditorAction action) {
+    private void startRecording(Command command) {
         stopRecording();
-        recording = action;
-        Button field = fields.get(action);
+        recording = command;
+        Button field = fields.get(command);
         field.setText(Messages.get(MessageKey.SHORTCUTS_PRESS));
         field.getStyleClass().add(RECORDING);
         field.requestFocus();
@@ -175,7 +164,7 @@ final class ShortcutEditor {
         }
     }
 
-    private void keyPressed(EditorAction action, KeyEvent event) {
+    private void keyPressed(Command command, KeyEvent event) {
         if (!event.isShortcutDown() && !event.isAltDown() && !event.isControlDown() && !event.isMetaDown()) {
             if (event.getCode() == KeyCode.ESCAPE) {
                 stopRecording();
@@ -183,11 +172,11 @@ final class ShortcutEditor {
             }
             if (event.getCode() == KeyCode.DELETE || event.getCode() == KeyCode.BACK_SPACE) {
                 stopRecording();
-                change(action, null);
+                change(command, null);
                 return;
             }
         }
-        Optional<KeyCombination> pressed = Shortcuts.recorded(event, action);
+        Optional<KeyCombination> pressed = Shortcuts.recorded(event, command);
         if (pressed.isEmpty()) {
             if (!event.getCode().isModifierKey()) {
                 message.setText(Messages.get(MessageKey.SHORTCUTS_NEEDS_MODIFIER));
@@ -199,44 +188,44 @@ final class ShortcutEditor {
             return; // still recording: another combination can be pressed
         }
         stopRecording();
-        take(action, pressed.get());
+        take(command, pressed.get());
     }
 
-    /** Gives {@code shortcut} to {@code action}, if it may have it; asks if another action has it. */
-    private void take(EditorAction action, KeyCombination shortcut) {
+    /** Gives {@code shortcut} to {@code command}, if it may have it; asks if another command has it. */
+    private void take(Command command, KeyCombination shortcut) {
         if (Shortcuts.isReserved(shortcut)) {
             message.setText(Messages.get(MessageKey.SHORTCUTS_RESERVED, shortcut.getDisplayText()));
             return;
         }
-        Optional<EditorAction> other = shortcuts.actionWith(shortcut, action);
-        if (other.map(taken -> moveAsked(shortcut, taken, action)).orElse(true)) {
+        Optional<Command> other = shortcuts.commandWith(shortcut, command);
+        if (other.map(taken -> moveAsked(shortcut, taken, command)).orElse(true)) {
             other.ifPresent(taken -> shortcuts = shortcuts.with(taken, null));
-            change(action, shortcut);
+            change(command, shortcut);
         }
     }
 
-    private boolean moveAsked(KeyCombination shortcut, EditorAction other, EditorAction action) {
+    private boolean moveAsked(KeyCombination shortcut, Command other, Command command) {
         return Question.of(node.getScene().getWindow(),
                         Messages.get(MessageKey.SHORTCUTS_TAKEN, shortcut.getDisplayText()),
-                        Messages.get(MessageKey.SHORTCUTS_TAKEN_TEXT, name(other), name(action)))
+                        Messages.get(MessageKey.SHORTCUTS_TAKEN_TEXT, other.label(), command.label()))
                 .titled(Messages.get(MessageKey.SETTINGS_TITLE))
                 .yes(Messages.get(MessageKey.SHORTCUTS_TAKEN_MOVE))
                 .ask();
     }
 
-    private void change(EditorAction action, KeyCombination shortcut) {
-        shortcuts = shortcuts.with(action, shortcut);
+    private void change(Command command, KeyCombination shortcut) {
+        shortcuts = shortcuts.with(command, shortcut);
         message.setText("");
         showAll();
     }
 
     private void showAll() {
-        fields.forEach((action, field) -> {
-            if (action != recording) {
-                String text = shortcuts.displayText(action);
+        fields.forEach((command, field) -> {
+            if (command != recording) {
+                String text = shortcuts.displayText(command);
                 field.setText(text.isEmpty() ? Messages.get(MessageKey.SHORTCUTS_NONE) : text);
             }
         });
-        defaults.forEach((action, button) -> button.setDisable(shortcuts.isDefault(action)));
+        defaults.forEach((command, button) -> button.setDisable(shortcuts.isDefault(command)));
     }
 }

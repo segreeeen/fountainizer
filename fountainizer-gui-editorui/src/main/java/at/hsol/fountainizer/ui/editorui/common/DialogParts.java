@@ -27,7 +27,12 @@ public final class DialogParts {
 
     /** The title of a section, in bold. */
     public static Label section(MessageKey key) {
-        return styled(new Label(Messages.get(key)), "settings-section");
+        return section(Messages.get(key));
+    }
+
+    /** A title above a section, for a title that is not one of the editor's texts (a plugin's name, for example). */
+    public static Label section(String title) {
+        return styled(new Label(title), "settings-section");
     }
 
     /** A note in smaller, grey text, wrapped to the room it gets. */
