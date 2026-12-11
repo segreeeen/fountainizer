@@ -1,10 +1,10 @@
 package at.hsol.fountainizer.ui.editorui.print;
 
 import at.hsol.fountainizer.core.api.parser.ParserResult;
-import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.printer.html.HtmlPrinterFactory;
 import at.hsol.fountainizer.printer.pdf.PdfPrinterFactory;
 import at.hsol.fountainizer.ui.editorui.print.ExportSettings;
+import at.hsol.fountainizer.ui.editorui.script.Parsers;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -49,7 +49,7 @@ public final class Exporter {
         if (!settings.hasOutput()) {
             throw new IllegalArgumentException("Neither PDF nor HTML is chosen");
         }
-        ParserResult script = FountainParserFactory.create(settings.toPdfOptions()).parse(text);
+        ParserResult script = Parsers.create(settings.toPdfOptions()).parse(text);
         try {
             if (settings.pdf()) {
                 PdfPrinterFactory.createFilePrinter(settings.toPdfOptions())

@@ -2,7 +2,6 @@ package at.hsol.fountainizer.ui.editorui.script;
 
 import at.hsol.fountainizer.core.api.parser.Parser;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
-import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptHighlighter;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
 import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
@@ -38,7 +37,7 @@ public final class ScriptProcessor {
      */
     public ProcessedScript process(String text, String file) {
         ScriptOptions options = ScriptOptions.of(text);
-        Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions(options));
+        Parser parser = Parsers.create(PreviewDocument.previewOptions(options));
         ParserResult parsed = parser.parse(file);
         return new ProcessedScript(highlighter.highlight(text, parsed.content()), parsed, options);
     }
