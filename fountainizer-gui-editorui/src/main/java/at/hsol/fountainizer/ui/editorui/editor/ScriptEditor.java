@@ -101,6 +101,8 @@ public final class ScriptEditor {
     private ChangeOrigin origin = ChangeOrigin.TYPED;
     /** The plugin the next changes come from, if {@link #origin} is one of a plugin. */
     private Optional<String> originPlugin = Optional.empty();
+    /** Those told whenever the text, the cursor or the selection changed, on the JavaFX thread. */
+    private final List<Consumer<TextSnapshot>> snapshotListeners = new ArrayList<>();
     /** Those told of every step of changes, on the JavaFX thread. */
     private final List<Consumer<ChangeSet>> changeListeners = new ArrayList<>();
     /** The steps that plugins still need, to move positions they give in an older version. */
@@ -395,7 +397,7 @@ public final class ScriptEditor {
 
         @Override
         public void cut() {
-            if (!getSelectedText().isEmpty()) {
+            if (isEditable() && !getSelectedText().isEmpty()) {
                 copy();
                 replaceSelection("");
             }
@@ -405,7 +407,7 @@ public final class ScriptEditor {
         @Override
         public void paste() {
             String text = Clipboard.getSystemClipboard().getString();
-            if (text != null && !text.isEmpty()) {
+            if (isEditable() && text != null && !text.isEmpty()) {
                 replaceSelection(text.replace("\r\n", "\n").replace('\r', '\n'));
             }
         }
@@ -413,12 +415,16 @@ public final class ScriptEditor {
         /** Undo and redo from the editor's own history, also for their keys. */
         @Override
         public void undo() {
-            undoHistory.undo();
+            if (isEditable()) {
+                undoHistory.undo();
+            }
         }
 
         @Override
         public void redo() {
-            undoHistory.redo();
+            if (isEditable()) {
+                undoHistory.redo();
+            }
         }
 
         /** Shows all of the cursor's line, as RichTextFX follows the cursor. */
@@ -758,6 +764,49 @@ public final class ScriptEditor {
         String text = last.version() == version ? last.text() : codeArea.getText();
         snapshot = new TextSnapshot(text, version, codeArea.getCaretPosition(),
                 codeArea.getSelection().getStart(), codeArea.getSelection().getEnd());
+        if (!snapshot.equals(last)) {
+            List.copyOf(snapshotListeners).forEach(listener -> listener.accept(snapshot));
+        }
+    }
+
+    /**
+     * {@code listener} gets what is published whenever the text, the cursor or the selection changed, on the JavaFX
+     * thread; {@link #removeSnapshotListener} stops it.
+     */
+    public void onSnapshot(Consumer<TextSnapshot> listener) {
+        snapshotListeners.add(Objects.requireNonNull(listener));
+    }
+
+    public void removeSnapshotListener(Consumer<TextSnapshot> listener) {
+        snapshotListeners.remove(listener);
+    }
+
+    /** Whether the user, and plugins with their edits, may change the text (plugin spec, 8.2). */
+    public boolean isEditable() {
+        return codeArea.isEditable();
+    }
+
+    /**
+     * {@code false}: the text can only be read. Typing, pasting, the toolbar, undo, find and replace and renaming do
+     * nothing; opening a file and changes from elsewhere still come in.
+     */
+    public void setEditable(boolean editable) {
+        codeArea.setEditable(editable);
+    }
+
+    /**
+     * Replaces the selection by {@code text}, or inserts it at the cursor, as a step of its own for undo; the cursor
+     * is behind it then. Nothing if the script can only be read; whether it was made.
+     */
+    public boolean insertAtCursor(String text, ChangeOrigin changeOrigin, Optional<String> pluginId) {
+        if (!isEditable()) {
+            return false;
+        }
+        undoHistory.preventMerge();
+        changing(changeOrigin, pluginId, () -> codeArea.replaceSelection(text));
+        undoHistory.preventMerge();
+        codeArea.requestFollowCaret();
+        return true;
     }
 
     /** {@code listener} is told of every step of changes, on the JavaFX thread, right after it. */
@@ -829,7 +878,12 @@ public final class ScriptEditor {
 
     /** Replaces the whole text, e.g. after opening a file. Undo cannot go back before this text. */
     public void setText(String text) {
-        changing(ChangeOrigin.LOAD, Optional.empty(), () -> codeArea.replaceText(text)); // forgets the history
+        setText(text, Optional.empty());
+    }
+
+    /** {@link #setText(String)} by a plugin (plugin spec, 8.3: {@code replaceAll}). */
+    public void setText(String text, Optional<String> pluginId) {
+        changing(ChangeOrigin.LOAD, pluginId, () -> codeArea.replaceText(text)); // forgets the history
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
     }
@@ -841,6 +895,9 @@ public final class ScriptEditor {
      * starts.
      */
     public void replace(int start, int end, String replacement, boolean newScript) {
+        if (!newScript && !isEditable()) {
+            return;
+        }
         changing(newScript ? ChangeOrigin.LOAD : origin, originPlugin,
                 () -> codeArea.replaceText(start, end, replacement));
         if (newScript) {
@@ -891,7 +948,7 @@ public final class ScriptEditor {
      * that can be undone; the rest keeps its highlighting.
      */
     public void replaceAll(List<TextSearch.Match> places, String replacement) {
-        if (places.isEmpty()) {
+        if (places.isEmpty() || !isEditable()) {
             return;
         }
         var change = codeArea.createMultiChange(places.size());
@@ -906,7 +963,7 @@ public final class ScriptEditor {
      * and doing it again also runs {@code hook}.
      */
     public void edit(List<CharacterRenaming.Edit> edits, UndoHook hook) {
-        if (edits.isEmpty()) {
+        if (edits.isEmpty() || !isEditable()) {
             return;
         }
         undoHistory.preventMerge(); // a step of its own: the hook belongs to it alone
@@ -921,6 +978,9 @@ public final class ScriptEditor {
 
     /** Replaces the whole text as one change that can be undone. */
     public void replaceText(String text) {
+        if (!isEditable()) {
+            return;
+        }
         codeArea.replaceText(text);
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
@@ -983,6 +1043,10 @@ public final class ScriptEditor {
      * keys were pressed (for plugins, plugin spec 7.1).
      */
     public void run(EditorAction action) {
+        if (!isEditable() && action != EditorAction.SCROLL_UP && action != EditorAction.SCROLL_DOWN
+                && action != EditorAction.SHOW_IN_DETAILS) {
+            return; // the script can only be read
+        }
         if (EditorAction.IN_EDITOR.contains(action)) {
             if (parsedScript != null) {
                 runInEditor(action, parsedScript);
@@ -1108,7 +1172,7 @@ public final class ScriptEditor {
                 .findFirst()
                 .ifPresent(action -> {
                     event.consume();
-                    runInEditor(action, script);
+                    run(action); // also checks whether the script may be edited
                 });
     }
 

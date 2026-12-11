@@ -14,9 +14,15 @@ import java.util.OptionalInt;
  * such a position is moved to where it is now ({@link #map}).
  * <p>
  * Each holder, such as a plugin, holds the version it knows ({@link #hold}); the steps after the oldest version held
- * are kept, the older ones go. Without holders nothing is kept. Used on the JavaFX thread only.
+ * are kept, the older ones go, except for the latest {@link #ALWAYS_KEPT}. Used on the JavaFX thread only.
  */
 public final class ChangeHistory {
+
+    /**
+     * The latest steps kept even if nobody holds them: a plugin may give a position in the version of a snapshot it
+     * has just read, without listening to every change.
+     */
+    static final int ALWAYS_KEPT = 256;
 
     /** The steps after {@link #oldest}, in order. */
     private final Deque<ChangeSet> steps = new ArrayDeque<>();
@@ -25,10 +31,19 @@ public final class ChangeHistory {
     private long version;
     private final Map<Object, Long> held = new IdentityHashMap<>();
 
+    /** How many of the latest steps are kept even if nobody holds them. */
+    private final int alwaysKept;
+
     /** @param version the version of the text now */
     public ChangeHistory(long version) {
+        this(version, ALWAYS_KEPT);
+    }
+
+    /** With another number of steps that are always kept, such as none for tests. */
+    ChangeHistory(long version, int alwaysKept) {
         this.version = version;
         this.oldest = version;
+        this.alwaysKept = alwaysKept;
     }
 
     /** The version of the text now. */
@@ -114,9 +129,10 @@ public final class ChangeHistory {
         return change.from() + change.inserted().length(); // behind what came, or behind the removed text
     }
 
-    /** Lets go of the steps no holder needs. */
+    /** Lets go of the steps no holder needs; the latest {@link #alwaysKept} stay in any case. */
     private void trim() {
         long keepAfter = held.values().stream().mapToLong(Long::longValue).min().orElse(version);
+        keepAfter = Math.min(keepAfter, version - alwaysKept);
         while (!steps.isEmpty() && steps.peekFirst().version() <= keepAfter) {
             steps.removeFirst();
         }

@@ -38,7 +38,10 @@ public enum Icon {
     /** Two lines running into one arrow: merge (a probable typo into its character; spec, 4.44). */
     MERGE(line("M2 3L7.5 8L2 13M7.5 8H14M11 5L14 8L11 11")),
     /** A cross: hide a pane, or leave a hint and do not ask again (spec, 4.44). */
-    CROSS(line("M4 4L12 12M12 4L4 12"));
+    CROSS(line("M4 4L12 12M12 4L4 12")),
+
+    /** A padlock: the script can only be read. */
+    LOCK(frame("M3.5 7.5h9v7h-9z"), line("M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"));
 
     /** Width and height of every symbol. */
     static final double SIZE = 16;

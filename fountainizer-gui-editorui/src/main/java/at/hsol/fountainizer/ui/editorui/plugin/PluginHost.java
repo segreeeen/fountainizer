@@ -59,6 +59,8 @@ public final class PluginHost {
     /** For the background work of all plugins: a thread for each piece of work. */
     private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
     private final List<RunningPlugin> running = new ArrayList<>();
+    /** The open scripts, in the order they were opened; on the JavaFX thread. */
+    private final List<ScriptDocument> openDocuments = new ArrayList<>();
     private final PluginLoader loader;
     /** The settings as read at the start, for the plugins. */
     private Properties savedSettings = new Properties();
@@ -131,6 +133,7 @@ public final class PluginHost {
                 }
             }
         }
+        running.forEach(plugin -> openDocuments.forEach(document -> plugin.pluginScripts().opened(document, false)));
         running.forEach(RunningPlugin::start);
     }
 
@@ -301,10 +304,14 @@ public final class PluginHost {
 
     public void documentAdded(ScriptDocument document) {
         sources.documentAdded(document);
+        openDocuments.add(document);
+        running.forEach(plugin -> plugin.pluginScripts().opened(document, true));
     }
 
     public void documentClosed(ScriptDocument document) {
         sources.documentClosed(document);
+        openDocuments.remove(document);
+        running.forEach(plugin -> plugin.pluginScripts().closed(document));
     }
 
     // ---- For the plugins ----

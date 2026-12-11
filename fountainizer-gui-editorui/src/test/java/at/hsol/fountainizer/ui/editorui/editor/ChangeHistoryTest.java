@@ -48,7 +48,7 @@ class ChangeHistoryTest {
 
     @Test
     void positionsOfAnOlderVersionGoThroughEveryStepSince() {
-        ChangeHistory history = new ChangeHistory(0);
+        ChangeHistory history = new ChangeHistory(0, 0);
         history.hold(this, 0);
         history.add(step(1, insert(0, "ab")));
         history.add(step(2, remove(5, 1), insert(0, "c")));
@@ -59,7 +59,7 @@ class ChangeHistoryTest {
 
     @Test
     void stepsAreKeptOnlyAsLongAsAHolderNeedsThem() {
-        ChangeHistory history = new ChangeHistory(0);
+        ChangeHistory history = new ChangeHistory(0, 0);
         history.add(step(1, insert(0, "a")));
         assertEquals(1, history.oldest()); // nobody holds: nothing kept
         assertTrue(history.map(0, 0, Gravity.LEFT).isEmpty());
@@ -81,8 +81,18 @@ class ChangeHistoryTest {
     }
 
     @Test
+    void theLatestStepsAreKeptWithoutHolders() {
+        ChangeHistory history = new ChangeHistory(0, 2);
+        for (long version = 1; version <= 5; version++) {
+            history.add(step(version, insert(0, "a")));
+        }
+        assertEquals(3, history.oldest());
+        assertEquals(OptionalInt.of(2), history.map(0, 3, Gravity.RIGHT));
+    }
+
+    @Test
     void versionsCountOneUp() {
-        ChangeHistory history = new ChangeHistory(4);
+        ChangeHistory history = new ChangeHistory(4, 0);
         assertThrows(IllegalArgumentException.class, () -> history.add(step(6, insert(0, "a"))));
         history.add(step(5, insert(0, "a")));
         assertEquals(5, history.version());

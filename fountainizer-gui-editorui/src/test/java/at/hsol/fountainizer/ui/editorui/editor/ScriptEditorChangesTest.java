@@ -128,10 +128,13 @@ class ScriptEditorChangesTest {
             editor.replace(0, 0, "xx", false);
             assertEquals(4, editor.createAnchor(known, 2, Gravity.LEFT).position());
 
-            editor.history().release(plugin); // nothing held: only the version now is known
+            editor.history().release(plugin);
+            for (int i = 0; i < ChangeHistory.ALWAYS_KEPT; i++) {
+                editor.replace(0, 0, "x", false); // the latest steps are kept even so
+            }
             assertThrows(IllegalArgumentException.class, () -> editor.createAnchor(known, 2, Gravity.LEFT));
-            assertThrows(IllegalArgumentException.class,
-                    () -> editor.createAnchor(editor.version(), 6, Gravity.LEFT)); // behind the end
+            assertThrows(IllegalArgumentException.class, // behind the end
+                    () -> editor.createAnchor(editor.version(), editor.getText().length() + 1, Gravity.LEFT));
         });
     }
 
@@ -172,6 +175,9 @@ class ScriptEditorChangesTest {
             assertThrows(IllegalArgumentException.class,
                     () -> editor.applyRemote(known, List.of(new Splice(6, 0, "x")), Optional.empty()));
             editor.history().release(this);
+            for (int i = 0; i < ChangeHistory.ALWAYS_KEPT; i++) {
+                editor.replace(0, 0, "x", false); // the latest steps are kept even so
+            }
             assertThrows(IllegalArgumentException.class,
                     () -> editor.applyRemote(known, List.of(new Splice(0, 0, "x")), Optional.empty()));
         });

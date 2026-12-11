@@ -199,6 +199,10 @@ public final class NameCompletion {
 
     /** Replaces what is typed of the name by the whole name; the cursor goes to its end. */
     private void take(TypedName typed, String name) {
+        if (!area.isEditable()) {
+            popup.hide();
+            return; // the script can only be read
+        }
         int lineStart = area.getAbsolutePosition(area.getCurrentParagraph(), 0);
         int from = lineStart + typed.start();
         int to = area.getCaretPosition();
