@@ -15,7 +15,7 @@ import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.dock.TabDragging;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
-import at.hsol.fountainizer.ui.editorui.editor.UndoHooks;
+import at.hsol.fountainizer.ui.editorui.editor.UndoHook;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
@@ -212,7 +212,7 @@ public final class ScriptDocument {
         }
         Map<String, CharacterDetails> moved = after;
         view.editor().edit(CharacterRenaming.edits(editorText(), lineTypes(), keys, to),
-                new UndoHooks.Hook(() -> useDetails(before), () -> useDetails(moved)));
+                new UndoHook(() -> useDetails(before), () -> useDetails(moved)));
         useDetails(moved);
     }
 
@@ -269,8 +269,8 @@ public final class ScriptDocument {
     }
 
     /**
-     * Gives the script these title page and options (spec, 4.17), as one change that can be undone. In a new script
-     * the cursor goes to the end, below the title page.
+     * Gives the script these title page and options (spec, 4.17), as one change that can be undone. A new script
+     * starts with them: undo cannot take them away, and the cursor goes to the end, below the title page.
      */
     public void apply(ScriptProperties properties, boolean newScript) {
         properties.editOf(editorText()).ifPresent(edit -> view.replace(edit, newScript));

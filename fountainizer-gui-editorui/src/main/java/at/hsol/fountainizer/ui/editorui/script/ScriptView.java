@@ -145,9 +145,12 @@ public final class ScriptView {
         editor.replaceText(text);
     }
 
-    /** Replaces a part of the text as one change that can be undone ({@link ScriptEditor#replace}). */
-    void replace(TitlePage.TextEdit edit, boolean caretToEnd) {
-        editor.replace(edit.start(), edit.end(), edit.replacement(), caretToEnd);
+    /**
+     * Replaces a part of the text as one change that can be undone; for a new script, the text it starts with, which
+     * cannot be undone ({@link ScriptEditor#replace}).
+     */
+    void replace(TitlePage.TextEdit edit, boolean newScript) {
+        editor.replace(edit.start(), edit.end(), edit.replacement(), newScript);
     }
 
     /** The details of the characters to parse with the text from now on; parses again. */

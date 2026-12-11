@@ -17,11 +17,11 @@ class ChangeHistoryTest {
     }
 
     private static TextChange insert(int at, String text) {
-        return new TextChange(at, 0, text);
+        return new TextChange(at, "", text);
     }
 
     private static TextChange remove(int from, int length) {
-        return new TextChange(from, length, "");
+        return new TextChange(from, "-".repeat(length), "");
     }
 
     @Test
@@ -42,8 +42,8 @@ class ChangeHistoryTest {
         assertEquals(2, ChangeHistory.map(4, remove(2, 5), Gravity.LEFT));
         assertEquals(2, ChangeHistory.map(4, remove(2, 5), Gravity.RIGHT));
         // replaced: LEFT before the new text, RIGHT behind it
-        assertEquals(2, ChangeHistory.map(4, new TextChange(2, 5, "xy"), Gravity.LEFT));
-        assertEquals(4, ChangeHistory.map(4, new TextChange(2, 5, "xy"), Gravity.RIGHT));
+        assertEquals(2, ChangeHistory.map(4, new TextChange(2, "abcde", "xy"), Gravity.LEFT));
+        assertEquals(4, ChangeHistory.map(4, new TextChange(2, "abcde", "xy"), Gravity.RIGHT));
     }
 
     @Test

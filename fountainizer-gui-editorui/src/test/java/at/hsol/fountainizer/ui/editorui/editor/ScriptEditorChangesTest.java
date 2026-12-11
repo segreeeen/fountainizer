@@ -59,7 +59,7 @@ class ScriptEditorChangesTest {
             assertEquals(List.of(1L, 2L, 3L), told.stream().map(ChangeSet::version).toList());
             assertEquals(ChangeOrigin.LOAD, told.get(0).origin());
             assertEquals(ChangeOrigin.TYPED, told.get(1).origin());
-            assertEquals(List.of(new TextChange(0, 4, "ANNA")), told.get(1).changes());
+            assertEquals(List.of(new TextChange(0, "Anna", "ANNA")), told.get(1).changes());
             assertEquals(2, told.get(2).changes().size()); // one step, two places
             assertEquals("xNNA\nxert\n", editor.getText());
             assertEquals(3, editor.version());
@@ -78,7 +78,7 @@ class ScriptEditorChangesTest {
             editor.undo();
             editor.redo();
             assertEquals(List.of(ChangeOrigin.UNDO, ChangeOrigin.REDO), told.stream().map(ChangeSet::origin).toList());
-            assertEquals(List.of(new TextChange(1, 1, "b")), told.get(0).changes());
+            assertEquals(List.of(new TextChange(1, "X", "b")), told.get(0).changes());
             assertEquals("aXc", editor.getText());
         });
     }

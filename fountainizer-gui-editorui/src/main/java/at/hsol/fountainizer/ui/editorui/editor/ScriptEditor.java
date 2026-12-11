@@ -9,7 +9,6 @@ import at.hsol.fountainizer.ui.editorui.editor.ScriptLayout;
 import at.hsol.fountainizer.ui.editorui.editor.StyleSpanLines;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
 import at.hsol.fountainizer.ui.editorui.editor.TakeNumbers;
-import at.hsol.fountainizer.ui.editorui.editor.UndoHooks;
 import at.hsol.fountainizer.ui.editorui.script.ScriptView;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
@@ -47,6 +46,7 @@ import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
 import org.fxmisc.richtext.model.PlainTextChange;
+import org.fxmisc.richtext.util.UndoUtils;
 import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 import java.nio.charset.StandardCharsets;
@@ -92,7 +92,8 @@ public final class ScriptEditor {
     private static final int STYLED_AROUND = 100;
 
     private final ScriptArea codeArea = new ScriptArea();
-    private final UndoHooks undoHooks = new UndoHooks(codeArea.getUndoManager());
+    /** Undo and redo, in place of the history of RichTextFX (plugin spec, 12.2). */
+    private final UndoHistory undoHistory = new UndoHistory(this::applyAs, System::nanoTime);
     /** The version of the text: each step of changes counts one up (plugin spec, 8.3). */
     private long version;
     /** Where the next changes come from; {@link ChangeOrigin#TYPED} unless set for a while ({@link #changing}). */
@@ -228,6 +229,7 @@ public final class ScriptEditor {
 
     public ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
+        codeArea.setUndoManager(UndoUtils.noOpUndoManager()); // the editor keeps its own history
         codeArea.setParagraphGraphicFactory(takeNumbers.graphics(LineNumberFactory.get(codeArea)));
         // a margin for the take numbers makes the lines narrower: the layout is fitted again
         takeNumbers.marginWidthProperty().addListener((observable, oldWidth, width) -> updateLayoutStylesheet());
@@ -407,15 +409,15 @@ public final class ScriptEditor {
             }
         }
 
-        /** Undo, with its changes marked as such (plugin spec, 8.3); also for its keys. */
+        /** Undo and redo from the editor's own history, also for their keys. */
         @Override
         public void undo() {
-            changing(ChangeOrigin.UNDO, Optional.empty(), super::undo);
+            undoHistory.undo();
         }
 
         @Override
         public void redo() {
-            changing(ChangeOrigin.REDO, Optional.empty(), super::redo);
+            undoHistory.redo();
         }
 
         /** Shows all of the cursor's line, as RichTextFX follows the cursor. */
@@ -662,8 +664,7 @@ public final class ScriptEditor {
     private void changed(List<PlainTextChange> plainChanges) {
         List<TextChange> changes = plainChanges.stream()
                 .filter(change -> !change.isIdentity())
-                .map(change -> new TextChange(change.getPosition(), change.getRemoved().length(),
-                        change.getInserted()))
+                .map(change -> new TextChange(change.getPosition(), change.getRemoved(), change.getInserted()))
                 .toList();
         if (changes.isEmpty()) {
             return;
@@ -673,6 +674,7 @@ public final class ScriptEditor {
         history.add(step);
         anchors.removeIf(TextAnchor::isReleased);
         anchors.forEach(anchor -> anchor.move(step));
+        undoHistory.changed(step);
         publishSnapshot();
         List.copyOf(changeListeners).forEach(listener -> listener.accept(step));
     }
@@ -681,6 +683,22 @@ public final class ScriptEditor {
      * Publishes the text, its version, the cursor and the selection together. The text is read anew only after a
      * change: a long script is not copied on every move of the cursor.
      */
+    /**
+     * Makes {@code changes} one after the other as one step, with {@code changeOrigin}: for undo and redo. The cursor
+     * goes behind the text of the last one, as with the history of RichTextFX.
+     */
+    private void applyAs(List<TextChange> changes, ChangeOrigin changeOrigin) {
+        changing(changeOrigin, Optional.empty(), () -> {
+            var multiChange = codeArea.createMultiChange(changes.size());
+            for (TextChange change : changes) {
+                multiChange.replaceTextAbsolutely(change.from(), change.from() + change.removedLength(),
+                        change.inserted());
+            }
+            multiChange.commit();
+        });
+        codeArea.moveTo(Math.min(changes.getLast().insertionEnd(), codeArea.getLength()));
+    }
+
     private void publishSnapshot() {
         TextSnapshot last = snapshot;
         String text = last.version() == version ? last.text() : codeArea.getText();
@@ -745,6 +763,11 @@ public final class ScriptEditor {
         anchors.clear();
     }
 
+    /** The text area itself, for tests that type into it as with the keyboard. */
+    CodeArea area() {
+        return codeArea;
+    }
+
     /** The editor to put into a window. */
     public Node node() {
         return node;
@@ -752,19 +775,21 @@ public final class ScriptEditor {
 
     /** Replaces the whole text, e.g. after opening a file. Undo cannot go back before this text. */
     public void setText(String text) {
-        changing(ChangeOrigin.LOAD, Optional.empty(), () -> codeArea.replaceText(text));
+        changing(ChangeOrigin.LOAD, Optional.empty(), () -> codeArea.replaceText(text)); // forgets the history
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
-        undoHooks.forgetHistory();
     }
 
     /**
      * Replaces a part of the text as one change that can be undone; the cursor keeps its place in the rest. For a
-     * new script, puts the cursor at the end, where writing starts.
+     * new script it is the text the script starts with, such as its title page: as when a file is opened, undo
+     * cannot take it away (plugin spec, 8.3: {@link ChangeOrigin#LOAD}); the cursor goes to the end, where writing
+     * starts.
      */
-    public void replace(int start, int end, String replacement, boolean caretToEnd) {
-        codeArea.replaceText(start, end, replacement);
-        if (caretToEnd) {
+    public void replace(int start, int end, String replacement, boolean newScript) {
+        changing(newScript ? ChangeOrigin.LOAD : origin, originPlugin,
+                () -> codeArea.replaceText(start, end, replacement));
+        if (newScript) {
             codeArea.moveTo(codeArea.getLength());
             keepLinesBelowCursor = true; // as after a key: lines stay free below the cursor
             codeArea.requestFollowCaret();
@@ -826,19 +851,18 @@ public final class ScriptEditor {
      * Makes {@code edits} (in the order of the text, not overlapping) as one change that can be undone; undoing it
      * and doing it again also runs {@code hook}.
      */
-    public void edit(List<CharacterRenaming.Edit> edits, UndoHooks.Hook hook) {
+    public void edit(List<CharacterRenaming.Edit> edits, UndoHook hook) {
         if (edits.isEmpty()) {
             return;
         }
-        var undoManager = codeArea.getUndoManager();
-        undoManager.preventMerge(); // a change of its own: the hook belongs to it alone
+        undoHistory.preventMerge(); // a step of its own: the hook belongs to it alone
         var change = codeArea.createMultiChange(edits.size());
         for (int i = edits.size() - 1; i >= 0; i--) { // from the end: the places before keep their positions
             change.replaceText(edits.get(i).start(), edits.get(i).end(), edits.get(i).replacement());
         }
         change.commit();
-        undoManager.preventMerge();
-        undoHooks.forLastChange(hook);
+        undoHistory.preventMerge();
+        undoHistory.hookLastStep(hook);
     }
 
     /** Replaces the whole text as one change that can be undone. */
@@ -1057,11 +1081,11 @@ public final class ScriptEditor {
     /** Makes the edit (nothing for null); {@code ownStep}: not merged with what is typed before or after. */
     private void apply(ScriptEdits.Edit edit, boolean ownStep) {
         if (ownStep) {
-            codeArea.getUndoManager().preventMerge();
+            undoHistory.preventMerge();
         }
         codeArea.replaceText(edit.from(), edit.to(), edit.replacement());
         if (ownStep) {
-            codeArea.getUndoManager().preventMerge();
+            undoHistory.preventMerge();
         }
         codeArea.selectRange(edit.selectionStart(), edit.selectionEnd());
         codeArea.requestFollowCaret();
