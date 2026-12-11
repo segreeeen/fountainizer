@@ -401,7 +401,7 @@ final class PluginScript implements ScriptHandle {
     }
 
     /** {@code color} for CSS: a color of the palette by its name there, so it follows the palette. */
-    private static String css(Color color) {
+    static String css(Color color) {
         return color.paletteRole().map(role -> "-fe-" + role).orElse(color.toString());
     }
 

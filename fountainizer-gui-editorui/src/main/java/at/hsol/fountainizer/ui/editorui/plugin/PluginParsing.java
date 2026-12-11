@@ -5,11 +5,14 @@ import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.hsol.fountainizer.plugin.Registration;
+import at.hsol.fountainizer.plugin.component.Color;
 import at.hsol.fountainizer.plugin.parsing.Parsing;
 import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
 import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
 import at.hsol.fountainizer.ui.editorui.script.ParserExtensions;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -42,13 +45,16 @@ final class PluginParsing implements Parsing {
     }
 
     @Override
-    public Registration addExtension(ParserExtension extension) {
+    public Registration addExtension(ParserExtension extension, Map<String, Color> colors) {
         Objects.requireNonNull(extension);
         if (!belongsToPlugin(extension.id())) {
             throw new IllegalArgumentException("The id of a parser extension has to be the id of the plugin, "
                     + pluginId + ", or start with it and a dot: " + extension.id());
         }
-        return hold.apply(extensions.add(extension, failed));
+        Map<String, String> css = new HashMap<>();
+        colors.forEach((id, color) -> css.put(Objects.requireNonNull(id),
+                PluginScript.css(Objects.requireNonNull(color))));
+        return hold.apply(extensions.add(extension, css, failed));
     }
 
     private boolean belongsToPlugin(String id) {

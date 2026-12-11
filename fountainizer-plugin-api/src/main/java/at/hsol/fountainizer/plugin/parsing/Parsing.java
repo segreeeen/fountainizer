@@ -4,6 +4,9 @@ import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.plugin.Registration;
+import at.hsol.fountainizer.plugin.component.Color;
+
+import java.util.Map;
 
 /**
  * The editor's parser: parsing text, and adding to the Fountain syntax.
@@ -19,15 +22,28 @@ import at.hsol.fountainizer.plugin.Registration;
 public interface Parsing {
 
     /**
-     * Adds {@code extension} to the parser of the editor, until the registration is closed or the plugin stops.
+     * Adds {@code extension} to the parser of the editor; its types of lines have the color of action in the editor.
+     * See {@link #addExtension(ParserExtension, Map)}.
+     */
+    default Registration addExtension(ParserExtension extension) {
+        return addExtension(extension, Map.of());
+    }
+
+    /**
+     * Adds {@code extension} to the parser of the editor, until the registration is closed or the plugin stops. The
+     * editor shows the lines of its types in {@code colors} and lays them out as they are printed.
      * <p>
      * Its id is the id of the plugin, or starts with the id of the plugin and a dot, so that the ids of its types
      * show which plugin they belong to.
      *
-     * @throws IllegalArgumentException if the id does not start with the id of the plugin, or an extension with the
-     *                                  same id is added already
+     * @param colors the colors of the extension's types of lines in the editor, by the ids of the types; a type that
+     *               is not in it has the color of action. Colors of the palette, such as {@link Color#TRANSITION},
+     *               change with the palette and fit the light and the dark ones alike.
+     * @throws IllegalArgumentException if the id does not start with the id of the plugin, an extension with the same
+     *                                  id is added already, or a key of {@code colors} is not the id of one of the
+     *                                  extension's types
      */
-    Registration addExtension(ParserExtension extension);
+    Registration addExtension(ParserExtension extension, Map<String, Color> colors);
 
     /** {@code text} parsed with the editor's options and every active parser extension. */
     ParserResult parse(String text);

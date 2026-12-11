@@ -1,13 +1,14 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
 import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
 import at.hsol.fountainizer.ui.editorui.text.EmphasisScanner;
-import at.hsol.fountainizer.ui.editorui.text.LineTypes;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,7 +42,7 @@ public final class ScriptHighlighter {
      * @param parsed the parser's result for exactly this text
      */
     public List<StyledSpan> highlight(String text, Content parsed) {
-        Map<Integer, LineType> lineTypes = LineTypes.of(parsed);
+        Map<Integer, String> lineClasses = lineClasses(parsed);
         boolean[] inComment = commentCharacters(text);
 
         List<StyledSpan> spans = new ArrayList<>();
@@ -49,7 +50,7 @@ public final class ScriptHighlighter {
         int lineStart = 0;
         for (int lineNr = 0; lineNr < lines.length; lineNr++) { // positions in the text
             String line = lines[lineNr];
-            addLineSpans(spans, line, lineTypes.get(lineNr), inComment, lineStart);
+            addLineSpans(spans, line, lineClasses.get(lineNr), inComment, lineStart);
 
             boolean lineBreakFollows = lineNr < lines.length - 1;
             if (lineBreakFollows) {
@@ -58,6 +59,21 @@ public final class ScriptHighlighter {
             lineStart += line.length() + 1;
         }
         return spans;
+    }
+
+    /**
+     * The style class of every line with a type, by its place in the text: by the type of its parser extension for
+     * the lines of such a type, else by its line type.
+     */
+    private static Map<Integer, String> lineClasses(Content parsed) {
+        Map<Integer, String> classes = new HashMap<>();
+        for (Line line : parsed) {
+            if (line.getLineType() != null) {
+                classes.put(line.getLineNr(), CustomTypeStyles.typeOf(line).map(CustomTypeStyles::lineClass)
+                        .orElseGet(() -> styleClassOf(line.getLineType())));
+            }
+        }
+        return classes;
     }
 
     /** CSS style class of a line type: {@code HEADING} gives {@code "line-heading"}. */
@@ -73,12 +89,12 @@ public final class ScriptHighlighter {
     }
 
     /** Splits one line into spans wherever its styles change. */
-    private static void addLineSpans(List<StyledSpan> spans, String line, LineType type, boolean[] inComment,
+    private static void addLineSpans(List<StyledSpan> spans, String line, String lineClass, boolean[] inComment,
                                      int lineStart) {
         if (line.isEmpty()) {
             return;
         }
-        List<String> lineStyles = type == null ? List.of() : List.of(styleClassOf(type));
+        List<String> lineStyles = lineClass == null ? List.of() : List.of(lineClass);
         List<EmphasisScanner.Emphasis> emphases = EmphasisScanner.scan(line);
 
         // most lines have neither emphasis nor comments: one span for the whole line

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -93,5 +94,21 @@ class ParserExtensionsTest {
         assertEquals(1, changes.get());
         extensions.parse(OPTIONS, SCRIPT);
         assertEquals(1, failures.size());
+    }
+
+    @Test
+    void eachTypeHasTheColorGivenToItElseThatOfAction() {
+        ParserExtensions extensions = new ParserExtensions();
+        CustomLineType music = CustomLineType.builder("radio.music", "Music").build();
+        ParserExtension radio = ParserExtension.builder("radio")
+                .lineType(CustomLineType.builder("radio.sound", "Sound").build())
+                .lineType(music)
+                .build();
+        extensions.add(radio, Map.of("radio.music", "-fe-transition"), e -> { });
+
+        assertEquals(List.of("radio.sound " + ParserExtensions.DEFAULT_COLOR, "radio.music -fe-transition"),
+                extensions.customTypes().stream().map(look -> look.type().id() + " " + look.color()).toList());
+        assertThrows(IllegalArgumentException.class,
+                () -> extensions.add(sounds("other"), Map.of("radio.music", "#000000"), e -> { }));
     }
 }

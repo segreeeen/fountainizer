@@ -123,12 +123,14 @@ public final class ScriptView {
         Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
         latest = processor.process(editor.getText()); // the empty text: there is always a parse
         show(editor.getText());
-        extensionsWatch = ParserExtensions.shared().onChange(() -> Platform.runLater(this::parseAgain));
+        editor.useCustomTypes(ParserExtensions.shared().customTypes());
+        extensionsWatch = ParserExtensions.shared().onChange(() -> Platform.runLater(this::extensionsChanged));
     }
 
-    /** Parses the text again, as it is, for instance with other parser extensions. */
-    private void parseAgain() {
+    /** The parser extensions changed: the editor gets their types, and the text is parsed again with them. */
+    private void extensionsChanged() {
         if (!closed) {
+            editor.useCustomTypes(ParserExtensions.shared().customTypes());
             show(editor.getText());
         }
     }

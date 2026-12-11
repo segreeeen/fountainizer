@@ -2,17 +2,22 @@ package at.hsol.fountainizer.ui.editorui.script;
 
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.hsol.fountainizer.parser.FountainParserFactory;
+import at.hsol.fountainizer.ui.editorui.editor.CustomTypeLook;
 import at.hsol.fountainizer.ui.editorui.extension.Registration;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * The parser extensions that are active in the editor: one set for the whole application, which plugins add to.
@@ -25,9 +30,12 @@ import java.util.function.Consumer;
 public final class ParserExtensions {
 
     private static final ParserExtensions SHARED = new ParserExtensions();
+    /** The color in the editor of a type that is given none: that of action. */
+    static final String DEFAULT_COLOR = "-fe-action";
 
-    /** An active extension, and who is told when it fails. */
-    private record Entry(ParserExtension extension, Consumer<ParserExtensionException> failed) {
+    /** An active extension, the colors of its types by their ids, and who is told when it fails. */
+    private record Entry(ParserExtension extension, Map<String, String> colors,
+                         Consumer<ParserExtensionException> failed) {
     }
 
     /** Sorted by the ids of the extensions. Replaced as a whole, under the lock of this object. */
@@ -43,14 +51,33 @@ public final class ParserExtensions {
     }
 
     /**
-     * Adds {@code extension}; the open scripts are parsed again.
-     *
-     * @param failed told, on the thread that parsed, when the extension throws while parsing; it is taken away then
-     * @return takes the extension away again
-     * @throws IllegalArgumentException if an extension with the same id is active
+     * Adds {@code extension} with the color of action for all its types; see
+     * {@link #add(ParserExtension, Map, Consumer)}.
      */
     public Registration add(ParserExtension extension, Consumer<ParserExtensionException> failed) {
-        Entry entry = new Entry(extension, failed);
+        return add(extension, Map.of(), failed);
+    }
+
+    /**
+     * Adds {@code extension}; the open scripts are parsed again.
+     *
+     * @param colors the colors of its types in the editor, by the ids of the types, as CSS colors; a type that is not
+     *               in it has the color of action
+     * @param failed told, on the thread that parsed, when the extension throws while parsing; it is taken away then
+     * @return takes the extension away again
+     * @throws IllegalArgumentException if an extension with the same id is active, or a key of {@code colors} is not
+     *                                  the id of a type of the extension
+     */
+    public Registration add(ParserExtension extension, Map<String, String> colors,
+                            Consumer<ParserExtensionException> failed) {
+        Set<String> typeIds = extension.lineTypes().stream().map(CustomLineType::id).collect(Collectors.toSet());
+        for (String id : colors.keySet()) {
+            if (!typeIds.contains(id)) {
+                throw new IllegalArgumentException("A color is given for " + id + ", which is not a line type of the "
+                        + "parser extension " + extension.id());
+            }
+        }
+        Entry entry = new Entry(extension, Map.copyOf(colors), failed);
         synchronized (this) {
             if (find(extension.id(), active).isPresent()) {
                 throw new IllegalArgumentException("There is already a parser extension " + extension.id());
@@ -67,6 +94,20 @@ public final class ParserExtensions {
     /** The active extensions, in the order of their ids. */
     public List<ParserExtension> active() {
         return active.stream().map(Entry::extension).toList();
+    }
+
+    /**
+     * The types of lines of the active extensions with their colors, extension by extension in the order of their
+     * ids.
+     */
+    public List<CustomTypeLook> customTypes() {
+        List<CustomTypeLook> looks = new ArrayList<>();
+        for (Entry entry : active) {
+            for (CustomLineType type : entry.extension().lineTypes()) {
+                looks.add(new CustomTypeLook(type, entry.colors().getOrDefault(type.id(), DEFAULT_COLOR)));
+            }
+        }
+        return looks;
     }
 
     /**

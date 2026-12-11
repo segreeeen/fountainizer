@@ -140,6 +140,8 @@ public final class ScriptEditor {
     private List<String> lineClasses = List.of();
     /** Whether styling the lines brought on screen by scrolling is already planned. */
     private boolean stylingScrolled;
+    /** The types of the active parser extensions, with their colors; in the stylesheet of the layout. */
+    private List<CustomTypeLook> customTypes = List.of();
     /** Width of the line numbers when the layout stylesheet was made; they grow with the number of lines. */
     private int lineNumberDigits = -1;
     /** The line numbers can be measured only after the next layout of the editor. */
@@ -638,6 +640,15 @@ public final class ScriptEditor {
         }
     }
 
+    /**
+     * Shows the lines of {@code looks}, the types of the active parser extensions, in their colors, and lays them out
+     * as they are printed.
+     */
+    public void useCustomTypes(List<CustomTypeLook> looks) {
+        customTypes = List.copyOf(looks);
+        updateLayoutStylesheet();
+    }
+
     private void updateLayoutStylesheet() {
         String css = ScriptLayout.endSpaceCss(endSpace.get());
         if (Theme.screenplayLayoutProperty().get() && codeArea.getWidth() > 0) {
@@ -645,14 +656,15 @@ public final class ScriptEditor {
             double numbers = (lineNumber == null ? 0 : lineNumber.getLayoutBounds().getWidth())
                     + takeNumbers.marginWidthProperty().get();
             css = ScriptLayout.css(Theme.pageLayout(), characterWidth(), codeArea.getWidth() - numbers,
-                    endSpace.get());
+                    endSpace.get(), customTypes.stream().map(CustomTypeLook::type).toList());
             double character = characterWidth();
             takeNumbers.beforeName(ScriptLayout.characterIndent(Theme.pageLayout(), character),
                     ScriptLayout.characterTop(Theme.pageLayout(), character), character);
         } else {
             takeNumbers.withoutLayout(characterWidth());
         }
-        css = ScriptLayout.fontCss(FONT_SIZE * zoom(), LINE_NUMBER_SIZE * zoom()) + css;
+        css = ScriptLayout.fontCss(FONT_SIZE * zoom(), LINE_NUMBER_SIZE * zoom())
+                + CustomTypeStyles.highlightCss(customTypes) + css;
         String stylesheet = "data:text/css;base64,"
                 + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
         if (Objects.equals(stylesheet, layoutStylesheet)) {
