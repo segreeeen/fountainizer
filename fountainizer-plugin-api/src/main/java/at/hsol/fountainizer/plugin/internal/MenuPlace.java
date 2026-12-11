@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.action.Place;
 import java.util.Objects;
 
 /**
- * A menu of a plugin: in the menu bar, or a submenu in some menu (spec 7.2). The editor makes it.
+ * A menu of a plugin: in the menu bar, or a submenu in some menu. The editor makes it.
  *
  * @param id        the menu's id in the editor, {@code plugin.<plugin-id>.<id>}
  * @param inMenuBar whether it is in the menu bar, itself or inside a menu there

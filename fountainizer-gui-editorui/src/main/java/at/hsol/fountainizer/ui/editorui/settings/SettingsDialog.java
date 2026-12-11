@@ -46,8 +46,8 @@ import java.util.Optional;
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * The settings of the editor, on tabs: "General" with backups and what happens at the start (spec, 4.7 and 4.8),
- * "Colors" with the palette (spec, 4.10), "Page", "Shortcuts" (spec, 4.13) and "Plugins" (plugin spec, 4.3).
+ * The settings of the editor, on tabs: "General" with backups and what happens at the start,
+ * "Colors" with the palette, "Page", "Shortcuts" and "Plugins".
  */
 public final class SettingsDialog {
 
@@ -150,8 +150,8 @@ public final class SettingsDialog {
      * @param palette        the palette in use
      * @param shortcuts      the shortcuts in use
      * @param page           the page setup in use
-     * @param pluginTabs     the tabs that plugins add (plugin spec, 7.5), before the tab of the plugins
-     * @param plugins        the tab of the plugins (plugin spec, 4.3): what is done there is done at once
+     * @param pluginTabs     the tabs that plugins add, before the tab of the plugins
+     * @param plugins        the tab of the plugins: what is done there is done at once
      */
     public static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
                                  Palette palette, Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs,

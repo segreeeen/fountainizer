@@ -42,7 +42,7 @@ public abstract class AbstractPager<T> implements Pager {
 
 	void nextPage() throws IOException {
 		if (currentPage != null) {
-			// only the pages of the script are numbered, not the title and character pages (spec, 6.9)
+			// only the pages of the script are numbered, not the title and character pages
 			if (this.type == PagerController.PagerType.STANDARD_PAGER && controller.options.printPageNumber()) {
 				printPageNumber(getPageWidth() / 2);
 			}

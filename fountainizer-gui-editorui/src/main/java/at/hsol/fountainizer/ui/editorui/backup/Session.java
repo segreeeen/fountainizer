@@ -20,7 +20,7 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * What was open when the editor was closed (spec, 4.8): the windows with position and size, and their tabs in
+ * What was open when the editor was closed: the windows with position and size, and their tabs in
  * order. A tab is found again by its backups, which hold its last text, and its file. Kept in
  * {@code ~/.fountainizer/session.properties}:
  * <pre>
@@ -41,7 +41,7 @@ public record Session(List<Window> windows) {
 
     /**
      * @param selected the tab in front, counted from 0
-     * @param layout   where the panes are (spec, 4.18)
+     * @param layout   where the panes are
      */
     public record Window(double x, double y, double width, double height, boolean maximized, int selected,
                          List<Tab> tabs, DockLayout layout) {

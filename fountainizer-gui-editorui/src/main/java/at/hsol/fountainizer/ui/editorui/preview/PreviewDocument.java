@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
  * The HTML page of the preview: the script as fountainizer-printer-html prints it, plus a small script that marks
  * the line of the editor's cursor ({@code preview.js}).
  * <p>
- * The preview shows what an export of the script contains: it follows the options of the script (spec, 4.17).
+ * The preview shows what an export of the script contains: it follows the options of the script.
  */
 public final class PreviewDocument {
 

@@ -23,10 +23,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * How undo and redo behave in the editor (spec, 4.34; plugin spec, 12.2): typing is merged into one step, a pause,
- * typing elsewhere or removing after writing starts a new one, the toolbar and renaming are steps of their own, and so
- * on. Written down before the editor got its own history in place of the one of RichTextFX, which behaves the same
- * but for one thing: with RichTextFX, what was removed right after typing went away together with it on undo.
+ * How undo and redo behave in the editor, with real keys: typing is merged into one step; a pause, typing elsewhere,
+ * or removing after writing starts a new one; the toolbar and renaming are steps of their own; and so on.
  * <p>
  * Each call of {@link #fx} runs on the JavaFX thread and waits for it; in between, the JavaFX thread is free, as
  * between two keys.

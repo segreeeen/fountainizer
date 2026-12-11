@@ -13,7 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Where a character's name stands in a script, to rename it (spec, 4.35) or to merge characters into one (4.36):
+ * Where a character's name stands in a script, to rename it or to merge characters into one:
  * only in character lines, never in the running text. Found are the name over a dialogue ("ROBERT", "@McCLANE",
  * "ROBERT (V.O.)", "BOB^"), every name of a group ("ROBERT + ALICE"), the full name of a line with short names
  * ("ROBERT = ROB", not the short names) and the character to highlight in the options of the script

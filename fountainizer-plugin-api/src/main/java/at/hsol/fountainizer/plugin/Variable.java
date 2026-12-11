@@ -3,7 +3,7 @@ package at.hsol.fountainizer.plugin;
 import at.hsol.fountainizer.plugin.internal.VariableImpl;
 
 /**
- * A {@link Value} the plugin can change (spec 6.4). Make one with {@link PluginContext#createVariable}; settings
+ * A {@link Value} the plugin can change. Make one with {@link PluginContext#createVariable}; settings
  * are variables too, which the editor also saves ({@code PluginSettings}). A variable is the same in every window.
  *
  * @param <T> the type of the value

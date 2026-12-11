@@ -4,7 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * One replacement in the text (plugin spec, 8.3): at {@code from}, the text {@code removed} went and {@code inserted}
+ * One replacement in the text: at {@code from}, the text {@code removed} went and {@code inserted}
  * came. The position is in the text as it was just before this replacement. The removed text is kept, so that the
  * change can be undone.
  */

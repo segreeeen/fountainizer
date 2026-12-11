@@ -1,7 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.backup;
 
 import at.hsol.fountainizer.core.api.parser.Parser;
-import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
 import at.hsol.fountainizer.ui.editorui.backup.Backups;
 import at.hsol.fountainizer.ui.editorui.backup.VersionsDialog;
@@ -10,18 +9,19 @@ import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.common.Question;
 import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
+import at.hsol.fountainizer.ui.editorui.script.Parsers;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import javafx.stage.Stage;
 
 import java.util.function.Consumer;
 
 /**
- * The scripts with changes that are in no file (spec, 4.7): never saved and not open, or files closed without
+ * The scripts with changes that are in no file: never saved and not open, or files closed without
  * saving. One can be opened again or discarded.
  */
 public final class UnsavedScriptsDialog {
 
-    private final Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions());
+    private final Parser parser = Parsers.create(PreviewDocument.previewOptions());
     private final Backups backups;
     private final ListWithTextDialog<BackupStore.UnsavedScript> dialog;
 

@@ -57,8 +57,8 @@ import java.util.stream.Collectors;
  * Everything that is open: the windows with their tabs, and the recent files. Opens, saves, closes and moves
  * scripts between windows.
  * <p>
- * Files are read and written in the background. Closing asks nothing: in this editor nothing gets lost (backups,
- * see the spec, 4.7).
+ * Files are read and written in the background. Closing asks nothing: in this editor nothing gets lost, as
+ * unsaved text is kept in backups.
  */
 public final class Workspace {
 
@@ -66,7 +66,7 @@ public final class Workspace {
     private static final double NEW_WINDOW_OFFSET = 40;
 
     private final List<EditorWindow> windows = new ArrayList<>();
-    /** What the windows show in their menus, and later what plugins add (plugin spec, 7.2). */
+    /** What the windows show in their menus, and later what plugins add. */
     private final Extensions extensions = Extensions.withBuiltInParts();
     /** One after the other, so two saves never write a file at the same time: recent files and settings. */
     private final ExecutorService settingsSaver = Executors.newSingleThreadExecutor(runnable -> {
@@ -74,7 +74,7 @@ public final class Workspace {
         thread.setDaemon(true);
         return thread;
     });
-    /** The plugins (plugin spec): loaded with {@link #start()}, stopped with {@link #stop()}. */
+    /** The plugins: loaded with {@link #start()}, stopped with {@link #stop()}. */
     private final PluginHost plugins = new PluginHost(extensions, settingsSaver);
     /** How long the editor waits, when it closes, for the settings still to be saved. */
     private static final long SAVE_WAIT_SECONDS = 5;
@@ -110,7 +110,7 @@ public final class Workspace {
         Shortcuts.use(Shortcuts.load(EditorHome.settings()));
         Theme.usePageSetup(PageSetup.load(EditorHome.settings()));
         Theme.useEditorZoom(EditorZoom.load(EditorHome.settings()));
-        // kept at once, wherever it was changed: the keys, the mouse wheel, the toolbar (spec, 4.21)
+        // kept at once, wherever it was changed: the keys, the mouse wheel, the toolbar
         Theme.editorZoomProperty().addListener((observable, oldZoom, zoom) -> {
             int percent = zoom.intValue();
             settingsSaver.execute(() -> EditorZoom.save(EditorHome.settings(), percent));
@@ -159,7 +159,7 @@ public final class Workspace {
         Platform.exit();
     }
 
-    /** Quits the application and starts it again, such as for changed plugins (plugin spec, 4.3). */
+    /** Quits the application and starts it again, such as for changed plugins. */
     private void restart() {
         startAgain = true;
         quit();
@@ -185,7 +185,7 @@ public final class Workspace {
         }
     }
 
-    // ---- Last session (spec, 4.8) ----
+    // ---- Last session ----
 
     /**
      * Restores the last session if there is one and the user wants it: asks, unless the answer holds for every
@@ -217,14 +217,14 @@ public final class Workspace {
         };
     }
 
-    // ---- Export (spec, 4.4) ----
+    // ---- Export ----
 
     /** Asks how to export the script, then writes it in the background: the text in the editor, saved or not. */
     void export(EditorWindow window, ScriptDocument document) {
         Path base = document.exportBase()
                 .or(() -> document.file().map(Exporter::outputBase))
                 .orElseGet(() -> startDirectory().resolve(document.nameProperty().get()));
-        // what the print contains is the script's (spec, 4.17)
+        // what the print contains is the script's
         List<String> characters = document.characterNames();
         ExportSettings shown = exportSettings.withScriptOptions(document.properties().options(), characters);
         ExportDialog.show(window.stage(), document.nameProperty().get(), base, shown, characters)
@@ -456,7 +456,7 @@ public final class Workspace {
 
     // ---- New, open, save, close ----
 
-    /** A new script: asks for its title page and options first, unless switched off (spec, 4.16). */
+    /** A new script: asks for its title page and options first, unless switched off. */
     void newScript(EditorWindow window) {
         if (!settings.askPropertiesOnNew()) {
             window.add(newDocument());
@@ -470,12 +470,12 @@ public final class Workspace {
                 });
     }
 
-    /** The empty script of a window without files: no questions (spec, 4.16). */
+    /** The empty script of a window without files: no questions. */
     public void emptyScript(EditorWindow window) {
         window.add(newDocument());
     }
 
-    /** Shows title page and options of the script, and puts what the user changes into its text (spec, 4.17). */
+    /** Shows title page and options of the script, and puts what the user changes into its text. */
     void showProperties(EditorWindow window, ScriptDocument document) {
         ScriptPropertiesDialog.show(window.stage(), document.nameProperty().get(), document.properties(),
                 document.characterNames(), false).ifPresent(properties -> document.apply(properties, false));

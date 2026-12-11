@@ -6,7 +6,7 @@ import at.hsol.fountainizer.ui.editorui.theme.Palette;
 import java.util.Locale;
 
 /**
- * What a color of a {@link Palette} is used for (spec, 4.10). Each role is a looked-up CSS color in the stylesheets:
+ * What a color of a {@link Palette} is used for. Each role is a looked-up CSS color in the stylesheets:
  * {@code HEADING} is {@code -fe-heading}.
  */
 public enum PaletteRole {

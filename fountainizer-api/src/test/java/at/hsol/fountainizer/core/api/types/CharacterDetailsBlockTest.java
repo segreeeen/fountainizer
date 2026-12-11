@@ -8,7 +8,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The block with the details of the characters at the end of a script (spec, 6.11). */
+/** The block with the details of the characters at the end of a script. */
 class CharacterDetailsBlockTest {
 
     private static final String BLOCK = """

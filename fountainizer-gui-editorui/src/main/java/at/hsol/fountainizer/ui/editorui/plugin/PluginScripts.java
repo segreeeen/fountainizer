@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
- * The open scripts as one plugin sees them (plugin spec, 8.1): a {@link PluginScript} for each, made when the editor
+ * The open scripts as one plugin sees them: a {@link PluginScript} for each, made when the editor
  * opens it or when it is first asked for, and the events of opening and closing.
  */
 final class PluginScripts implements Scripts {

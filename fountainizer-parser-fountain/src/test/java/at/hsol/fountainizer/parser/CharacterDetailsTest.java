@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The block of characters at the end of a script gives the characters their details (spec, 6.11). */
+/** The block of characters at the end of a script gives the characters their details. */
 class CharacterDetailsTest {
 
     private static Map<String, CharacterInfo> characters(String text) {

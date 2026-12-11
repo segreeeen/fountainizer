@@ -6,6 +6,7 @@ import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.MetaData;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.printer.StringPrinter;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.printer.json.records.CharacterRecord;
@@ -80,7 +81,8 @@ class JsonPrinter implements StringPrinter {
                     l.hasPrev() ? l.getPrev().getLineNr() : null,
                     l.hasNext() ? l.getNext().getLineNr() : null,
                     l.getText(),
-                    parts(l)));
+                    parts(l),
+                    l.getCustomType().map(CustomLineType::id).orElse(null)));
         }
 
         List<? extends CharacterInfo> characters = meta.getCharacters();

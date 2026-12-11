@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A field for text of several lines (spec 7.8); long lines wrap. It shows {@code text} and writes every change into it
+ * A field for text of several lines; long lines wrap. It shows {@code text} and writes every change into it
  * as it is typed; the plugin learns of it with {@code onChange}.
  */
 public final class TextArea implements Component {

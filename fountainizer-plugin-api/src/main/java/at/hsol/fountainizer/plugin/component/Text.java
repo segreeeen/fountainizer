@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.Value;
 import java.util.Objects;
 
 /**
- * A text (spec 7.8), fixed or from a {@link Value} that it follows. A long text wraps at the edge of its space.
+ * A text, fixed or from a {@link Value} that it follows. A long text wraps at the edge of its space.
  *
  * <pre>{@code
  * Column.of(Text.heading("Participants"), Text.of(names), Text.dimmed("3 online"));

@@ -3,7 +3,7 @@ package at.hsol.fountainizer.plugin.action;
 import java.util.Locale;
 
 /**
- * The editor's own actions (spec 7.1): {@code actions().run(BuiltInAction.BOLD)} starts one for the script in front,
+ * The editor's own actions: {@code actions().run(BuiltInAction.BOLD)} starts one for the script in front,
  * as a click in the menu or the toolbar would. Their {@link #id() ids} are the names of their shortcuts in the
  * settings, and they stay the same.
  */

@@ -10,7 +10,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Going through the takes of a character and what an entry of spec 4.26 says about them. */
+/** Going through the takes of a character and what the entry of a character in the list says about them. */
 class CharactersViewTest {
 
     private static final List<Integer> TAKES = List.of(4, 10, 25);

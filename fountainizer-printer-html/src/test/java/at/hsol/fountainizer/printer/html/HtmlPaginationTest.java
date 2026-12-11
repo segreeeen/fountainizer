@@ -8,7 +8,7 @@ import java.util.List;
 import static j2html.TagCreator.p;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The pages are set in Java (spec, 6.10): lines wrapped by words, dialogues kept together, page breaks. */
+/** The pages are set in Java: lines wrapped by words, dialogues kept together, page breaks. */
 class HtmlPaginationTest {
 
     @Test

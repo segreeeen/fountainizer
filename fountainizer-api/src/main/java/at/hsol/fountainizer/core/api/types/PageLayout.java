@@ -1,11 +1,16 @@
 package at.hsol.fountainizer.core.api.types;
 
+import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
+
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * How the pages of a printed script look: the paper, the margins of the page and the spacing of every element of
@@ -18,8 +23,11 @@ import java.util.Set;
  * @param paper    the size of the pages
  * @param margins  the margins of the page; the text column lies between them
  * @param spacings the spacing of every element of {@link #ELEMENTS}
+ * @param customSpacings the spacing of types of lines that parser extensions add, by the id of the type, where it
+ *                       differs from the default of the type; see {@link #spacing(Line)}
  */
-public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> spacings) {
+public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> spacings,
+                         Map<String, Spacing> customSpacings) {
 
     /** The elements of the script that have a spacing of their own. */
     public static final Set<LineType> ELEMENTS = Collections.unmodifiableSet(EnumSet.of(LineType.HEADING,
@@ -100,6 +108,12 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
             copy.put(type, Objects.requireNonNullElse(spacings.get(type), NONE));
         }
         spacings = Collections.unmodifiableMap(copy);
+        customSpacings = Collections.unmodifiableMap(new TreeMap<>(customSpacings));
+    }
+
+    /** A layout in which every type of line of a parser extension has the spacing it brings. */
+    public PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> spacings) {
+        this(paper, margins, spacings, Map.of());
     }
 
     /** The layout of {@code template} on {@code paper}. */
@@ -156,17 +170,34 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         return spacings.getOrDefault(type, NONE);
     }
 
+    /**
+     * The spacing of {@code line}. For a line of a type of a parser extension: the spacing this layout has for that
+     * type, else the default of the type, else the spacing of action. For every other line: the spacing of its type,
+     * as {@link #spacing(LineType)}.
+     */
+    public Spacing spacing(Line line) {
+        Optional<CustomLineType> custom = line.getCustomType();
+        if (line.getLineType() != LineType.CUSTOM || custom.isEmpty()) {
+            return spacing(line.getLineType());
+        }
+        Spacing changed = customSpacings.get(custom.get().id());
+        if (changed != null) {
+            return changed;
+        }
+        return custom.get().spacing().orElseGet(() -> spacing(LineType.ACTION));
+    }
+
     /** Width of the text column: the paper less the margins left and right. */
     public float columnWidth() {
         return paper.width() - margins.left() - margins.right();
     }
 
     public PageLayout withPaper(Paper newPaper) {
-        return new PageLayout(newPaper, margins, spacings);
+        return new PageLayout(newPaper, margins, spacings, customSpacings);
     }
 
     public PageLayout withMargins(Margins newMargins) {
-        return new PageLayout(paper, newMargins, spacings);
+        return new PageLayout(paper, newMargins, spacings, customSpacings);
     }
 
     public PageLayout withSpacing(LineType type, Spacing spacing) {
@@ -175,6 +206,13 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         }
         Map<LineType, Spacing> changed = new EnumMap<>(spacings);
         changed.put(type, spacing);
-        return new PageLayout(paper, margins, changed);
+        return new PageLayout(paper, margins, changed, customSpacings);
+    }
+
+    /** This layout with {@code spacing} for the lines of the type of a parser extension with the id {@code typeId}. */
+    public PageLayout withCustomSpacing(String typeId, Spacing spacing) {
+        Map<String, Spacing> changed = new TreeMap<>(customSpacings);
+        changed.put(Objects.requireNonNull(typeId), Objects.requireNonNull(spacing));
+        return new PageLayout(paper, margins, spacings, changed);
     }
 }

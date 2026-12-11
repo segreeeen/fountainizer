@@ -30,8 +30,8 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Gives every window of the editor, dialogs included, the chosen {@link Palette} (spec, 4.10), the flat look of the
- * controls (flat.css, spec 4.23) and the editor's stylesheet. The palette is a stylesheet of its own, made from its
+ * Gives every window of the editor, dialogs included, the chosen {@link Palette}, the flat look of the
+ * controls (flat.css) and the editor's stylesheet. The palette is a stylesheet of its own, made from its
  * colors; changing the palette swaps it in all windows at once. Popups (menus, lists) take the styles of the window
  * they open from.
  */
@@ -58,7 +58,7 @@ public final class Theme {
     private Theme() {
     }
 
-    /** The buttons of the system in a window's own title bar (spec, 4.24): light on a light palette, dark on a dark. */
+    /** The buttons of the system in a window's own title bar: light on a light palette, dark on a dark. */
     public static void colorSystemButtons(Stage stage) {
         HeaderBar.systemColorSchemeProperty(stage).bind(Bindings.createObjectBinding(
                 () -> palette() != null && palette().isDark() ? ColorScheme.DARK : ColorScheme.LIGHT,
@@ -91,7 +91,7 @@ public final class Theme {
         return PALETTE.getReadOnlyProperty();
     }
 
-    /** Whether the editors show the screenplay layout (spec, 4.11). Call on the JavaFX thread. */
+    /** Whether the editors show the screenplay layout. Call on the JavaFX thread. */
     public static void useScreenplayLayout(boolean on) {
         SCREENPLAY_LAYOUT.set(on);
     }
@@ -100,7 +100,7 @@ public final class Theme {
         return SCREENPLAY_LAYOUT.getReadOnlyProperty();
     }
 
-    /** The size of the text in all editors, in percent (spec, 4.21). Call on the JavaFX thread. */
+    /** The size of the text in all editors, in percent. Call on the JavaFX thread. */
     public static void useEditorZoom(int percent) {
         EDITOR_ZOOM.set(EditorZoom.clamp(percent));
     }
@@ -109,7 +109,7 @@ public final class Theme {
         return EDITOR_ZOOM.getReadOnlyProperty();
     }
 
-    /** How many lines the editors keep free below the cursor (spec, 4.15). Call on the JavaFX thread. */
+    /** How many lines the editors keep free below the cursor. Call on the JavaFX thread. */
     public static void useLinesBelowCursor(int lines) {
         LINES_BELOW_CURSOR.set(lines);
     }
@@ -121,7 +121,7 @@ public final class Theme {
     private static final ReadOnlyBooleanWrapper SCROLL_TOGETHER =
             new ReadOnlyBooleanWrapper(true);
 
-    /** Whether editors and HTML previews scroll together (spec, 4.42). Call on the JavaFX thread. */
+    /** Whether editors and HTML previews scroll together. Call on the JavaFX thread. */
     public static void useScrollTogether(boolean together) {
         SCROLL_TOGETHER.set(together);
     }
@@ -130,7 +130,7 @@ public final class Theme {
         return SCROLL_TOGETHER.getReadOnlyProperty();
     }
 
-    /** The page layout of all scripts (spec, 4.14): preview, export and editor follow it. Call on the JavaFX thread. */
+    /** The page layout of all scripts: preview, export and editor follow it. Call on the JavaFX thread. */
     public static void usePageSetup(PageSetup setup) {
         pageLayout = setup.layout();
         PAGE_SETUP.set(setup);

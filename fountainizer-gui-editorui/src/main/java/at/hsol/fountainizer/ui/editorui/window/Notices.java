@@ -11,7 +11,7 @@ import javafx.util.Duration;
 import java.util.Locale;
 
 /**
- * Short notices at the lower right of a window, over the editor (plugin spec, 7.7): from plugins, or about them. Each
+ * Short notices at the lower right of a window, over the editor: from plugins, or about them. Each
  * goes away by itself after a while, or with a click; an error stays longer.
  */
 public final class Notices {

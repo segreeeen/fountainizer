@@ -1,8 +1,10 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * @author Lukas Theis
@@ -14,6 +16,8 @@ class EmphasizedTextPart implements StylizedTextPart {
 	private boolean italic = false;
 	private String text = "";
     private boolean comment;
+    /** For text in markup of an extension: the id of that markup; else null. */
+    private String markupId;
 
     EmphasizedTextPart(boolean underline, boolean bold, boolean italic) {
 		setUnderline(underline);
@@ -36,6 +40,25 @@ class EmphasizedTextPart implements StylizedTextPart {
 		});
 	}
 
+    /** This text is in {@code markup} of an extension: it gets its id and its style. */
+    void applyMarkup(InlineMarkup markup) {
+        this.markupId = markup.id();
+        switch (markup.style()) {
+            case BOLD -> setBold(true);
+            case ITALIC -> setItalic(true);
+            case UNDERLINED -> setUnderline(true);
+            case UPPERCASE -> setText(getText().toUpperCase());
+            case HIDDEN -> {
+                // never applied: hidden text is not a part at all (EmphasizedText#parse)
+            }
+        }
+    }
+
+    @Override
+    public Optional<String> getMarkupId() {
+        return Optional.ofNullable(markupId);
+    }
+
     private void setComment(boolean comment) {
         this.comment = true;
     }
@@ -43,6 +66,7 @@ class EmphasizedTextPart implements StylizedTextPart {
     EmphasizedTextPart cloneWithNewText(String text) {
 		EmphasizedTextPart clone = new EmphasizedTextPart(underline, bold, italic);
 		clone.setText(text);
+		clone.markupId = markupId; // a line cut for printing keeps what markup its parts are
 		return clone;
 
 	}

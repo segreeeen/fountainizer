@@ -14,17 +14,17 @@ import java.util.Properties;
 
 /**
  * The settings of the editor, kept in {@code ~/.fountainizer/settings.properties}. Anything missing or not
- * readable there has its default (spec, 4.7 and 4.8).
+ * readable there has its default.
  *
  * @param backupDirectory where backups go
  * @param autosave        whether the file itself is saved along with every backup
  * @param editsPerVersion after how many edits a backup is kept as a version
  * @param keepVersions    how long versions and backups are kept; null: for ever, nothing is deleted
  * @param restoreSession  whether the last session is restored at the start
- * @param screenplayLayout whether the editor indents the script like the print (spec, 4.11)
- * @param linesBelowCursor how many lines the editor keeps free below the cursor (spec, 4.15); 0: none
- * @param askPropertiesOnNew whether a new script starts with the dialog of the script properties (spec, 4.16)
- * @param scrollTogether  whether editor and HTML preview scroll together (spec, 4.42)
+ * @param screenplayLayout whether the editor indents the script like the print
+ * @param linesBelowCursor how many lines the editor keeps free below the cursor; 0: none
+ * @param askPropertiesOnNew whether a new script starts with the dialog of the script properties
+ * @param scrollTogether  whether editor and HTML preview scroll together
  */
 public record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersion, Duration keepVersions,
                       RestoreSession restoreSession, boolean screenplayLayout, int linesBelowCursor,

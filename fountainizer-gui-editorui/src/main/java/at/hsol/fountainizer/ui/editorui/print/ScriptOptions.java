@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * What the print of one script contains (spec, 4.17): preview and export follow it. Kept in the script itself, as
+ * What the print of one script contains: preview and export follow it. Kept in the script itself, as
  * the title page entry {@code Fountainizer:} with what differs from the defaults, e.g.
  * {@code Fountainizer: no character page, characters by takes, highlight KÖNIG}. Without the entry, or for words it
  * does not know, the defaults hold.
@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  * @param takeNumbers   print take numbers next to character lines
  * @param pageNumbers   print page numbers
  * @param highlight     the character whose lines are printed in red; empty for none
- * @param characterDetails what the character page prints of each character besides name and takes (spec, 6.9)
+ * @param characterDetails what the character page prints of each character besides name and takes
  */
 public record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
                      boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails) {
@@ -149,7 +149,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         options.setCustomCharacterScript(!highlight.isEmpty());
         options.setCustomCharacter(highlight.isEmpty() ? null : highlight);
         options.setCharacterPageDetails(characterDetails);
-        options.setPageLayout(Theme.pageLayout()); // not an option of the script: the same for all (spec, 4.14)
+        options.setPageLayout(Theme.pageLayout()); // not an option of the script: the same for all
         return options;
     }
 }

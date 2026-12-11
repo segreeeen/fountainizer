@@ -32,12 +32,12 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
- * A pane that can be docked at a side of the editor or float in a window of its own (spec, 4.18), with its header:
+ * A pane that can be docked at a side of the editor or float in a window of its own, with its header:
  * its title, what the pane adds itself (the preview: HTML or PDF), a list to choose the side it is docked at, a
  * button to let it float or dock it again, and one to hide it; symbols ({@link Icon}) with tooltips. The
  * header is also where it is grabbed to drag it ({@link DockArea}).
  * <p>
- * A pane with views (spec, 4.20) has a bar with their tabs at its outer edge ({@link #withTabs}); collapsed, only
+ * A pane with views has a bar with their tabs at its outer edge ({@link #withTabs}); collapsed, only
  * the bar is shown.
  */
 public final class DockablePane {
@@ -50,7 +50,7 @@ public final class DockablePane {
     private final BorderPane node = new BorderPane();
     private final BorderPane body;
     private final HBox header;
-    /** Floating, the title bar of its window (spec, 4.24): its title and the system's buttons, at the very top. */
+    /** Floating, the title bar of its window: its title and the system's buttons, at the very top. */
     private final HeaderBar windowHeader = new HeaderBar();
     private final Label windowTitle = new Label();
     /** Floating, the top of the pane: the title bar of the window and below it the tabs, if any. */
@@ -168,11 +168,11 @@ public final class DockablePane {
      */
     void show(DockLayout.Placement placement) {
         boolean floating = placement.floating();
-        // floating, the window's own close button does it: it docks the pane again (spec, 4.24)
+        // floating, the window's own close button does it: it docks the pane again
         hideButton.setVisible(!floating);
         hideButton.setManaged(!floating);
         // floating, the title bar of the window is at the very top of the window, above the tabs too: only there does
-        // the window move with it and keep the system's buttons at its corner (spec, 4.24)
+        // the window move with it and keep the system's buttons at its corner
         Node bar = tabs == null ? null : tabs.apply(placement);
         boolean vertical = !floating && !placement.side().horizontal();
         Node top = vertical ? null : bar;

@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A field for one line of text (spec 7.8). It shows {@code text} and writes every change into it as it is typed; the
+ * A field for one line of text. It shows {@code text} and writes every change into it as it is typed; the
  * plugin learns of it with {@code onChange}.
  */
 public final class TextField implements Component {

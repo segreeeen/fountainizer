@@ -19,7 +19,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** Where the menu entries of a plugin go (plugin spec, 7.2), and the editor's actions it can start (7.1). */
+/** Where the menu entries of a plugin go, and the editor's actions it can start. */
 class PluginMenusTest {
 
     private final Menus menus = Extensions.withBuiltInParts().menus();

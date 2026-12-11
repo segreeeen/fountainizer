@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 
 /**
- * The kept versions of a script (spec, 4.7): a list by time, the text of the chosen one, and a button that puts it
+ * The kept versions of a script: a list by time, the text of the chosen one, and a button that puts it
  * into the editor. Restoring can be undone there.
  */
 public final class VersionsDialog {

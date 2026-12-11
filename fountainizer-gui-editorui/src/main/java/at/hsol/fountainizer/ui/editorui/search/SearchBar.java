@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * The search bar of a window (spec, 4.32): a field, where the search is ("3 von 293"), up and down, and whether
+ * The search bar of a window: a field, where the search is ("3 von 293"), up and down, and whether
  * case matters. Searches in the script in front as it is typed; Enter goes to the next place, Shift+Enter to the
  * one before, Escape hides the bar.
  */
@@ -40,7 +40,7 @@ public final class SearchBar implements DockBars.Bar {
     private final HBox node;
     private final Finder finder;
     private boolean open;
-    /** While the dialog Suchen/Ersetzen is open, it marks, not the bar (spec, 4.32). */
+    /** While the dialog Suchen/Ersetzen is open, it marks, not the bar. */
     private boolean paused;
     private Runnable closed = () -> { };
 
@@ -83,7 +83,7 @@ public final class SearchBar implements DockBars.Bar {
 
     @Override
     public void orient(boolean upright) {
-        // only across: top, bottom or floating (spec, 4.32)
+        // only across: top, bottom or floating
     }
 
     /** {@code listener} runs when the bar closes itself (Escape), to hide it. */

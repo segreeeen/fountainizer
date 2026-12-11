@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Title page and options of a script, as the dialog of the script properties shows them (spec, 4.17), and the
+ * Title page and options of a script, as the dialog of the script properties shows them, and the
  * change of the text that puts them in.
  *
  * @param titlePage the values of the title page; a missing or blank one is not written

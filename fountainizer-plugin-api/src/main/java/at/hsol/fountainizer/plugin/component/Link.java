@@ -4,7 +4,7 @@ import java.net.URI;
 import java.util.Objects;
 
 /**
- * A text that opens an address in the browser when clicked (spec 7.8), such as the plugin's web page. The editor
+ * A text that opens an address in the browser when clicked, such as the plugin's web page. The editor
  * asks first, and shows the address.
  */
 public final class Link implements Component {

@@ -19,12 +19,12 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Where the panes of a window are (spec, 4.18): the editor is in the middle, the panes around it, docked at a side
+ * Where the panes of a window are: the editor is in the middle, the panes around it, docked at a side
  * or floating in a window of their own. Top and bottom go over the whole width; left, editor and right lie between
  * them. Several panes at one side are stacked: one below the other at the left and right, side by side at the top
  * and bottom.
  * <p>
- * A pane may hold several views (spec, 4.20), one shown at a time; docked, it can be collapsed to the bar of their
+ * A pane may hold several views, one shown at a time; docked, it can be collapsed to the bar of their
  * tabs.
  * <p>
  * Each window has its own; a new window has the {@link #defaults()}: the preview right of the editor, the script
@@ -34,15 +34,15 @@ import java.util.stream.Stream;
  * @param sizes how much of the window each side takes, 0 to 1: of the width for left and right, of the height for
  *              top and bottom; only for the sides whose size was set (by moving a border), the others are as
  *              {@link DockArea} gives them
- * @param characterSort the order of the characters in the script details (spec, 4.26)
- * @param bars          where the slim bars are: the toolbar (spec, 4.31) and the search bar (4.32), by their id
+ * @param characterSort the order of the characters in the script details
+ * @param bars          where the slim bars are: the toolbar and the search bar, by their id
  */
 public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
                          ScriptOutline.CharacterSort characterSort, Map<String, BarPlacement> bars) {
 
-    /** The preview (spec, 4.2). */
+    /** The preview. */
     public static final String PREVIEW = "preview";
-    /** The script details: notes and more, as views to switch between (spec, 4.20). */
+    /** The script details: notes and more, as views to switch between. */
     public static final String DETAILS = "details";
     /**
      * The editor's own panes, in the order they are listed. Other panes, those of plugins, are known by their
@@ -53,7 +53,7 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
     public static final String SCENES_VIEW = "scenes";
     public static final String CHARACTERS_VIEW = "characters";
     public static final String NOTES_VIEW = "notes";
-    /** The toolbar (spec, 4.31) and the search bar (4.32): slim bars at the outer edge of the window. */
+    /** The toolbar and the search bar: slim bars at the outer edge of the window. */
     public static final String TOOLBAR = "toolbar";
     public static final String SEARCH = "search";
     static final List<String> BARS = List.of(TOOLBAR, SEARCH);
@@ -337,7 +337,7 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
         return new DockLayout(changed, sizes, characterSort, bars);
     }
 
-    // ---- In the session (spec, 4.8) ----
+    // ---- In the session ----
 
     /**
      * Writes the layout with keys starting with {@code prefix}:
@@ -351,8 +351,8 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
      * pane.details.view=scenes     the view it shows: scenes, characters, notes
      * pane.details.characters.sort=takes  the order of the characters: takes, name
      * side.right=0.5            how much of the window the side takes, if it was set
-     * toolbar.side=top          the toolbar (spec, 4.31): side, floating, shown, bounds as for a pane
-     * search.side=top           the search bar (4.32): the same
+     * toolbar.side=top          the toolbar: side, floating, shown, bounds as for a pane
+     * search.side=top           the search bar: the same
      * </pre>
      */
     public void write(Properties properties, String prefix) {

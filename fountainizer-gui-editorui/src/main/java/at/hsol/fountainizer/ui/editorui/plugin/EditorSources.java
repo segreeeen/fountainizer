@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * What the editor publishes for plugins (plugin spec, 8.1): the window in front, the script selected in each window,
+ * What the editor publishes for plugins: the window in front, the script selected in each window,
  * and the last parser result of each script. The editor sets it on the JavaFX thread; plugins read it from any thread
  * and get what was published last.
  * <p>

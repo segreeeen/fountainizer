@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Character names that are probably typos of another (spec, 4.44). */
+/** Character names that are probably typos of another. */
 class CharacterTyposTest {
 
     private static final Function<String, CharacterDetails> NOTHING_NOTED = CharacterDetails::empty;

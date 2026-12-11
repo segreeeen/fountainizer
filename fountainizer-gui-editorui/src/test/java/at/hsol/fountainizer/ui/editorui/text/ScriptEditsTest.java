@@ -10,7 +10,7 @@ import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The toolbar's changes on the whole text (spec, 4.12). « and » mark the selection, | the cursor. */
+/** The toolbar's changes on the whole text. « and » mark the selection, | the cursor. */
 class ScriptEditsTest {
 
     private static String run(String marked, BiFunction<String, int[], ScriptEdits.Edit> edit) {

@@ -12,7 +12,7 @@ import java.util.Objects;
  * @param traits     one line, e.g. "storyteller, charming"; empty if not given
  * @param background any number of lines; empty if not given
  * @param notTypoOf  names of other characters this name is not a typo of: the editor no longer points out the
- *                   similarity (spec, 4.44, 6.12); none if not given
+ *                   similarity; none if not given
  * @param other      lines of the entry the block does not know, kept as they are when it is written again
  */
 public record CharacterDetails(String name, String gender, String traits, String background, List<String> notTypoOf,

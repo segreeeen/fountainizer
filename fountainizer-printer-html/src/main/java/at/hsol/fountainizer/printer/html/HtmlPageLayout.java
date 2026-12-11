@@ -42,7 +42,7 @@ final class HtmlPageLayout {
         css.append(String.format(Locale.ROOT, ".page-number { position: absolute; left: 0; right: 0; bottom: %s; "
                 + "text-align: center; font-size: 12pt; line-height: 1; }%n",
                 px(Math.max(0, margins.bottom() - PAGE_NUMBER_BELOW_TEXT))));
-        // the title page (spec, 6.8): the title at a third of the page
+        // the title page: the title at a third of the page
         css.append(String.format(Locale.ROOT, ".page.titlepage .titlepage_main { margin-top: %s; }%n",
                 px(Math.max(0, layout.paper().height() / 3 - margins.top()))));
         for (LineType type : PageLayout.ELEMENTS) {
@@ -55,7 +55,12 @@ final class HtmlPageLayout {
     }
 
     private static String rule(String selector, PageLayout.Spacing spacing) {
-        return String.format(Locale.ROOT, "%s { margin: %s %s %s %s; text-align: %s; }%n", selector,
+        return String.format(Locale.ROOT, "%s { %s }%n", selector, declarations(spacing));
+    }
+
+    /** The CSS declarations of {@code spacing}: its margins and its alignment. */
+    static String declarations(PageLayout.Spacing spacing) {
+        return String.format(Locale.ROOT, "margin: %s %s %s %s; text-align: %s;",
                 px(spacing.before()), px(spacing.right()), px(spacing.after()), px(spacing.left()),
                 spacing.alignment().name().toLowerCase(Locale.ROOT));
     }

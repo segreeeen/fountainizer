@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The colors of the whole editor (spec, 4.10): one color for every {@link PaletteRole}.
+ * The colors of the whole editor: one color for every {@link PaletteRole}.
  *
  * @param id       stays the same when the palette is renamed: a built-in name like {@code nord}, or
  *                 {@code custom-…} for one of the user's own

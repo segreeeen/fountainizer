@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 
 /**
  * Which entries of a list of the script details are open, by a key of each ({@code K}): an open entry shows more
- * below it (the speakers of a scene, the fields of a character; spec, 4.28, 4.35). The arrow before an entry
+ * below it (the speakers of a scene, the fields of a character). The arrow before an entry
  * shows it, and a click on the arrow opens or closes the entry without going to it.
  */
 final class OpenEntries<K> {

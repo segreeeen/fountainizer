@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.Value;
 import java.util.Objects;
 
 /**
- * How far something is (spec 7.8), as a bar from 0 to 1, such as a download. While it is not known how far, the bar
+ * How far something is, as a bar from 0 to 1, such as a download. While it is not known how far, the bar
  * moves without showing a share: for a value below 0, such as {@link #UNKNOWN}.
  */
 public final class Progress implements Component {

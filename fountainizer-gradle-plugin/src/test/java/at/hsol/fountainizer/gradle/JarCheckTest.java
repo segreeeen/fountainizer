@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The check of a plugin JAR (plugin spec, 4.2). The plugins are compiled here against stand-ins: a module
+ * The check of a plugin JAR. The plugins are compiled here against stand-ins: a module
  * {@code fountainizer.plugin.api} with the interface {@code Plugin}, and empty modules with the names of JavaFX, of
  * a module of the editor and of a library.
  */

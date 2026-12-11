@@ -17,7 +17,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 /**
- * The view "Notizen" of the script details (spec, 4.19): the notes of the script in front, in their order in the
+ * The view "Notizen" of the script details: the notes of the script in front, in their order in the
  * script, numbered, with their text and line. Choosing a note puts the cursor before its {@code [[} and shows it in
  * the editor ({@link DetailsList}). The list follows the text: it changes whenever the script has been parsed.
  */

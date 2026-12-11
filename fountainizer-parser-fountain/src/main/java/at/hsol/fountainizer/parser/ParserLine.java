@@ -1,9 +1,13 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.hsol.fountainizer.core.api.types.HeadingType;
 import at.hsol.fountainizer.core.api.types.LineType;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 
 public class ParserLine implements Line {
@@ -16,6 +20,12 @@ public class ParserLine implements Line {
 
     private LineType type;
 	private HeadingType headingType;
+    /** For a line of {@link LineType#CUSTOM}: its type; else null. */
+    private CustomLineType customType;
+    /** The markup of the parser's extensions, in the order it is tried. */
+    private List<InlineMarkup> inlineMarkups = List.of();
+    /** For a line of a type of an extension: its text as it was written, before the type formatted it; else null. */
+    private String textAsWritten;
 	private Function<ParserLine, ParserLine> getPreviousLineFunction;
     private Function<ParserLine, ParserLine> getNextLineFunction;
 
@@ -77,7 +87,35 @@ public class ParserLine implements Line {
 	}
 
 	public EmphasizedText getRichString() {
-		return new EmphasizedText(getText(), null);
+		EmphasizedText rich = inlineMarkups.isEmpty()
+				? new EmphasizedText(getText(), null)
+				: EmphasizedText.withMarkups(getText(), inlineMarkups);
+		if (customType != null) {
+			// the emphasis of the type goes on the whole line, on top of what is written in it
+			rich.emphasizeAll(customType.bold(), customType.italic(), customType.underlined());
+		}
+		return rich;
+	}
+
+	@Override
+	public Optional<CustomLineType> getCustomType() {
+		return Optional.ofNullable(customType);
+	}
+
+	void setCustomType(CustomLineType customType) {
+		this.customType = customType;
+	}
+
+	String getTextAsWritten() {
+		return textAsWritten;
+	}
+
+	void setTextAsWritten(String textAsWritten) {
+		this.textAsWritten = textAsWritten;
+	}
+
+	void setInlineMarkups(List<InlineMarkup> inlineMarkups) {
+		this.inlineMarkups = inlineMarkups;
 	}
 
 	void setType(LineType type) {

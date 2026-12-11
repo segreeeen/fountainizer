@@ -6,7 +6,7 @@ import at.hsol.fountainizer.plugin.component.Item;
 import java.util.Optional;
 
 /**
- * What an action is started for (spec 7.1): from the menu bar, the toolbar or with its shortcut, the script in the
+ * What an action is started for: from the menu bar, the toolbar or with its shortcut, the script in the
  * selected tab of the window; from the context menu of a tab, the script of that tab. The editor makes it.
  */
 public interface ActionContext {

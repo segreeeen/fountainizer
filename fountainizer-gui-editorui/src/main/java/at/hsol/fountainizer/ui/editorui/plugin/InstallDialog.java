@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Asks before a plugin is installed (plugin spec, 4.3, 4.4): what it is, whether it replaces an installed version, the
+ * Asks before a plugin is installed: what it is, whether it replaces an installed version, the
  * checksum of the file with a field for the one the author published, and the permissions it asks for. It is
  * installed only if the user agrees, and never if the checksums differ.
  */

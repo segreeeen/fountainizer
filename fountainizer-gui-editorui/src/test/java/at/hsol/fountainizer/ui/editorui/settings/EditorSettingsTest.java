@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Settings from the file; the defaults of the spec for anything missing or wrong. */
+/** Settings from the file; the defaults for anything missing or wrong. */
 class EditorSettingsTest {
 
     @TempDir
@@ -26,7 +26,7 @@ class EditorSettingsTest {
         assertEquals(false, settings.autosave());
         assertEquals(1000, settings.editsPerVersion());
         assertNull(settings.keepVersions()); // kept for ever
-        assertTrue(settings.screenplayLayout()); // spec 4.11: on by default
+        assertTrue(settings.screenplayLayout()); // on by default
     }
 
     @Test

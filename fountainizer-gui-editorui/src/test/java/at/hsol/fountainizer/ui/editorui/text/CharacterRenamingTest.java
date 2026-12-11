@@ -11,7 +11,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Where a character's name stands, to rename it: only in character lines (spec, 4.35). */
+/** Where a character's name stands, to rename it: only in character lines. */
 class CharacterRenamingTest {
 
     private static List<String> found(String text, Map<Integer, LineType> types, String... names) {

@@ -10,7 +10,7 @@ import java.nio.file.Path;
 import java.util.ResourceBundle;
 import java.util.concurrent.Executor;
 
-/** Everything a plugin can do in the editor; the editor hands it to {@link Plugin#start} (spec 6.1). */
+/** Everything a plugin can do in the editor; the editor hands it to {@link Plugin#start}. */
 public interface PluginContext {
 
     /** The plugin's name, version and so on, from {@code META-INF/fountainizer-plugin.properties} in its JAR. */
@@ -29,13 +29,13 @@ public interface PluginContext {
     PluginSettings settings();
 
     /**
-     * The plugin's own folder, {@code ~/.fountainizer/plugin-data/<id>/}, for files it keeps, such as speech models
-     * (spec 8.8). It stays when the plugin is updated, and goes only when the user removes the plugin with its data.
+     * The plugin's own folder, {@code ~/.fountainizer/plugin-data/<id>/}, for files it keeps, such as speech models.
+     * It stays when the plugin is updated, and goes only when the user removes the plugin with its data.
      * Made when it is first asked for.
      */
     Path dataDirectory();
 
-    /** The plugin's secrets, such as API keys, kept apart from its settings (spec 8.8). */
+    /** The plugin's secrets, such as API keys, kept apart from its settings. */
     Secrets secrets();
 
     /**
@@ -46,12 +46,12 @@ public interface PluginContext {
 
     /**
      * For work that takes long, such as downloads or speech recognition, so that the plugin's own thread stays free
-     * for the next call from the editor (spec 6.2).
+     * for the next call from the editor.
      */
     Executor background();
 
     /**
-     * Runs work on the plugin's own thread, after everything that is already waiting there (spec 6.2). Useful for
+     * Runs work on the plugin's own thread, after everything that is already waiting there. Useful for
      * messages that arrive on a thread of a network library: handed over here, they run one after the other with the
      * plugin's events, and the plugin needs no locks.
      */
@@ -59,7 +59,7 @@ public interface PluginContext {
 
     /**
      * A value of the plugin's own that building blocks can watch, for example the text "connected to 3 people" in
-     * the bar under the editor (spec 6.4).
+     * the bar under the editor.
      */
     <T> Variable<T> createVariable(T initialValue);
 }

@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 /**
- * The plugins of the editor (plugin spec, 4.3, 5, 6): loads them at the start, each on a thread of its own, tells them
+ * The plugins of the editor: loads them at the start, each on a thread of its own, tells them
  * what the editor does (windows, scripts, the window in front) and stops them when the editor closes. The management
  * installs, switches and removes them here; that takes effect with the next start.
  * <p>
@@ -43,7 +43,7 @@ public final class PluginHost {
     private static final System.Logger LOG = System.getLogger(PluginHost.class.getName());
     /**
      * The system property with the folder of a plugin under development, laid out like an installed one: started
-     * with the editor in addition to those installed, always on, with the permissions it asks for (plugin spec, 4.2).
+     * with the editor in addition to those installed, always on, with the permissions it asks for.
      * {@code runFountainizer} of the Gradle plugin sets it.
      */
     public static final String DEVELOPMENT_PROPERTY = "fountainizer.devPlugin";
@@ -143,7 +143,7 @@ public final class PluginHost {
         background.shutdownNow();
     }
 
-    /** The plugin in {@code folder} failed in its start and stays off (spec, 5.4). Call from any thread. */
+    /** The plugin in {@code folder} failed in its start and stays off. Call from any thread. */
     void startFailed(Path folder, String reason) {
         Platform.runLater(() -> started.put(folder, new Started(InstalledPlugin.Status.FAILED, reason)));
     }
@@ -184,7 +184,7 @@ public final class PluginHost {
         return "plugins." + id + ".permissions";
     }
 
-    // ---- The management (spec, 4.3), on the JavaFX thread ----
+    // ---- The management, on the JavaFX thread ----
 
     /** Every plugin in the plugins folder, with what the user changed since the start. */
     public List<InstalledPlugin> installed() {

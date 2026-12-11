@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A list of {@link Item}s like the editor's own lists of scenes and characters (spec 7.3, 7.8): with a field above
+ * A list of {@link Item}s like the editor's own lists of scenes and characters: with a field above
  * it to filter, a click to go to an entry, the keyboard, and a context menu. It follows {@code items}.
  *
  * <pre>{@code

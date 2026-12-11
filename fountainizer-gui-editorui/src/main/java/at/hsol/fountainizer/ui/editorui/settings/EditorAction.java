@@ -12,8 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Everything the user can do with a shortcut (spec, 4.13): the File menu, the toolbar over the editor (spec, 4.12),
- * completing a name, the keys on lines, and the View menu (4.45). Each action has a default shortcut, or none; the
+ * Everything the user can do with a shortcut: the File menu, the toolbar over the editor,
+ * completing a name, the keys on lines, and the View menu. Each action has a default shortcut, or none; the
  * current ones are in {@link Shortcuts}.
  */
 public enum EditorAction implements Command {
@@ -45,28 +45,28 @@ public enum EditorAction implements Command {
 
     /** Ctrl, not the platform's shortcut key: Cmd+Space opens the search on a Mac. */
     COMPLETE_NAME(Group.EDITOR, "Ctrl+Space", MessageKey.ACTION_COMPLETE_NAME),
-    /** The zoom of all editors (spec, 4.21); with the keypad's keys, too ({@link #KEYPAD_ZOOM}). */
+    /** The zoom of all editors; with the keypad's keys, too ({@link #KEYPAD_ZOOM}). */
     ZOOM_IN(Group.EDITOR, "Shortcut+Plus", MessageKey.ACTION_ZOOM_IN, MessageKey.ACTION_ZOOM_IN_TIP),
     ZOOM_OUT(Group.EDITOR, "Shortcut+Minus", MessageKey.ACTION_ZOOM_OUT, MessageKey.ACTION_ZOOM_OUT_TIP),
     ZOOM_RESET(Group.EDITOR, "Shortcut+0", MessageKey.ACTION_ZOOM_RESET, MessageKey.ACTION_ZOOM_RESET_TIP),
-    /** The search bar (spec, 4.32). */
+    /** The search bar. */
     FIND(Group.EDITOR, "Shortcut+F", MessageKey.ACTION_FIND),
-    /** Search and replace (spec, 4.30). */
+    /** Search and replace. */
     FIND_REPLACE(Group.EDITOR, "Shortcut+H", MessageKey.ACTION_FIND_REPLACE),
-    /** Enter: a new element, an empty line above it (spec, 4.38, 4.45). */
+    /** Enter: a new element, an empty line above it. */
     NEW_ELEMENT(Group.EDITOR, "Enter", MessageKey.ACTION_NEW_ELEMENT),
-    /** Shift+Enter: exactly one line break (spec, 4.38, 4.45). */
+    /** Shift+Enter: exactly one line break. */
     NEW_LINE(Group.EDITOR, "Shift+Enter", MessageKey.ACTION_NEW_LINE),
-    /** The line, or the take in a character line, one up or down (spec, 4.39). */
+    /** The line, or the take in a character line, one up or down. */
     MOVE_UP(Group.EDITOR, "Shortcut+Shift+Up", MessageKey.ACTION_MOVE_UP),
     MOVE_DOWN(Group.EDITOR, "Shortcut+Shift+Down", MessageKey.ACTION_MOVE_DOWN),
-    /** The editor one line up or down, the cursor where it is (spec, 4.40). */
+    /** The editor one line up or down, the cursor where it is. */
     SCROLL_UP(Group.EDITOR, "Shortcut+Up", MessageKey.ACTION_SCROLL_UP),
     SCROLL_DOWN(Group.EDITOR, "Shortcut+Down", MessageKey.ACTION_SCROLL_DOWN),
-    /** The scene or character at the cursor in the script details, as Strg+Klick (spec, 4.37). */
+    /** The scene or character at the cursor in the script details, as Strg+Klick. */
     SHOW_IN_DETAILS(Group.EDITOR, "Shortcut+Enter", MessageKey.ACTION_SHOW_IN_DETAILS),
 
-    /** The entries of the View menu (spec, 4.45): show or hide a pane, and the layout as at first. */
+    /** The entries of the View menu: show or hide a pane, and the layout as at first. */
     TOOLBAR(Group.VIEW, null, MessageKey.MENU_VIEW_TOOLBAR),
     SEARCH(Group.VIEW, null, MessageKey.MENU_VIEW_SEARCH),
     PREVIEW(Group.VIEW, null, MessageKey.MENU_VIEW_PREVIEW),
@@ -143,7 +143,7 @@ public enum EditorAction implements Command {
         return Optional.ofNullable(defaultShortcut).map(KeyCombination::valueOf);
     }
 
-    /** The actions that type a line break may have Enter alone, and Shift+Enter (spec, 4.45). */
+    /** The actions that type a line break may have Enter alone, and Shift+Enter. */
     @Override
     public boolean takesPlainEnter() {
         return this == NEW_ELEMENT || this == NEW_LINE;

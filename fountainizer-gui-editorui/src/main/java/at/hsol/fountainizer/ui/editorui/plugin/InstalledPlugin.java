@@ -9,7 +9,7 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
- * A plugin in the plugins folder, as the management shows it (plugin spec, 4.3).
+ * A plugin in the plugins folder, as the management shows it.
  *
  * @param folder  where it is installed
  * @param info    what it says about itself; empty if its JAR cannot be read
@@ -28,9 +28,9 @@ public record InstalledPlugin(Path folder, Optional<PluginInfo> info, Status sta
         ACTIVE,
         /** Switched off by the user. */
         OFF,
-        /** Not loaded: not a plugin this editor can load (spec, 5.1, 5.3). */
+        /** Not loaded: not a plugin this editor can load. */
         INCOMPATIBLE,
-        /** Loaded, but it failed in its start (5.4). */
+        /** Loaded, but it failed in its start. */
         FAILED,
         /** Installed after the start. */
         NEW
@@ -46,7 +46,7 @@ public record InstalledPlugin(Path folder, Optional<PluginInfo> info, Status sta
         return info.map(PluginInfo::name).orElse(folder.getFileName().toString());
     }
 
-    /** The permissions it asks for that the user did not grant it (spec, 4.4). */
+    /** The permissions it asks for that the user did not grant it. */
     public Set<String> notGranted() {
         return info.map(plugin -> plugin.permissions().stream().filter(permission -> !granted.contains(permission))
                 .collect(Collectors.toCollection(TreeSet::new))).<Set<String>>map(set -> set).orElse(Set.of());

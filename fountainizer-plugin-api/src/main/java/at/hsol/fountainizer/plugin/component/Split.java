@@ -2,7 +2,7 @@ package at.hsol.fountainizer.plugin.component;
 
 import java.util.Objects;
 
-/** Two components next to each other or one above the other, with a border between them to drag (spec 7.8). */
+/** Two components next to each other or one above the other, with a border between them to drag. */
 public final class Split implements Component {
 
     private final Component first;

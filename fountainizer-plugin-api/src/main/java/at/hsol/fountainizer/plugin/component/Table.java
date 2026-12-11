@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * A table (spec 7.8): rows of things, and columns with a heading and a text for each row. A click on a heading
+ * A table: rows of things, and columns with a heading and a text for each row. A click on a heading
  * sorts by that column (numbers as numbers); a row can be selected. It follows {@code rows}.
  *
  * <pre>{@code

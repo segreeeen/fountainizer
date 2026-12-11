@@ -14,7 +14,7 @@ import javafx.scene.layout.VBox;
 import java.util.Optional;
 
 /**
- * Asks at the start whether the last session is restored (spec, 4.8), with a box to give the same answer at every
+ * Asks at the start whether the last session is restored, with a box to give the same answer at every
  * start without asking.
  */
 public final class SessionDialog {

@@ -37,7 +37,7 @@ public final class CharacterDetailsBlock {
     private static final String GENDER = "Gender";
     private static final String TRAITS = "Traits";
     private static final String BACKGROUND = "Background";
-    /** Names, comma separated (spec, 6.12); several words, so not matched by {@link #KEY}. */
+    /** Names, comma separated; several words, so not matched by {@link #KEY}. */
     private static final String NOT_TYPO_OF = "Not a typo of";
     private static final Pattern NOT_TYPO_OF_LINE = Pattern.compile(
             Pattern.quote(NOT_TYPO_OF) + ":[ \t]*(.*)", Pattern.CASE_INSENSITIVE);

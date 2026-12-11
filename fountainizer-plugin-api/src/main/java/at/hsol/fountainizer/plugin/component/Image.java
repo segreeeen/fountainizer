@@ -3,7 +3,7 @@ package at.hsol.fountainizer.plugin.component;
 import java.util.Objects;
 
 /**
- * A picture (spec 7.8), such as a logo, in its own size; the editor scales it with the zoom. PNG, JPEG and GIF are
+ * A picture, such as a logo, in its own size; the editor scales it with the zoom. PNG, JPEG and GIF are
  * understood. A picture in the plugin's JAR is read by the plugin itself:
  *
  * <pre>{@code

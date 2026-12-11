@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Loading plugins (plugin spec, 5.1, 6.3, 6.5): each test builds plugin JARs in a folder, as the management will
+ * Loading plugins: each test builds plugin JARs in a folder, as the management will
  * install them, compiled here against the modules the editor runs with.
  */
 class PluginLoaderTest {

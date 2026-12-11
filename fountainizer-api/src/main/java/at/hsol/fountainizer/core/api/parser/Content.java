@@ -37,4 +37,13 @@ public interface Content extends Iterable<Line> {
 
     Map<LineType, List<Line>> getTitlepageLines();
 
+    /**
+     * The lines of the keys of the title page that extensions add, by the key as the extension
+     * has it, in the order of the script; those that are printed are also in {@link #getTitlepageLines()}. Empty
+     * without extensions.
+     */
+    default Map<String, List<Line>> getCustomTitlePageFields() {
+        return Map.of();
+    }
+
 }

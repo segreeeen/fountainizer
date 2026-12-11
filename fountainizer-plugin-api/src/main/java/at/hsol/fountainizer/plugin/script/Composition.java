@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.Registration;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Provisional text (spec 8.4), such as what speech recognition guesses before a sentence is done; made with
+ * Provisional text, such as what speech recognition guesses before a sentence is done; made with
  * {@link ScriptHandle#compose()}:
  * <pre>{@code
  * Composition c = script.compose();   // at the cursor; replaces the selection only when taken over

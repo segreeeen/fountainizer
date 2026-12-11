@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * A tab of a plugin in the editor's settings (plugin spec, 7.5), kept in {@link Extensions}. The settings are opened
+ * A tab of a plugin in the editor's settings, kept in {@link Extensions}. The settings are opened
  * from a window, so each time they open, the tab makes its page for that window.
  *
  * @param name on the tab

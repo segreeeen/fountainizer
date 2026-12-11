@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** An action that is held (plugin spec, 7.1): pressed and released, or both at once from a menu. */
+/** An action that is held: pressed and released, or both at once from a menu. */
 class WindowActionTest {
 
     private final List<String> done = new ArrayList<>();

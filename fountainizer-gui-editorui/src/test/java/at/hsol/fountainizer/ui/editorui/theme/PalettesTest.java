@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The palettes of spec 4.10: built-in ones, own ones in files, the choice in the settings. */
+/** The palettes of the editor: built-in ones, own ones in files, the choice in the settings. */
 class PalettesTest {
 
     /** WCAG contrast that text must have on its background to be read without effort, for large text. */

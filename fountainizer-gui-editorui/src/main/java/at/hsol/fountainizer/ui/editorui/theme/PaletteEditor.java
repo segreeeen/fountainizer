@@ -48,7 +48,7 @@ import java.util.stream.Stream;
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * Chooses and changes the color palette (spec, 4.10), in the settings: a color picker and a hex field for every
+ * Chooses and changes the color palette, in the settings: a color picker and a hex field for every
  * role, and a preview of a few script lines. Built-in palettes stay as they are: changing one makes an own copy.
  * Nothing is saved here; {@link #changes()} tells what to save once the settings are confirmed.
  */

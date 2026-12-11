@@ -3,7 +3,7 @@ package at.hsol.fountainizer.plugin.ui;
 import at.hsol.fountainizer.plugin.Registration;
 
 /**
- * Something that takes a while, shown in the bar under the editor (spec 7.7), such as downloading a speech model:
+ * Something that takes a while, shown in the bar under the editor, such as downloading a speech model:
  * its title, a text, and how far it is. Closing it takes it away, when the work is done or has failed. Can be used
  * from any thread.
  */

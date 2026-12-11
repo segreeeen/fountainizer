@@ -2,6 +2,7 @@ package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.parser.StylizedText;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,6 +29,20 @@ public class EmphasizedText implements StylizedText {
 		this.rawText = null;
 	}
 
+	/**
+	 * {@code rawText} with its emphasis, and with {@code markups} of extensions, in the order
+	 * they are tried where two could start.
+	 */
+	static EmphasizedText withMarkups(String rawText, List<InlineMarkup> markups) {
+		return new EmphasizedText(rawText, markups);
+	}
+
+	/** Private, so {@code new EmphasizedText(text, null)} keeps meaning the constructor below. */
+	private EmphasizedText(String rawText, List<InlineMarkup> markups) {
+		this.rawText = rawText;
+		this.formattings = parse(rawText, markups);
+	}
+
 	EmphasizedText(String rawText, EmphasizedTextPart formattedText) {
 		formattings = new LinkedList<>();
 		this.rawText = rawText;
@@ -39,6 +54,21 @@ public class EmphasizedText implements StylizedText {
 			formattings.add(formattedText);
 		}
 
+	}
+
+	/** Makes every part bold, italic or underlined where {@code true}, keeping the emphasis it has. */
+	void emphasizeAll(boolean bold, boolean italic, boolean underline) {
+		for (EmphasizedTextPart part : formattings) {
+			if (bold) {
+				part.setBold(true);
+			}
+			if (italic) {
+				part.setItalic(true);
+			}
+			if (underline) {
+				part.setUnderline(true);
+			}
+		}
 	}
 
 	@Override
@@ -91,7 +121,19 @@ public class EmphasizedText implements StylizedText {
 	}
 
 	LinkedList<EmphasizedTextPart> parse(String rawText) {
-		char[] text = rawText.toCharArray();
+		return parse(rawText, List.of());
+	}
+
+	/**
+	 * The parts of {@code rawText}. Markup of extensions is found first and its marks are taken out; then emphasis is
+	 * paired over the whole text as always; last, the parts are split where markup starts and ends. So emphasis can
+	 * be around markup and inside it. Text in hidden markup is not a part at all.
+	 */
+	LinkedList<EmphasizedTextPart> parse(String rawText, List<InlineMarkup> markups) {
+		// 0) Find the markup of extensions, and take its marks out: markupAt tells what markup each character is in.
+		List<InlineMarkup> markupAt = new ArrayList<>(rawText.length());
+		String withoutMarks = markups.isEmpty() ? rawText : withoutMarks(rawText, markups, markupAt);
+		char[] text = withoutMarks.toCharArray();
 
 		// 1) Find all potential markers.
 		List<Marker> markers = new ArrayList<>();
@@ -128,17 +170,26 @@ public class EmphasizedText implements StylizedText {
 		Stack<EmphasisIndicator> active = new Stack<>();
 		StringBuilder current = new StringBuilder();
 
+		InlineMarkup currentMarkup = null; // the markup the text in current is in
 		int pos = 0;
 		while (pos < text.length) {
 			Marker m = paired.get(pos);
 			if (m == null) {
+				InlineMarkup here = markupAt.isEmpty() ? null : markupAt.get(pos);
+				if (here != currentMarkup) {
+					if (!current.isEmpty()) {
+						add(formats, current.toString(), emphasesOf(active), currentMarkup);
+						current.setLength(0);
+					}
+					currentMarkup = here;
+				}
 				current.append(text[pos]);
 				pos++;
 				continue;
 			}
 
 			if (!current.isEmpty()) {
-				formats.add(new EmphasizedTextPart(current.toString(), emphasesOf(active)));
+				add(formats, current.toString(), emphasesOf(active), currentMarkup);
 				current.setLength(0);
 			}
 			if (!active.isEmpty() && active.peek().pairsWith(m.indicator)) {
@@ -149,8 +200,56 @@ public class EmphasizedText implements StylizedText {
 			pos += m.length();
 		}
 
-		formats.add(new EmphasizedTextPart(current.toString(), emphasesOf(active)));
+		// the last part may be empty, after a closing mark, as it always was; it is then in no markup
+		add(formats, current.toString(), emphasesOf(active), current.isEmpty() ? null : currentMarkup);
+		if (formats.isEmpty()) {
+			formats.add(new EmphasizedTextPart("", List.of())); // a text always has a part, if only hidden text
+		}
 		return formats;
+	}
+
+	/** Adds a part with {@code text}; with the style of {@code markup}, if there is one, and none if it is hidden. */
+	private static void add(List<EmphasizedTextPart> formats, String text, List<Emphasis> emphases,
+							InlineMarkup markup) {
+		if (markup != null && markup.style() == InlineMarkup.Style.HIDDEN) {
+			return;
+		}
+		EmphasizedTextPart part = new EmphasizedTextPart(text, emphases);
+		if (markup != null) {
+			part.applyMarkup(markup);
+		}
+		formats.add(part);
+	}
+
+	/**
+	 * {@code rawText} without the marks of {@code markups}, from left to right: where an opening mark has a closing
+	 * one after it, the text between is in that markup, and does not nest. Fills {@code markupAt} with the markup of
+	 * each character of the result, null for none.
+	 */
+	private static String withoutMarks(String rawText, List<InlineMarkup> markups, List<InlineMarkup> markupAt) {
+		StringBuilder result = new StringBuilder(rawText.length());
+		int pos = 0;
+		scan:
+		while (pos < rawText.length()) {
+			for (InlineMarkup markup : markups) {
+				if (rawText.startsWith(markup.open(), pos)) {
+					int start = pos + markup.open().length();
+					int closeAt = rawText.indexOf(markup.close(), start);
+					if (closeAt >= 0) {
+						result.append(rawText, start, closeAt);
+						for (int i = start; i < closeAt; i++) {
+							markupAt.add(markup);
+						}
+						pos = closeAt + markup.close().length();
+						continue scan;
+					}
+				}
+			}
+			result.append(rawText.charAt(pos));
+			markupAt.add(null);
+			pos++;
+		}
+		return result.toString();
 	}
 
 	private static LinkedList<Emphasis> emphasesOf(Stack<EmphasisIndicator> active) {

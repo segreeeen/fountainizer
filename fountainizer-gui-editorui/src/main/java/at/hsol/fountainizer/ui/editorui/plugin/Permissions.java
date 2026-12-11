@@ -5,7 +5,7 @@ import at.hsol.fountainizer.ui.editorui.common.Messages;
 
 import java.util.Map;
 
-/** The permissions a plugin can ask for (plugin spec, 4.4), each with a sentence that explains it. */
+/** The permissions a plugin can ask for, each with a sentence that explains it. */
 final class Permissions {
 
     private static final Map<String, MessageKey> KNOWN = Map.of(

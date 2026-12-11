@@ -109,7 +109,7 @@ public abstract class Options {
 		this.pageLayout = Objects.requireNonNull(pageLayout);
 	}
 
-	/** What the character page prints of each character besides name and takes, if noted (spec, 6.9). */
+	/** What the character page prints of each character besides name and takes, if noted. */
 	public Set<CharacterPageDetail> characterPageDetails() {
 		return EnumSet.copyOf(characterPageDetails); // in the order of the enum
 	}

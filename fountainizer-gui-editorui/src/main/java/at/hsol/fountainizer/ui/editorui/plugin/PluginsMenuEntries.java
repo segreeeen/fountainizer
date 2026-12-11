@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The entries of one plugin in the menu "Plugins" (plugin spec, 7.2): its actions and submenus there, one of them
+ * The entries of one plugin in the menu "Plugins": its actions and submenus there, one of them
  * directly, several in a submenu with the plugin's name. Changed on the JavaFX thread only.
  */
 final class PluginsMenuEntries {

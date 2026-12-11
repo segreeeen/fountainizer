@@ -8,7 +8,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * The editor's own history for undo and redo (plugin spec, 12.2), in place of the one of RichTextFX. It behaves as
+ * The editor's own history for undo and redo, in place of the one of RichTextFX. It behaves as
  * that one did, but for one thing:
  * <ul>
  *     <li>a change that follows right on the one before (typing on, pasting where the typing ended, the backspace key

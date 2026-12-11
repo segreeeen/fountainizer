@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * Asks how a script is exported (spec, 4.4): formats, where to, and what the output contains. The same options as
+ * Asks how a script is exported: formats, where to, and what the output contains. The same options as
  * simplegui.
  */
 public final class ExportDialog {

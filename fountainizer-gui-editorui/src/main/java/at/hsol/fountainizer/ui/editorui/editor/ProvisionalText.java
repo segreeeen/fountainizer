@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Text that is not yet part of the script, such as what speech recognition guesses before a sentence is done
- * (plugin spec, 8.4). It is shown at its place, underlined and dimmed, on a layer above the text: it is not parsed,
+ * Text that is not yet part of the script, such as what speech recognition guesses before a sentence is done.
+ * It is shown at its place, underlined and dimmed, on a layer above the text: it is not parsed,
  * saved, backed up, found or undone, and no change of the text is told for it. When it is taken over
  * ({@link #commit}), it replaces the selection it was started on, as one step for undo.
  * <p>

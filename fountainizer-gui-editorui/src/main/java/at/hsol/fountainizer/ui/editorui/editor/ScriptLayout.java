@@ -14,17 +14,17 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * The screenplay layout of the editor (spec, 4.11): every line is indented as the PDF prints it. Only display: the
+ * The screenplay layout of the editor: every line is indented as the PDF prints it. Only display: the
  * indents are paddings of the paragraphs, the text itself gets no spaces.
  * <p>
- * The indents come from the page layout of the print ({@link PageLayout}, spec 4.14), in points of a page where one
+ * The indents come from the page layout of the print ({@link PageLayout}), in points of a page where one
  * character is {@link PdfLayout#CHARACTER_WIDTH} wide; they are turned into characters of the editor's font, so the
  * editor wraps where the print does. The space before an element is added to the small space above headings.
  */
 public final class ScriptLayout {
 
     private static final String PREFIX = "layout-";
-    /** Style class of the last line: the empty space below the text is its bottom padding (spec, 4.15). */
+    /** Style class of the last line: the empty space below the text is its bottom padding. */
     static final String END = "script-end";
     /** The line types that are indented; the others (title page, empty lines …) are not. */
     private static final Set<LineType> LAID_OUT = EnumSet.of(LineType.HEADING, LineType.CHARACTER,
@@ -33,7 +33,7 @@ public final class ScriptLayout {
 
     /**
      * Space above a heading in the editor, in characters of its font: 6 px at 100 % (the print has 15 pt, too much
-     * between editor lines); it grows with the zoom (spec, 4.21).
+     * between editor lines); it grows with the zoom.
      */
     private static final double HEADING_SPACE = 2.0 / 3;
 
@@ -64,7 +64,7 @@ public final class ScriptLayout {
     /**
      * The stylesheet of the layout for an editor.
      *
-     * @param layout         the page layout of the print (spec, 4.14)
+     * @param layout         the page layout of the print
      * @param characterWidth width of one character of the editor's font, in px
      * @param available      width the text of a line can have in the editor, in px
      */
@@ -102,7 +102,7 @@ public final class ScriptLayout {
         return css.toString();
     }
 
-    /** Where the name of a character line starts, from the start of the text, in px (for its take number, 4.22). */
+    /** Where the name of a character line starts, from the start of the text, in px (for its take number). */
     static double characterIndent(PageLayout layout, double characterWidth) {
         return layout.spacing(LineType.CHARACTER).left() * characterWidth / PdfLayout.CHARACTER_WIDTH;
     }
@@ -113,7 +113,7 @@ public final class ScriptLayout {
     }
 
     /**
-     * The size of the text and of the line numbers (spec, 4.21).
+     * The size of the text and of the line numbers.
      *
      * @param textSize       of the script, in px
      * @param lineNumberSize of the line numbers, in px

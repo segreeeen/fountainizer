@@ -9,8 +9,7 @@ import at.hsol.fountainizer.ui.editorui.window.MenuEntry;
 import at.hsol.fountainizer.ui.editorui.window.Menus;
 
 /**
- * Puts the menu entries of one plugin, its actions and submenus, into the menu a {@link Place} names (plugin spec,
- * 7.2): into a menu of the editor at the end, in the plugin's block; into the menu "Plugins" through
+ * Puts the menu entries of one plugin, its actions and submenus, into the menu a {@link Place} names: into a menu of the editor at the end, in the plugin's block; into the menu "Plugins" through
  * {@link PluginsMenuEntries}; into the plugin's own menus by their ids. On the JavaFX thread only.
  */
 final class PluginMenus {

@@ -5,8 +5,8 @@ import at.hsol.fountainizer.plugin.Variable;
 import java.util.Objects;
 
 /**
- * A button that stays pressed in while it is on (spec 7.8), such as "listen". It shows {@code on} and writes every
- * click into it; a setting, for example, is a variable (spec 8.8).
+ * A button that stays pressed in while it is on, such as "listen". It shows {@code on} and writes every
+ * click into it; a setting, for example, is a variable.
  */
 public final class Toggle implements Component {
 

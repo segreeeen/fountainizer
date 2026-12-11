@@ -25,7 +25,7 @@ import java.util.function.Function;
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * The tab "Page" of the settings (spec, 4.14): paper, template, and every margin and spacing in mm.
+ * The tab "Page" of the settings: paper, template, and every margin and spacing in mm.
  * <ul>
  *   <li>Choosing a template fills in its values; choosing other paper lays the template out for it anew.</li>
  *   <li>Changing a value makes the values the user's own ("Own"); other paper keeps them.</li>

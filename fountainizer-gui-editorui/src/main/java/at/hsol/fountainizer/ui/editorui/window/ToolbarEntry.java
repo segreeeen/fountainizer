@@ -4,7 +4,7 @@ import javafx.scene.Node;
 
 import java.util.function.Supplier;
 
-/** An entry of the toolbar of the windows (spec, 4.31), as it is kept in {@link Extensions}. */
+/** An entry of the toolbar of the windows, as it is kept in {@link Extensions}. */
 public sealed interface ToolbarEntry {
 
     /** A line between buttons of one block. Between two blocks the line comes by itself. */

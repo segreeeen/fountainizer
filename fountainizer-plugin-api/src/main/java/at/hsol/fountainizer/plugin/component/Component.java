@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.internal.Shaped;
 import at.hsol.fountainizer.plugin.ui.Icon;
 
 /**
- * A part of the window that a plugin describes with building blocks (spec 7.8), such as a column with a heading and
+ * A part of the window that a plugin describes with building blocks, such as a column with a heading and
  * a list. The editor builds it, draws it in its own look (palette, font, zoom) and keeps it up to date; the plugin
  * writes no JavaFX code. Components are descriptions that never change: they can be kept, reused and put together
  * with ordinary Java methods.

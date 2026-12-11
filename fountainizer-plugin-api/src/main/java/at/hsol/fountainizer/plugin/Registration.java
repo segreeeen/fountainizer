@@ -1,8 +1,8 @@
 package at.hsol.fountainizer.plugin;
 
 /**
- * Something a plugin has added to the editor, such as a listener or a menu entry. {@link #close()} removes it again
- * (spec 6.1); closing it a second time does nothing. Things that are never closed stay until the editor closes.
+ * Something a plugin has added to the editor, such as a listener or a menu entry. {@link #close()} removes it again;
+ * closing it a second time does nothing. Things that are never closed stay until the editor closes.
  */
 @FunctionalInterface
 public interface Registration extends AutoCloseable {

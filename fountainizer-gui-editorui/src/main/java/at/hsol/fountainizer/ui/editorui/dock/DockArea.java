@@ -40,13 +40,13 @@ import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
- * The editor of a window with the panes around it (spec, 4.18), laid out as its {@link DockLayout} says. Top and
+ * The editor of a window with the panes around it, laid out as its {@link DockLayout} says. Top and
  * bottom go over the whole width, left, editor and right lie between them; the borders between them can be moved.
  * A pane is moved with the list and the buttons in its header ({@link DockablePane}), or dragged by its header:
  * dropped near a side of the window, it is docked there (a marker shows where); dropped outside the window, it gets
  * a window of its own there. Closing that window docks it again.
  * <p>
- * A collapsed pane (spec, 4.20) is only the bar of its tabs, at the edge of its side, outside the borders that can be
+ * A collapsed pane is only the bar of its tabs, at the edge of its side, outside the borders that can be
  * moved; its side keeps its size for when it is opened again.
  */
 public final class DockArea {
@@ -61,7 +61,7 @@ public final class DockArea {
     /** How much of the window a side takes until its border is moved: half the width, a third of the height. */
     private static final double SIDE_SHARE = 0.5;
     private static final double TOP_BOTTOM_SHARE = 0.3;
-    /** The script details (spec, 4.20) are lists: alone at a side, this wide until the border is moved. */
+    /** The script details are lists: alone at a side, this wide until the border is moved. */
     private static final double DETAILS_WIDTH = 280;
     /** For the share of the script details while the window has no width yet. */
     private static final double ASSUMED_WIDTH = 1400;
@@ -362,7 +362,7 @@ public final class DockArea {
         DockablePane pane = panes.get(id);
         Stage stage = new Stage();
         stage.initOwner(owner);
-        stage.initStyle(StageStyle.EXTENDED); // the pane's header is its title bar (DockablePane, spec 4.24)
+        stage.initStyle(StageStyle.EXTENDED); // the pane's header is its title bar (DockablePane)
         stage.titleProperty().bind(Bindings.createStringBinding(
                 () -> Messages.get(MessageKey.DOCK_WINDOW_TITLE, pane.titleProperty().get(), owner.getTitle()),
                 pane.titleProperty(), owner.titleProperty()));

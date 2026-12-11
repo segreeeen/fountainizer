@@ -335,7 +335,7 @@ public final class BackupStore {
     }
 
     /**
-     * The text to show for a file in a restored session (spec, 4.8): the newest backup if it is newer than the
+     * The text to show for a file in a restored session: the newest backup if it is newer than the
      * file, else the file. A backup that differs from the file is kept as a version either way.
      */
     String textToRestore(String key, String fileText, Instant fileModified) {

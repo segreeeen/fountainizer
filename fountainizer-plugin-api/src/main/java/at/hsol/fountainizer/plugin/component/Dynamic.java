@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * A part whose structure follows a value (spec 7.8): when the value changes, the part is built anew, such as one row
+ * A part whose structure follows a value: when the value changes, the part is built anew, such as one row
  * for each person in a session. For a text or a color that changes, give the building block a {@link Value}
  * instead; that is cheaper.
  *

@@ -21,7 +21,7 @@ import java.util.Arrays;
 import java.util.function.IntFunction;
 
 /**
- * The take numbers of the character lines in the editor (spec, 4.22), as the preview shows them: in the font and
+ * The take numbers of the character lines in the editor, as the preview shows them: in the font and
  * color of the script, a character before the name, but only displayed: the text gets nothing. They are drawn with
  * the line numbers, as the graphic RichTextFX puts in front of every line. Where the indent of the name has room for
  * them (screenplay layout), they stand in it; else the text gets a margin like the margin of a page, and they stand
@@ -46,7 +46,7 @@ public final class TakeNumbers {
 
     /**
      * The take number of every line: for character lines the number of their take, else 0; all 0 when the script
-     * does not print take numbers ({@code shown}, "no take numbers" in its options, spec 4.17).
+     * does not print take numbers ({@code shown}, "no take numbers" in its options).
      */
     public static int[] of(Content parsed, int lineCount, boolean shown) {
         int[] numbers = new int[lineCount];

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Moves changes through others made at the same time (plugin spec, 8.3 and 12.2): two lists of changes, each made one
+ * Moves changes through others made at the same time: two lists of changes, each made one
  * after the other on the same text, become lists that can be made after each other, and both orders give the same
  * text. With it, changes from elsewhere are moved through what the user typed meanwhile, and the steps of the
  * history through changes from elsewhere.

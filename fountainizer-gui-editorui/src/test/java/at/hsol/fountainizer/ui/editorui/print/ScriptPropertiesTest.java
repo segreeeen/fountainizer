@@ -12,7 +12,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Title page and options in the text of a script (spec, 4.17). */
+/** Title page and options in the text of a script. */
 class ScriptPropertiesTest {
 
     private static final String URTEIL = """

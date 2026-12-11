@@ -3,8 +3,8 @@ package at.hsol.fountainizer.plugin.script;
 import java.util.Objects;
 
 /**
- * The text of a script with its cursor and selection at one moment, read together so that they fit each other (spec
- * 8.1). The version counts every change of the text; positions given to the editor name it (8.3).
+ * The text of a script with its cursor and selection at one moment, read together so that they fit each other.
+ * The version counts every change of the text; positions given to the editor name it.
  */
 public record Snapshot(String text, Selection selection) {
 

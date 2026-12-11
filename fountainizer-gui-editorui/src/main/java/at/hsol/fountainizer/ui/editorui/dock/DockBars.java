@@ -43,7 +43,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * The slim bars of a window (spec, 4.31, 4.32): the toolbar and the search bar, around the panes and the editor
+ * The slim bars of a window: the toolbar and the search bar, around the panes and the editor
  * ({@link DockArea}), at the outer edge of the window, or each in a small window of its own. A bar has a grip in
  * front: dragged to a side of the window, the bar is docked there; dragged out of the window, it floats there. A
  * click on its arrow, or the right mouse button on the grip, opens a menu: the sides, floating or docking again,
@@ -126,7 +126,7 @@ public final class DockBars {
         marker.setManaged(false);
         marker.setMouseTransparent(true);
         marker.setVisible(false);
-        dock.onUse(this::rebuild); // another layout, e.g. reset (spec, 4.18)
+        dock.onUse(this::rebuild); // another layout, e.g. reset
         owner.showingProperty().addListener((observable, was, showing) -> {
             if (showing) {
                 bars.values().stream().filter(entry -> entry.window != null).forEach(entry -> entry.window.show());
@@ -220,7 +220,7 @@ public final class DockBars {
         if (entry.window == null) {
             Stage window = new Stage();
             window.initOwner(owner);
-            window.initStyle(StageStyle.UNDECORATED); // moved by its grip (spec, 4.31)
+            window.initStyle(StageStyle.UNDECORATED); // moved by its grip
             window.setScene(new Scene(new StackPane()));
             DockLayout.Bounds bounds = placement(entry.id).bounds();
             boolean onAScreen = bounds != null

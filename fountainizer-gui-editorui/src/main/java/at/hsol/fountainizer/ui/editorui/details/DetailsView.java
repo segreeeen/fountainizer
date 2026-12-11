@@ -7,7 +7,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * A view of the script details (spec, 4.20), such as the scenes, kept in a register of the application. Every window
+ * A view of the script details, such as the scenes, kept in a register of the application. Every window
  * has its own script details, so each makes its own content of the view.
  *
  * @param id   as in the layout ({@code DockLayout.Placement#view()}); unique among the views

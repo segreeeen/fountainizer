@@ -17,6 +17,10 @@ class ParserMetaData implements MetaData {
     private int lyrics = 0;
     private int centered = 0;
     private int empty = 0;
+    /** The number of lines of each type of an extension, by its id. */
+    private final Map<String, Integer> customCounts = new TreeMap<>();
+    /** What extensions put into the result, by key. */
+    private final Map<String, Object> extras = new LinkedHashMap<>();
     /** Number of character lines so far = take number of the current character line. */
     private int characterLines = 0;
 
@@ -98,6 +102,11 @@ class ParserMetaData implements MetaData {
     }
 
     @Override
+    public Map<String, Integer> getCustomCounts() {
+        return Collections.unmodifiableMap(customCounts);
+    }
+
+    @Override
     public List<ParserNote> getNotes() {
         return comments.stream()
                 .filter(comment -> comment.kind() == CommentInfo.Kind.NOTE && comment.line() >= bodyStartLineNr)
@@ -123,12 +132,36 @@ class ParserMetaData implements MetaData {
             this.dialogue++;
         } else if (t == LineType.EMPTY) {
             this.empty++;
+        } else if (t == LineType.CUSTOM) {
+            l.getCustomType().ifPresent(type -> customCounts.merge(type.id(), 1, Integer::sum));
         } else {
             this.action++;
         }
     }
 
-    /** Gives every character what the script's block of characters notes about it, found by its name (spec, 6.11). */
+    /**
+     * Takes back what {@link #considerLine} counted for {@code l}, a line of action or of a type of an extension,
+     * before it changes its type.
+     */
+    void forgetLine(ParserLine l) {
+        if (l.getLineType() == LineType.CUSTOM) {
+            l.getCustomType().ifPresent(type -> customCounts.computeIfPresent(type.id(),
+                    (id, count) -> count > 1 ? count - 1 : null));
+        } else if (l.getLineType() == LineType.ACTION) {
+            this.action--;
+        }
+    }
+
+    void putExtra(String key, Object value) {
+        extras.put(key, value);
+    }
+
+    @Override
+    public Map<String, Object> getExtras() {
+        return Collections.unmodifiableMap(extras);
+    }
+
+    /** Gives every character what the script's block of characters notes about it, found by its name. */
     void applyCharacterDetails(Map<String, CharacterDetails> details) {
         if (details.isEmpty()) {
             return;

@@ -5,7 +5,7 @@ import at.hsol.fountainizer.core.api.parser.CharacterInfo;
 import java.util.Locale;
 
 /**
- * What the character page prints of a character besides its name and takes (spec, 6.9), if noted
+ * What the character page prints of a character besides its name and takes, if noted
  * ({@link CharacterDetails}). Which ones is an option of the print, {@code Options#characterPageDetails()}.
  */
 public enum CharacterPageDetail {
@@ -43,7 +43,7 @@ public enum CharacterPageDetail {
         };
     }
 
-    /** Whether the print is in German: the language of the system (spec, 6.9). */
+    /** Whether the print is in German: the language of the system. */
     public static boolean german() {
         return Locale.getDefault().getLanguage().equals(Locale.GERMAN.getLanguage());
     }

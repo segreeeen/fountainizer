@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The management of plugins (plugin spec, 4.3): installing, updating, switching and removing them. */
+/** The management of plugins: installing, updating, switching and removing them. */
 class PluginHostTest {
 
     @TempDir

@@ -11,7 +11,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The steps of the zoom and where it is kept (spec, 4.21). */
+/** The steps of the zoom and where it is kept. */
 class EditorZoomTest {
 
     @Test

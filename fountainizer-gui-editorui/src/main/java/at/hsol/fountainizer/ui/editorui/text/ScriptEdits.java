@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * The changes of the toolbar (spec, 4.12), on the text of the editor. Each one is a single replacement, so it is
+ * The changes of the toolbar, on the text of the editor. Each one is a single replacement, so it is
  * one step for undo; all of them work as a switch: what is there already is taken away.
  */
 public final class ScriptEdits {

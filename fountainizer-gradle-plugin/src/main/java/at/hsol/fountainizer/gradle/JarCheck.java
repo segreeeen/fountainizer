@@ -16,7 +16,7 @@ import java.util.jar.JarFile;
 import java.util.stream.Collectors;
 
 /**
- * Checks a plugin JAR as the editor will (plugin spec, 4.2, 5.1, 6.3, 6.5), so that a mistake shows when the plugin is
+ * Checks a plugin JAR as the editor will, so that a mistake shows when the plugin is
  * built, not only when it is installed: it is a module with exactly one {@code provides … Plugin}, its id is valid,
  * its permissions are known, it has no classes of the API in it, and it requires nothing it may not have.
  */
@@ -92,7 +92,7 @@ final class JarCheck {
         }
     }
 
-    /** What the plugin may not require (plugin spec, 6.3, 6.5). */
+    /** What the plugin may not require. */
     private static List<String> requires(ModuleDescriptor module, Collection<Path> libraries, Set<String> permissions) {
         Set<String> bundled = libraries.isEmpty() ? Set.of()
                 : ModuleFinder.of(libraries.toArray(Path[]::new)).findAll().stream()
@@ -107,14 +107,13 @@ final class JarCheck {
             if (name.startsWith("javafx.") || name.equals("fountainizer.plugin.api.fx")) {
                 if (!permissions.contains(JAVAFX_PERMISSION)) {
                     problems.add("module-info.java requires " + name + ", but the plugin does not ask for the "
-                            + "permission \"javafx\". Build with the toolkit instead, or add the permission "
-                            + "(spec 6.5)");
+                            + "permission \"javafx\". Build with the toolkit instead, or add the permission.");
                 }
                 continue;
             }
             if (name.startsWith("fountainizer.")) {
                 problems.add("module-info.java requires " + name + ": plugins must not use the editor's own "
-                        + "modules, only fountainizer.plugin.api and fountainizer.api (spec 6.3)");
+                        + "modules, only fountainizer.plugin.api and fountainizer.api");
                 continue;
             }
             if (!requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC)) {

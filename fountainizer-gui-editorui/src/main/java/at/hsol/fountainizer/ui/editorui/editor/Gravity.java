@@ -1,6 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
-/** Where a position goes when text is inserted exactly there (plugin spec, 8.3; as in energa). */
+/** Where a position goes when text is inserted exactly there: before that text or behind it. */
 public enum Gravity {
     /** It stays before the inserted text. */
     LEFT,

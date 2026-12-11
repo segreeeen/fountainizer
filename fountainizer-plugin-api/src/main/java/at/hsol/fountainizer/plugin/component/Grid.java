@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Components in a grid with a fixed number of columns (spec 7.8), filled row by row, such as labels and their fields
+ * Components in a grid with a fixed number of columns, filled row by row, such as labels and their fields
  * in two columns. A column is as wide as its widest component; a component made with {@link Component#grow()} lets
  * its column take the width that is left.
  */

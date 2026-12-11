@@ -25,7 +25,7 @@ import java.util.Optional;
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * The tab "Shortcuts" of the settings (spec, 4.13): every command with its shortcut, in sections like the menu and the
+ * The tab "Shortcuts" of the settings: every command with its shortcut, in sections like the menu and the
  * toolbar.
  * <ul>
  *   <li>A click into the field of a command records: the next combination pressed becomes its shortcut. Delete or

@@ -98,15 +98,15 @@ public final class EditorWindow {
     private final TabPane tabs = new TabPane();
     /** Above the tabs, for the marker that shows where a dragged tab lands; lets the mouse through. */
     private final Pane dropMarkerLayer = new Pane();
-    /** "+" after the last tab: a new script (spec, 4.16). Above the tabs, moved along when they change. */
+    /** "+" after the last tab: a new script. Above the tabs, moved along when they change. */
     private final Button newScript = new Button(Symbols.PLUS);
-    /** The editor in the middle, the panes around it (spec, 4.18). */
+    /** The editor in the middle, the panes around it. */
     private final DockArea dock;
-    /** Where the values of plugins are shown in this window (plugin spec, 6.4); closed with the window. */
+    /** Where the values of plugins are shown in this window; closed with the window. */
     private final Scope scope = new Scope(this);
-    /** Notices over the editor (plugin spec, 7.7). */
+    /** Notices over the editor. */
     private final Notices notices = new Notices();
-    /** The preview (spec, 4.2) and the script details (4.20), the editor's own panes. */
+    /** The preview and the script details, the editor's own panes. */
     private final DockablePane previewPane;
     private final ScriptDetailsPane details;
     /** The ids of the panes in {@link #dock} that came from the {@link Extensions}. */
@@ -121,9 +121,9 @@ public final class EditorWindow {
     private final MenuBar menuBar = new MenuBar();
     /** The entries of the menu bar that are actions, by the id of the action, to give them their shortcuts. */
     private final Map<String, MenuItem> menuItems = new HashMap<>();
-    /** Search and replace for the script in front (spec, 4.30); made when first used. */
+    /** Search and replace for the script in front; made when first used. */
     private FindDialog find;
-    /** The toolbar and the search bar of the window, at its edges or floating (spec, 4.31, 4.32). */
+    /** The toolbar and the search bar of the window, at its edges or floating. */
     private final ScriptToolbar toolbar = new ScriptToolbar();
     private final SearchBar searchBar = new SearchBar();
     private DockBars dockBars;
@@ -185,7 +185,7 @@ public final class EditorWindow {
                 searchBar.shown(shown, selected().orElse(null)));
         searchBar.shown(dockBars.shownProperty(DockLayout.SEARCH).get(), null);
         toolbar.setEditing(false);
-        stage.initStyle(StageStyle.EXTENDED); // the window's own title bar, in the palette's colors (spec, 4.24)
+        stage.initStyle(StageStyle.EXTENDED); // the window's own title bar, in the palette's colors
         Scene scene = new Scene(new BorderPane(dockBars.node(), header(menuBar), null, null, null), WIDTH, HEIGHT);
         stage.setScene(scene);
         heldShortcuts = new HeldShortcuts(scene, stage, () -> ActionTarget.inFront(this));
@@ -300,7 +300,7 @@ public final class EditorWindow {
     }
 
     /**
-     * Shown in the middle while no script is open (spec, 4.29): what to do, and a button for a new script, as the
+     * Shown in the middle while no script is open: what to do, and a button for a new script, as the
      * "+" does.
      */
     private Node emptyHint() {
@@ -336,7 +336,7 @@ public final class EditorWindow {
     }
 
     /**
-     * Position, size and tabs, to restore them at the next start (spec, 4.8). None if the window holds nothing
+     * Position, size and tabs, to restore them at the next start. None if the window holds nothing
      * worth restoring: only the empty script of the start.
      */
     Optional<Session.Window> state() {
@@ -429,7 +429,7 @@ public final class EditorWindow {
     }
 
     /**
-     * The title bar of the window, drawn by the editor (spec, 4.24): the menus at the left, the title in the middle,
+     * The title bar of the window, drawn by the editor: the menus at the left, the title in the middle,
      * the buttons of the system (minimize, maximize, close) at the right. Dragged at its free space and the title.
      */
     private HeaderBar header(MenuBar menus) {
@@ -513,8 +513,7 @@ public final class EditorWindow {
     }
 
     /**
-     * The context menu {@code id} for {@code document}: the context menu of its editor or of its tab (plugin spec,
-     * 7.2). It is made again each time it opens, so it has what was added since. Its entries have no shortcuts: those
+     * The context menu {@code id} for {@code document}: the context menu of its editor or of its tab. It is made again each time it opens, so it has what was added since. Its entries have no shortcuts: those
      * belong to the menu bar.
      */
     private ContextMenu contextMenu(String id, ScriptDocument document) {
@@ -573,7 +572,7 @@ public final class EditorWindow {
     }
 
     /**
-     * Cut, copy or paste (spec, 4.34) for what has the focus: a text field, else the editor in front. The keys are
+     * Cut, copy or paste for what has the focus: a text field, else the editor in front. The keys are
      * fixed; the editor and the fields handle them themselves, the menu entry is there when they do not.
      */
     MenuItem clipboardItem(MessageKey key, String keys, Consumer<TextInputControl> inField,
@@ -591,7 +590,7 @@ public final class EditorWindow {
         return item;
     }
 
-    /** Opens search and replace for the script in front (spec, 4.30). */
+    /** Opens search and replace for the script in front. */
     void openFind() {
         if (find == null) {
             find = new FindDialog(stage);
@@ -601,7 +600,7 @@ public final class EditorWindow {
         find.open(selected().orElse(null));
     }
 
-    /** Shows the search bar for the script in front (spec, 4.32). */
+    /** Shows the search bar for the script in front. */
     void openSearchBar() {
         if (find != null) {
             find.close(); // only one of them marks
@@ -653,12 +652,12 @@ public final class EditorWindow {
         return workspace;
     }
 
-    /** Where the values of plugins are shown in this window (plugin spec, 6.4). */
+    /** Where the values of plugins are shown in this window. */
     public Scope scope() {
         return scope;
     }
 
-    /** Shows a short notice at the lower right of the window (plugin spec, 7.7). */
+    /** Shows a short notice at the lower right of the window. */
     public void showNotice(Notices.Level level, String text) {
         notices.show(level, text);
     }
@@ -678,13 +677,13 @@ public final class EditorWindow {
         return dockBars.shownProperty(id);
     }
 
-    /** Puts the panes and bars where they were at first (spec, 4.45). */
+    /** Puts the panes and bars where they were at first. */
     void resetLayout() {
         dock.use(DockLayout.defaults());
     }
 
     /**
-     * Gives the actions their shortcuts (spec, 4.13): an action with an entry in the menu bar as the shortcut of that
+     * Gives the actions their shortcuts: an action with an entry in the menu bar as the shortcut of that
      * entry, any other one in the whole window. An action that is held gets its shortcut from
      * {@link HeldShortcuts}. Completing a name asks {@link Shortcuts#current()} itself ({@link NameCompletion}).
      */

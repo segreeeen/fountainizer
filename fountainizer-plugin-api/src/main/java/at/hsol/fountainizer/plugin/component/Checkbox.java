@@ -5,8 +5,8 @@ import at.hsol.fountainizer.plugin.Variable;
 import java.util.Objects;
 
 /**
- * A box with a check mark and a text (spec 7.8), for a choice of yes or no. It shows {@code on} and writes every click
- * into it; a setting, for example, is a variable (spec 8.8).
+ * A box with a check mark and a text, for a choice of yes or no. It shows {@code on} and writes every click
+ * into it; a setting, for example, is a variable.
  */
 public final class Checkbox implements Component {
 

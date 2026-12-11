@@ -1,2 +1,2 @@
-/** The open scripts (plugin spec, 8.1). */
+/** The open scripts. */
 package at.hsol.fountainizer.plugin.script;

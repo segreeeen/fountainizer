@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Components below each other, from the top (spec 7.8). The space between them is {@link Gap#SMALL} unless set
+ * Components below each other, from the top. The space between them is {@link Gap#SMALL} unless set
  * otherwise; a component made with {@link Component#grow()} takes the space that is left.
  */
 public final class Column implements Component {

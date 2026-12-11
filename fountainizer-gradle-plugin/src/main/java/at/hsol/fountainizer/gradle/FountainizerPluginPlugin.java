@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Gradle plugin {@code at.hsol.fountainizer.plugin} (plugin spec, 4.2). For a plugin project it
+ * The Gradle plugin {@code at.hsol.fountainizer.plugin}. For a plugin project it
  * <ul>
  *     <li>sets Java 25 and adds the plugin API and {@code fountainizer-api} as {@code compileOnly}: the editor brings
  *     them,</li>

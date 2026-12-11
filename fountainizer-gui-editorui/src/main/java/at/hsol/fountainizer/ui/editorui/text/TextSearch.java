@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /**
- * Finding text in a script (spec, 4.30): what is searched for, as written (no patterns), case ignored unless asked,
+ * Finding text in a script: what is searched for, as written (no patterns), case ignored unless asked,
  * whole words only if asked, and only in some Fountain elements if any are chosen.
  */
 public final class TextSearch {

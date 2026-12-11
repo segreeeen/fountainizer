@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * The view "Szenen" of the script details (spec, 4.25, 4.28): the scenes of the script in front, numbered, with their
+ * The view "Szenen" of the script details: the scenes of the script in front, numbered, with their
  * heading and line, one line each. Choosing a scene puts the cursor at the start of its heading ({@link DetailsList}).
  * The arrow before a scene opens it: below, who speaks in it, with their takes there; a click on one of them shows
  * it in the view "Figuren" ({@link #onCharacter}). It does not follow the cursor.
@@ -65,7 +65,7 @@ public final class ScenesView implements DetailsContent {
         }
     }
 
-    /** Chooses the scene with that number, opens it and scrolls to it (spec, 4.37). */
+    /** Chooses the scene with that number, opens it and scrolls to it. */
     void selectAndOpen(int number) {
         open.open(number);
         list.select(scene -> scene.number() == number);

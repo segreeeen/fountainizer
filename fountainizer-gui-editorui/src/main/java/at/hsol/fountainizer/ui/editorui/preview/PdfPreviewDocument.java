@@ -1,10 +1,10 @@
 package at.hsol.fountainizer.ui.editorui.preview;
 
 import at.hsol.fountainizer.core.api.parser.ParserResult;
-import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.printer.pdf.PdfOptions;
 import at.hsol.fountainizer.printer.pdf.PdfPrinterFactory;
 import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
+import at.hsol.fountainizer.ui.editorui.script.Parsers;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 
@@ -12,8 +12,8 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 
 /**
- * The PDF of a script for the preview, as fountainizer-printer-pdf prints it with the options of the script
- * (spec, 4.17). Pages are rendered as images
+ * The PDF of a script for the preview, as fountainizer-printer-pdf prints it with the options of the script.
+ * Pages are rendered as images
  * one at a time, when they are shown.
  * <p>
  * Not thread-safe: create it on any thread, then use it from one thread only. Close it when it is replaced.
@@ -31,7 +31,7 @@ final class PdfPreviewDocument implements AutoCloseable {
     /** Parses and prints the script. Takes a while for long scripts (about 300 ms for 155 pages). */
     static PdfPreviewDocument of(String text) throws IOException {
         PdfOptions options = ScriptOptions.of(text).applyTo(new PdfOptions());
-        ParserResult parsed = FountainParserFactory.create(options).parse(text);
+        ParserResult parsed = Parsers.create(options).parse(text);
         byte[] pdf = PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed);
         return new PdfPreviewDocument(PDDocument.load(pdf));
     }

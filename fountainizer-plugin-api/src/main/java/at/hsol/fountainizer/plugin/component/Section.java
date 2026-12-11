@@ -2,7 +2,7 @@ package at.hsol.fountainizer.plugin.component;
 
 import java.util.Objects;
 
-/** A component under a heading that can be clicked to fold it away and to show it again (spec 7.8). */
+/** A component under a heading that can be clicked to fold it away and to show it again. */
 public final class Section implements Component {
 
     private final String heading;

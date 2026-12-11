@@ -41,7 +41,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * The actions of one plugin (plugin spec, 7.1), made into actions of the editor: in the menus and the toolbar where
+ * The actions of one plugin, made into actions of the editor: in the menus and the toolbar where
  * the plugin wants them, with a shortcut that can be changed in the settings, in a section of the plugin. What the
  * action does runs on the plugin's thread; whether it can be used is computed there too, for each window and script.
  */

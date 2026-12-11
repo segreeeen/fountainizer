@@ -27,7 +27,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
- * The palettes there are (spec, 4.10): the built-in ones, and the user's own in {@code ~/.fountainizer/palettes/},
+ * The palettes there are: the built-in ones, and the user's own in {@code ~/.fountainizer/palettes/},
  * one file per palette. Which one is used is in the settings.
  */
 public final class Palettes {

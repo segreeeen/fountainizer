@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The ids of the editor's actions are the names of their shortcuts in the settings (spec 7.1). */
+/** The ids of the editor's actions are the names of their shortcuts in the settings. */
 class BuiltInActionTest {
 
     @Test

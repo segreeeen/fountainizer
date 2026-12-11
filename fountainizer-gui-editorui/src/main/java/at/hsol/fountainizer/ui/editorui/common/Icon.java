@@ -27,17 +27,17 @@ public enum Icon {
     DOCKED_BOTTOM(frame("M1.5 2.5h13v11h-13z"), accent("M1.5 9h13v4.5h-13z")),
     /** A window in front of another: in a window of its own. */
     FLOATING(frame("M1.5 5.5h9v8h-9z"), accent("M5.5 2.5h9v7h-9z")),
-    /** A clapperboard: the scenes (spec, 4.25). */
+    /** A clapperboard: the scenes. */
     SCENES(frame("M1.5 6.5h13v8h-13z"), accent("M1.5 2.5h13v3h-13z"), line("M5 2.5L4 5.5M9 2.5L8 5.5M13 2.5L12 5.5")),
-    /** A person, head and shoulders: the characters (spec, 4.26). */
+    /** A person, head and shoulders: the characters. */
     CHARACTERS(accent("M5 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"), frame("M13.5 15A5.5 6 0 0 0 2.5 15")),
-    /** A page with lines: the notes (spec, 4.19). */
+    /** A page with lines: the notes. */
     NOTES(frame("M3.5 1.5h9v13h-9z"), line("M5.5 5H10.5M5.5 8H10.5M5.5 11H8.5")),
     /** A piece of a puzzle: a view of a plugin without a symbol of its own. */
     PLUGIN(frame("M2.5 5.5h3.25a1.75 1.75 0 1 1 3.5 0h3.25v3.25a1.75 1.75 0 1 1 0 3.5v2.75h-10z")),
-    /** Two lines running into one arrow: merge (a probable typo into its character; spec, 4.44). */
+    /** Two lines running into one arrow: merge (a probable typo into its character). */
     MERGE(line("M2 3L7.5 8L2 13M7.5 8H14M11 5L14 8L11 11")),
-    /** A cross: hide a pane, or leave a hint and do not ask again (spec, 4.44). */
+    /** A cross: hide a pane, or leave a hint and do not ask again. */
     CROSS(line("M4 4L12 12M12 4L4 12")),
 
     /** A padlock: the script can only be read. */

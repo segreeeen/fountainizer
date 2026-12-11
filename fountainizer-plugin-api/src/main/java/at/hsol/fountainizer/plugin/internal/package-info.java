@@ -1,5 +1,5 @@
 /**
- * The editor's side of the observable values (plugin spec, 6.2, 6.4). Only the editor reads this package; it is not
+ * The editor's side of the observable values. Only the editor reads this package; it is not
  * part of the API for plugins.
  * <p>
  * A {@link at.hsol.fountainizer.plugin.Value} is a recipe: a source, then computations with {@code map} and

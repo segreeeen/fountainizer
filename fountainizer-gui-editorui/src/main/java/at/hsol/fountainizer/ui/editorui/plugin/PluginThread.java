@@ -8,8 +8,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * The thread of one plugin (plugin spec, 6.2): every call from the editor into the plugin runs here, one after the
- * other, in the order they came. An exception does not stop the thread; it is reported (5.4). A call that takes
+ * The thread of one plugin: every call from the editor into the plugin runs here, one after the
+ * other, in the order they came. An exception does not stop the thread; it is reported. A call that takes
  * longer than a second is logged with the plugin's name.
  */
 final class PluginThread implements Executor {

@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.Value;
 import java.util.Objects;
 
 /**
- * Something small at the right of the bar under the editor, such as "1234 words" (spec 7.4). Build one with
+ * Something small at the right of the bar under the editor, such as "1234 words". Build one with
  * {@link #builder} and add it with {@code Ui.addStatusItem}.
  * <p>
  * A status item only shows values; where they come from is up to the plugin. A text that depends on the script, for
