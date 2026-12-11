@@ -282,4 +282,40 @@ class ScriptEditorChangesTest {
             assertEquals("Anna", editor.getText());
         });
     }
+
+    @Test
+    void theCursorOfAnotherPersonMovesWithTheText() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna geht.");
+            long seen = editor.version();
+            OtherCursor bert = editor.addCursor(seen, 4, "Bert", "#d9480f");
+            editor.replace(0, 0, "Heute ", false);
+            assertEquals(10, bert.position()); // pushed along by what came before it
+            editor.replace(10, 10, "!", false);
+            assertEquals(10, bert.position()); // what the user types right at it goes behind it
+
+            bert.move(seen, 9); // in the text Bert's client saw: before the full stop
+            assertEquals(16, bert.position());
+            assertThrows(IllegalArgumentException.class, () -> bert.move(seen, 99));
+            assertEquals(16, bert.position()); // stays where it was
+
+            bert.close();
+            assertTrue(bert.isClosed());
+            editor.replace(0, 0, "Und ", false);
+            assertEquals(16, bert.position()); // no longer moves
+        });
+    }
+
+    @Test
+    void theCursorsOfOtherPeopleAreRemovedWithTheScript() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna geht.");
+            OtherCursor bert = editor.addCursor(editor.version(), 0, "Bert", "-fe-accent");
+            OtherCursor clara = editor.addCursor(editor.version(), 10, "Clara", "#3a7bd5");
+            assertThrows(IllegalArgumentException.class, () -> editor.addCursor(editor.version(), 11, "Dora", "#000000"));
+            editor.close();
+            assertTrue(bert.isClosed());
+            assertTrue(clara.isClosed());
+        });
+    }
 }

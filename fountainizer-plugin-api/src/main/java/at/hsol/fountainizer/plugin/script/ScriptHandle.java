@@ -2,6 +2,7 @@ package at.hsol.fountainizer.plugin.script;
 
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.plugin.Registration;
+import at.hsol.fountainizer.plugin.component.Color;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -124,6 +125,13 @@ public interface ScriptHandle {
      * too old or the position is not in its text.
      */
     CompletableFuture<Anchor> createAnchor(long version, int position, Gravity gravity);
+
+    /**
+     * Shows the cursor of another person at {@code position} of the text of {@code version} (spec 7.6), in
+     * {@code color} with a tag with {@code name}; see {@link OtherCursor}. Fails if that version is too old or the
+     * position is not in its text.
+     */
+    CompletableFuture<OtherCursor> addCursor(long version, int position, String name, Color color);
 
     /** Whether the script is closed; then every call does nothing. */
     boolean isClosed();

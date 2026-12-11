@@ -2,12 +2,14 @@ package at.hsol.fountainizer.ui.editorui.plugin;
 
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.plugin.Registration;
+import at.hsol.fountainizer.plugin.component.Color;
 import at.hsol.fountainizer.plugin.script.Anchor;
 import at.hsol.fountainizer.plugin.script.Change;
 import at.hsol.fountainizer.plugin.script.ChangeOrigin;
 import at.hsol.fountainizer.plugin.script.ChangeSet;
 import at.hsol.fountainizer.plugin.script.Composition;
 import at.hsol.fountainizer.plugin.script.Gravity;
+import at.hsol.fountainizer.plugin.script.OtherCursor;
 import at.hsol.fountainizer.plugin.script.ScriptHandle;
 import at.hsol.fountainizer.plugin.script.Selection;
 import at.hsol.fountainizer.plugin.script.Snapshot;
@@ -387,6 +389,55 @@ final class PluginScript implements ScriptHandle {
         return onFx(() -> {
             throw new IllegalStateException("The script is closed");
         }, () -> new PluginAnchor(editor.createAnchor(version, position, editorGravity(gravity)), gravity));
+    }
+
+    @Override
+    public CompletableFuture<OtherCursor> addCursor(long version, int position, String name, Color color) {
+        Objects.requireNonNull(name);
+        Objects.requireNonNull(color);
+        return onFx(() -> {
+            throw new IllegalStateException("The script is closed");
+        }, () -> new PluginCursor(editor.addCursor(version, position, name, css(color))));
+    }
+
+    /** {@code color} for CSS: a color of the palette by its name there, so it follows the palette. */
+    private static String css(Color color) {
+        return color.paletteRole().map(role -> "-fe-" + role).orElse(color.toString());
+    }
+
+    /** The cursor of another person, as a plugin sees it. */
+    private final class PluginCursor implements OtherCursor {
+
+        private final at.hsol.fountainizer.ui.editorui.editor.OtherCursor shown;
+
+        PluginCursor(at.hsol.fountainizer.ui.editorui.editor.OtherCursor shown) {
+            this.shown = shown;
+        }
+
+        @Override
+        public CompletableFuture<Void> move(long version, int position) {
+            return onFx(() -> {
+                throw new IllegalStateException("The script is closed");
+            }, () -> {
+                shown.move(version, position);
+                return null;
+            });
+        }
+
+        @Override
+        public int position() {
+            return shown.position();
+        }
+
+        @Override
+        public void close() {
+            Platform.runLater(shown::close);
+        }
+
+        @Override
+        public boolean isClosed() {
+            return shown.isClosed();
+        }
     }
 
     /** An anchor of the editor, as a plugin sees it. */

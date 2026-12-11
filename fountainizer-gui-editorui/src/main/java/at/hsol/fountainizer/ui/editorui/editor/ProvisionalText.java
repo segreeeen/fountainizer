@@ -1,13 +1,9 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
 import javafx.geometry.Bounds;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Pane;
-import org.fxmisc.richtext.Caret;
-import org.fxmisc.richtext.CaretNode;
 import org.fxmisc.richtext.CodeArea;
 
 import java.util.ArrayList;
@@ -32,10 +28,9 @@ public final class ProvisionalText {
     /** Where the selection it replaces starts and ends; both at the cursor without a selection. */
     private final TextAnchor from;
     private final TextAnchor to;
-    /** An invisible caret at its place, which gives where that is on the screen, also while scrolling. */
-    private final CaretNode place;
+    /** Its place, at the end of the selection, which tells where that is on the screen, also while scrolling. */
+    private final TextPlace place;
     private final Label label = new Label();
-    private final ChangeListener<Optional<Bounds>> following = (observable, oldBounds, bounds) -> follow(bounds);
     private final List<Runnable> cancelListeners = new ArrayList<>();
     private boolean active = true;
     /** Whether the user changed the text since it started: then the cursor stays where the user writes. */
@@ -49,14 +44,13 @@ public final class ProvisionalText {
         // typing right before it pushes it along; a selection does not grow by what is typed at its end
         this.from = editor.createAnchor(version, start, Gravity.RIGHT);
         this.to = editor.createAnchor(version, end, start == end ? Gravity.RIGHT : Gravity.LEFT);
-        this.place = new CaretNode("provisional-text", area, end);
-        place.setShowCaret(Caret.CaretVisibility.OFF);
-        area.addCaret(place);
-        place.caretBoundsProperty().addListener(following);
         label.getStyleClass().add("composition");
         label.setWrapText(true);
         label.setVisible(false);
         layer.getChildren().add(label);
+        // its own anchor at the end, as the place releases what it follows on closing
+        this.place = new TextPlace(editor, area, layer, editor.createAnchor(version, end, to.gravity()),
+                TextPlace.hiddenCaret(area, "provisional-text"), this::follow);
     }
 
     /** Shows {@code text} as the guess so far; line breaks as spaces, nothing for an empty text. */
@@ -66,7 +60,7 @@ public final class ProvisionalText {
         }
         label.setText(text.replace('\n', ' '));
         label.setFont(ScriptEditor.font());
-        follow(place.getCaretBounds());
+        place.tell();
     }
 
     /**
@@ -105,26 +99,19 @@ public final class ProvisionalText {
         active = false;
         from.release();
         to.release();
-        place.caretBoundsProperty().removeListener(following);
-        area.removeCaret(place);
-        place.dispose(); // else it keeps following the text, with a position that may no longer be in it
+        place.close();
         layer.getChildren().remove(label);
         editor.provisionalTextEnded(this);
     }
 
     // ---- Told by the editor ----
 
-    /** The text changed: once the editor is done with the change, the invisible caret goes to the anchor. */
+    /** The text changed, with {@code changeOrigin}. */
     void textChanged(ChangeOrigin changeOrigin) {
         if (changeOrigin == ChangeOrigin.TYPED || changeOrigin == ChangeOrigin.UNDO
                 || changeOrigin == ChangeOrigin.REDO) {
             userWrote = true;
         }
-        Platform.runLater(() -> {
-            if (active) {
-                place.moveTo(Math.min(to.position(), area.getLength()));
-            }
-        });
     }
 
     /** The user selected other text than the one it replaces: it is cancelled. */
@@ -140,13 +127,13 @@ public final class ProvisionalText {
         return active && label.isVisible() && label.localToScene(label.getBoundsInLocal()).contains(sceneX, sceneY);
     }
 
-    /** Puts the label where the invisible caret is on the screen; hidden while that is out of sight. */
-    private void follow(Optional<Bounds> caretOnScreen) {
-        if (!active || caretOnScreen.isEmpty() || label.getText() == null || label.getText().isEmpty()) {
+    /** Puts the label at its place on the layer; hidden while that is out of sight. */
+    private void follow(Optional<Bounds> onLayer) {
+        if (!active || onLayer.isEmpty() || label.getText() == null || label.getText().isEmpty()) {
             label.setVisible(false);
             return;
         }
-        Bounds local = layer.screenToLocal(caretOnScreen.get());
+        Bounds local = onLayer.get();
         if (local == null) {
             label.setVisible(false);
             return;

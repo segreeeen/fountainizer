@@ -124,11 +124,18 @@ public final class ScriptEditor {
     private int currentMatch = -1;
     /** Drawn with the line numbers (spec, 4.22). */
     private final TakeNumbers takeNumbers = new TakeNumbers();
-    /** A layer above the text, for what is shown at a place of it but is not part of it (provisional text). */
+    /**
+     * A layer above the text, for what is shown at a place of it but is not part of it: provisional text and the
+     * cursors of other people.
+     */
     private final Pane layer = new Pane();
     private final Node node = new StackPane(new VirtualizedScrollPane<>(codeArea), layer);
     /** The provisional text being shown, if any (plugin spec, 8.4); at most one. */
     private ProvisionalText provisional;
+    /** The places shown on the layer, told when the text changes. */
+    private final List<TextPlace> places = new ArrayList<>();
+    /** The cursors of other people (plugin spec, 7.6). */
+    private final List<OtherCursor> otherCursors = new ArrayList<>();
     /** The layout class of every line ({@link ScriptLayout}), from the latest parse. */
     private List<String> lineClasses = List.of();
     /** Whether styling the lines brought on screen by scrolling is already planned. */
@@ -703,6 +710,7 @@ public final class ScriptEditor {
         if (provisional != null) {
             provisional.textChanged(step.origin());
         }
+        List.copyOf(places).forEach(TextPlace::textChanged);
         publishSnapshot();
         List.copyOf(changeListeners).forEach(listener -> listener.accept(step));
     }
@@ -893,6 +901,31 @@ public final class ScriptEditor {
         return provisional;
     }
 
+    /**
+     * Shows the cursor of another person at {@code position} of the text of {@code version} (plugin spec, 7.6), with
+     * a tag with {@code name}, in {@code color}: a color of CSS, such as {@code #3a7bd5} or {@code -fe-accent}.
+     *
+     * @throws IllegalArgumentException as {@link #createAnchor} does
+     */
+    public OtherCursor addCursor(long version, int position, String name, String color) {
+        OtherCursor cursor = new OtherCursor(this, codeArea, layer, createAnchor(version, position, Gravity.LEFT),
+                name, color);
+        otherCursors.add(cursor);
+        return cursor;
+    }
+
+    void cursorClosed(OtherCursor cursor) {
+        otherCursors.remove(cursor);
+    }
+
+    void placeAdded(TextPlace place) {
+        places.add(place);
+    }
+
+    void placeRemoved(TextPlace place) {
+        places.remove(place);
+    }
+
     /** {@code ended} was taken over or cancelled. */
     void provisionalTextEnded(ProvisionalText ended) {
         if (provisional == ended) {
@@ -931,6 +964,7 @@ public final class ScriptEditor {
         if (provisional != null) {
             provisional.cancel();
         }
+        List.copyOf(otherCursors).forEach(OtherCursor::close);
         closed = true;
         anchors.forEach(TextAnchor::release);
         anchors.clear();
