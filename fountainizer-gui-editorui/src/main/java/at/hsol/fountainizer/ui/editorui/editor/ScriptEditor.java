@@ -39,6 +39,8 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
@@ -122,7 +124,11 @@ public final class ScriptEditor {
     private int currentMatch = -1;
     /** Drawn with the line numbers (spec, 4.22). */
     private final TakeNumbers takeNumbers = new TakeNumbers();
-    private final Node node = new VirtualizedScrollPane<>(codeArea);
+    /** A layer above the text, for what is shown at a place of it but is not part of it (provisional text). */
+    private final Pane layer = new Pane();
+    private final Node node = new StackPane(new VirtualizedScrollPane<>(codeArea), layer);
+    /** The provisional text being shown, if any (plugin spec, 8.4); at most one. */
+    private ProvisionalText provisional;
     /** The layout class of every line ({@link ScriptLayout}), from the latest parse. */
     private List<String> lineClasses = List.of();
     /** Whether styling the lines brought on screen by scrolling is already planned. */
@@ -232,6 +238,8 @@ public final class ScriptEditor {
 
     public ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
+        layer.setMouseTransparent(true); // clicks go to the text; one on provisional text cancels it (below)
+        layer.setPickOnBounds(false);
         codeArea.setUndoManager(UndoUtils.noOpUndoManager()); // the editor keeps its own history
         codeArea.setParagraphGraphicFactory(takeNumbers.graphics(LineNumberFactory.get(codeArea)));
         // a margin for the take numbers makes the lines narrower: the layout is fitted again
@@ -259,7 +267,17 @@ public final class ScriptEditor {
         codeArea.plainTextChanges().subscribe(change -> keepEndSpaceOnLastLine());
         codeArea.multiPlainChanges().subscribe(this::changed);
         codeArea.caretPositionProperty().addListener((observable, oldPosition, position) -> publishSnapshot());
-        codeArea.selectionProperty().addListener((observable, oldSelection, selection) -> publishSnapshot());
+        codeArea.selectionProperty().addListener((observable, oldSelection, selection) -> {
+            publishSnapshot();
+            if (provisional != null) {
+                provisional.selectionChanged(selection);
+            }
+        });
+        node.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            if (provisional != null && provisional.contains(event.getSceneX(), event.getSceneY())) {
+                provisional.cancel();
+            }
+        });
         node.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (!event.getCode().isModifierKey()) {
                 keepLinesBelowCursor = true;
@@ -520,7 +538,7 @@ public final class ScriptEditor {
     }
 
     /** The font of the text at the current zoom. */
-    private static Font font() {
+    static Font font() {
         return Font.font(FONT_FAMILY, FONT_SIZE * zoom());
     }
 
@@ -682,6 +700,9 @@ public final class ScriptEditor {
         anchors.removeIf(TextAnchor::isReleased);
         anchors.forEach(anchor -> anchor.move(step));
         undoHistory.changed(step);
+        if (provisional != null) {
+            provisional.textChanged(step.origin());
+        }
         publishSnapshot();
         List.copyOf(changeListeners).forEach(listener -> listener.accept(step));
     }
@@ -859,8 +880,57 @@ public final class ScriptEditor {
         return anchor;
     }
 
+    /**
+     * Starts provisional text at the cursor (plugin spec, 8.4); it replaces the selection once it is taken over. One
+     * shown before is cancelled.
+     */
+    public ProvisionalText compose() {
+        if (provisional != null) {
+            provisional.cancel();
+        }
+        provisional = new ProvisionalText(this, codeArea, layer, codeArea.getSelection().getStart(),
+                codeArea.getSelection().getEnd());
+        return provisional;
+    }
+
+    /** {@code ended} was taken over or cancelled. */
+    void provisionalTextEnded(ProvisionalText ended) {
+        if (provisional == ended) {
+            provisional = null;
+        }
+    }
+
+    /**
+     * Replaces the text from {@code start} to {@code end} by {@code text} as a step of its own for undo. With
+     * {@code cursorBehind} the cursor goes behind the new text; else the cursor and the selection stay where they
+     * are, and what comes right at the cursor goes behind it. Nothing if the script can only be read; whether it was
+     * made.
+     */
+    boolean replaceAsStep(int start, int end, String text, ChangeOrigin changeOrigin, Optional<String> pluginId,
+                          boolean cursorBehind) {
+        if (!isEditable()) {
+            return false;
+        }
+        int anchorBefore = codeArea.getAnchor();
+        int caretBefore = codeArea.getCaretPosition();
+        undoHistory.preventMerge();
+        changing(changeOrigin, pluginId, () -> codeArea.replaceText(start, end, text));
+        undoHistory.preventMerge();
+        if (cursorBehind) {
+            codeArea.requestFollowCaret();
+        } else {
+            Splice made = new Splice(start, end - start, text);
+            codeArea.selectRange(ChangeHistory.map(anchorBefore, made, Gravity.LEFT),
+                    ChangeHistory.map(caretBefore, made, Gravity.LEFT));
+        }
+        return true;
+    }
+
     /** The script is closed: its anchors are released and no more are made. */
     public void close() {
+        if (provisional != null) {
+            provisional.cancel();
+        }
         closed = true;
         anchors.forEach(TextAnchor::release);
         anchors.clear();

@@ -84,6 +84,12 @@ public interface ScriptHandle {
      */
     CompletableFuture<Boolean> insertAtCursor(String text);
 
+    /**
+     * Starts provisional text at the cursor (spec 8.4), such as for dictation; see {@link Composition}. One shown
+     * before, also by another plugin, is cancelled.
+     */
+    Composition compose();
+
     /** Whether the user and plugins may change the text; see {@link #setEditable}. */
     boolean isEditable();
 

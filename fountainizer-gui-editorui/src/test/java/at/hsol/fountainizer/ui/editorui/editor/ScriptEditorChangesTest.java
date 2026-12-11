@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -201,6 +202,84 @@ class ScriptEditorChangesTest {
             editor.applyRemote(editor.version(), List.of(new Splice(0, 6, "")), Optional.empty());
             assertEquals(0, editor.selectionStart());
             assertEquals(0, editor.selectionEnd());
+        });
+    }
+
+    @Test
+    void provisionalTextIsNoPartOfTheTextUntilItIsTakenOver() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna geht.");
+            editor.select(10, 10);
+            List<ChangeSet> told = new ArrayList<>();
+            editor.onChange(told::add);
+            ProvisionalText guess = editor.compose();
+            guess.update(" Sie kommt");
+            assertEquals("Anna geht.", editor.getText()); // not in the text, not told
+            assertTrue(told.isEmpty());
+
+            editor.replace(0, 0, "Heute ", false); // typed before it: it moves along
+            editor.select(6, 6); // where the user writes
+            assertTrue(guess.commit(" Sie kommt zurück.", ChangeOrigin.PLUGIN, Optional.of("dictation")));
+            assertEquals("Heute Anna geht. Sie kommt zurück.", editor.getText());
+            assertEquals(ChangeOrigin.PLUGIN, told.getLast().origin());
+            assertEquals(6, editor.selectionStart()); // the user wrote meanwhile: the cursor stays there
+            editor.undo(); // one step
+            assertEquals("Heute Anna geht.", editor.getText());
+        });
+    }
+
+    @Test
+    void provisionalTextReplacesTheSelectionOnlyWhenTakenOver() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna geht.");
+            editor.select(5, 9);
+            ProvisionalText guess = editor.compose();
+            guess.update("läuft");
+            assertEquals("Anna geht.", editor.getText());
+            guess.commit("läuft", ChangeOrigin.PLUGIN, Optional.empty());
+            assertEquals("Anna läuft.", editor.getText());
+            assertEquals(10, editor.selectionStart()); // nothing written meanwhile: the cursor goes behind it
+
+            editor.select(11, 11);
+            ProvisionalText atTheEnd = editor.compose();
+            editor.area().replaceSelection(" Ja"); // the user types right where it is
+            atTheEnd.commit(" Nein.", ChangeOrigin.PLUGIN, Optional.empty());
+            assertEquals("Anna läuft. Ja Nein.", editor.getText());
+            assertEquals(14, editor.selectionStart()); // the cursor stays where the user writes
+        });
+    }
+
+    @Test
+    void provisionalTextIsCancelledBySelectingOtherTextANewOneAndClosing() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna geht.");
+            List<String> cancelled = new ArrayList<>();
+            ProvisionalText first = editor.compose();
+            first.onCancelled(() -> cancelled.add("first"));
+            ProvisionalText second = editor.compose(); // only one at a time
+            second.onCancelled(() -> cancelled.add("second"));
+            editor.select(0, 4);
+            assertEquals(List.of("first", "second"), cancelled);
+            assertFalse(second.commit("x", ChangeOrigin.PLUGIN, Optional.empty()));
+
+            ProvisionalText third = editor.compose(); // on the selection: selecting it again does not cancel
+            third.onCancelled(() -> cancelled.add("third"));
+            editor.select(0, 4);
+            assertTrue(third.isActive());
+            editor.close();
+            assertEquals(List.of("first", "second", "third"), cancelled);
+        });
+    }
+
+    @Test
+    void provisionalTextOfAReadOnlyScriptIsNotTakenOver() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna");
+            editor.setEditable(false);
+            ProvisionalText guess = editor.compose();
+            guess.update(" geht");
+            assertFalse(guess.commit(" geht", ChangeOrigin.PLUGIN, Optional.empty()));
+            assertEquals("Anna", editor.getText());
         });
     }
 }

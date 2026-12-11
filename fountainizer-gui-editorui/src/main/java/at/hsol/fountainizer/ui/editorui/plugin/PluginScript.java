@@ -6,11 +6,13 @@ import at.hsol.fountainizer.plugin.script.Anchor;
 import at.hsol.fountainizer.plugin.script.Change;
 import at.hsol.fountainizer.plugin.script.ChangeOrigin;
 import at.hsol.fountainizer.plugin.script.ChangeSet;
+import at.hsol.fountainizer.plugin.script.Composition;
 import at.hsol.fountainizer.plugin.script.Gravity;
 import at.hsol.fountainizer.plugin.script.ScriptHandle;
 import at.hsol.fountainizer.plugin.script.Selection;
 import at.hsol.fountainizer.plugin.script.Snapshot;
 import at.hsol.fountainizer.plugin.script.TextEdit;
+import at.hsol.fountainizer.ui.editorui.editor.ProvisionalText;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.editor.Splice;
 import at.hsol.fountainizer.ui.editorui.editor.TextAnchor;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -275,6 +278,78 @@ final class PluginScript implements ScriptHandle {
         Objects.requireNonNull(text);
         return onFx(() -> false, () -> editor.insertAtCursor(text,
                 at.hsol.fountainizer.ui.editorui.editor.ChangeOrigin.PLUGIN, Optional.of(plugin.info().id())));
+    }
+
+    @Override
+    public Composition compose() {
+        PluginComposition composition = new PluginComposition();
+        Platform.runLater(() -> {
+            if (closed) {
+                composition.cancelled();
+                return;
+            }
+            ProvisionalText shown = editor.compose();
+            shown.onCancelled(composition::cancelled);
+            composition.shown = shown;
+        });
+        return composition;
+    }
+
+    /**
+     * Provisional text as the plugin sees it. Its calls go to the JavaFX thread one after the other, so an update
+     * right after {@link #compose()} finds the text shown.
+     */
+    private final class PluginComposition implements Composition {
+
+        /** Set on the JavaFX thread once it is shown. */
+        private ProvisionalText shown;
+        private volatile boolean active = true;
+        private final List<Runnable> cancelListeners = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void update(String text) {
+            Objects.requireNonNull(text);
+            Platform.runLater(() -> {
+                if (shown != null) {
+                    shown.update(text);
+                }
+            });
+        }
+
+        @Override
+        public CompletableFuture<Boolean> commit(String text) {
+            Objects.requireNonNull(text);
+            active = false;
+            return onFx(() -> false, () -> shown != null && shown.commit(text,
+                    at.hsol.fountainizer.ui.editorui.editor.ChangeOrigin.PLUGIN, Optional.of(plugin.info().id())));
+        }
+
+        @Override
+        public void cancel() {
+            Platform.runLater(() -> {
+                if (shown != null) {
+                    shown.cancel(); // tells cancelled()
+                }
+            });
+        }
+
+        @Override
+        public Registration onCancelled(Runnable listener) {
+            Objects.requireNonNull(listener);
+            cancelListeners.add(listener);
+            return () -> cancelListeners.remove(listener);
+        }
+
+        @Override
+        public boolean isActive() {
+            return active;
+        }
+
+        /** It was cancelled; on the JavaFX thread. */
+        void cancelled() {
+            active = false;
+            cancelListeners.forEach(listener -> plugin.thread().execute(listener));
+        }
     }
 
     @Override
