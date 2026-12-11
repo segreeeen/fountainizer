@@ -51,8 +51,22 @@ class ParserExtensionTest {
     @Test
     void anExtensionCannotBeChangedOnceBuilt() {
         List<CustomLineType> types = new ArrayList<>();
-        ParserExtension extension = new ParserExtension("radio", types, List.of());
+        ParserExtension extension = new ParserExtension("radio", types, List.of(), List.of());
         types.add(CustomLineType.builder("radio.sound", "Sound").build());
         assertTrue(extension.lineTypes().isEmpty());
+    }
+
+    @Test
+    void aKeyOfTheTitlePageHasLettersAToZAndSpaces() {
+        assertEquals("narrator in charge", TitlePageField.of("Narrator  in Charge", TitlePageField.Place.LEFT)
+                .normalizedKey());
+        for (String wrong : new String[] {"", "Geräusche", "Studio 2", " Studio", "Studio ", "Stu:dio",
+                "A key that is much longer than this"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> TitlePageField.of(wrong, TitlePageField.Place.HIDDEN), wrong);
+        }
+        assertThrows(IllegalArgumentException.class, () -> ParserExtension.builder("radio")
+                .titlePageField("Narrator", TitlePageField.Place.LEFT)
+                .titlePageField("NARRATOR", TitlePageField.Place.RIGHT).build());
     }
 }

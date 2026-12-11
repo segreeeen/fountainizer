@@ -1,8 +1,13 @@
 package at.hsol.fountainizer.parser;
 
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
+import at.hsol.fountainizer.core.api.parser.extension.TitlePageField;
 import at.hsol.fountainizer.core.api.types.LineType;
 
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -50,6 +55,25 @@ public class TitleParser extends Pass<ParserObject> {
             Map.entry("fountainizer", Optional.empty())
     );
 
+    /**
+     * The keys of the title page of extensions (plugin spec, 13.3), by their key as the parser compares keys; not
+     * those a built-in key has, and of two extensions with the same key only the first by id.
+     */
+    private final Map<String, TitlePageField> customKeys = new HashMap<>();
+
+    /** Parses the title page as Fountain has it, without extensions. */
+    public TitleParser() {
+        this(List.of());
+    }
+
+    /** Parses the title page with the keys of {@code extensions} too (plugin spec, 13.3). */
+    public TitleParser(List<ParserExtension> extensions) {
+        extensions.stream().sorted(Comparator.comparing(ParserExtension::id))
+                .flatMap(extension -> extension.titlePageFields().stream())
+                .filter(field -> !KEYS.containsKey(field.normalizedKey()))
+                .forEach(field -> customKeys.putIfAbsent(field.normalizedKey(), field));
+    }
+
     @Override
     public ParserObject apply(ParserObject parserObject) {
         ParserContent content = parserObject.content();
@@ -60,12 +84,13 @@ public class TitleParser extends Pass<ParserObject> {
         }
 
         // A title page must start with a known key in the very first line.
-        if (first == null || first.emptyText() || keyOf(first.getText()).filter(KEYS::containsKey).isEmpty()) {
+        if (first == null || first.emptyText() || keyOf(first.getText()).filter(this::isKnown).isEmpty()) {
             return parserObject;
         }
 
         int titleLines = 0;
         LineType currentType = null; // where values of the current key go; null = not printed
+        TitlePageField currentCustom = null; // the key of an extension the current key is, if it is one
         Map<LineType, Integer> entries = new EnumMap<>(LineType.class); // keys so far, per place
         ParserLine line = start;
 
@@ -81,7 +106,8 @@ public class TitleParser extends Pass<ParserObject> {
 
             Matcher m = KEY_VALUE.matcher(text);
             if (m.matches()) {
-                currentType = typeOfKey(m.group(1));
+                currentCustom = customKeys.get(normalize(m.group(1)));
+                currentType = currentCustom != null ? typeOf(currentCustom.place()) : typeOfKey(m.group(1));
                 value = m.group(2).trim();
                 if (currentType != null) {
                     entries.merge(currentType, 1, Integer::sum);
@@ -98,6 +124,9 @@ public class TitleParser extends Pass<ParserObject> {
             if (currentType != null && !value.isEmpty()) {
                 content.addTitlePageLine(currentType, line);
             }
+            if (currentCustom != null && !value.isEmpty()) {
+                content.addCustomTitlePageLine(currentCustom.key(), line);
+            }
 
             line = line.getNext();
         }
@@ -109,6 +138,21 @@ public class TitleParser extends Pass<ParserObject> {
         }
         content.setTitleOffset(titleLines + (emptyLineFollows ? 1 : 0));
         return parserObject;
+    }
+
+    /** Whether {@code key}, as the parser compares keys, is a built-in key or one of an extension. */
+    private boolean isKnown(String key) {
+        return KEYS.containsKey(key) || customKeys.containsKey(key);
+    }
+
+    /** Where the value of a key of an extension is printed; null for not printed. */
+    private static LineType typeOf(TitlePageField.Place place) {
+        return switch (place) {
+            case LEFT -> LineType.TITLEPAGE_LEFT;
+            case RIGHT -> LineType.TITLEPAGE_RIGHT;
+            case CENTERED -> LineType.TITLEPAGE_CENTERED;
+            case HIDDEN -> null;
+        };
     }
 
     private static Optional<String> keyOf(String text) {

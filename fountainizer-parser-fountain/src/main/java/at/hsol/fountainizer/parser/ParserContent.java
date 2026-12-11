@@ -13,6 +13,8 @@ import java.util.regex.Pattern;
 class ParserContent implements Content {
     private final ArrayList<Line> parserContent = new ArrayList<>(1000);
     private final Map<LineType, List<Line>> titlePageLines;
+    /** The lines of the keys of the title page of extensions, by key, in the order the keys come. */
+    private final Map<String, List<Line>> customTitlePageFields = new LinkedHashMap<>();
 
     Function<ParserLine, ParserLine> getPreviousLineFunction;
     Function<ParserLine, ParserLine> getNextLineFunction;
@@ -119,6 +121,16 @@ class ParserContent implements Content {
         return COMMENT_MARKERS_WITH_SPACE.matcher(text)
                 .replaceAll(m -> COMMENT_MARKER.matcher(m.group()).replaceAll("").isEmpty() ? "" : " ")
                 .trim();
+    }
+
+    /** Adds {@code l} to the lines of {@code key}, a key of the title page of an extension (plugin spec, 13.3). */
+    void addCustomTitlePageLine(String key, Line l) {
+        customTitlePageFields.computeIfAbsent(key, k -> new ArrayList<>()).add(l);
+    }
+
+    @Override
+    public Map<String, List<Line>> getCustomTitlePageFields() {
+        return Collections.unmodifiableMap(customTitlePageFields);
     }
 
     public void addTitlePageLine(LineType t, Line l) {

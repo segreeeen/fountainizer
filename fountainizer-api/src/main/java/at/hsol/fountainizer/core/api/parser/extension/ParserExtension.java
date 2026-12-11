@@ -24,8 +24,10 @@ import java.util.Set;
  * @param id        who it is: lower-case letters, digits, dots and hyphens, such as the id of the plugin that brings it
  * @param lineTypes the types of lines it adds (plugin spec, 9.2); each id starts with its id and a dot
  * @param lineRules the rules that find lines of them, in the order they are asked
+ * @param titlePageFields the keys of the title page it adds (plugin spec, 9.3)
  */
-public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Rule> lineRules) {
+public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Rule> lineRules,
+                              List<TitlePageField> titlePageFields) {
 
     /**
      * A rule and where it is asked.
@@ -44,7 +46,8 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
     /**
      * @throws IllegalArgumentException if {@code id} is empty or has other characters than lower-case letters,
      *                                  digits, dots and hyphens; or the id of a line type does not start with it and a
-     *                                  dot, or two have the same id
+     *                                  dot, or two have the same id; or two keys of the title page are the same,
+     *                                  case not counting
      */
     public ParserExtension {
         Objects.requireNonNull(id);
@@ -55,6 +58,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         }
         lineTypes = List.copyOf(lineTypes);
         lineRules = List.copyOf(lineRules);
+        titlePageFields = List.copyOf(titlePageFields);
         Set<String> typeIds = new HashSet<>();
         for (CustomLineType type : lineTypes) {
             if (!type.id().startsWith(id + ".") || type.id().length() == id.length() + 1) {
@@ -63,6 +67,12 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
             }
             if (!typeIds.add(type.id())) {
                 throw new IllegalArgumentException("Two line types have the id " + type.id());
+            }
+        }
+        Set<String> keys = new HashSet<>();
+        for (TitlePageField field : titlePageFields) {
+            if (!keys.add(field.normalizedKey())) {
+                throw new IllegalArgumentException("Two keys of the title page are " + field.key());
             }
         }
     }
@@ -83,6 +93,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         private final String id;
         private final List<CustomLineType> lineTypes = new ArrayList<>();
         private final List<Rule> lineRules = new ArrayList<>();
+        private final List<TitlePageField> titlePageFields = new ArrayList<>();
 
         private Builder(String id) {
             this.id = Objects.requireNonNull(id);
@@ -107,10 +118,20 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         }
 
         /**
+         * Adds a key of the title page (plugin spec, 9.3), whose value is printed at {@code place}.
+         *
+         * @throws IllegalArgumentException as {@link TitlePageField#TitlePageField} does
+         */
+        public Builder titlePageField(String key, TitlePageField.Place place) {
+            titlePageFields.add(TitlePageField.of(key, place));
+            return this;
+        }
+
+        /**
          * @throws IllegalArgumentException as {@link ParserExtension#ParserExtension} does
          */
         public ParserExtension build() {
-            return new ParserExtension(id, lineTypes, lineRules);
+            return new ParserExtension(id, lineTypes, lineRules, titlePageFields);
         }
     }
 }
