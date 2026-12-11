@@ -93,7 +93,12 @@ public final class ChangeHistory {
 
     /** Where {@code position} is after one change. */
     static int map(int position, TextChange change, Gravity gravity) {
-        int end = change.from() + change.removedLength();
+        return map(position, Splice.of(change), gravity);
+    }
+
+    /** Where {@code position} is after one change. */
+    static int map(int position, Splice change, Gravity gravity) {
+        int end = change.end();
         if (position < change.from()) {
             return position;
         }

@@ -151,4 +151,50 @@ class ScriptEditorChangesTest {
             assertThrows(IllegalStateException.class, () -> editor.createAnchor(editor.version(), 0, Gravity.LEFT));
         });
     }
+
+    @Test
+    void changesFromElsewhereAreMovedThroughWhatWasTypedSince() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna");
+            long known = editor.version();
+            editor.history().hold(this, known); // as for a plugin that knows this version
+            editor.replace(4, 4, "!", false);
+            List<ChangeSet> told = new ArrayList<>();
+            editor.onChange(told::add);
+
+            editor.applyRemote(known, List.of(new Splice(0, 0, "Bert und ")), Optional.of("collab"));
+            assertEquals("Bert und Anna!", editor.getText());
+            assertEquals(ChangeOrigin.REMOTE, told.getFirst().origin());
+            assertEquals(Optional.of("collab"), told.getFirst().pluginId());
+
+            editor.undo(); // only the own change
+            assertEquals("Bert und Anna", editor.getText());
+            assertThrows(IllegalArgumentException.class,
+                    () -> editor.applyRemote(known, List.of(new Splice(6, 0, "x")), Optional.empty()));
+            editor.history().release(this);
+            assertThrows(IllegalArgumentException.class,
+                    () -> editor.applyRemote(known, List.of(new Splice(0, 0, "x")), Optional.empty()));
+        });
+    }
+
+    @Test
+    void theCursorAndTheSelectionMoveWithChangesFromElsewhere() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna geht.");
+            editor.select(5, 9);
+            editor.applyRemote(editor.version(), List.of(new Splice(0, 0, "Heute ")), Optional.empty());
+            assertEquals("geht", editor.selectedText());
+
+            editor.select(5, 5);
+            TextAnchor anchor = editor.createAnchor(editor.version(), 5, Gravity.RIGHT);
+            editor.applyRemote(editor.version(), List.of(new Splice(5, 0, "X")), Optional.empty());
+            assertEquals(5, editor.selectionStart()); // the cursor stays before what came right at it
+            assertEquals(6, anchor.position());
+
+            editor.select(0, 5);
+            editor.applyRemote(editor.version(), List.of(new Splice(0, 6, "")), Optional.empty());
+            assertEquals(0, editor.selectionStart());
+            assertEquals(0, editor.selectionEnd());
+        });
+    }
 }

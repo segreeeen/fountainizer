@@ -93,7 +93,8 @@ public final class ScriptEditor {
 
     private final ScriptArea codeArea = new ScriptArea();
     /** Undo and redo, in place of the history of RichTextFX (plugin spec, 12.2). */
-    private final UndoHistory undoHistory = new UndoHistory(this::applyAs, System::nanoTime);
+    private final UndoHistory undoHistory = new UndoHistory(this::applyAs, codeArea::getText,
+            System::nanoTime);
     /** The version of the text: each step of changes counts one up (plugin spec, 8.3). */
     private long version;
     /** Where the next changes come from; {@link ChangeOrigin#TYPED} unless set for a while ({@link #changing}). */
@@ -687,16 +688,69 @@ public final class ScriptEditor {
      * Makes {@code changes} one after the other as one step, with {@code changeOrigin}: for undo and redo. The cursor
      * goes behind the text of the last one, as with the history of RichTextFX.
      */
-    private void applyAs(List<TextChange> changes, ChangeOrigin changeOrigin) {
-        changing(changeOrigin, Optional.empty(), () -> {
-            var multiChange = codeArea.createMultiChange(changes.size());
-            for (TextChange change : changes) {
-                multiChange.replaceTextAbsolutely(change.from(), change.from() + change.removedLength(),
-                        change.inserted());
+    private void applyAs(List<Splice> changes, ChangeOrigin changeOrigin) {
+        if (changes.isEmpty()) {
+            return;
+        }
+        changing(changeOrigin, Optional.empty(), () -> make(changes));
+        Splice last = changes.getLast();
+        codeArea.moveTo(Math.min(last.from() + last.inserted().length(), codeArea.getLength()));
+    }
+
+    /** Makes {@code changes} one after the other, as one step; positions behind the end are taken as the end. */
+    private void make(List<Splice> changes) {
+        var multiChange = codeArea.createMultiChange(changes.size());
+        int length = codeArea.getLength();
+        for (Splice change : changes) {
+            int from = Math.min(change.from(), length);
+            int end = Math.min(change.end(), length);
+            multiChange.replaceTextAbsolutely(from, end, change.inserted());
+            length += change.inserted().length() - (end - from);
+        }
+        multiChange.commit();
+    }
+
+    /**
+     * Makes changes from elsewhere (plugin spec, 8.3), such as those of other people in a shared session: made on
+     * the text in {@code knownVersion}, one after the other, they are moved through everything since. They are no
+     * step for undo; the history, the cursor, the selection and the anchors are moved through them. They are made
+     * also if the user may not edit the script.
+     *
+     * @param pluginId the plugin that brings them
+     * @throws IllegalArgumentException if the steps since {@code knownVersion} are no longer kept, or a change does
+     *                                  not fit the text of that version
+     */
+    public void applyRemote(long knownVersion, List<Splice> changes, Optional<String> pluginId) {
+        List<Splice> local = history.since(knownVersion).orElseThrow(() -> new IllegalArgumentException(
+                        "Version " + knownVersion + " is too old; the oldest kept is " + history.oldest()))
+                .stream().flatMap(step -> step.changes().stream()).map(Splice::of).toList();
+        int length = codeArea.getLength() - local.stream().mapToInt(Splice::shift).sum(); // as in that version
+        for (Splice change : changes) {
+            if (change.end() > length) {
+                throw new IllegalArgumentException(change + " does not fit a text of " + length + " characters");
             }
-            multiChange.commit();
-        });
-        codeArea.moveTo(Math.min(changes.getLast().insertionEnd(), codeArea.getLength()));
+            length += change.shift();
+        }
+        List<Splice> moved = ChangeTransform.withoutEmpty(ChangeTransform.transform(changes, local, true).first());
+        if (moved.isEmpty()) {
+            return;
+        }
+        int anchorBefore = codeArea.getAnchor();
+        int caretBefore = codeArea.getCaretPosition();
+        changing(ChangeOrigin.REMOTE, pluginId, () -> make(moved));
+        // the selection does not grow by what comes at its edges; the cursor stays before what comes right at it
+        Gravity anchorGravity = anchorBefore < caretBefore ? Gravity.RIGHT : Gravity.LEFT;
+        Gravity caretGravity = caretBefore < anchorBefore ? Gravity.RIGHT : Gravity.LEFT;
+        int anchor = anchorBefore;
+        int caret = caretBefore;
+        for (Splice change : moved) {
+            anchor = ChangeHistory.map(anchor, change, anchorGravity);
+            caret = ChangeHistory.map(caret, change, caretGravity);
+        }
+        if (Integer.signum(anchor - caret) == -Integer.signum(anchorBefore - caretBefore)) {
+            anchor = caret; // all of the selection was removed
+        }
+        codeArea.selectRange(anchor, caret);
     }
 
     private void publishSnapshot() {

@@ -16,14 +16,22 @@ class UndoHistoryTest {
     private final StringBuilder text = new StringBuilder();
     private long now;
     private long version;
-    private final UndoHistory history = new UndoHistory(this::make, () -> now);
+    private final UndoHistory history = new UndoHistory(this::makeSplices, text::toString, () -> now);
 
     /** Makes the changes in the text and tells the history, as the editor does. */
-    private void make(List<TextChange> changes, ChangeOrigin origin) {
-        for (TextChange change : changes) {
-            text.replace(change.from(), change.from() + change.removedLength(), change.inserted());
+    private void makeSplices(List<Splice> changes, ChangeOrigin origin) {
+        List<TextChange> made = new ArrayList<>();
+        for (Splice change : changes) {
+            TextChange withText = new TextChange(change.from(), text.substring(change.from(), change.end()),
+                    change.inserted());
+            text.replace(change.from(), change.end(), change.inserted());
+            made.add(withText);
         }
-        history.changed(new ChangeSet(++version, changes, origin, Optional.empty()));
+        history.changed(new ChangeSet(++version, made, origin, Optional.empty()));
+    }
+
+    private void make(List<TextChange> changes, ChangeOrigin origin) {
+        makeSplices(changes.stream().map(Splice::of).toList(), origin);
     }
 
     private void type(int at, String typed) {
@@ -126,6 +134,60 @@ class UndoHistoryTest {
         now += UndoHistory.MERGE_PAUSE_NANOS;
         make(List.of(new TextChange(0, "", "x")), ChangeOrigin.REMOTE);
         history.undo();
-        assertFalse(history.canUndo()); // only the typing was a step
+        assertEquals("x", text.toString()); // only the typing was a step
+        assertFalse(history.canUndo());
+    }
+
+    private void remote(int at, String removed, String inserted) {
+        make(List.of(new TextChange(at, removed, inserted)), ChangeOrigin.REMOTE);
+    }
+
+    @Test
+    void undoTakesBackOnlyTheOwnChangesThroughThoseFromElsewhere() {
+        type(0, "Anna");
+        now += UndoHistory.MERGE_PAUSE_NANOS;
+        type(4, " geht");
+        remote(0, "", "Heute: ");
+        remote(16, "", ".");
+        assertEquals("Heute: Anna geht.", text.toString());
+        history.undo();
+        assertEquals("Heute: Anna.", text.toString());
+        history.undo(); // moved through them only now
+        assertEquals("Heute: .", text.toString());
+        history.redo();
+        history.redo();
+        assertEquals("Heute: Anna geht.", text.toString());
+    }
+
+    @Test
+    void redoIsMovedThroughChangesFromElsewhere() {
+        type(0, "Anna");
+        history.undo();
+        remote(0, "", "XX");
+        history.redo();
+        assertEquals("XXAnna", text.toString());
+    }
+
+    @Test
+    void typingStillMergesAcrossChangesFromElsewhere() {
+        type(0, "An");
+        remote(0, "", "X");
+        type(3, "na");
+        assertEquals("XAnna", text.toString());
+        history.undo();
+        assertEquals("X", text.toString());
+        assertFalse(history.canUndo());
+    }
+
+    @Test
+    void aStepWhoseTextWasRemovedElsewhereGoes() {
+        type(0, "Bert ");
+        now += UndoHistory.MERGE_PAUSE_NANOS;
+        type(5, "Anna");
+        remote(5, "Anna", "");
+        assertTrue(history.canUndo());
+        history.undo(); // the step of Anna is gone: undo takes back the one before
+        assertEquals("", text.toString());
+        assertFalse(history.canUndo());
     }
 }
