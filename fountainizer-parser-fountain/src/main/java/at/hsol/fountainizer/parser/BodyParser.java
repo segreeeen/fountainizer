@@ -92,7 +92,10 @@ public class BodyParser extends Pass<ParserObject> {
             }
         }
         l.setLineType(type);
-        custom.ifPresent(match -> l.setCustomType(match.type()));
+        if (custom.isPresent()) {
+            l.setCustomType(custom.get().type());
+            l.setTextAsWritten(l.getText()); // to give it back if the line becomes action again (plugin spec, 13.5)
+        }
         if (type == LineType.HEADING) {
             l.setHeadingType(LineClassifier.getHeading(l));
         }

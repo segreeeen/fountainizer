@@ -70,6 +70,8 @@ class FountainParser implements Parser {
                 .apply(new ParserObject(fountainText, content(), new ParserMetaData(options)));
         // the block at the end stays a boneyard for the passes above; its details go to the characters (spec, 6.11)
         pObj.metaData().applyCharacterDetails(CharacterDetailsBlock.split(fountainText).details());
+        // last, the extensions work on the finished result (plugin spec, 9.5)
+        ResultProcessing.run(extensions, pObj);
         return pObj;
     }
 

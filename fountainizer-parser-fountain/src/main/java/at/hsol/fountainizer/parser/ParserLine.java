@@ -24,6 +24,8 @@ public class ParserLine implements Line {
     private CustomLineType customType;
     /** The markup of the parser's extensions, in the order it is tried (plugin spec, 13.4). */
     private List<InlineMarkup> inlineMarkups = List.of();
+    /** For a line of a type of an extension: its text as it was written, before the type formatted it; else null. */
+    private String textAsWritten;
 	private Function<ParserLine, ParserLine> getPreviousLineFunction;
     private Function<ParserLine, ParserLine> getNextLineFunction;
 
@@ -102,6 +104,14 @@ public class ParserLine implements Line {
 
 	void setCustomType(CustomLineType customType) {
 		this.customType = customType;
+	}
+
+	String getTextAsWritten() {
+		return textAsWritten;
+	}
+
+	void setTextAsWritten(String textAsWritten) {
+		this.textAsWritten = textAsWritten;
 	}
 
 	void setInlineMarkups(List<InlineMarkup> inlineMarkups) {

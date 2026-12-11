@@ -51,7 +51,7 @@ class ParserExtensionTest {
     @Test
     void anExtensionCannotBeChangedOnceBuilt() {
         List<CustomLineType> types = new ArrayList<>();
-        ParserExtension extension = new ParserExtension("radio", types, List.of(), List.of(), List.of());
+        ParserExtension extension = new ParserExtension("radio", types, List.of(), List.of(), List.of(), List.of());
         types.add(CustomLineType.builder("radio.sound", "Sound").build());
         assertTrue(extension.lineTypes().isEmpty());
     }

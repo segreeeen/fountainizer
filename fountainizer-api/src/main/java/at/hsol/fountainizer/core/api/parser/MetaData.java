@@ -54,4 +54,12 @@ public interface MetaData {
     default Map<String, Integer> getCustomCounts() {
         return Map.of();
     }
+
+    /**
+     * What extensions put into the result while working on it (plugin spec, 13.5), by key; each key starts with the
+     * id of its extension. Empty without extensions.
+     */
+    default Map<String, Object> getExtras() {
+        return Map.of();
+    }
 }

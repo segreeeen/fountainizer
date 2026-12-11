@@ -26,9 +26,11 @@ import java.util.Set;
  * @param lineRules the rules that find lines of them, in the order they are asked
  * @param titlePageFields the keys of the title page it adds (plugin spec, 9.3)
  * @param inlineMarkups the markup inside lines it adds (plugin spec, 9.4); each id starts with its id and a dot
+ * @param resultProcessors what works on the finished result (plugin spec, 9.5), in the order they run
  */
 public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Rule> lineRules,
-                              List<TitlePageField> titlePageFields, List<InlineMarkup> inlineMarkups) {
+                              List<TitlePageField> titlePageFields, List<InlineMarkup> inlineMarkups,
+                              List<ResultProcessor> resultProcessors) {
 
     /**
      * A rule and where it is asked.
@@ -61,6 +63,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         lineRules = List.copyOf(lineRules);
         titlePageFields = List.copyOf(titlePageFields);
         inlineMarkups = List.copyOf(inlineMarkups);
+        resultProcessors = List.copyOf(resultProcessors);
         checkIds(id, "line type", lineTypes.stream().map(CustomLineType::id).toList());
         checkIds(id, "markup", inlineMarkups.stream().map(InlineMarkup::id).toList());
         Set<String> keys = new HashSet<>();
@@ -103,6 +106,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         private final List<Rule> lineRules = new ArrayList<>();
         private final List<TitlePageField> titlePageFields = new ArrayList<>();
         private final List<InlineMarkup> inlineMarkups = new ArrayList<>();
+        private final List<ResultProcessor> resultProcessors = new ArrayList<>();
 
         private Builder(String id) {
             this.id = Objects.requireNonNull(id);
@@ -147,11 +151,17 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
             return this;
         }
 
+        /** Adds what works on the finished result (plugin spec, 9.5); processors run in the order they are added. */
+        public Builder resultProcessor(ResultProcessor processor) {
+            resultProcessors.add(Objects.requireNonNull(processor));
+            return this;
+        }
+
         /**
          * @throws IllegalArgumentException as {@link ParserExtension#ParserExtension} does
          */
         public ParserExtension build() {
-            return new ParserExtension(id, lineTypes, lineRules, titlePageFields, inlineMarkups);
+            return new ParserExtension(id, lineTypes, lineRules, titlePageFields, inlineMarkups, resultProcessors);
         }
     }
 }
