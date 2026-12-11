@@ -7,7 +7,10 @@ package at.hsol.fountainizer.parser;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.core.api.parser.*;
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,10 +18,34 @@ import java.util.Objects;
  */
 class FountainParser implements Parser {
     private final Options options;
+    /** The extensions, in the order of their ids (plugin spec, 9.1); none can be changed, so parsing may run anywhere. */
+    private final List<ParserExtension> extensions;
 
-
-    FountainParser(Options options) {
+    FountainParser(Options options, List<ParserExtension> extensions) {
         this.options = options;
+        this.extensions = sorted(extensions);
+    }
+
+    /**
+     * {@code extensions} in the order of their ids.
+     *
+     * @throws IllegalArgumentException if two have the same id
+     */
+    private static List<ParserExtension> sorted(List<ParserExtension> extensions) {
+        List<ParserExtension> sorted = extensions.stream()
+                .sorted(Comparator.comparing(ParserExtension::id))
+                .toList();
+        for (int i = 1; i < sorted.size(); i++) {
+            if (sorted.get(i).id().equals(sorted.get(i - 1).id())) {
+                throw new IllegalArgumentException("Two parser extensions have the id " + sorted.get(i).id());
+            }
+        }
+        return sorted;
+    }
+
+    /** The extensions, in the order they run. */
+    List<ParserExtension> extensions() {
+        return extensions;
     }
 
     @Override

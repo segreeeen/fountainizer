@@ -2,6 +2,7 @@ package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.printer.json.JsonOptions;
 import at.hsol.fountainizer.printer.json.JsonPrinterFactory;
 import org.junit.jupiter.api.DynamicTest;
@@ -41,9 +42,23 @@ class GoldenParserTest {
         return SAMPLES.stream().map(name -> DynamicTest.dynamicTest(name, () -> check(name)));
     }
 
+    /** An extension that adds nothing must not change the result (plugin spec, 13). */
+    @TestFactory
+    Stream<DynamicTest> anExtensionThatAddsNothingChangesNothing() {
+        List<ParserExtension> extensions = List.of(ParserExtension.builder("test.nothing").build());
+        return SAMPLES.stream().map(name -> DynamicTest.dynamicTest(name, () -> {
+            String text = readResource(name + ".txt");
+            assertEquals(print(parse(text)),
+                    print(FountainParserFactory.create(new Options() {}, extensions).parse(text)));
+        }));
+    }
+
+    private static String print(ParserResult result) {
+        return JsonPrinterFactory.createStringPrinter(new JsonOptions()).printToString(result);
+    }
+
     private static void check(String name) throws IOException {
-        String actual = JsonPrinterFactory.createStringPrinter(new JsonOptions())
-                .printToString(parse(readResource(name + ".txt")));
+        String actual = print(parse(readResource(name + ".txt")));
         Path goldenFile = GOLDEN_DIR.resolve(name + ".jsonl");
 
         if ("1".equals(System.getenv("FOUNTAINIZER_UPDATE_GOLDEN"))) {
