@@ -10,12 +10,13 @@ import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
+import at.hsol.fountainizer.ui.editorui.common.Icon;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.dock.TabDragging;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
-import at.hsol.fountainizer.ui.editorui.editor.UndoHooks;
+import at.hsol.fountainizer.ui.editorui.editor.UndoHook;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
@@ -62,6 +64,13 @@ public final class ScriptDocument {
     private final Tab tab = new Tab();
     /** The title of the tab; also where a tab is grabbed to drag it ({@link TabDragging}). */
     private final Label tabTitle = new Label();
+    private static final AtomicLong IDS = new AtomicLong();
+    /** Stays the same as long as the script is open (plugin spec, 8.1). */
+    private final String id = "script-" + IDS.incrementAndGet();
+    /** Those who want the script to be read only, such as plugins (plugin spec, 8.2); on the JavaFX thread. */
+    private final Set<Object> readOnlyFor = new HashSet<>();
+    /** Whether it may be edited; read from any thread. */
+    private volatile boolean editable = true;
     private final ReadOnlyStringWrapper name = new ReadOnlyStringWrapper();
 
     /**
@@ -212,7 +221,7 @@ public final class ScriptDocument {
         }
         Map<String, CharacterDetails> moved = after;
         view.editor().edit(CharacterRenaming.edits(editorText(), lineTypes(), keys, to),
-                new UndoHooks.Hook(() -> useDetails(before), () -> useDetails(moved)));
+                new UndoHook(() -> useDetails(before), () -> useDetails(moved)));
         useDetails(moved);
     }
 
@@ -269,8 +278,8 @@ public final class ScriptDocument {
     }
 
     /**
-     * Gives the script these title page and options (spec, 4.17), as one change that can be undone. In a new script
-     * the cursor goes to the end, below the title page.
+     * Gives the script these title page and options (spec, 4.17), as one change that can be undone. A new script
+     * starts with them: undo cannot take them away, and the cursor goes to the end, below the title page.
      */
     public void apply(ScriptProperties properties, boolean newScript) {
         properties.editOf(editorText()).ifPresent(edit -> view.replace(edit, newScript));
@@ -303,6 +312,30 @@ public final class ScriptDocument {
     /** A new script nobody has typed into: opening a file may replace it. */
     public boolean isUnused() {
         return file == null && !fromLastSession && text().isEmpty();
+    }
+
+    public String id() {
+        return id;
+    }
+
+    /** Whether the user and plugins may change the text; from any thread. */
+    public boolean isEditable() {
+        return editable;
+    }
+
+    /**
+     * {@code holder}, such as a plugin, wants the script to be read only ({@code false}) or no longer. It is read only
+     * while anyone wants it so; the tab shows a padlock then.
+     */
+    public void setEditable(Object holder, boolean wanted) {
+        if (wanted) {
+            readOnlyFor.remove(holder);
+        } else {
+            readOnlyFor.add(holder);
+        }
+        editable = readOnlyFor.isEmpty();
+        view.editor().setEditable(editable);
+        tabTitle.setGraphic(editable ? null : Icon.LOCK.node());
     }
 
     /** The script is a tab of the last session; its backups are under {@code key}, its text comes later. */

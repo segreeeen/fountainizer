@@ -1,10 +1,8 @@
 package at.hsol.fountainizer.ui.editorui.plugin;
 
-import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.plugin.Plugin;
 import at.hsol.fountainizer.plugin.PluginContext;
 import at.hsol.fountainizer.plugin.PluginInfo;
-import at.hsol.fountainizer.plugin.Value;
 import at.hsol.fountainizer.plugin.Variable;
 import at.hsol.fountainizer.plugin.action.Actions;
 import at.hsol.fountainizer.plugin.internal.Scope;
@@ -25,7 +23,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Properties;
 import java.util.ResourceBundle;
 import java.util.ServiceLoader;
@@ -52,7 +49,7 @@ final class RunningPlugin implements PluginContext {
     private final EditorParts parts = new EditorParts();
     private final PluginActions actions;
     private final PluginUi ui;
-    private final Value<Optional<ParserResult>> selectedParserResult;
+    private final PluginScripts scripts;
     private final StoredSettings settings;
     private final ResourceBundle messages;
     private final StoredSecrets secrets;
@@ -78,7 +75,8 @@ final class RunningPlugin implements PluginContext {
         });
         this.actions = new PluginActions(this);
         this.ui = new PluginUi(this);
-        this.selectedParserResult = Values.scoped(thread, Scope.GLOBAL, host.sources()::selectedParserResult);
+        this.scripts = new PluginScripts(this,
+                Values.scoped(thread, Scope.GLOBAL, host.sources()::selectedParserResult));
         this.settings = new StoredSettings(info.id(), host.savedSettings(), host.settingsFile(), host.settingsSaver(),
                 thread);
         this.messages = PluginMessages.load(provider.type().getModule(), Locale.getDefault());
@@ -193,7 +191,12 @@ final class RunningPlugin implements PluginContext {
 
     @Override
     public Scripts scripts() {
-        return () -> selectedParserResult;
+        return scripts;
+    }
+
+    /** The open scripts as this plugin sees them; told of opening and closing by the host. */
+    PluginScripts pluginScripts() {
+        return scripts;
     }
 
     @Override

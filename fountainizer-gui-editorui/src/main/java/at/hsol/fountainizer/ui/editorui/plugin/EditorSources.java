@@ -144,7 +144,7 @@ final class EditorSources {
     }
 
     /** The parser result of {@code document}; none once it is closed. On any thread. */
-    private Value<Optional<ParserResult>> parsedOf(ScriptDocument document) {
+    Value<Optional<ParserResult>> parsedOf(ScriptDocument document) {
         Variable<Optional<ParserResult>> parsed = parsedVariable(document);
         return parsed != null ? parsed : NOT_PARSED;
     }
@@ -164,6 +164,17 @@ final class EditorSources {
     /** The parser result of the script selected in the place of {@code scope}. */
     ScopedSource<Optional<ParserResult>> selectedParserResult(Scope scope) {
         return follow(scope, OfWindow::parsed, parsed -> parsed, Optional.empty());
+    }
+
+    /** The script selected in the place of {@code scope}: for a script, itself. */
+    ScopedSource<Optional<ScriptDocument>> selectedDocument(Scope scope) {
+        if (scope.context() instanceof ScriptDocument document) {
+            return publish -> {
+                publish.accept(Optional.of(document));
+                return Registration.NONE;
+            };
+        }
+        return follow(scope, OfWindow::selected, parsed -> Optional.empty(), Optional.empty());
     }
 
     /** What an action is started for in the place of {@code scope}. */

@@ -21,6 +21,23 @@
 }
 
 /* take numbers (TakeNumbers; spec, 4.22): like the text of the script, before the name */
+/* Provisional text, such as a guess of speech recognition (plugin spec, 8.4): shown above the text at its place, in
+   the editor's font (set with the zoom in ProvisionalText), underlined and dimmed; the background covers the text
+   behind it. */
+.composition {
+    -fx-text-fill: -fe-line-number-text;
+    -fx-underline: true;
+    -fx-background-color: -fe-editor-background;
+    -fx-padding: 0;
+}
+
+/* The name tag above the cursor of another person (plugin spec, 7.6); its colors are set by the person's color. */
+.other-cursor-name {
+    -fx-font-size: 11px;
+    -fx-padding: 0 4 0 4;
+    -fx-background-radius: 3 3 3 0;
+}
+
 .script-editor .take-number {
     -fx-font-family: "Courier Prime";
     -fx-text-fill: -fe-editor-text;

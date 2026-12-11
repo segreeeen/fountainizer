@@ -9,7 +9,6 @@ import at.hsol.fountainizer.ui.editorui.editor.ScriptLayout;
 import at.hsol.fountainizer.ui.editorui.editor.StyleSpanLines;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
 import at.hsol.fountainizer.ui.editorui.editor.TakeNumbers;
-import at.hsol.fountainizer.ui.editorui.editor.UndoHooks;
 import at.hsol.fountainizer.ui.editorui.script.ScriptView;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
@@ -40,12 +39,16 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.model.PlainTextChange;
+import org.fxmisc.richtext.util.UndoUtils;
 import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 import java.nio.charset.StandardCharsets;
@@ -91,7 +94,27 @@ public final class ScriptEditor {
     private static final int STYLED_AROUND = 100;
 
     private final ScriptArea codeArea = new ScriptArea();
-    private final UndoHooks undoHooks = new UndoHooks(codeArea.getUndoManager());
+    /** Undo and redo, in place of the history of RichTextFX (plugin spec, 12.2). */
+    private final UndoHistory undoHistory = new UndoHistory(this::applyAs, codeArea::getText,
+            System::nanoTime);
+    /** The version of the text: each step of changes counts one up (plugin spec, 8.3). */
+    private long version;
+    /** Where the next changes come from; {@link ChangeOrigin#TYPED} unless set for a while ({@link #changing}). */
+    private ChangeOrigin origin = ChangeOrigin.TYPED;
+    /** The plugin the next changes come from, if {@link #origin} is one of a plugin. */
+    private Optional<String> originPlugin = Optional.empty();
+    /** Those told whenever the text, the cursor or the selection changed, on the JavaFX thread. */
+    private final List<Consumer<TextSnapshot>> snapshotListeners = new ArrayList<>();
+    /** Those told of every step of changes, on the JavaFX thread. */
+    private final List<Consumer<ChangeSet>> changeListeners = new ArrayList<>();
+    /** The steps that plugins still need, to move positions they give in an older version. */
+    private final ChangeHistory history = new ChangeHistory(0);
+    /** The anchors that move with the text; released ones are dropped with the next change. */
+    private final List<TextAnchor> anchors = new ArrayList<>();
+    /** Closed: no more anchors (plugin spec, 8.3). */
+    private boolean closed;
+    /** What was published last, for reading from any thread. */
+    private volatile TextSnapshot snapshot = new TextSnapshot("", 0, 0, 0, 0);
     /** Strg over a scene heading or a character line: it is a link (spec, 4.37). */
     private final LinkHover linkHover = new LinkHover(codeArea, this::showHighlightingAgain);
     /** The highlighting last shown, without the places found ({@link #showMatches}). */
@@ -101,7 +124,18 @@ public final class ScriptEditor {
     private int currentMatch = -1;
     /** Drawn with the line numbers (spec, 4.22). */
     private final TakeNumbers takeNumbers = new TakeNumbers();
-    private final Node node = new VirtualizedScrollPane<>(codeArea);
+    /**
+     * A layer above the text, for what is shown at a place of it but is not part of it: provisional text and the
+     * cursors of other people.
+     */
+    private final Pane layer = new Pane();
+    private final Node node = new StackPane(new VirtualizedScrollPane<>(codeArea), layer);
+    /** The provisional text being shown, if any (plugin spec, 8.4); at most one. */
+    private ProvisionalText provisional;
+    /** The places shown on the layer, told when the text changes. */
+    private final List<TextPlace> places = new ArrayList<>();
+    /** The cursors of other people (plugin spec, 7.6). */
+    private final List<OtherCursor> otherCursors = new ArrayList<>();
     /** The layout class of every line ({@link ScriptLayout}), from the latest parse. */
     private List<String> lineClasses = List.of();
     /** Whether styling the lines brought on screen by scrolling is already planned. */
@@ -211,6 +245,9 @@ public final class ScriptEditor {
 
     public ScriptEditor() {
         codeArea.getStyleClass().add(STYLE_CLASS);
+        layer.setMouseTransparent(true); // clicks go to the text; one on provisional text cancels it (below)
+        layer.setPickOnBounds(false);
+        codeArea.setUndoManager(UndoUtils.noOpUndoManager()); // the editor keeps its own history
         codeArea.setParagraphGraphicFactory(takeNumbers.graphics(LineNumberFactory.get(codeArea)));
         // a margin for the take numbers makes the lines narrower: the layout is fitted again
         takeNumbers.marginWidthProperty().addListener((observable, oldWidth, width) -> updateLayoutStylesheet());
@@ -235,6 +272,19 @@ public final class ScriptEditor {
             sizeChanged(oldHeight.doubleValue());
         });
         codeArea.plainTextChanges().subscribe(change -> keepEndSpaceOnLastLine());
+        codeArea.multiPlainChanges().subscribe(this::changed);
+        codeArea.caretPositionProperty().addListener((observable, oldPosition, position) -> publishSnapshot());
+        codeArea.selectionProperty().addListener((observable, oldSelection, selection) -> {
+            publishSnapshot();
+            if (provisional != null) {
+                provisional.selectionChanged(selection);
+            }
+        });
+        node.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            if (provisional != null && provisional.contains(event.getSceneX(), event.getSceneY())) {
+                provisional.cancel();
+            }
+        });
         node.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (!event.getCode().isModifierKey()) {
                 keepLinesBelowCursor = true;
@@ -372,7 +422,7 @@ public final class ScriptEditor {
 
         @Override
         public void cut() {
-            if (!getSelectedText().isEmpty()) {
+            if (isEditable() && !getSelectedText().isEmpty()) {
                 copy();
                 replaceSelection("");
             }
@@ -382,8 +432,23 @@ public final class ScriptEditor {
         @Override
         public void paste() {
             String text = Clipboard.getSystemClipboard().getString();
-            if (text != null && !text.isEmpty()) {
+            if (isEditable() && text != null && !text.isEmpty()) {
                 replaceSelection(text.replace("\r\n", "\n").replace('\r', '\n'));
+            }
+        }
+
+        /** Undo and redo from the editor's own history, also for their keys. */
+        @Override
+        public void undo() {
+            if (isEditable()) {
+                undoHistory.undo();
+            }
+        }
+
+        @Override
+        public void redo() {
+            if (isEditable()) {
+                undoHistory.redo();
             }
         }
 
@@ -480,7 +545,7 @@ public final class ScriptEditor {
     }
 
     /** The font of the text at the current zoom. */
-    private static Font font() {
+    static Font font() {
         return Font.font(FONT_FAMILY, FONT_SIZE * zoom());
     }
 
@@ -608,6 +673,308 @@ public final class ScriptEditor {
         return text.getLayoutBounds().getWidth() / MEASURED.length();
     }
 
+    // ---- Changes, their origin and version (plugin spec, 8.3) ----
+
+    /** Makes the changes of {@code change} with {@code changeOrigin}; then the origin is as it was. */
+    public void changing(ChangeOrigin changeOrigin, Optional<String> pluginId, Runnable change) {
+        ChangeOrigin before = origin;
+        Optional<String> pluginBefore = originPlugin;
+        origin = Objects.requireNonNull(changeOrigin);
+        originPlugin = Objects.requireNonNull(pluginId);
+        try {
+            change.run();
+        } finally {
+            origin = before;
+            originPlugin = pluginBefore;
+        }
+    }
+
+    /**
+     * One step of changes from RichTextFX: a key, a replacement, all of a replace all, an undo. It gets the next
+     * version, goes into the history, is published, and everyone listening is told.
+     */
+    private void changed(List<PlainTextChange> plainChanges) {
+        List<TextChange> changes = plainChanges.stream()
+                .filter(change -> !change.isIdentity())
+                .map(change -> new TextChange(change.getPosition(), change.getRemoved(), change.getInserted()))
+                .toList();
+        if (changes.isEmpty()) {
+            return;
+        }
+        ChangeSet step = new ChangeSet(version + 1, changes, origin, originPlugin);
+        version = step.version();
+        history.add(step);
+        anchors.removeIf(TextAnchor::isReleased);
+        anchors.forEach(anchor -> anchor.move(step));
+        undoHistory.changed(step);
+        if (provisional != null) {
+            provisional.textChanged(step.origin());
+        }
+        List.copyOf(places).forEach(TextPlace::textChanged);
+        publishSnapshot();
+        List.copyOf(changeListeners).forEach(listener -> listener.accept(step));
+    }
+
+    /**
+     * Publishes the text, its version, the cursor and the selection together. The text is read anew only after a
+     * change: a long script is not copied on every move of the cursor.
+     */
+    /**
+     * Makes {@code changes} one after the other as one step, with {@code changeOrigin}: for undo and redo. The cursor
+     * goes behind the text of the last one, as with the history of RichTextFX.
+     */
+    private void applyAs(List<Splice> changes, ChangeOrigin changeOrigin) {
+        if (changes.isEmpty()) {
+            return;
+        }
+        changing(changeOrigin, Optional.empty(), () -> make(changes));
+        Splice last = changes.getLast();
+        codeArea.moveTo(Math.min(last.from() + last.inserted().length(), codeArea.getLength()));
+    }
+
+    /** Makes {@code changes} one after the other, as one step; positions behind the end are taken as the end. */
+    private void make(List<Splice> changes) {
+        var multiChange = codeArea.createMultiChange(changes.size());
+        int length = codeArea.getLength();
+        for (Splice change : changes) {
+            int from = Math.min(change.from(), length);
+            int end = Math.min(change.end(), length);
+            multiChange.replaceTextAbsolutely(from, end, change.inserted());
+            length += change.inserted().length() - (end - from);
+        }
+        multiChange.commit();
+    }
+
+    /**
+     * Makes changes from elsewhere (plugin spec, 8.3), such as those of other people in a shared session: made on
+     * the text in {@code knownVersion}, one after the other, they are moved through everything since. They are no
+     * step for undo; the history, the cursor, the selection and the anchors are moved through them. They are made
+     * also if the user may not edit the script.
+     *
+     * @param pluginId the plugin that brings them
+     * @throws IllegalArgumentException if the steps since {@code knownVersion} are no longer kept, or a change does
+     *                                  not fit the text of that version
+     */
+    public void applyRemote(long knownVersion, List<Splice> changes, Optional<String> pluginId) {
+        List<Splice> local = history.since(knownVersion).orElseThrow(() -> new IllegalArgumentException(
+                        "Version " + knownVersion + " is too old; the oldest kept is " + history.oldest()))
+                .stream().flatMap(step -> step.changes().stream()).map(Splice::of).toList();
+        int length = codeArea.getLength() - local.stream().mapToInt(Splice::shift).sum(); // as in that version
+        for (Splice change : changes) {
+            if (change.end() > length) {
+                throw new IllegalArgumentException(change + " does not fit a text of " + length + " characters");
+            }
+            length += change.shift();
+        }
+        List<Splice> moved = ChangeTransform.withoutEmpty(ChangeTransform.transform(changes, local, true).first());
+        if (moved.isEmpty()) {
+            return;
+        }
+        int anchorBefore = codeArea.getAnchor();
+        int caretBefore = codeArea.getCaretPosition();
+        changing(ChangeOrigin.REMOTE, pluginId, () -> make(moved));
+        // the selection does not grow by what comes at its edges; the cursor stays before what comes right at it
+        Gravity anchorGravity = anchorBefore < caretBefore ? Gravity.RIGHT : Gravity.LEFT;
+        Gravity caretGravity = caretBefore < anchorBefore ? Gravity.RIGHT : Gravity.LEFT;
+        int anchor = anchorBefore;
+        int caret = caretBefore;
+        for (Splice change : moved) {
+            anchor = ChangeHistory.map(anchor, change, anchorGravity);
+            caret = ChangeHistory.map(caret, change, caretGravity);
+        }
+        if (Integer.signum(anchor - caret) == -Integer.signum(anchorBefore - caretBefore)) {
+            anchor = caret; // all of the selection was removed
+        }
+        codeArea.selectRange(anchor, caret);
+    }
+
+    private void publishSnapshot() {
+        TextSnapshot last = snapshot;
+        String text = last.version() == version ? last.text() : codeArea.getText();
+        snapshot = new TextSnapshot(text, version, codeArea.getCaretPosition(),
+                codeArea.getSelection().getStart(), codeArea.getSelection().getEnd());
+        if (!snapshot.equals(last)) {
+            List.copyOf(snapshotListeners).forEach(listener -> listener.accept(snapshot));
+        }
+    }
+
+    /**
+     * {@code listener} gets what is published whenever the text, the cursor or the selection changed, on the JavaFX
+     * thread; {@link #removeSnapshotListener} stops it.
+     */
+    public void onSnapshot(Consumer<TextSnapshot> listener) {
+        snapshotListeners.add(Objects.requireNonNull(listener));
+    }
+
+    public void removeSnapshotListener(Consumer<TextSnapshot> listener) {
+        snapshotListeners.remove(listener);
+    }
+
+    /** Whether the user, and plugins with their edits, may change the text (plugin spec, 8.2). */
+    public boolean isEditable() {
+        return codeArea.isEditable();
+    }
+
+    /**
+     * {@code false}: the text can only be read. Typing, pasting, the toolbar, undo, find and replace and renaming do
+     * nothing; opening a file and changes from elsewhere still come in.
+     */
+    public void setEditable(boolean editable) {
+        codeArea.setEditable(editable);
+    }
+
+    /**
+     * Replaces the selection by {@code text}, or inserts it at the cursor, as a step of its own for undo; the cursor
+     * is behind it then. Nothing if the script can only be read; whether it was made.
+     */
+    public boolean insertAtCursor(String text, ChangeOrigin changeOrigin, Optional<String> pluginId) {
+        if (!isEditable()) {
+            return false;
+        }
+        undoHistory.preventMerge();
+        changing(changeOrigin, pluginId, () -> codeArea.replaceSelection(text));
+        undoHistory.preventMerge();
+        codeArea.requestFollowCaret();
+        return true;
+    }
+
+    /** {@code listener} is told of every step of changes, on the JavaFX thread, right after it. */
+    public void onChange(Consumer<ChangeSet> listener) {
+        changeListeners.add(Objects.requireNonNull(listener));
+    }
+
+    /** Stops telling {@code listener}. */
+    public void removeChangeListener(Consumer<ChangeSet> listener) {
+        changeListeners.remove(listener);
+    }
+
+    /** The version of the text now. */
+    public long version() {
+        return version;
+    }
+
+    /** The text, its version, the cursor and the selection, as published last; from any thread. */
+    public TextSnapshot snapshot() {
+        return snapshot;
+    }
+
+    /** The steps kept for those who give positions in an older version. On the JavaFX thread. */
+    public ChangeHistory history() {
+        return history;
+    }
+
+    /**
+     * A place that moves with the text (plugin spec, 8.3), at {@code position} of the text in {@code knownVersion},
+     * moved through everything since. On the JavaFX thread.
+     *
+     * @throws IllegalArgumentException if the steps since {@code knownVersion} are no longer kept, or the position is
+     *                                  not in the text
+     * @throws IllegalStateException    if the editor is closed
+     */
+    public TextAnchor createAnchor(long knownVersion, int position, Gravity gravity) {
+        if (closed) {
+            throw new IllegalStateException("The script is closed");
+        }
+        if (position < 0) {
+            throw new IllegalArgumentException("Position " + position);
+        }
+        int now = history.map(position, knownVersion, gravity).orElseThrow(() -> new IllegalArgumentException(
+                "Version " + knownVersion + " is too old; the oldest kept is " + history.oldest()));
+        if (now > codeArea.getLength()) {
+            throw new IllegalArgumentException("Position " + position + " is behind the end of the text");
+        }
+        TextAnchor anchor = new TextAnchor(now, Objects.requireNonNull(gravity));
+        anchors.add(anchor);
+        return anchor;
+    }
+
+    /**
+     * Starts provisional text at the cursor (plugin spec, 8.4); it replaces the selection once it is taken over. One
+     * shown before is cancelled.
+     */
+    public ProvisionalText compose() {
+        if (provisional != null) {
+            provisional.cancel();
+        }
+        provisional = new ProvisionalText(this, codeArea, layer, codeArea.getSelection().getStart(),
+                codeArea.getSelection().getEnd());
+        return provisional;
+    }
+
+    /**
+     * Shows the cursor of another person at {@code position} of the text of {@code version} (plugin spec, 7.6), with
+     * a tag with {@code name}, in {@code color}: a color of CSS, such as {@code #3a7bd5} or {@code -fe-accent}.
+     *
+     * @throws IllegalArgumentException as {@link #createAnchor} does
+     */
+    public OtherCursor addCursor(long version, int position, String name, String color) {
+        OtherCursor cursor = new OtherCursor(this, codeArea, layer, createAnchor(version, position, Gravity.LEFT),
+                name, color);
+        otherCursors.add(cursor);
+        return cursor;
+    }
+
+    void cursorClosed(OtherCursor cursor) {
+        otherCursors.remove(cursor);
+    }
+
+    void placeAdded(TextPlace place) {
+        places.add(place);
+    }
+
+    void placeRemoved(TextPlace place) {
+        places.remove(place);
+    }
+
+    /** {@code ended} was taken over or cancelled. */
+    void provisionalTextEnded(ProvisionalText ended) {
+        if (provisional == ended) {
+            provisional = null;
+        }
+    }
+
+    /**
+     * Replaces the text from {@code start} to {@code end} by {@code text} as a step of its own for undo. With
+     * {@code cursorBehind} the cursor goes behind the new text; else the cursor and the selection stay where they
+     * are, and what comes right at the cursor goes behind it. Nothing if the script can only be read; whether it was
+     * made.
+     */
+    boolean replaceAsStep(int start, int end, String text, ChangeOrigin changeOrigin, Optional<String> pluginId,
+                          boolean cursorBehind) {
+        if (!isEditable()) {
+            return false;
+        }
+        int anchorBefore = codeArea.getAnchor();
+        int caretBefore = codeArea.getCaretPosition();
+        undoHistory.preventMerge();
+        changing(changeOrigin, pluginId, () -> codeArea.replaceText(start, end, text));
+        undoHistory.preventMerge();
+        if (cursorBehind) {
+            codeArea.requestFollowCaret();
+        } else {
+            Splice made = new Splice(start, end - start, text);
+            codeArea.selectRange(ChangeHistory.map(anchorBefore, made, Gravity.LEFT),
+                    ChangeHistory.map(caretBefore, made, Gravity.LEFT));
+        }
+        return true;
+    }
+
+    /** The script is closed: its anchors are released and no more are made. */
+    public void close() {
+        if (provisional != null) {
+            provisional.cancel();
+        }
+        List.copyOf(otherCursors).forEach(OtherCursor::close);
+        closed = true;
+        anchors.forEach(TextAnchor::release);
+        anchors.clear();
+    }
+
+    /** The text area itself, for tests that type into it as with the keyboard. */
+    CodeArea area() {
+        return codeArea;
+    }
+
     /** The editor to put into a window. */
     public Node node() {
         return node;
@@ -615,19 +982,29 @@ public final class ScriptEditor {
 
     /** Replaces the whole text, e.g. after opening a file. Undo cannot go back before this text. */
     public void setText(String text) {
-        codeArea.replaceText(text);
+        setText(text, Optional.empty());
+    }
+
+    /** {@link #setText(String)} by a plugin (plugin spec, 8.3: {@code replaceAll}). */
+    public void setText(String text, Optional<String> pluginId) {
+        changing(ChangeOrigin.LOAD, pluginId, () -> codeArea.replaceText(text)); // forgets the history
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
-        undoHooks.forgetHistory();
     }
 
     /**
      * Replaces a part of the text as one change that can be undone; the cursor keeps its place in the rest. For a
-     * new script, puts the cursor at the end, where writing starts.
+     * new script it is the text the script starts with, such as its title page: as when a file is opened, undo
+     * cannot take it away (plugin spec, 8.3: {@link ChangeOrigin#LOAD}); the cursor goes to the end, where writing
+     * starts.
      */
-    public void replace(int start, int end, String replacement, boolean caretToEnd) {
-        codeArea.replaceText(start, end, replacement);
-        if (caretToEnd) {
+    public void replace(int start, int end, String replacement, boolean newScript) {
+        if (!newScript && !isEditable()) {
+            return;
+        }
+        changing(newScript ? ChangeOrigin.LOAD : origin, originPlugin,
+                () -> codeArea.replaceText(start, end, replacement));
+        if (newScript) {
             codeArea.moveTo(codeArea.getLength());
             keepLinesBelowCursor = true; // as after a key: lines stay free below the cursor
             codeArea.requestFollowCaret();
@@ -675,7 +1052,7 @@ public final class ScriptEditor {
      * that can be undone; the rest keeps its highlighting.
      */
     public void replaceAll(List<TextSearch.Match> places, String replacement) {
-        if (places.isEmpty()) {
+        if (places.isEmpty() || !isEditable()) {
             return;
         }
         var change = codeArea.createMultiChange(places.size());
@@ -689,23 +1066,25 @@ public final class ScriptEditor {
      * Makes {@code edits} (in the order of the text, not overlapping) as one change that can be undone; undoing it
      * and doing it again also runs {@code hook}.
      */
-    public void edit(List<CharacterRenaming.Edit> edits, UndoHooks.Hook hook) {
-        if (edits.isEmpty()) {
+    public void edit(List<CharacterRenaming.Edit> edits, UndoHook hook) {
+        if (edits.isEmpty() || !isEditable()) {
             return;
         }
-        var undoManager = codeArea.getUndoManager();
-        undoManager.preventMerge(); // a change of its own: the hook belongs to it alone
+        undoHistory.preventMerge(); // a step of its own: the hook belongs to it alone
         var change = codeArea.createMultiChange(edits.size());
         for (int i = edits.size() - 1; i >= 0; i--) { // from the end: the places before keep their positions
             change.replaceText(edits.get(i).start(), edits.get(i).end(), edits.get(i).replacement());
         }
         change.commit();
-        undoManager.preventMerge();
-        undoHooks.forLastChange(hook);
+        undoHistory.preventMerge();
+        undoHistory.hookLastStep(hook);
     }
 
     /** Replaces the whole text as one change that can be undone. */
     public void replaceText(String text) {
+        if (!isEditable()) {
+            return;
+        }
         codeArea.replaceText(text);
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
@@ -768,6 +1147,10 @@ public final class ScriptEditor {
      * keys were pressed (for plugins, plugin spec 7.1).
      */
     public void run(EditorAction action) {
+        if (!isEditable() && action != EditorAction.SCROLL_UP && action != EditorAction.SCROLL_DOWN
+                && action != EditorAction.SHOW_IN_DETAILS) {
+            return; // the script can only be read
+        }
         if (EditorAction.IN_EDITOR.contains(action)) {
             if (parsedScript != null) {
                 runInEditor(action, parsedScript);
@@ -835,6 +1218,15 @@ public final class ScriptEditor {
         codeArea.setContextMenu(menu);
     }
 
+    /** Undo and redo, as Strg+Z and Strg+Y do. */
+    public void undo() {
+        codeArea.undo();
+    }
+
+    public void redo() {
+        codeArea.redo();
+    }
+
     /** Cut, copy and paste with the system clipboard, as Strg+X, C and V do. */
     public void cut() {
         codeArea.cut();
@@ -884,7 +1276,7 @@ public final class ScriptEditor {
                 .findFirst()
                 .ifPresent(action -> {
                     event.consume();
-                    runInEditor(action, script);
+                    run(action); // also checks whether the script may be edited
                 });
     }
 
@@ -911,11 +1303,11 @@ public final class ScriptEditor {
     /** Makes the edit (nothing for null); {@code ownStep}: not merged with what is typed before or after. */
     private void apply(ScriptEdits.Edit edit, boolean ownStep) {
         if (ownStep) {
-            codeArea.getUndoManager().preventMerge();
+            undoHistory.preventMerge();
         }
         codeArea.replaceText(edit.from(), edit.to(), edit.replacement());
         if (ownStep) {
-            codeArea.getUndoManager().preventMerge();
+            undoHistory.preventMerge();
         }
         codeArea.selectRange(edit.selectionStart(), edit.selectionEnd());
         codeArea.requestFollowCaret();

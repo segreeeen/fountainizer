@@ -1,0 +1,138 @@
+package at.hsol.fountainizer.plugin.script;
+
+import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.plugin.Registration;
+import at.hsol.fountainizer.plugin.component.Color;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+
+/**
+ * One open script (spec 8.1).
+ * <p>
+ * Reading works from any thread and gives what the editor published last. Events come on the plugin's thread, with
+ * the data of the moment of the event. Changes go from any thread; what has a result returns a
+ * {@link CompletableFuture}, completed on the plugin's thread.
+ * <p>
+ * Every position given to the editor names the version of the text it is in (8.3), as the plugin gets the changes a
+ * little after the editor: the editor moves it through everything since. The editor keeps its changes from the
+ * version it last told the plugin with {@link #onChange}, and the latest few in any case; an older version is
+ * refused. Once the script is closed, every call does nothing.
+ */
+public interface ScriptHandle {
+
+    /** Stays the same as long as the script is open. */
+    String id();
+
+    /** The text, its version, the cursor and the selection, read together. */
+    Snapshot snapshot();
+
+    /** The title in the tab. */
+    String title();
+
+    /** The file, if the script has one. */
+    Optional<Path> file();
+
+    /** The whole text, as in the editor. */
+    String text();
+
+    /** The last result of the parser, parsed in the background; empty before the first. */
+    Optional<ParserResult> parsed();
+
+    /** {@code listener} gets each new parser result. */
+    Registration onParsed(Consumer<ParserResult> listener);
+
+    int cursor();
+
+    Selection selection();
+
+    /** {@code listener} gets the cursor and the selection whenever they move. */
+    Registration onSelectionChange(Consumer<Selection> listener);
+
+    /**
+     * Selects the text from {@code from} to {@code to} (both equal: puts the cursor there), positions in the text of
+     * {@code version}; fails if that version is too old.
+     */
+    CompletableFuture<Void> select(long version, int from, int to);
+
+    // ---- Changing the text (spec 8.2) ----
+
+    /**
+     * Makes {@code edits}, in the order of the text and not overlapping, as one step for undo, like the actions of
+     * the toolbar. The positions are in the text of {@code version}: if the text has changed since, because the user
+     * typed meanwhile, nothing is changed and the result is false; then read again and try anew. False also if the
+     * script may not be edited ({@link #setEditable}).
+     */
+    CompletableFuture<Boolean> edit(long version, List<TextEdit> edits);
+
+    /** {@link #edit(long, List)} with the edits given one by one. */
+    default CompletableFuture<Boolean> edit(long version, TextEdit... edits) {
+        return edit(version, List.of(edits));
+    }
+
+    /**
+     * {@link #edit(long, List)}, and when the step is undone or done again, {@code undone} or {@code redone} runs on
+     * the plugin's thread, such as for data of the plugin that goes with the text.
+     */
+    CompletableFuture<Boolean> edit(long version, List<TextEdit> edits, Runnable undone, Runnable redone);
+
+    /**
+     * Replaces the selection by {@code text}, or inserts it at the cursor, as one step for undo; the cursor is behind
+     * it then. False if the script may not be edited.
+     */
+    CompletableFuture<Boolean> insertAtCursor(String text);
+
+    /**
+     * Starts provisional text at the cursor (spec 8.4), such as for dictation; see {@link Composition}. One shown
+     * before, also by another plugin, is cancelled.
+     */
+    Composition compose();
+
+    /** Whether the user and plugins may change the text; see {@link #setEditable}. */
+    boolean isEditable();
+
+    /**
+     * {@code false}: the script can only be read, such as for watchers of a shared session or while it is not
+     * connected; the tab shows it. It stays so while any plugin wants it so. Changes from elsewhere
+     * ({@link #applyRemote}) still come in.
+     */
+    void setEditable(boolean editable);
+
+    // ---- Every change, its origin, changes from elsewhere and anchors (spec 8.3) ----
+
+    /**
+     * {@code listener} gets every change of the text, in order, each exactly once: typing, pasting, the toolbar,
+     * renaming, undo, plugins, all of them. The changes of one step come together.
+     */
+    Registration onChange(Consumer<ChangeSet> listener);
+
+    /**
+     * Brings in changes from elsewhere, such as those of other people in a shared session: made on the text of
+     * {@code version}, one after the other. They are moved through what happened since; they are no step for undo,
+     * and the history, the cursor, the selection and the anchors are moved through them. They come in also when the
+     * script may not be edited. Fails if the version is too old or a change does not fit its text.
+     */
+    CompletableFuture<Void> applyRemote(long version, List<Change> changes);
+
+    /** Replaces the whole text without history (origin {@link ChangeOrigin#LOAD}), such as when joining a session. */
+    CompletableFuture<Void> replaceAll(String text);
+
+    /**
+     * A place that moves with the text, at {@code position} of the text of {@code version}; fails if that version is
+     * too old or the position is not in its text.
+     */
+    CompletableFuture<Anchor> createAnchor(long version, int position, Gravity gravity);
+
+    /**
+     * Shows the cursor of another person at {@code position} of the text of {@code version} (spec 7.6), in
+     * {@code color} with a tag with {@code name}; see {@link OtherCursor}. Fails if that version is too old or the
+     * position is not in its text.
+     */
+    CompletableFuture<OtherCursor> addCursor(long version, int position, String name, Color color);
+
+    /** Whether the script is closed; then every call does nothing. */
+    boolean isClosed();
+}

@@ -1,12 +1,29 @@
 package at.hsol.fountainizer.plugin.script;
 
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.plugin.Registration;
 import at.hsol.fountainizer.plugin.Value;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /** The open scripts (spec 8.1). */
 public interface Scripts {
+
+    /** All open scripts, in the order they were opened. */
+    List<ScriptHandle> all();
+
+    /** The script in front: the one selected in the window in front; empty if none is open. */
+    Optional<ScriptHandle> focused();
+
+    /**
+     * The selected script, as a source for building blocks (spec 6.4). Shown in a window, it is the script in the
+     * selected tab of that window; read with {@code get()} or followed with {@code onChange} outside a window, the
+     * script in front, so it also tells when another script comes to the front. With {@code flatMap} it leads to
+     * values that belong to a script.
+     */
+    Value<Optional<ScriptHandle>> selectedScript();
 
     /**
      * The parser result of the selected script, as a source for building blocks (spec 6.4). Shown in a window, it is
@@ -14,4 +31,10 @@ public interface Scripts {
      * script is open or before it is parsed; it changes when the tab changes and when the script is parsed again.
      */
     Value<Optional<ParserResult>> selectedParserResult();
+
+    /** {@code listener} gets every script opened from now on. */
+    Registration onOpened(Consumer<ScriptHandle> listener);
+
+    /** {@code listener} gets every script closed from now on; it is closed already. */
+    Registration onClosed(Consumer<ScriptHandle> listener);
 }
