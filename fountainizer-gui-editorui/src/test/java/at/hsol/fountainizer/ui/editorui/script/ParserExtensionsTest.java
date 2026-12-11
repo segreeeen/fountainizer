@@ -1,0 +1,97 @@
+package at.hsol.fountainizer.ui.editorui.script;
+
+import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
+import at.hsol.fountainizer.core.api.parser.extension.LineRule;
+import at.hsol.fountainizer.core.api.parser.extension.Match;
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
+import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.ui.editorui.extension.Registration;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/** The set of parser extensions of the editor: adding, taking away, and an extension that fails. */
+class ParserExtensionsTest {
+
+    private static final Options OPTIONS = new Options() {
+    };
+    private static final String SCRIPT = "Jim sits.\n\nSOUND: A door creaks.\n";
+
+    /** An extension that makes lines starting with {@code SOUND:} a type of its own. */
+    private static ParserExtension sounds(String id) {
+        CustomLineType sound = CustomLineType.builder(id + ".sound", "Sound").build();
+        return ParserExtension.builder(id).lineType(sound)
+                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("SOUND:")
+                        ? Optional.of(Match.of(sound, 6)) : Optional.empty())
+                .build();
+    }
+
+    /** An extension whose rule throws on every line. */
+    private static ParserExtension broken(String id) {
+        return ParserExtension.builder(id).lineRule(LineRule.Place.BEFORE_BUILTIN, line -> {
+            throw new IllegalStateException("broken");
+        }).build();
+    }
+
+    private static List<LineType> types(ParserResult result) {
+        List<LineType> types = new ArrayList<>();
+        for (Line line : result.content()) {
+            types.add(line.getLineType());
+        }
+        return types;
+    }
+
+    @Test
+    void anAddedExtensionIsUsedUntilItIsTakenAway() {
+        ParserExtensions extensions = new ParserExtensions();
+        AtomicInteger changes = new AtomicInteger();
+        extensions.onChange(changes::incrementAndGet);
+
+        Registration added = extensions.add(sounds("radio"), e -> { });
+        assertEquals(LineType.CUSTOM, types(extensions.parse(OPTIONS, SCRIPT)).get(2));
+        added.close();
+        added.close();
+
+        assertEquals(LineType.ACTION, types(extensions.parse(OPTIONS, SCRIPT)).get(2));
+        assertEquals(2, changes.get());
+    }
+
+    @Test
+    void extensionsAreInTheOrderOfTheirIdsAndEachIdOnlyOnce() {
+        ParserExtensions extensions = new ParserExtensions();
+        extensions.add(sounds("zeta"), e -> { });
+        extensions.add(sounds("alpha"), e -> { });
+
+        assertEquals(List.of("alpha", "zeta"), extensions.active().stream().map(ParserExtension::id).toList());
+        assertThrows(IllegalArgumentException.class, () -> extensions.add(sounds("alpha"), e -> { }));
+    }
+
+    @Test
+    void anExtensionThatFailsIsTakenAwayAndTheTextIsParsedWithoutIt() {
+        ParserExtensions extensions = new ParserExtensions();
+        List<ParserExtensionException> failures = new ArrayList<>();
+        AtomicInteger changes = new AtomicInteger();
+        extensions.add(sounds("radio"), e -> { });
+        extensions.add(broken("broken"), failures::add);
+        extensions.onChange(changes::incrementAndGet);
+
+        ParserResult result = extensions.parse(OPTIONS, SCRIPT);
+
+        assertEquals(LineType.CUSTOM, types(result).get(2));
+        assertEquals(List.of("broken"), failures.stream().map(ParserExtensionException::extensionId).toList());
+        assertEquals(List.of("radio"), extensions.active().stream().map(ParserExtension::id).toList());
+        assertEquals(1, changes.get());
+        extensions.parse(OPTIONS, SCRIPT);
+        assertEquals(1, failures.size());
+    }
+}

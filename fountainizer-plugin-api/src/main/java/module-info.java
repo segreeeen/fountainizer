@@ -8,6 +8,7 @@ module fountainizer.plugin.api {
     exports at.hsol.fountainizer.plugin;
     exports at.hsol.fountainizer.plugin.action;
     exports at.hsol.fountainizer.plugin.component;
+    exports at.hsol.fountainizer.plugin.parsing;
     exports at.hsol.fountainizer.plugin.script;
     exports at.hsol.fountainizer.plugin.settings;
     exports at.hsol.fountainizer.plugin.ui;

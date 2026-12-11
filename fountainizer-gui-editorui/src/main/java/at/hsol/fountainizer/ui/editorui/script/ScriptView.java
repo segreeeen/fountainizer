@@ -10,6 +10,7 @@ import at.hsol.fountainizer.ui.editorui.editor.ScriptLayout;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.editor.TakeNumbers;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
+import at.hsol.fountainizer.ui.editorui.extension.Registration;
 import at.hsol.fountainizer.ui.editorui.preview.HtmlPreview;
 import at.hsol.fountainizer.ui.editorui.preview.PdfPreview;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
@@ -87,6 +88,9 @@ public final class ScriptView {
             showPreview(previewMode);
         }
     };
+    /** Parses the text again when a parser extension is added or taken away; closed with the view. */
+    private Registration extensionsWatch = () -> {
+    };
 
     /**
      * @param statusItems the elements of the bar under the editor
@@ -119,6 +123,14 @@ public final class ScriptView {
         Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
         latest = processor.process(editor.getText()); // the empty text: there is always a parse
         show(editor.getText());
+        extensionsWatch = ParserExtensions.shared().onChange(() -> Platform.runLater(this::parseAgain));
+    }
+
+    /** Parses the text again, as it is, for instance with other parser extensions. */
+    private void parseAgain() {
+        if (!closed) {
+            show(editor.getText());
+        }
     }
 
     /** The editor with the small bar under it. */
@@ -182,6 +194,7 @@ public final class ScriptView {
     /** Stops the background work; the view is not used any more. */
     void close() {
         closed = true;
+        extensionsWatch.close();
         editor.close();
         htmlPreviewDelay.stop();
         pdfPreviewDelay.stop();

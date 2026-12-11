@@ -351,6 +351,7 @@ public enum MessageKey {
     PLUGIN_NOT_LOADED("plugin.notLoaded"),
     PLUGIN_START_FAILED("plugin.startFailed"),
     PLUGIN_ERROR("plugin.error"),
+    PLUGIN_PARSER_FAILED("plugin.parserFailed"),
     PLUGIN_SHORTCUT_TAKEN("plugin.shortcutTaken"),
     PLUGIN_NO_JAR("plugin.noJar"),
     PLUGIN_NO_PROPERTIES("plugin.noProperties"),

@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.plugin;
 
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.hsol.fountainizer.plugin.Plugin;
 import at.hsol.fountainizer.plugin.PluginContext;
 import at.hsol.fountainizer.plugin.PluginInfo;
@@ -13,6 +14,7 @@ import at.hsol.fountainizer.plugin.ui.Ui;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
+import at.hsol.fountainizer.ui.editorui.script.ParserExtensions;
 import at.hsol.fountainizer.ui.editorui.settings.Command;
 import at.hsol.fountainizer.ui.editorui.window.Extensions;
 import at.hsol.fountainizer.ui.editorui.window.Notices;
@@ -50,6 +52,7 @@ final class RunningPlugin implements PluginContext {
     private final PluginActions actions;
     private final PluginUi ui;
     private final PluginScripts scripts;
+    private final PluginParsing parsing;
     private final StoredSettings settings;
     private final ResourceBundle messages;
     private final StoredSecrets secrets;
@@ -77,6 +80,7 @@ final class RunningPlugin implements PluginContext {
         this.ui = new PluginUi(this);
         this.scripts = new PluginScripts(this,
                 Values.scoped(thread, Scope.GLOBAL, host.sources()::selectedParserResult));
+        this.parsing = new PluginParsing(info.id(), ParserExtensions.shared(), parts::hold, this::extensionFailed);
         this.settings = new StoredSettings(info.id(), host.savedSettings(), host.settingsFile(), host.settingsSaver(),
                 thread);
         this.messages = PluginMessages.load(provider.type().getModule(), Locale.getDefault());
@@ -120,6 +124,13 @@ final class RunningPlugin implements PluginContext {
             lastNotice = now;
             showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_ERROR, info.name(), text(e)));
         }
+    }
+
+    /** One of the plugin's parser extensions threw while parsing; the editor switched it off. Any thread. */
+    private void extensionFailed(ParserExtensionException e) {
+        LOG.log(System.Logger.Level.ERROR, "A parser extension of the plugin " + info.id() + " failed", e);
+        Throwable cause = e.getCause() != null ? e.getCause() : e;
+        showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_PARSER_FAILED, info.name(), text(cause)));
     }
 
     private static String text(Throwable e) {
@@ -192,6 +203,11 @@ final class RunningPlugin implements PluginContext {
     @Override
     public Scripts scripts() {
         return scripts;
+    }
+
+    @Override
+    public PluginParsing parsing() {
+        return parsing;
     }
 
     /** The open scripts as this plugin sees them; told of opening and closing by the host. */

@@ -1,0 +1,68 @@
+package at.hsol.fountainizer.ui.editorui.plugin;
+
+import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
+import at.hsol.fountainizer.plugin.Registration;
+import at.hsol.fountainizer.plugin.parsing.Parsing;
+import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
+import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
+import at.hsol.fountainizer.ui.editorui.script.ParserExtensions;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/**
+ * The editor's parser as one plugin sees it. Its parser extensions go into the editor's set at once, so that a wrong
+ * or taken id is told to the plugin by an exception; they are held with the plugin's other parts and go with them.
+ */
+final class PluginParsing implements Parsing {
+
+    private final String pluginId;
+    private final ParserExtensions extensions;
+    private final Function<at.hsol.fountainizer.ui.editorui.extension.Registration, Registration> hold;
+    private final Consumer<ParserExtensionException> failed;
+
+    /**
+     * @param pluginId   the id of the plugin; the ids of its extensions start with it
+     * @param extensions the editor's set of parser extensions
+     * @param hold       keeps an extension that is added with the plugin's other parts, and gives the plugin what takes
+     *                   it away
+     * @param failed     told when one of the plugin's extensions throws while parsing and is switched off
+     */
+    PluginParsing(String pluginId, ParserExtensions extensions,
+                  Function<at.hsol.fountainizer.ui.editorui.extension.Registration, Registration> hold,
+                  Consumer<ParserExtensionException> failed) {
+        this.pluginId = pluginId;
+        this.extensions = extensions;
+        this.hold = hold;
+        this.failed = failed;
+    }
+
+    @Override
+    public Registration addExtension(ParserExtension extension) {
+        Objects.requireNonNull(extension);
+        if (!belongsToPlugin(extension.id())) {
+            throw new IllegalArgumentException("The id of a parser extension has to be the id of the plugin, "
+                    + pluginId + ", or start with it and a dot: " + extension.id());
+        }
+        return hold.apply(extensions.add(extension, failed));
+    }
+
+    private boolean belongsToPlugin(String id) {
+        return id.equals(pluginId) || id.startsWith(pluginId + ".");
+    }
+
+    /** Parsed with the options the script itself names on its title page, as the editor parses it. */
+    @Override
+    public ParserResult parse(String text) {
+        return parse(text, PreviewDocument.previewOptions(ScriptOptions.of(text)));
+    }
+
+    @Override
+    public ParserResult parse(String text, Options options) {
+        return extensions.parse(Objects.requireNonNull(options), Objects.requireNonNull(text));
+    }
+}
