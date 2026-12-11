@@ -2,8 +2,13 @@ package at.hsol.fountainizer.core.api.parser.extension;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ParserExtensionTest {
 
@@ -18,5 +23,36 @@ class ParserExtensionTest {
             assertThrows(IllegalArgumentException.class, () -> ParserExtension.builder(wrong).build(), wrong);
         }
         assertThrows(NullPointerException.class, () -> ParserExtension.builder(null));
+    }
+
+    @Test
+    void theIdOfALineTypeStartsWithTheIdOfItsExtension() {
+        CustomLineType sound = CustomLineType.builder("radio.sound", "Sound").build();
+        assertEquals(List.of(sound), ParserExtension.builder("radio").lineType(sound).build().lineTypes());
+        for (String wrong : new String[] {"sound", "radios.sound", "radio.", "other.sound"}) {
+            CustomLineType type = CustomLineType.builder(wrong, "Sound").build();
+            assertThrows(IllegalArgumentException.class,
+                    () -> ParserExtension.builder("radio").lineType(type).build(), wrong);
+        }
+        assertThrows(IllegalArgumentException.class,
+                () -> ParserExtension.builder("radio").lineType(sound).lineType(sound).build());
+    }
+
+    @Test
+    void aLineTypeHasAValidIdAndAName() {
+        assertThrows(IllegalArgumentException.class, () -> CustomLineType.builder("radio.Sound", "Sound").build());
+        assertThrows(IllegalArgumentException.class, () -> CustomLineType.builder("radio.sound", " ").build());
+        CustomLineType plain = CustomLineType.builder("radio.sound", "Sound").build();
+        assertTrue(plain.spacing().isEmpty()); // as action
+        assertFalse(plain.uppercase() || plain.bold() || plain.italic() || plain.underlined() || plain.printMarker());
+        assertThrows(IllegalArgumentException.class, () -> Match.of(plain, -1));
+    }
+
+    @Test
+    void anExtensionCannotBeChangedOnceBuilt() {
+        List<CustomLineType> types = new ArrayList<>();
+        ParserExtension extension = new ParserExtension("radio", types, List.of());
+        types.add(CustomLineType.builder("radio.sound", "Sound").build());
+        assertTrue(extension.lineTypes().isEmpty());
     }
 }

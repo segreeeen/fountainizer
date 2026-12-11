@@ -41,6 +41,21 @@ public class EmphasizedText implements StylizedText {
 
 	}
 
+	/** Makes every part bold, italic or underlined where {@code true}, keeping the emphasis it has. */
+	void emphasizeAll(boolean bold, boolean italic, boolean underline) {
+		for (EmphasizedTextPart part : formattings) {
+			if (bold) {
+				part.setBold(true);
+			}
+			if (italic) {
+				part.setItalic(true);
+			}
+			if (underline) {
+				part.setUnderline(true);
+			}
+		}
+	}
+
 	@Override
 	public EmphasizedText substring(int beginIndex, int endIndex) {
 		LinkedList<EmphasizedTextPart> formattings = new LinkedList<>();

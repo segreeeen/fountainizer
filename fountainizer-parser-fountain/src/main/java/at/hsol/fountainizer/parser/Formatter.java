@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.parser;
 
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
+import at.hsol.fountainizer.core.api.parser.extension.Match;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.Objects;
@@ -17,6 +19,21 @@ public class Formatter {
         Objects.requireNonNull(type);
 
         return formatLineType(text, type);
+    }
+
+    /**
+     * The text of a line of a type of an extension, as that type is printed (plugin spec, 13.2): without the marker,
+     * unless the type prints it, and in capitals if the type says so. Emphasis is given to the parts of its text by
+     * the line itself.
+     */
+    static String formatCustom(String text, Match match) {
+        if (text == null) {
+            return null;
+        }
+        CustomLineType type = match.type();
+        String shown = type.printMarker() ? text : text.substring(match.markerLength());
+        shown = shown.trim();
+        return type.uppercase() ? shown.toUpperCase() : shown;
     }
 
     private static String formatLineType(String text, LineType type) {

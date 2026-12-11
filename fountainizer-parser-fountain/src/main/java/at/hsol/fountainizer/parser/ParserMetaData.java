@@ -17,6 +17,8 @@ class ParserMetaData implements MetaData {
     private int lyrics = 0;
     private int centered = 0;
     private int empty = 0;
+    /** The number of lines of each type of an extension, by its id. */
+    private final Map<String, Integer> customCounts = new TreeMap<>();
     /** Number of character lines so far = take number of the current character line. */
     private int characterLines = 0;
 
@@ -98,6 +100,11 @@ class ParserMetaData implements MetaData {
     }
 
     @Override
+    public Map<String, Integer> getCustomCounts() {
+        return Collections.unmodifiableMap(customCounts);
+    }
+
+    @Override
     public List<ParserNote> getNotes() {
         return comments.stream()
                 .filter(comment -> comment.kind() == CommentInfo.Kind.NOTE && comment.line() >= bodyStartLineNr)
@@ -123,6 +130,8 @@ class ParserMetaData implements MetaData {
             this.dialogue++;
         } else if (t == LineType.EMPTY) {
             this.empty++;
+        } else if (t == LineType.CUSTOM) {
+            l.getCustomType().ifPresent(type -> customCounts.merge(type.id(), 1, Integer::sum));
         } else {
             this.action++;
         }

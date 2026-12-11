@@ -1,22 +1,50 @@
 package at.hsol.fountainizer.core.api.parser.extension;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * An extension of the parser, such as one a plugin brings (plugin spec, 9 and 13.1): what it adds to the Fountain
  * syntax. It cannot be changed once built, so a parser may use it on any thread, also while parsing in the background.
  * <p>
  * Extensions run in the order of their ids, so the result is always the same (plugin spec, 9.1). Build one with
- * {@link #builder(String)}; what an extension can add comes with the next steps of the plugin framework, each as a
- * method of the builder, so code that builds one stays as it is.
+ * {@link #builder(String)}:
+ * <pre>{@code
+ * CustomLineType sound = CustomLineType.builder("at.example.radio.sound", "Sound").uppercase().build();
+ * ParserExtension radio = ParserExtension.builder("at.example.radio")
+ *         .lineType(sound)
+ *         .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("SOUND:")
+ *                 ? Optional.of(Match.of(sound, 6)) : Optional.empty())
+ *         .build();
+ * }</pre>
  *
- * @param id who it is: lower-case letters, digits, dots and hyphens, such as the id of the plugin that brings it
+ * @param id        who it is: lower-case letters, digits, dots and hyphens, such as the id of the plugin that brings it
+ * @param lineTypes the types of lines it adds (plugin spec, 9.2); each id starts with its id and a dot
+ * @param lineRules the rules that find lines of them, in the order they are asked
  */
-public record ParserExtension(String id) {
+public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Rule> lineRules) {
+
+    /**
+     * A rule and where it is asked.
+     *
+     * @param place where it is asked
+     * @param rule  the rule
+     */
+    public record Rule(LineRule.Place place, LineRule rule) {
+
+        public Rule {
+            Objects.requireNonNull(place);
+            Objects.requireNonNull(rule);
+        }
+    }
 
     /**
      * @throws IllegalArgumentException if {@code id} is empty or has other characters than lower-case letters,
-     *                                  digits, dots and hyphens
+     *                                  digits, dots and hyphens; or the id of a line type does not start with it and a
+     *                                  dot, or two have the same id
      */
     public ParserExtension {
         Objects.requireNonNull(id);
@@ -25,9 +53,26 @@ public record ParserExtension(String id) {
                     "The id of a parser extension may only have lower-case letters, digits, dots and hyphens: '"
                             + id + "'");
         }
+        lineTypes = List.copyOf(lineTypes);
+        lineRules = List.copyOf(lineRules);
+        Set<String> typeIds = new HashSet<>();
+        for (CustomLineType type : lineTypes) {
+            if (!type.id().startsWith(id + ".") || type.id().length() == id.length() + 1) {
+                throw new IllegalArgumentException("The id of the line type " + type.id()
+                        + " has to start with the id of its extension and a dot: " + id + ".");
+            }
+            if (!typeIds.add(type.id())) {
+                throw new IllegalArgumentException("Two line types have the id " + type.id());
+            }
+        }
     }
 
-    /** Starts building an extension with {@code id}; see {@link ParserExtension#ParserExtension(String)}. */
+    /** Whether {@code type} is one of its types. */
+    public boolean hasLineType(CustomLineType type) {
+        return lineTypes.contains(type);
+    }
+
+    /** Starts building an extension with {@code id}; see {@link ParserExtension#ParserExtension}. */
     public static Builder builder(String id) {
         return new Builder(id);
     }
@@ -36,16 +81,36 @@ public record ParserExtension(String id) {
     public static final class Builder {
 
         private final String id;
+        private final List<CustomLineType> lineTypes = new ArrayList<>();
+        private final List<Rule> lineRules = new ArrayList<>();
 
         private Builder(String id) {
             this.id = Objects.requireNonNull(id);
         }
 
         /**
-         * @throws IllegalArgumentException if the id is not one an extension may have
+         * Adds a type of line (plugin spec, 9.2). A rule finds its lines; a type no rule gives is still shown in the
+         * settings.
+         */
+        public Builder lineType(CustomLineType type) {
+            lineTypes.add(Objects.requireNonNull(type));
+            return this;
+        }
+
+        /**
+         * Adds a rule that finds lines of its types, asked at {@code place}. What it gives counts only if it is one
+         * of the types added with {@link #lineType}; else the line is taken as not matched.
+         */
+        public Builder lineRule(LineRule.Place place, LineRule rule) {
+            lineRules.add(new Rule(place, rule));
+            return this;
+        }
+
+        /**
+         * @throws IllegalArgumentException as {@link ParserExtension#ParserExtension} does
          */
         public ParserExtension build() {
-            return new ParserExtension(id);
+            return new ParserExtension(id, lineTypes, lineRules);
         }
     }
 }

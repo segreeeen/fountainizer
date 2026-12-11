@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.core.api.parser;
 
 import java.util.List;
+import java.util.Map;
 
 public interface MetaData {
     /** @deprecated same as {@link #getCharacters()}; use that. */
@@ -44,5 +45,13 @@ public interface MetaData {
      */
     default List<? extends Note> getNotes() {
         return List.of();
+    }
+
+    /**
+     * The number of lines of each type of an extension (plugin spec, 13.2), by the id of the type; only types that
+     * have lines, empty without extensions. Lines of these types are not counted as action.
+     */
+    default Map<String, Integer> getCustomCounts() {
+        return Map.of();
     }
 }

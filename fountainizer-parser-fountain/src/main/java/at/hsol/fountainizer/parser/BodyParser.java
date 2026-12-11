@@ -1,11 +1,28 @@
 package at.hsol.fountainizer.parser;
 
+import at.hsol.fountainizer.core.api.parser.extension.LineRule;
+import at.hsol.fountainizer.core.api.parser.extension.Match;
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class BodyParser extends Pass<ParserObject> {
+
+    /** The line rules of the extensions; none without. */
+    private final LineRules rules;
+
+    /** Parses the body as Fountain is, without extensions. */
+    public BodyParser() {
+        this(List.of());
+    }
+
+    /** Parses the body with the line types of {@code extensions} (plugin spec, 13.2). */
+    public BodyParser(List<ParserExtension> extensions) {
+        this.rules = new LineRules(extensions);
+    }
 
     @Override
     public ParserObject apply(ParserObject parserObject) {
@@ -65,14 +82,25 @@ public class BodyParser extends Pass<ParserObject> {
         ParserContent content = parserObject.content();
         ParserMetaData stats = parserObject.metaData();
 
-        LineType type = LineClassifier.getType(l, parserObject);
+        // the rules of extensions come before the built-in types, or instead of action (plugin spec, 9.2)
+        Optional<Match> custom = rules.test(LineRule.Place.BEFORE_BUILTIN, l);
+        LineType type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, parserObject);
+        if (type == LineType.ACTION) {
+            custom = rules.test(LineRule.Place.INSTEAD_OF_ACTION, l);
+            if (custom.isPresent()) {
+                type = LineType.CUSTOM;
+            }
+        }
         l.setLineType(type);
+        custom.ifPresent(match -> l.setCustomType(match.type()));
         if (type == LineType.HEADING) {
             l.setHeadingType(LineClassifier.getHeading(l));
         }
 
         // format text if it conforms to a linetype
-        String fText = Formatter.format(l.getText(), type);
+        String fText = custom.isPresent()
+                ? Formatter.formatCustom(l.getText(), custom.get())
+                : Formatter.format(l.getText(), type);
         if (fText != null) {
             l.setText(fText);
         }

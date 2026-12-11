@@ -58,7 +58,7 @@ class FountainParser implements Parser {
                 .add(new CommentParser())
                 .add(new Internalizer())
                 .add(new TitleParser())
-                .add(new BodyParser())
+                .add(new BodyParser(extensions))
                 .apply(new ParserObject(fountainText, new ParserContent(options), new ParserMetaData(options)));
         // the block at the end stays a boneyard for the passes above; its details go to the characters (spec, 6.11)
         pObj.metaData().applyCharacterDetails(CharacterDetailsBlock.split(fountainText).details());

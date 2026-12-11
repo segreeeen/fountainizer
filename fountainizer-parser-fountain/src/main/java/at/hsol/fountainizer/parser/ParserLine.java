@@ -1,9 +1,11 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.types.HeadingType;
 import at.hsol.fountainizer.core.api.types.LineType;
 
+import java.util.Optional;
 import java.util.function.Function;
 
 public class ParserLine implements Line {
@@ -16,6 +18,8 @@ public class ParserLine implements Line {
 
     private LineType type;
 	private HeadingType headingType;
+    /** For a line of {@link LineType#CUSTOM}: its type; else null. */
+    private CustomLineType customType;
 	private Function<ParserLine, ParserLine> getPreviousLineFunction;
     private Function<ParserLine, ParserLine> getNextLineFunction;
 
@@ -77,7 +81,21 @@ public class ParserLine implements Line {
 	}
 
 	public EmphasizedText getRichString() {
-		return new EmphasizedText(getText(), null);
+		EmphasizedText rich = new EmphasizedText(getText(), null);
+		if (customType != null) {
+			// the emphasis of the type goes on the whole line, on top of what is written in it (plugin spec, 13.2)
+			rich.emphasizeAll(customType.bold(), customType.italic(), customType.underlined());
+		}
+		return rich;
+	}
+
+	@Override
+	public Optional<CustomLineType> getCustomType() {
+		return Optional.ofNullable(customType);
+	}
+
+	void setCustomType(CustomLineType customType) {
+		this.customType = customType;
 	}
 
 	void setType(LineType type) {
