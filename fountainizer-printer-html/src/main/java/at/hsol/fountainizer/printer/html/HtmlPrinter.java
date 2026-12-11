@@ -307,6 +307,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                         : textElement(current, p().withClass(lyricsClasses(current)), LineType.LYRICS,
                                 HtmlPages.Role.SINGLE);
                 // empty: what follows starts a new page
+                case CUSTOM -> customElement(current);
                 case PAGEBREAK -> new HtmlPages.Element(
                         div().withClass("pagebreak").attr(LINE_NR_ATTRIBUTE, current.getLineNr()),
                         HtmlPages.Role.PAGE_BREAK, 0, 0, 0);
@@ -324,7 +325,22 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      * from the page layout, as in HtmlPageLayout).
      */
     private HtmlPages.Element textElement(Line line, PTag tag, LineType column, HtmlPages.Role role) {
-        PageLayout.Spacing spacing = options.pageLayout().spacing(column);
+        return textElement(line, tag, options.pageLayout().spacing(column), role);
+    }
+
+    /**
+     * A line of a type of a parser extension: a paragraph of the classes {@code custom} and {@code custom-<id>}.
+     * Its margins and alignment are written on the paragraph itself, as the types of a script are known only here.
+     */
+    private HtmlPages.Element customElement(Line line) {
+        PageLayout.Spacing spacing = options.pageLayout().spacing(line);
+        String id = line.getCustomType().map(type -> type.id()).orElse("");
+        PTag tag = p().withClasses("custom", "custom-" + id).withStyle(HtmlPageLayout.declarations(spacing));
+        return textElement(line, tag, spacing, HtmlPages.Role.SINGLE);
+    }
+
+    /** A line of text: {@code tag} with the wrapped text of the line, with the margins of {@code spacing}. */
+    private HtmlPages.Element textElement(Line line, PTag tag, PageLayout.Spacing spacing, HtmlPages.Role role) {
         int width = HtmlPages.charactersIn(contentWidth() - px(spacing.left()) - px(spacing.right()));
         // headings and transitions are printed in capitals (CSS text-transform): wrapped as such
         boolean capitals = line.getLineType() == LineType.HEADING || line.getLineType() == LineType.TRANSITION;

@@ -31,10 +31,10 @@ public class PdfLineWrapper implements Line {
             p.setLinetype(type);
             p.setUppercase(type.isUppercase());
             p.setUnderlined(type.isUnderlined());
-            if (PageLayout.ELEMENTS.contains(type)) {
+            if (PageLayout.ELEMENTS.contains(type) || type == LineType.CUSTOM) {
                 // sung by a character: printed in the dialogue column, not centered on the page
-                PageLayout.Spacing spacing = layout.spacing(lyrics && isInDialogueBlock(this.line)
-                        ? LineType.DIALOGUE : type);
+                PageLayout.Spacing spacing = lyrics && isInDialogueBlock(this.line)
+                        ? layout.spacing(LineType.DIALOGUE) : layout.spacing(this.line);
                 float after = spacing.after();
                 if (lyrics && nextSkippingComments(this.line) != null
                         && nextSkippingComments(this.line).getLineType() == LineType.LYRICS) {

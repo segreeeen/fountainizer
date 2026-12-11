@@ -55,7 +55,12 @@ final class HtmlPageLayout {
     }
 
     private static String rule(String selector, PageLayout.Spacing spacing) {
-        return String.format(Locale.ROOT, "%s { margin: %s %s %s %s; text-align: %s; }%n", selector,
+        return String.format(Locale.ROOT, "%s { %s }%n", selector, declarations(spacing));
+    }
+
+    /** The CSS declarations of {@code spacing}: its margins and its alignment. */
+    static String declarations(PageLayout.Spacing spacing) {
+        return String.format(Locale.ROOT, "margin: %s %s %s %s; text-align: %s;",
                 px(spacing.before()), px(spacing.right()), px(spacing.after()), px(spacing.left()),
                 spacing.alignment().name().toLowerCase(Locale.ROOT));
     }
