@@ -1,6 +1,5 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
-import at.hsol.fountainizer.ui.editorui.editor.ChangeHistory.Gravity;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -179,6 +179,7 @@ public final class ScriptView {
     /** Stops the background work; the view is not used any more. */
     void close() {
         closed = true;
+        editor.close();
         htmlPreviewDelay.stop();
         pdfPreviewDelay.stop();
         pdfPreview.close();

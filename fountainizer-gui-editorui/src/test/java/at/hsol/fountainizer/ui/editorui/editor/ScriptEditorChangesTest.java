@@ -15,6 +15,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Every change of the editor's text is told once, with its origin and version (plugin spec, 8.3). */
 class ScriptEditorChangesTest {
@@ -92,6 +94,61 @@ class ScriptEditorChangesTest {
             assertEquals(Optional.of("dummy"), told.get(0).pluginId());
             assertEquals(ChangeOrigin.TYPED, told.get(1).origin());
             assertEquals(Optional.empty(), told.get(1).pluginId());
+        });
+    }
+
+    @Test
+    void anchorsMoveWithTheText() throws Exception {
+        withEditor(editor -> {
+            editor.setText("Anna geht.");
+            TextAnchor left = editor.createAnchor(editor.version(), 5, Gravity.LEFT);
+            TextAnchor right = editor.createAnchor(editor.version(), 5, Gravity.RIGHT);
+            editor.replace(0, 0, "Und ", false); // before them
+            assertEquals(9, left.position());
+            assertEquals(9, right.position());
+            editor.replace(9, 9, "nun ", false); // exactly at them
+            assertEquals(9, left.position());
+            assertEquals(13, right.position());
+            editor.replace(4, 17, "", false); // the text around both removed
+            assertEquals(4, left.position());
+            assertEquals(4, right.position());
+            editor.undo(); // undo moves them too, but not back where they were
+            assertEquals(4, left.position());
+            assertEquals(17, right.position());
+        });
+    }
+
+    @Test
+    void anAnchorOfAnOlderVersionIsMovedThroughWhatCameSince() throws Exception {
+        withEditor(editor -> {
+            editor.setText("abc");
+            long known = editor.version();
+            Object plugin = new Object();
+            editor.history().hold(plugin, known);
+            editor.replace(0, 0, "xx", false);
+            assertEquals(4, editor.createAnchor(known, 2, Gravity.LEFT).position());
+
+            editor.history().release(plugin); // nothing held: only the version now is known
+            assertThrows(IllegalArgumentException.class, () -> editor.createAnchor(known, 2, Gravity.LEFT));
+            assertThrows(IllegalArgumentException.class,
+                    () -> editor.createAnchor(editor.version(), 6, Gravity.LEFT)); // behind the end
+        });
+    }
+
+    @Test
+    void releasedAnchorsStayWhereTheyWere() throws Exception {
+        withEditor(editor -> {
+            editor.setText("abc");
+            TextAnchor released = editor.createAnchor(editor.version(), 1, Gravity.LEFT);
+            TextAnchor kept = editor.createAnchor(editor.version(), 1, Gravity.LEFT);
+            released.release();
+            editor.replace(0, 0, "x", false);
+            assertEquals(1, released.position());
+            assertEquals(2, kept.position());
+
+            editor.close();
+            assertTrue(kept.isReleased());
+            assertThrows(IllegalStateException.class, () -> editor.createAnchor(editor.version(), 0, Gravity.LEFT));
         });
     }
 }

@@ -103,6 +103,10 @@ public final class ScriptEditor {
     private final List<Consumer<ChangeSet>> changeListeners = new ArrayList<>();
     /** The steps that plugins still need, to move positions they give in an older version. */
     private final ChangeHistory history = new ChangeHistory(0);
+    /** The anchors that move with the text; released ones are dropped with the next change. */
+    private final List<TextAnchor> anchors = new ArrayList<>();
+    /** Closed: no more anchors (plugin spec, 8.3). */
+    private boolean closed;
     /** What was published last, for reading from any thread. */
     private volatile TextSnapshot snapshot = new TextSnapshot("", 0, 0, 0, 0);
     /** Strg over a scene heading or a character line: it is a link (spec, 4.37). */
@@ -667,6 +671,8 @@ public final class ScriptEditor {
         ChangeSet step = new ChangeSet(version + 1, changes, origin, originPlugin);
         version = step.version();
         history.add(step);
+        anchors.removeIf(TextAnchor::isReleased);
+        anchors.forEach(anchor -> anchor.move(step));
         publishSnapshot();
         List.copyOf(changeListeners).forEach(listener -> listener.accept(step));
     }
@@ -705,6 +711,38 @@ public final class ScriptEditor {
     /** The steps kept for those who give positions in an older version. On the JavaFX thread. */
     public ChangeHistory history() {
         return history;
+    }
+
+    /**
+     * A place that moves with the text (plugin spec, 8.3), at {@code position} of the text in {@code knownVersion},
+     * moved through everything since. On the JavaFX thread.
+     *
+     * @throws IllegalArgumentException if the steps since {@code knownVersion} are no longer kept, or the position is
+     *                                  not in the text
+     * @throws IllegalStateException    if the editor is closed
+     */
+    public TextAnchor createAnchor(long knownVersion, int position, Gravity gravity) {
+        if (closed) {
+            throw new IllegalStateException("The script is closed");
+        }
+        if (position < 0) {
+            throw new IllegalArgumentException("Position " + position);
+        }
+        int now = history.map(position, knownVersion, gravity).orElseThrow(() -> new IllegalArgumentException(
+                "Version " + knownVersion + " is too old; the oldest kept is " + history.oldest()));
+        if (now > codeArea.getLength()) {
+            throw new IllegalArgumentException("Position " + position + " is behind the end of the text");
+        }
+        TextAnchor anchor = new TextAnchor(now, Objects.requireNonNull(gravity));
+        anchors.add(anchor);
+        return anchor;
+    }
+
+    /** The script is closed: its anchors are released and no more are made. */
+    public void close() {
+        closed = true;
+        anchors.forEach(TextAnchor::release);
+        anchors.clear();
     }
 
     /** The editor to put into a window. */
