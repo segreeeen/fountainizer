@@ -51,7 +51,7 @@ class ParserExtensionTest {
     @Test
     void anExtensionCannotBeChangedOnceBuilt() {
         List<CustomLineType> types = new ArrayList<>();
-        ParserExtension extension = new ParserExtension("radio", types, List.of(), List.of());
+        ParserExtension extension = new ParserExtension("radio", types, List.of(), List.of(), List.of());
         types.add(CustomLineType.builder("radio.sound", "Sound").build());
         assertTrue(extension.lineTypes().isEmpty());
     }
@@ -68,5 +68,18 @@ class ParserExtensionTest {
         assertThrows(IllegalArgumentException.class, () -> ParserExtension.builder("radio")
                 .titlePageField("Narrator", TitlePageField.Place.LEFT)
                 .titlePageField("NARRATOR", TitlePageField.Place.RIGHT).build());
+    }
+
+    @Test
+    void theMarksOfMarkupContainNoBuiltInMarkup() {
+        InlineMarkup.of("radio.direction", "{{", "}}", InlineMarkup.Style.BOLD); // fine
+        for (String wrong : new String[] {"", "*{", "_", "[[", "]]", "/*", "a\nb"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> InlineMarkup.of("radio.direction", wrong, "}}", InlineMarkup.Style.BOLD), wrong);
+            assertThrows(IllegalArgumentException.class,
+                    () -> InlineMarkup.of("radio.direction", "{{", wrong, InlineMarkup.Style.BOLD), wrong);
+        }
+        assertThrows(IllegalArgumentException.class, () -> ParserExtension.builder("radio")
+                .inlineMarkup("other.direction", "{{", "}}", InlineMarkup.Style.BOLD).build());
     }
 }

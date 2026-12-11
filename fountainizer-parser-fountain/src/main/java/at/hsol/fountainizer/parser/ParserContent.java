@@ -3,6 +3,7 @@ package at.hsol.fountainizer.parser;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.hsol.fountainizer.core.api.types.LineType;
 
 import java.util.*;
@@ -15,6 +16,8 @@ class ParserContent implements Content {
     private final Map<LineType, List<Line>> titlePageLines;
     /** The lines of the keys of the title page of extensions, by key, in the order the keys come. */
     private final Map<String, List<Line>> customTitlePageFields = new LinkedHashMap<>();
+    /** The markup of the parser's extensions, which every line gets (plugin spec, 13.4). */
+    private List<InlineMarkup> inlineMarkups = List.of();
 
     Function<ParserLine, ParserLine> getPreviousLineFunction;
     Function<ParserLine, ParserLine> getNextLineFunction;
@@ -93,6 +96,7 @@ class ParserContent implements Content {
     ParserLine addLine(String text) {
         String setText = text.isEmpty() ? null : text;
         ParserLine l = new ParserLine(setText);
+        l.setInlineMarkups(inlineMarkups);
         this.parserContent.add(l);
 
         l.setLineNr(this.currentLineNumber.getAndIncrement());
@@ -121,6 +125,11 @@ class ParserContent implements Content {
         return COMMENT_MARKERS_WITH_SPACE.matcher(text)
                 .replaceAll(m -> COMMENT_MARKER.matcher(m.group()).replaceAll("").isEmpty() ? "" : " ")
                 .trim();
+    }
+
+    /** Every line added from now on gets {@code markups}, in the order they are tried. */
+    void setInlineMarkups(List<InlineMarkup> markups) {
+        this.inlineMarkups = List.copyOf(markups);
     }
 
     /** Adds {@code l} to the lines of {@code key}, a key of the title page of an extension (plugin spec, 13.3). */

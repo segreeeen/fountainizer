@@ -25,9 +25,10 @@ import java.util.Set;
  * @param lineTypes the types of lines it adds (plugin spec, 9.2); each id starts with its id and a dot
  * @param lineRules the rules that find lines of them, in the order they are asked
  * @param titlePageFields the keys of the title page it adds (plugin spec, 9.3)
+ * @param inlineMarkups the markup inside lines it adds (plugin spec, 9.4); each id starts with its id and a dot
  */
 public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Rule> lineRules,
-                              List<TitlePageField> titlePageFields) {
+                              List<TitlePageField> titlePageFields, List<InlineMarkup> inlineMarkups) {
 
     /**
      * A rule and where it is asked.
@@ -47,7 +48,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
      * @throws IllegalArgumentException if {@code id} is empty or has other characters than lower-case letters,
      *                                  digits, dots and hyphens; or the id of a line type does not start with it and a
      *                                  dot, or two have the same id; or two keys of the title page are the same,
-     *                                  case not counting
+     *                                  case not counting; the same for the ids of markup
      */
     public ParserExtension {
         Objects.requireNonNull(id);
@@ -59,20 +60,27 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         lineTypes = List.copyOf(lineTypes);
         lineRules = List.copyOf(lineRules);
         titlePageFields = List.copyOf(titlePageFields);
-        Set<String> typeIds = new HashSet<>();
-        for (CustomLineType type : lineTypes) {
-            if (!type.id().startsWith(id + ".") || type.id().length() == id.length() + 1) {
-                throw new IllegalArgumentException("The id of the line type " + type.id()
-                        + " has to start with the id of its extension and a dot: " + id + ".");
-            }
-            if (!typeIds.add(type.id())) {
-                throw new IllegalArgumentException("Two line types have the id " + type.id());
-            }
-        }
+        inlineMarkups = List.copyOf(inlineMarkups);
+        checkIds(id, "line type", lineTypes.stream().map(CustomLineType::id).toList());
+        checkIds(id, "markup", inlineMarkups.stream().map(InlineMarkup::id).toList());
         Set<String> keys = new HashSet<>();
         for (TitlePageField field : titlePageFields) {
             if (!keys.add(field.normalizedKey())) {
                 throw new IllegalArgumentException("Two keys of the title page are " + field.key());
+            }
+        }
+    }
+
+    /** Each of {@code ids} of what an extension adds starts with its id and a dot, and none comes twice. */
+    private static void checkIds(String id, String what, List<String> ids) {
+        Set<String> seen = new HashSet<>();
+        for (String added : ids) {
+            if (!added.startsWith(id + ".") || added.length() == id.length() + 1) {
+                throw new IllegalArgumentException("The id of the " + what + " " + added
+                        + " has to start with the id of its extension and a dot: " + id + ".");
+            }
+            if (!seen.add(added)) {
+                throw new IllegalArgumentException("Two of " + what + " have the id " + added);
             }
         }
     }
@@ -94,6 +102,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         private final List<CustomLineType> lineTypes = new ArrayList<>();
         private final List<Rule> lineRules = new ArrayList<>();
         private final List<TitlePageField> titlePageFields = new ArrayList<>();
+        private final List<InlineMarkup> inlineMarkups = new ArrayList<>();
 
         private Builder(String id) {
             this.id = Objects.requireNonNull(id);
@@ -128,10 +137,21 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         }
 
         /**
+         * Adds markup inside lines (plugin spec, 9.4): the text between {@code open} and {@code close} is printed in
+         * {@code style}.
+         *
+         * @throws IllegalArgumentException as {@link InlineMarkup#InlineMarkup} does
+         */
+        public Builder inlineMarkup(String markupId, String open, String close, InlineMarkup.Style style) {
+            inlineMarkups.add(InlineMarkup.of(markupId, open, close, style));
+            return this;
+        }
+
+        /**
          * @throws IllegalArgumentException as {@link ParserExtension#ParserExtension} does
          */
         public ParserExtension build() {
-            return new ParserExtension(id, lineTypes, lineRules, titlePageFields);
+            return new ParserExtension(id, lineTypes, lineRules, titlePageFields, inlineMarkups);
         }
     }
 }

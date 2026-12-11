@@ -43,6 +43,14 @@ class FountainParser implements Parser {
         return sorted;
     }
 
+    /** Content whose lines get the markup of the extensions, in the order of their ids (plugin spec, 13.4). */
+    private ParserContent content() {
+        ParserContent content = new ParserContent(options);
+        content.setInlineMarkups(extensions.stream().flatMap(extension -> extension.inlineMarkups().stream())
+                .toList());
+        return content;
+    }
+
     /** The extensions, in the order they run. */
     List<ParserExtension> extensions() {
         return extensions;
@@ -59,7 +67,7 @@ class FountainParser implements Parser {
                 .add(new Internalizer())
                 .add(new TitleParser(extensions))
                 .add(new BodyParser(extensions))
-                .apply(new ParserObject(fountainText, new ParserContent(options), new ParserMetaData(options)));
+                .apply(new ParserObject(fountainText, content(), new ParserMetaData(options)));
         // the block at the end stays a boneyard for the passes above; its details go to the characters (spec, 6.11)
         pObj.metaData().applyCharacterDetails(CharacterDetailsBlock.split(fountainText).details());
         return pObj;
