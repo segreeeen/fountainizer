@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Types of lines an extension adds (plugin spec, 9.2 and 13.2), with a radio play that marks sound effects with
+ * Types of lines an extension adds, with a radio play that marks sound effects with
  * {@code SOUND:}.
  */
 class CustomLineTypeTest {

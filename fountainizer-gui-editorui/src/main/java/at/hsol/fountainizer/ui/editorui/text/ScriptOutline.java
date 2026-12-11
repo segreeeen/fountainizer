@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The scenes and the characters of a parsed script, for the script details (spec, 4.25, 4.26): the scenes from the
+ * The scenes and the characters of a parsed script, for the script details: the scenes from the
  * lines that are scene headings, the characters from the parser's metadata with the lines of their takes.
  *
  * @param scenes     in their order in the script
@@ -66,7 +66,7 @@ public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
     public record Character(String key, String name, int takes, int firstTake, int lastTake, List<Integer> takeLines) {
     }
 
-    /** The two orders of the list of characters (spec, 4.26). */
+    /** The two orders of the list of characters. */
     public enum CharacterSort {
         /** The most takes first; equal ones by name. */
         TAKES,

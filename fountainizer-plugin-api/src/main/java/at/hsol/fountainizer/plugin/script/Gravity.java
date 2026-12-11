@@ -1,6 +1,6 @@
 package at.hsol.fountainizer.plugin.script;
 
-/** Where an anchor goes when text is inserted exactly at it (spec 8.3). */
+/** Where an anchor goes when text is inserted exactly at it. */
 public enum Gravity {
     /** It stays before the inserted text. */
     LEFT,

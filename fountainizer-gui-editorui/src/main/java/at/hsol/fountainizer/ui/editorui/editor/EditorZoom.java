@@ -11,7 +11,7 @@ import java.util.Properties;
 import java.util.stream.IntStream;
 
 /**
- * The size of the text in the editors, in percent (spec, 4.21): the steps to go through and where it is kept
+ * The size of the text in the editors, in percent: the steps to go through and where it is kept
  * ({@code editor.zoom} in the settings file).
  */
 public final class EditorZoom {

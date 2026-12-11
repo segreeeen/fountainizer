@@ -22,7 +22,7 @@ public class Formatter {
     }
 
     /**
-     * The text of a line of a type of an extension, as that type is printed (plugin spec, 13.2): without the marker,
+     * The text of a line of a type of an extension, as that type is printed: without the marker,
      * unless the type prints it, and in capitals if the type says so. Emphasis is given to the parts of its text by
      * the line itself.
      */

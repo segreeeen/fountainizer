@@ -10,7 +10,7 @@ import static at.hsol.fountainizer.plugin.ui.Icon.line;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** A symbol of paths in three roles (spec 7.1). */
+/** A symbol of paths in three roles. */
 class IconTest {
 
     @Test

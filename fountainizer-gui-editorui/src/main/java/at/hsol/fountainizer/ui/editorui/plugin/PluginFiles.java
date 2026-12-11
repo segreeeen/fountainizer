@@ -17,7 +17,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
- * The files of installed plugins (plugin spec, 4.3): a folder {@code plugins/<id>/} with the plugin's JAR and beside
+ * The files of installed plugins: a folder {@code plugins/<id>/} with the plugin's JAR and beside
  * it {@code lib/} with the libraries from the JAR's {@code META-INF/lib/}. A plugin is installed into a hidden folder
  * first and then put in place, so that a failed installation leaves the one before as it was.
  */

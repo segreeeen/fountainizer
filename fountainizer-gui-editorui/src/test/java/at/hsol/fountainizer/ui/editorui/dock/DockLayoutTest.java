@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Where the panes of a window are (spec, 4.18). */
+/** Where the panes of a window are. */
 class DockLayoutTest {
 
     private static final String PREVIEW = DockLayout.PREVIEW;

@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * A key of the title page an extension adds (plugin spec, 9.3 and 13.3), such as {@code Narrator:} in a radio play,
+ * A key of the title page an extension adds, such as {@code Narrator:} in a radio play,
  * and where its value is printed. The title page may then also start with it. Its lines are in
  * {@code Content.getCustomTitlePageFields()}, and, if printed, among the built-in ones in
  * {@code Content.getTitlepageLines()}.

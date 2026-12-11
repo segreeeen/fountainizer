@@ -11,12 +11,12 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Edits by keys that work on lines: Enter starts a new element (spec, 4.38), Strg+Umschalt+Pfeil moves lines or a
- * take (4.39). Each gives one {@link ScriptEdits.Edit} (one step for undo), or null if there is nothing to do.
+ * Edits by keys that work on lines: Enter starts a new element, Strg+Umschalt+Pfeil moves lines or a
+ * take. Each gives one {@link ScriptEdits.Edit} (one step for undo), or null if there is nothing to do.
  */
 public final class LineEdits {
 
-    /** A title page entry: "Title:", "Draft date:" … at the start of the text (spec, 4.17). */
+    /** A title page entry: "Title:", "Draft date:" … at the start of the text. */
     private static final Pattern TITLE_PAGE_KEY = Pattern.compile("^\\s*[A-Za-z][A-Za-z ]*:.*");
     /** Starts of scene headings, which are in capitals too but are not characters. */
     private static final Pattern HEADING = Pattern.compile("(?i)^(\\.(?!\\.)|(INT|EXT|EST|INT\\.?/EXT|I/E)[ .]).*");

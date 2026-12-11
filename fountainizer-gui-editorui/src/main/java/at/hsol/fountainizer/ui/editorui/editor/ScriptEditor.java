@@ -73,13 +73,13 @@ import java.util.function.Supplier;
  * A component: it contains a RichTextFX {@link CodeArea} and shows it via {@link #node()}. It reports changes of the
  * text and of the cursor line; what is highlighted is decided outside ({@link ScriptView}).
  * <p>
- * Nobody writes at the very bottom of the window (spec, 4.15): below the last line there is about a window's height
+ * Nobody writes at the very bottom of the window: below the last line there is about a window's height
  * of space, and while the cursor is moved with the keys, the editor keeps some lines free below it.
  */
 public final class ScriptEditor {
 
     private static final String STYLE_CLASS = "script-editor";
-    /** Must match the font of {@code .script-editor .text} in editor.css; its size at 100 % (spec, 4.21). */
+    /** Must match the font of {@code .script-editor .text} in editor.css; its size at 100 %. */
     private static final String FONT_FAMILY = "Courier Prime";
     private static final double FONT_SIZE = 15;
     /** The size RichTextFX gives the line numbers, at 100 %. */
@@ -94,10 +94,10 @@ public final class ScriptEditor {
     private static final int STYLED_AROUND = 100;
 
     private final ScriptArea codeArea = new ScriptArea();
-    /** Undo and redo, in place of the history of RichTextFX (plugin spec, 12.2). */
+    /** Undo and redo, in place of the history of RichTextFX. */
     private final UndoHistory undoHistory = new UndoHistory(this::applyAs, codeArea::getText,
             System::nanoTime);
-    /** The version of the text: each step of changes counts one up (plugin spec, 8.3). */
+    /** The version of the text: each step of changes counts one up. */
     private long version;
     /** Where the next changes come from; {@link ChangeOrigin#TYPED} unless set for a while ({@link #changing}). */
     private ChangeOrigin origin = ChangeOrigin.TYPED;
@@ -111,18 +111,18 @@ public final class ScriptEditor {
     private final ChangeHistory history = new ChangeHistory(0);
     /** The anchors that move with the text; released ones are dropped with the next change. */
     private final List<TextAnchor> anchors = new ArrayList<>();
-    /** Closed: no more anchors (plugin spec, 8.3). */
+    /** Closed: no more anchors. */
     private boolean closed;
     /** What was published last, for reading from any thread. */
     private volatile TextSnapshot snapshot = new TextSnapshot("", 0, 0, 0, 0);
-    /** Strg over a scene heading or a character line: it is a link (spec, 4.37). */
+    /** Strg over a scene heading or a character line: it is a link. */
     private final LinkHover linkHover = new LinkHover(codeArea, this::showHighlightingAgain);
     /** The highlighting last shown, without the places found ({@link #showMatches}). */
     private List<StyledSpan> highlighting = List.of();
-    /** The places found by the search (spec, 4.30), marked over the highlighting; the current one, or -1. */
+    /** The places found by the search, marked over the highlighting; the current one, or -1. */
     private List<TextSearch.Match> matches = List.of();
     private int currentMatch = -1;
-    /** Drawn with the line numbers (spec, 4.22). */
+    /** Drawn with the line numbers. */
     private final TakeNumbers takeNumbers = new TakeNumbers();
     /**
      * A layer above the text, for what is shown at a place of it but is not part of it: provisional text and the
@@ -130,11 +130,11 @@ public final class ScriptEditor {
      */
     private final Pane layer = new Pane();
     private final Node node = new StackPane(new VirtualizedScrollPane<>(codeArea), layer);
-    /** The provisional text being shown, if any (plugin spec, 8.4); at most one. */
+    /** The provisional text being shown, if any; at most one. */
     private ProvisionalText provisional;
     /** The places shown on the layer, told when the text changes. */
     private final List<TextPlace> places = new ArrayList<>();
-    /** The cursors of other people (plugin spec, 7.6). */
+    /** The cursors of other people. */
     private final List<OtherCursor> otherCursors = new ArrayList<>();
     /** The layout class of every line ({@link ScriptLayout}), from the latest parse. */
     private List<String> lineClasses = List.of();
@@ -168,7 +168,7 @@ public final class ScriptEditor {
     private boolean scrollPending;
     /** Until when scrolling is not told: it came from {@link #scrollToLine}. */
     private long ignoreScrollUntil;
-    /** Where the editor's place goes when it scrolls (spec, 4.42). */
+    /** Where the editor's place goes when it scrolls. */
     private DoubleConsumer scrolledTo = line -> { };
     /** The parsed current text, for the actions on lines; null until names are completed. */
     private Supplier<ParserResult> parsedScript;
@@ -212,7 +212,7 @@ public final class ScriptEditor {
         }
     }
 
-    /** Scrolls so that the line (with a fraction) is at the top (spec, 4.42); not told back by {@link #onScrolled}. */
+    /** Scrolls so that the line (with a fraction) is at the top; not told back by {@link #onScrolled}. */
     public void scrollToLine(double line) {
         ignoreScrollUntil = System.nanoTime() + 200_000_000L;
         keepLinesBelowCursor = false;
@@ -229,16 +229,16 @@ public final class ScriptEditor {
         });
     }
 
-    /** {@link #goTo}, without telling the scrolling it takes: the preview stays where it is (spec, 4.43). */
+    /** {@link #goTo}, without telling the scrolling it takes: the preview stays where it is. */
     public void goToQuietly(int line) {
         ignoreScrollUntil = System.nanoTime() + 300_000_000L;
         goTo(line, 0);
     }
-    /** Held here like {@link #layoutSwitch}: another page layout indents the lines differently (spec, 4.14). */
+    /** Held here like {@link #layoutSwitch}: another page layout indents the lines differently. */
     private final ChangeListener<PageSetup> pageSwitch = (observable, oldSetup, setup) -> updateLayoutStylesheet();
     /** Held here like {@link #layoutSwitch}: the line of the cursor in the color of the palette. */
     private final ChangeListener<Palette> paletteSwitch = (observable, oldPalette, palette) -> showCurrentLine(palette);
-    /** Held here like {@link #layoutSwitch}: everything grows with the text (spec, 4.21). */
+    /** Held here like {@link #layoutSwitch}: everything grows with the text. */
     private final ChangeListener<Number> zoomSwitch = (observable, oldZoom, zoom) -> zoomed();
     /** Scrolled with the shortcut key down, not yet a notch of the wheel. */
     private double zoomScroll;
@@ -252,7 +252,7 @@ public final class ScriptEditor {
         // a margin for the take numbers makes the lines narrower: the layout is fitted again
         takeNumbers.marginWidthProperty().addListener((observable, oldWidth, width) -> updateLayoutStylesheet());
         codeArea.setWrapText(true);
-        // The line of the cursor (spec, 4.10: "aktuelle Zeile") is drawn by RichTextFX like a selection. A paragraph
+        // The line of the cursor is drawn by RichTextFX like a selection. A paragraph
         // style would rebuild the line on every click into another line, and a drag started there would get lost.
         codeArea.setLineHighlighterOn(true);
         showCurrentLine(Theme.palette());
@@ -346,7 +346,7 @@ public final class ScriptEditor {
     }
 
     /**
-     * After the cursor moved with the keys: scrolls so that enough lines stay free below it (spec, 4.15). Runs after
+     * After the cursor moved with the keys: scrolls so that enough lines stay free below it. Runs after
      * the layout ({@link #keepLinesLater()}), when the cursor and its line are where they are drawn, and scrolls by
      * exactly what is missing.
      */
@@ -375,7 +375,7 @@ public final class ScriptEditor {
         double tooLow = cursorTop + cursorHeight + free - codeArea.getHeight(); // > 0: the free lines end below
         double delta;
         if (cursorTop - free < 0) {
-            // the same free lines above the cursor (spec, 4.41), but not above the start of the text
+            // the same free lines above the cursor, but not above the start of the text
             delta = Math.min(0, Math.max(cursorTop - free, Math.min(cursorTop, textStart())));
         } else if (lastLine) {
             // followed by the editor alone (ScriptArea): the cursor goes down to where the free lines end, as far
@@ -408,7 +408,7 @@ public final class ScriptEditor {
         /**
          * Copies the selection as plain text only. RichTextFX also puts its own styled format on the clipboard, and
          * pasting that failed with JavaFX 27 (ClassCastException: it gets a ByteBuffer, not a byte[]), so Strg+V did
-         * nothing (spec, 4.34).
+         * nothing.
          */
         @Override
         public void copy() {
@@ -519,7 +519,7 @@ public final class ScriptEditor {
     }
 
     /**
-     * Shortcut key and mouse wheel: up larger, down smaller, a step per notch (spec, 4.21). The editor does not
+     * Shortcut key and mouse wheel: up larger, down smaller, a step per notch. The editor does not
      * scroll meanwhile.
      */
     private void zoomWithWheel(ScrollEvent event) {
@@ -605,7 +605,7 @@ public final class ScriptEditor {
     }
 
     /**
-     * Shows the screenplay layout for the current text (spec, 4.11), if it is switched on.
+     * Shows the screenplay layout for the current text, if it is switched on.
      *
      * @param classes the layout class of every line, null for lines without one
      */
@@ -620,7 +620,7 @@ public final class ScriptEditor {
         keepLinesLater(); // the new styles move the lines
     }
 
-    /** The take numbers of the current text (spec, 4.22), as {@link TakeNumbers#of} gives them. */
+    /** The take numbers of the current text, as {@link TakeNumbers#of} gives them. */
     public void showTakeNumbers(int[] numbers) {
         takeNumbers.show(numbers);
     }
@@ -673,7 +673,7 @@ public final class ScriptEditor {
         return text.getLayoutBounds().getWidth() / MEASURED.length();
     }
 
-    // ---- Changes, their origin and version (plugin spec, 8.3) ----
+    // ---- Changes, their origin and version ----
 
     /** Makes the changes of {@code change} with {@code changeOrigin}; then the origin is as it was. */
     public void changing(ChangeOrigin changeOrigin, Optional<String> pluginId, Runnable change) {
@@ -746,7 +746,7 @@ public final class ScriptEditor {
     }
 
     /**
-     * Makes changes from elsewhere (plugin spec, 8.3), such as those of other people in a shared session: made on
+     * Makes changes from elsewhere, such as those of other people in a shared session: made on
      * the text in {@code knownVersion}, one after the other, they are moved through everything since. They are no
      * step for undo; the history, the cursor, the selection and the anchors are moved through them. They are made
      * also if the user may not edit the script.
@@ -810,7 +810,7 @@ public final class ScriptEditor {
         snapshotListeners.remove(listener);
     }
 
-    /** Whether the user, and plugins with their edits, may change the text (plugin spec, 8.2). */
+    /** Whether the user, and plugins with their edits, may change the text. */
     public boolean isEditable() {
         return codeArea.isEditable();
     }
@@ -864,7 +864,7 @@ public final class ScriptEditor {
     }
 
     /**
-     * A place that moves with the text (plugin spec, 8.3), at {@code position} of the text in {@code knownVersion},
+     * A place that moves with the text, at {@code position} of the text in {@code knownVersion},
      * moved through everything since. On the JavaFX thread.
      *
      * @throws IllegalArgumentException if the steps since {@code knownVersion} are no longer kept, or the position is
@@ -889,7 +889,7 @@ public final class ScriptEditor {
     }
 
     /**
-     * Starts provisional text at the cursor (plugin spec, 8.4); it replaces the selection once it is taken over. One
+     * Starts provisional text at the cursor; it replaces the selection once it is taken over. One
      * shown before is cancelled.
      */
     public ProvisionalText compose() {
@@ -902,7 +902,7 @@ public final class ScriptEditor {
     }
 
     /**
-     * Shows the cursor of another person at {@code position} of the text of {@code version} (plugin spec, 7.6), with
+     * Shows the cursor of another person at {@code position} of the text of {@code version}, with
      * a tag with {@code name}, in {@code color}: a color of CSS, such as {@code #3a7bd5} or {@code -fe-accent}.
      *
      * @throws IllegalArgumentException as {@link #createAnchor} does
@@ -985,7 +985,7 @@ public final class ScriptEditor {
         setText(text, Optional.empty());
     }
 
-    /** {@link #setText(String)} by a plugin (plugin spec, 8.3: {@code replaceAll}). */
+    /** {@link #setText(String)}, told as made by the plugin {@code pluginId}. */
     public void setText(String text, Optional<String> pluginId) {
         changing(ChangeOrigin.LOAD, pluginId, () -> codeArea.replaceText(text)); // forgets the history
         codeArea.moveTo(0);
@@ -995,7 +995,7 @@ public final class ScriptEditor {
     /**
      * Replaces a part of the text as one change that can be undone; the cursor keeps its place in the rest. For a
      * new script it is the text the script starts with, such as its title page: as when a file is opened, undo
-     * cannot take it away (plugin spec, 8.3: {@link ChangeOrigin#LOAD}); the cursor goes to the end, where writing
+     * cannot take it away (origin {@link ChangeOrigin#LOAD}); the cursor goes to the end, where writing
      * starts.
      */
     public void replace(int start, int end, String replacement, boolean newScript) {
@@ -1013,7 +1013,7 @@ public final class ScriptEditor {
 
     /**
      * Marks the places found by the search over the highlighting, {@code current} stronger (-1: none); no places
-     * take the marks away (spec, 4.30).
+     * take the marks away.
      */
     public void showMatches(List<TextSearch.Match> found, int current) {
         matches = List.copyOf(found);
@@ -1144,7 +1144,7 @@ public final class ScriptEditor {
     /**
      * Does an action on the text: emphasis or a Fountain element, as from the toolbar, one step for undo; or one of
      * the actions the editor otherwise runs on its own keys, such as a new element or completing a name, as if its
-     * keys were pressed (for plugins, plugin spec 7.1).
+     * keys were pressed (for plugins).
      */
     public void run(EditorAction action) {
         if (!isEditable() && action != EditorAction.SCROLL_UP && action != EditorAction.SCROLL_DOWN
@@ -1213,7 +1213,7 @@ public final class ScriptEditor {
         codeArea.textProperty().addListener((observable, oldText, newText) -> listener.accept(newText));
     }
 
-    /** The menu that opens with a right click in the editor; the window gives it (plugin spec, 7.2). */
+    /** The menu that opens with a right click in the editor; the window gives it. */
     public void useContextMenu(ContextMenu menu) {
         codeArea.setContextMenu(menu);
     }
@@ -1247,7 +1247,7 @@ public final class ScriptEditor {
 
     /**
      * {@code listener} gets line and column (from 0) of a click with the shortcut key (Strg) held, and of the cursor
-     * on {@link EditorAction#SHOW_IN_DETAILS} (spec, 4.37).
+     * on {@link EditorAction#SHOW_IN_DETAILS}.
      */
     public void onShortcutClick(BiConsumer<Integer, Integer> listener) {
         showInDetails = listener;
@@ -1262,8 +1262,8 @@ public final class ScriptEditor {
     private BiConsumer<Integer, Integer> showInDetails = (line, column) -> { };
 
     /**
-     * The keys that work on lines: the actions of {@link EditorAction#IN_EDITOR}, line breaks (spec, 4.38, 4.45)
-     * among them, with the shortcuts set now (4.13). After the completion of names, which keeps Enter while its list
+     * The keys that work on lines: the actions of {@link EditorAction#IN_EDITOR}, line breaks
+     * among them, with the shortcuts set now. After the completion of names, which keeps Enter while its list
      * is open. Keys no action has do what they do in any text: Enter without a shortcut is a line break.
      */
     private void lineKeys(Supplier<ParserResult> script, KeyEvent event) {
@@ -1313,7 +1313,7 @@ public final class ScriptEditor {
         codeArea.requestFollowCaret();
     }
 
-    /** Scrolls the editor by one line, the cursor stays where it is (spec, 4.40). */
+    /** Scrolls the editor by one line, the cursor stays where it is. */
     private void scrollOneLine(int direction) {
         keepLinesBelowCursor = false; // the cursor may leave the screen; the next move of it brings it back
         try {

@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The changes of the text in one step (spec 8.3), such as a key typed, a replace all or an undo. They were made one
+ * The changes of the text in one step, such as a key typed, a replace all or an undo. They were made one
  * after the other, in this order: the position of each is in the text as the ones before left it.
  *
  * @param version  the version of the text after the step

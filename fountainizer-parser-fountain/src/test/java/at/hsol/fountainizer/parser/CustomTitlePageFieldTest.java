@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Keys of the title page an extension adds (plugin spec, 9.3 and 13.3), with a radio play. */
+/** Keys of the title page an extension adds, with a radio play. */
 class CustomTitlePageFieldTest {
 
     private static final ParserExtension RADIO = ParserExtension.builder("radio")

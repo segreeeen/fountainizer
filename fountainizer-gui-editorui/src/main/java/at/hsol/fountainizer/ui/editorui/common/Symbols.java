@@ -7,23 +7,23 @@ import at.hsol.fountainizer.ui.editorui.common.Icon;
  */
 public final class Symbols {
 
-    /** Before an entry that is open: what it holds is shown below (spec, 4.28, 4.35). */
+    /** Before an entry that is open: what it holds is shown below. */
     static final String OPENED = "▾";
     /** Before an entry that is closed. */
     static final String CLOSED = "▸";
-    /** To drag a bar standing upright, at its top (spec, 4.31). */
+    /** To drag a bar standing upright, at its top. */
     public static final String GRIP_UPRIGHT_BAR = "⋯";
     /** To drag a bar lying across, at its start. */
     public static final String GRIP_LYING_BAR = "⋮⋮";
     /** Opens a menu below. */
     public static final String MENU = "▾";
-    /** The previous match (spec, 4.32). */
+    /** The previous match. */
     public static final String PREVIOUS = "↑";
     /** The next match. */
     public static final String NEXT = "↓";
-    /** Smaller (spec, 4.21); a minus sign, not a hyphen. */
+    /** Smaller; a minus sign, not a hyphen. */
     public static final String SMALLER = "−";
-    /** Larger; also a new script after the tabs (spec, 4.16). */
+    /** Larger; also a new script after the tabs. */
     public static final String PLUS = "+";
 
     private Symbols() {

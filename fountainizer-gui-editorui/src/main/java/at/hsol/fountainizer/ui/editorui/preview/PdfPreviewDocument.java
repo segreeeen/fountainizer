@@ -12,8 +12,8 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 
 /**
- * The PDF of a script for the preview, as fountainizer-printer-pdf prints it with the options of the script
- * (spec, 4.17). Pages are rendered as images
+ * The PDF of a script for the preview, as fountainizer-printer-pdf prints it with the options of the script.
+ * Pages are rendered as images
  * one at a time, when they are shown.
  * <p>
  * Not thread-safe: create it on any thread, then use it from one thread only. Close it when it is replaced.

@@ -7,10 +7,10 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * An extension of the parser, such as one a plugin brings (plugin spec, 9 and 13.1): what it adds to the Fountain
+ * An extension of the parser, such as one a plugin brings: what it adds to the Fountain
  * syntax. It cannot be changed once built, so a parser may use it on any thread, also while parsing in the background.
  * <p>
- * Extensions run in the order of their ids, so the result is always the same (plugin spec, 9.1). Build one with
+ * Extensions run in the order of their ids, so the result is always the same. Build one with
  * {@link #builder(String)}:
  * <pre>{@code
  * CustomLineType sound = CustomLineType.builder("at.example.radio.sound", "Sound").uppercase().build();
@@ -22,11 +22,11 @@ import java.util.Set;
  * }</pre>
  *
  * @param id        who it is: lower-case letters, digits, dots and hyphens, such as the id of the plugin that brings it
- * @param lineTypes the types of lines it adds (plugin spec, 9.2); each id starts with its id and a dot
+ * @param lineTypes the types of lines it adds; each id starts with its id and a dot
  * @param lineRules the rules that find lines of them, in the order they are asked
- * @param titlePageFields the keys of the title page it adds (plugin spec, 9.3)
- * @param inlineMarkups the markup inside lines it adds (plugin spec, 9.4); each id starts with its id and a dot
- * @param resultProcessors what works on the finished result (plugin spec, 9.5), in the order they run
+ * @param titlePageFields the keys of the title page it adds
+ * @param inlineMarkups the markup inside lines it adds; each id starts with its id and a dot
+ * @param resultProcessors what works on the finished result, in the order they run
  */
 public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Rule> lineRules,
                               List<TitlePageField> titlePageFields, List<InlineMarkup> inlineMarkups,
@@ -113,7 +113,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         }
 
         /**
-         * Adds a type of line (plugin spec, 9.2). A rule finds its lines; a type no rule gives is still shown in the
+         * Adds a type of line. A rule finds its lines; a type no rule gives is still shown in the
          * settings.
          */
         public Builder lineType(CustomLineType type) {
@@ -131,7 +131,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         }
 
         /**
-         * Adds a key of the title page (plugin spec, 9.3), whose value is printed at {@code place}.
+         * Adds a key of the title page, whose value is printed at {@code place}.
          *
          * @throws IllegalArgumentException as {@link TitlePageField#TitlePageField} does
          */
@@ -141,7 +141,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
         }
 
         /**
-         * Adds markup inside lines (plugin spec, 9.4): the text between {@code open} and {@code close} is printed in
+         * Adds markup inside lines: the text between {@code open} and {@code close} is printed in
          * {@code style}.
          *
          * @throws IllegalArgumentException as {@link InlineMarkup#InlineMarkup} does
@@ -151,7 +151,7 @@ public record ParserExtension(String id, List<CustomLineType> lineTypes, List<Ru
             return this;
         }
 
-        /** Adds what works on the finished result (plugin spec, 9.5); processors run in the order they are added. */
+        /** Adds what works on the finished result; processors run in the order they are added. */
         public Builder resultProcessor(ResultProcessor processor) {
             resultProcessors.add(Objects.requireNonNull(processor));
             return this;

@@ -3,7 +3,7 @@ package at.hsol.fountainizer.plugin.script;
 import java.util.Objects;
 
 /**
- * One replacement in the text (spec 8.3): at {@code from}, {@code removedLength} characters went and {@code inserted}
+ * One replacement in the text: at {@code from}, {@code removedLength} characters went and {@code inserted}
  * came. The position is in the text as it was just before this replacement.
  */
 public record Change(int from, int removedLength, String inserted) {

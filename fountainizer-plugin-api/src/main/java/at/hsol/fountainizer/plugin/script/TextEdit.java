@@ -2,7 +2,7 @@ package at.hsol.fountainizer.plugin.script;
 
 import java.util.Objects;
 
-/** A replacement a plugin asks for (spec 8.2): the text from {@code from} to {@code to} becomes {@code text}. */
+/** A replacement a plugin asks for: the text from {@code from} to {@code to} becomes {@code text}. */
 public record TextEdit(int from, int to, String text) {
 
     public TextEdit {

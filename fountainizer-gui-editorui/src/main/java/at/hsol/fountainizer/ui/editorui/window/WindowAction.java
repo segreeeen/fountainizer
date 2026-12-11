@@ -83,7 +83,7 @@ public final class WindowAction {
     }
 
     /**
-     * An action that notices when its shortcut is pressed and when it is released (plugin spec, 7.1), such as to
+     * An action that notices when its shortcut is pressed and when it is released, such as to
      * speak while a key is held. Holding the key does not press it again. A click in a menu presses and releases at
      * once; its button in the toolbar is pressed and released with the mouse.
      */

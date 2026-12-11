@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The places of the windows that can be extended (plugin spec, 7.2), and the actions that can be shown there. There
+ * The places of the windows that can be extended, and the actions that can be shown there. There
  * is one for the whole application. The editor adds its own parts first ({@link BuiltInParts}), plugins add theirs
  * after. Each window builds its menus, its toolbar, its panes and its script details from here, and builds them again
  * when something changes; each editor builds the bar under it.

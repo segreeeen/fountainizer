@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The toolbar of a window (spec, 4.12, 4.31): the buttons of the {@link ToolbarEntry entries} it is given, at first
+ * The toolbar of a window: the buttons of the {@link ToolbarEntry entries} it is given, at first
  * emphasis and Fountain elements for the script in front. A button of an action with a state is pressed while the
  * state is on; the emphasis buttons show so what applies at the cursor. The buttons never take the focus, so typing
  * goes on in the editor. Lies across (top, bottom, floating) or upright (left, right) as its {@link DockBars} says.
@@ -59,7 +59,7 @@ public final class ScriptToolbar implements DockBars.Bar {
         showShortcuts(Shortcuts.current());
     }
 
-    /** The tooltips name the current shortcuts (spec, 4.13). */
+    /** The tooltips name the current shortcuts. */
     private void showShortcuts(Shortcuts shortcuts) {
         tooltips.forEach((tooltip, action) -> tooltip.setText(shortcuts.tooltip(action.tip(), action.command())));
     }
@@ -69,7 +69,7 @@ public final class ScriptToolbar implements DockBars.Bar {
         return toolBar;
     }
 
-    /** Upright, the buttons one below the other and all as wide, or across, side by side (spec, 4.31). */
+    /** Upright, the buttons one below the other and all as wide, or across, side by side. */
     @Override
     public void orient(boolean upright) {
         this.upright = upright;

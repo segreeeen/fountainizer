@@ -3,7 +3,7 @@ package at.hsol.fountainizer.ui.editorui.editor;
 import java.util.Objects;
 
 /**
- * A replacement by position and length, without the text it removes (plugin spec, 8.3: {@code Change}): at
+ * A replacement by position and length, without the text it removes: at
  * {@code from}, {@code removedLength} characters go and {@code inserted} comes. Changes from elsewhere come so, and
  * so are changes moved through others ({@link ChangeTransform}), whose removed text is known only once they are
  * made.

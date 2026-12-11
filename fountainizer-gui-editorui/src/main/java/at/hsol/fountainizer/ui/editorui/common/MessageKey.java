@@ -223,7 +223,7 @@ public enum MessageKey {
     SHORTCUTS_TAKEN_TEXT("shortcuts.taken.text"),
     SHORTCUTS_TAKEN_MOVE("shortcuts.taken.move"),
 
-    // Script properties (spec, 4.16 and 4.17)
+    // Script properties
     MENU_FILE_PROPERTIES("menu.file.properties"),
     TAB_NEW_TIP("tab.new.tip"),
     EDITOR_EMPTY_TITLE("editor.empty.title"),
@@ -248,7 +248,7 @@ public enum MessageKey {
     PROPERTIES_NOTE("properties.note"),
     PROPERTIES_PRINT_NOTE("properties.print.note"),
 
-    // Dockable panes (4.18)
+    // Dockable panes
     PANE_PREVIEW("pane.preview"),
     MENU_VIEW("menu.view"),
     MENU_VIEW_PREVIEW("menu.view.preview"),

@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Shortcuts of the commands (spec, 4.13): defaults, changes, the settings file, commands kept by their id. */
+/** Shortcuts of the commands: defaults, changes, the settings file, commands kept by their id. */
 class ShortcutsTest {
 
     @TempDir

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A keyboard shortcut: a main key with the keys held down together with it (spec 7.1).
+ * A keyboard shortcut: a main key with the keys held down together with it.
  *
  * <pre>{@code
  * Shortcut.of(Key.W, Modifier.SHORTCUT, Modifier.ALT)   // Ctrl+Alt+W, on a Mac Cmd+Alt+W

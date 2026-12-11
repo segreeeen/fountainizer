@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Every change of the editor's text is told once, with its origin and version (plugin spec, 8.3). */
+/** Every change of the editor's text is told once, with its origin and version. */
 class ScriptEditorChangesTest {
 
     @BeforeAll

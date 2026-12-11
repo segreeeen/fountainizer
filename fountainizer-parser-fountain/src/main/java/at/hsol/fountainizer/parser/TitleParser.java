@@ -56,7 +56,7 @@ public class TitleParser extends Pass<ParserObject> {
     );
 
     /**
-     * The keys of the title page of extensions (plugin spec, 13.3), by their key as the parser compares keys; not
+     * The keys of the title page of extensions, by their key as the parser compares keys; not
      * those a built-in key has, and of two extensions with the same key only the first by id.
      */
     private final Map<String, TitlePageField> customKeys = new HashMap<>();
@@ -66,7 +66,7 @@ public class TitleParser extends Pass<ParserObject> {
         this(List.of());
     }
 
-    /** Parses the title page with the keys of {@code extensions} too (plugin spec, 13.3). */
+    /** Parses the title page with the keys of {@code extensions} too. */
     public TitleParser(List<ParserExtension> extensions) {
         extensions.stream().sorted(Comparator.comparing(ParserExtension::id))
                 .flatMap(extension -> extension.titlePageFields().stream())

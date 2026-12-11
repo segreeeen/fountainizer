@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 
 /**
  * "mit: ☐ Geschlecht ☐ Eigenschaften ☐ Hintergrund": what the character page prints of each character besides name
- * and takes (spec, 4.17, 6.9), in the script properties and the export dialog; only while the character page is
+ * and takes, in the script properties and the export dialog; only while the character page is
  * printed.
  */
 final class CharacterDetailsChoice {

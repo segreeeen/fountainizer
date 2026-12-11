@@ -1,6 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
-/** Where a change of the text came from (plugin spec, 8.3). */
+/** Where a change of the text came from. */
 public enum ChangeOrigin {
     /** The keyboard, pasting, the toolbar, the editor's own actions such as renaming a character. */
     TYPED,

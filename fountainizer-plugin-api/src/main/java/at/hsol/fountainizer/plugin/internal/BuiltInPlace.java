@@ -2,7 +2,7 @@ package at.hsol.fountainizer.plugin.internal;
 
 import at.hsol.fountainizer.plugin.action.Place;
 
-/** The places of the editor (spec 7.2); plugins know them as the constants of {@link Place}. */
+/** The places of the editor; plugins know them as the constants of {@link Place}. */
 public enum BuiltInPlace implements Place {
     FILE_MENU,
     EDIT_MENU,

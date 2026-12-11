@@ -14,7 +14,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The menu "Plugins" (plugin spec, 7.2): one action of a plugin directly, several in its submenu. */
+/** The menu "Plugins": one action of a plugin directly, several in its submenu. */
 class PluginsMenuEntriesTest {
 
     private final Menus menus = Extensions.withBuiltInParts().menus();

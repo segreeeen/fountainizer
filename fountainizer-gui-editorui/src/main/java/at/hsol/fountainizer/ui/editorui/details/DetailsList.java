@@ -34,12 +34,12 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * A list in the script details whose entries lead to a place in the script: the notes (spec, 4.19), the scenes
- * (4.25), the characters (4.26). A click on an entry chooses it, a plain grey mark, and goes there; so does Enter, in
+ * A list in the script details whose entries lead to a place in the script: the notes, the scenes,
+ * the characters. A click on an entry chooses it, a plain grey mark, and goes there; so does Enter, in
  * the list reached with the Tab key. Pressing the mouse does nothing: the list would take the focus from the editor
  * until the click gives it back, and that flickers; the editor keeps the focus all along.
  * <p>
- * A field above the list filters it (spec, 4.27): only the entries that match what is typed, case ignored. Enter in
+ * A field above the list filters it: only the entries that match what is typed, case ignored. Enter in
  * the field goes to the first of them, Escape empties it.
  * <p>
  * An entry may hold fields to type in (style class {@value #FORM}): pressing and clicking there is for the fields,
@@ -62,7 +62,7 @@ public final class DetailsList<T> {
     static final String FORM = "details-form";
 
     private final ListView<T> list = new ListView<>();
-    /** Whether Ctrl+click and Shift+click choose several entries (spec, 4.36). */
+    /** Whether Ctrl+click and Shift+click choose several entries. */
     private boolean several;
     /** Where Shift+click chooses a range from. */
     private int anchor = -1;
@@ -135,7 +135,7 @@ public final class DetailsList<T> {
 
     /**
      * Lets Ctrl+click add an entry to those chosen or take it out, and Shift+click choose a range, without going
-     * there; a plain click chooses one and goes there, as before (spec, 4.36).
+     * there; a plain click chooses one and goes there, as before.
      */
     void chooseSeveral() {
         several = true;

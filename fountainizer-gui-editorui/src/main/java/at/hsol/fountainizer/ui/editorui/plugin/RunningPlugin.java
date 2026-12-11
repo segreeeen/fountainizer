@@ -29,8 +29,8 @@ import java.util.ServiceLoader;
 import java.util.concurrent.Executor;
 
 /**
- * One plugin in the editor: its thread, the context it is started with (plugin spec, 6.1), and everything it added.
- * An error of the plugin is caught and shown (5.4); one in {@link Plugin#start} takes away everything the plugin added
+ * One plugin in the editor: its thread, the context it is started with, and everything it added.
+ * An error of the plugin is caught and shown; one in {@link Plugin#start} takes away everything the plugin added
  * and leaves it off for the session.
  */
 final class RunningPlugin implements PluginContext {

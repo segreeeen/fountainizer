@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A list that opens to choose one thing (spec 7.8), such as a language or a microphone. The things are fixed, or
+ * A list that opens to choose one thing, such as a language or a microphone. The things are fixed, or
  * come from a {@link Value} that the field follows, such as the microphones plugged in now. It shows the
  * {@link Choice} whose value {@code chosen} has, and writes the value of the one chosen into it.
  */

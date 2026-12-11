@@ -16,9 +16,9 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * What the export dialog offers (spec, 4.4), the same as simplegui. Formats and "open afterwards" are remembered for
+ * What the export dialog offers, the same as simplegui. Formats and "open afterwards" are remembered for
  * the next export, in {@code ~/.fountainizer/settings.properties}; what the print contains comes from the script
- * ({@link ScriptOptions}, spec 4.17).
+ * ({@link ScriptOptions}).
  *
  * @param pdf                write a PDF
  * @param html               write an HTML file
@@ -73,7 +73,7 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
                 openAfterwards, characterDetails);
     }
 
-    /** The options of the script in these settings: they are the script's, not the last export's (spec, 4.17). */
+    /** The options of the script in these settings: they are the script's, not the last export's. */
     public ScriptOptions scriptOptions() {
         return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlightCharacter,
                 characterDetails);

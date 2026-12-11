@@ -31,7 +31,7 @@ import java.util.stream.Stream;
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * Title page and options of a script (spec, 4.17): when a script is created, and later from the File menu. The
+ * Title page and options of a script: when a script is created, and later from the File menu. The
  * fields show what the script has; the result goes into its text ({@link ScriptProperties#editOf}).
  */
 public final class ScriptPropertiesDialog {

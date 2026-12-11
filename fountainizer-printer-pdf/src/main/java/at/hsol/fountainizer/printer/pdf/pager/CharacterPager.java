@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Prints the character page (spec, 6.9), set plainly like the title page: the heading centered, bold, in capitals;
+ * Prints the character page, set plainly like the title page: the heading centered, bold, in capitals;
  * below it the characters as a list, each a block: its name in bold at the left margin, its takes ("84 Takes") at
  * the right margin; under it, the details chosen in the options ({@link CharacterPageDetail}) that are noted for it,
  * the name of each in italics and its text beside it, wrapped under itself. When any of them is printed, an empty

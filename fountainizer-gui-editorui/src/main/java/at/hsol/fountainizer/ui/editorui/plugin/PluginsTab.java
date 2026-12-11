@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The tab "Plugins" in the settings (plugin spec, 4.3): the installed plugins with their status and permissions;
+ * The tab "Plugins" in the settings: the installed plugins with their status and permissions;
  * installing from a file, switching on and off, removing. What is done here is done at once, whether the settings are
  * confirmed or not, and takes effect with the next start: the tab says so and can restart the editor.
  */

@@ -16,7 +16,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Runs the result processors of the extensions on the finished result (plugin spec, 9.5 and 13.5), in the order of
+ * Runs the result processors of the extensions on the finished result, in the order of
  * the extensions' ids, each with an editor of its own that knows its types and its id.
  */
 final class ResultProcessing {

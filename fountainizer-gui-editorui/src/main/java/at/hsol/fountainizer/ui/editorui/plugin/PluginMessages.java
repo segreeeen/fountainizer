@@ -13,7 +13,7 @@ import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
 
 /**
- * The texts of a plugin (plugin spec, 8.8): {@code messages.properties} at the top level of its JAR, and the files
+ * The texts of a plugin: {@code messages.properties} at the top level of its JAR, and the files
  * for languages beside it ({@code messages_de.properties}), in the language of the editor. Read from the plugin's
  * module directly: a module may not use {@code ResourceBundle.Control}.
  */

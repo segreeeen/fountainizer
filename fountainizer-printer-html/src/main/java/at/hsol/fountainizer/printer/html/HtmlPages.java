@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Puts the elements of a script on pages, in Java, so a browser only shows them (spec, 6.10). Before, a script in the
+ * Puts the elements of a script on pages, in Java, so a browser only shows them. Before, a script in the
  * page measured every element in the browser and filled the pages; in a preview that ran on the thread that draws
  * the window, a quarter of a second for a long script.
  * <p>

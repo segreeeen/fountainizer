@@ -3,7 +3,7 @@ package at.hsol.fountainizer.plugin.settings;
 import at.hsol.fountainizer.plugin.Variable;
 
 /**
- * The plugin's own settings (spec 8.8). They are saved in the editor's settings file, under names that start with
+ * The plugin's own settings. They are saved in the editor's settings file, under names that start with
  * {@code plugin.<plugin-id>.}, so they survive a restart.
  * <p>
  * Each setting is a {@link Variable}: it starts with the saved value, or with {@code defaultValue} if nothing is

@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.Variable;
 import java.util.Objects;
 
 /**
- * A knob to slide between two limits (spec 7.8), such as a volume. It shows {@code value} and writes every change
+ * A knob to slide between two limits, such as a volume. It shows {@code value} and writes every change
  * into it while the knob is dragged.
  */
 public final class Slider implements Component {

@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Starts the editor with the plugin, without installing it (plugin spec, 4.2): as the editor's own start script does,
+ * Starts the editor with the plugin, without installing it: as the editor's own start script does,
  * with all its libraries on the module path, its settings in a folder of their own, and the plugin under
  * development loaded from its folder with the permissions it asks for.
  */

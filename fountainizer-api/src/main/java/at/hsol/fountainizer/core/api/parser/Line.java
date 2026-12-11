@@ -39,7 +39,7 @@ public interface Line {
 
     StylizedText getRichString();
 
-    /** For a line of {@link LineType#CUSTOM}, its type (plugin spec, 13.2); empty for all built-in types. */
+    /** For a line of {@link LineType#CUSTOM}, its type; empty for all built-in types. */
     default Optional<CustomLineType> getCustomType() {
         return Optional.empty();
     }

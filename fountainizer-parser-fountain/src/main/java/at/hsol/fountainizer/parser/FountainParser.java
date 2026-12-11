@@ -18,7 +18,7 @@ import java.util.Objects;
  */
 class FountainParser implements Parser {
     private final Options options;
-    /** The extensions, in the order of their ids (plugin spec, 9.1); none can be changed, so parsing may run anywhere. */
+    /** The extensions, in the order of their ids; none can be changed, so parsing may run anywhere. */
     private final List<ParserExtension> extensions;
 
     FountainParser(Options options, List<ParserExtension> extensions) {
@@ -43,7 +43,7 @@ class FountainParser implements Parser {
         return sorted;
     }
 
-    /** Content whose lines get the markup of the extensions, in the order of their ids (plugin spec, 13.4). */
+    /** Content whose lines get the markup of the extensions, in the order of their ids. */
     private ParserContent content() {
         ParserContent content = new ParserContent(options);
         content.setInlineMarkups(extensions.stream().flatMap(extension -> extension.inlineMarkups().stream())
@@ -68,9 +68,9 @@ class FountainParser implements Parser {
                 .add(new TitleParser(extensions))
                 .add(new BodyParser(extensions))
                 .apply(new ParserObject(fountainText, content(), new ParserMetaData(options)));
-        // the block at the end stays a boneyard for the passes above; its details go to the characters (spec, 6.11)
+        // the block at the end stays a boneyard for the passes above; its details go to the characters
         pObj.metaData().applyCharacterDetails(CharacterDetailsBlock.split(fountainText).details());
-        // last, the extensions work on the finished result (plugin spec, 9.5)
+        // last, the extensions work on the finished result
         ResultProcessing.run(extensions, pObj);
         return pObj;
     }

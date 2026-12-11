@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.Variable;
 import java.util.Objects;
 
 /**
- * A field for a whole number between two limits, with arrows to count up and down (spec 7.8). It shows
+ * A field for a whole number between two limits, with arrows to count up and down. It shows
  * {@code number} and writes every change into it; a number outside the limits is not taken.
  */
 public final class NumberField implements Component {

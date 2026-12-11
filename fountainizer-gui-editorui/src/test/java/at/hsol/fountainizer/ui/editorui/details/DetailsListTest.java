@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The filter of the lists in the script details (spec, 4.27). */
+/** The filter of the lists in the script details. */
 class DetailsListTest {
 
     @Test

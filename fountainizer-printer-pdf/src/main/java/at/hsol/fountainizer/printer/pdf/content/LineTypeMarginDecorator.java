@@ -78,7 +78,7 @@ public enum LineTypeMarginDecorator implements Margin {
     public static LineTypeMarginDecorator getFromLineType(LineType lineType) {
         return switch (lineType) {
             case ACTION -> LineTypeMarginDecorator.ACTION;
-            // printed as action until the types of extensions get a spacing of their own (plugin spec, 13.6)
+            // a line of a type of a parser extension is printed with the margins of action
             case CUSTOM -> LineTypeMarginDecorator.ACTION;
             case EMPTY -> LineTypeMarginDecorator.EMPTY;
             case COMMENT -> LineTypeMarginDecorator.EMPTY; // never printed, StandardPager skips comment lines

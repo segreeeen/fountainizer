@@ -19,7 +19,7 @@ class ParserMetaData implements MetaData {
     private int empty = 0;
     /** The number of lines of each type of an extension, by its id. */
     private final Map<String, Integer> customCounts = new TreeMap<>();
-    /** What extensions put into the result, by key (plugin spec, 13.5). */
+    /** What extensions put into the result, by key. */
     private final Map<String, Object> extras = new LinkedHashMap<>();
     /** Number of character lines so far = take number of the current character line. */
     private int characterLines = 0;
@@ -141,7 +141,7 @@ class ParserMetaData implements MetaData {
 
     /**
      * Takes back what {@link #considerLine} counted for {@code l}, a line of action or of a type of an extension,
-     * before it changes its type (plugin spec, 13.5).
+     * before it changes its type.
      */
     void forgetLine(ParserLine l) {
         if (l.getLineType() == LineType.CUSTOM) {
@@ -161,7 +161,7 @@ class ParserMetaData implements MetaData {
         return Collections.unmodifiableMap(extras);
     }
 
-    /** Gives every character what the script's block of characters notes about it, found by its name (spec, 6.11). */
+    /** Gives every character what the script's block of characters notes about it, found by its name. */
     void applyCharacterDetails(Map<String, CharacterDetails> details) {
         if (details.isEmpty()) {
             return;

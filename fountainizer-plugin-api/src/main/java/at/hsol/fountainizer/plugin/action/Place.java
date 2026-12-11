@@ -4,7 +4,7 @@ import at.hsol.fountainizer.plugin.internal.BuiltInPlace;
 import at.hsol.fountainizer.plugin.internal.MenuPlace;
 
 /**
- * A place where actions appear (spec 7.2): the places of the editor, which are constants here, and the plugin's own
+ * A place where actions appear: the places of the editor, which are constants here, and the plugin's own
  * menus and submenus, which {@code ui().addMenu(...)} and {@code ui().addSubmenu(...)} give. An action that is in no
  * menu of the menu bar goes into the "Plugins" menu as well, so that the user finds every action and its shortcut in
  * some menu.

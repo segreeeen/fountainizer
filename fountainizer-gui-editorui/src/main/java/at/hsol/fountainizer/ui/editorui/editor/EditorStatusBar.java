@@ -14,8 +14,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
 /**
- * The small bar under an editor (spec, 4.33): where the cursor is (line and column) at the left, the
- * {@link StatusItem elements} of a register at the right, at first the zoom of all editors (4.21).
+ * The small bar under an editor: where the cursor is (line and column) at the left, the
+ * {@link StatusItem elements} of a register at the right, at first the zoom of all editors.
  */
 public final class EditorStatusBar {
 

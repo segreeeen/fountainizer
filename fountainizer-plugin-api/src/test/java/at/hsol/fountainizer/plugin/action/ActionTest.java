@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Building an action (spec 7.1) and where it appears (7.2). */
+/** Building an action and where it appears. */
 class ActionTest {
 
     private static Action.Builder named(String id) {

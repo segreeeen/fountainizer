@@ -1,2 +1,2 @@
-/** The plugin's own settings (plugin spec, 8.8). */
+/** The plugin's own settings. */
 package at.hsol.fountainizer.plugin.settings;

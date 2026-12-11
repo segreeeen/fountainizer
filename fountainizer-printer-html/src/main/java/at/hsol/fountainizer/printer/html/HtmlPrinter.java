@@ -85,7 +85,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /**
-     * The pages, set here (spec, 6.10): title page, character pages and the script on pages, in the order of the
+     * The pages, set here: title page, character pages and the script on pages, in the order of the
      * PDF; the browser only shows them, no script runs in the page.
      */
     private DomContent createPages(ParserResult result) {
@@ -149,7 +149,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /**
-     * The character page as in the PDF (spec, 6.9), on one sheet: the heading, then every character as a block of
+     * The character page as in the PDF, on one sheet: the heading, then every character as a block of
      * name, takes and the details chosen in the options.
      */
     private DomContent createCharacterPage(List<? extends CharacterInfo> characters) {
@@ -165,7 +165,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /**
-     * The character pages (spec, 6.9): the characters as a list of blocks, as in the PDF. A block that does not fit
+     * The character pages: the characters as a list of blocks, as in the PDF. A block that does not fit
      * goes to the next page; only one longer than a page is split. When any character has details printed, an empty
      * line stands between two blocks.
      */
@@ -538,7 +538,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /**
-     * The title page as screenplays have it (spec, 6.8): title, credit, author(s) and source centered from a third
+     * The title page as screenplays have it: title, credit, author(s) and source centered from a third
      * of the page down; contact, notes and copyright at the bottom left, the draft date at the bottom right. Every
      * entry (a key with its lines, which share their line type number) is a block of its own, so the style can keep
      * the entries an empty line apart.

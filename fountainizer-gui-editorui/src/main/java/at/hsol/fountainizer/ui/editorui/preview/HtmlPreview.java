@@ -116,7 +116,7 @@ public final class HtmlPreview {
     }
 
     /**
-     * The pages lie on the palette's color (spec, 4.10); they stay white like paper. Set in the loaded page, so a
+     * The pages lie on the palette's color; they stay white like paper. Set in the loaded page, so a
      * new palette does not need a new page; the scroll bars are made anew for their new colors.
      */
     private void showPaletteBackground() {
@@ -227,9 +227,9 @@ public final class HtmlPreview {
         }
     }
 
-    /** Where the user's own scrolling of the page goes (spec, 4.42): the editor's line at its top. */
+    /** Where the user's own scrolling of the page goes: the editor's line at its top. */
     private DoubleConsumer scrolledByUser = line -> { };
-    /** Where a click on a line of the script goes (spec, 4.43). */
+    /** Where a click on a line of the script goes. */
     private IntConsumer lineClicked = line -> { };
     private boolean reportPending;
 
@@ -274,7 +274,7 @@ public final class HtmlPreview {
         }
     }
 
-    /** Scrolls the page so that the editor's line (with a fraction) is at its top (spec, 4.42). */
+    /** Scrolls the page so that the editor's line (with a fraction) is at its top. */
     public void scrollToLine(double line) {
         if (pageLoaded) {
             engine.executeScript(String.format(Locale.ROOT, "fountainizerScrollToLine(%.3f)", line));

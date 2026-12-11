@@ -3,7 +3,7 @@ package at.hsol.fountainizer.plugin.component;
 import java.util.List;
 import java.util.Objects;
 
-/** Components on tabs, one shown at a time (spec 7.8). */
+/** Components on tabs, one shown at a time. */
 public final class Tabs implements Component {
 
     /** One tab: its name, and what it shows. */

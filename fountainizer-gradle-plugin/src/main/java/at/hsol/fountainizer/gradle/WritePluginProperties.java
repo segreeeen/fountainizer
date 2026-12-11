@@ -20,7 +20,7 @@ import java.util.Properties;
 import java.util.stream.Collectors;
 
 /**
- * Writes {@code META-INF/fountainizer-plugin.properties} (plugin spec, 4.1) from the block
+ * Writes {@code META-INF/fountainizer-plugin.properties} from the block
  * {@code fountainizerPlugin}, into a folder that becomes part of the plugin's resources.
  */
 public abstract class WritePluginProperties extends DefaultTask {

@@ -26,14 +26,14 @@ public final class ScriptProcessor {
 
     private final ScriptHighlighter highlighter = new ScriptHighlighter();
 
-    /** Parsed with the options of the script (spec, 4.17): they decide how the characters are sorted. */
+    /** Parsed with the options of the script: they decide how the characters are sorted. */
     public ProcessedScript process(String text) {
         return process(text, text);
     }
 
     /**
      * {@code text} as the editor shows it, parsed as {@code file}: the text with what the editor keeps apart, the
-     * block of characters at its end (spec, 6.11). The highlighting is of {@code text}.
+     * block of characters at its end. The highlighting is of {@code text}.
      */
     public ProcessedScript process(String text, String file) {
         ScriptOptions options = ScriptOptions.of(text);

@@ -12,7 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Writes a script as PDF and/or HTML (spec, 4.4). No JavaFX here: slow, so called in the background. */
+/** Writes a script as PDF and/or HTML. No JavaFX here: slow, so called in the background. */
 public final class Exporter {
 
     private Exporter() {

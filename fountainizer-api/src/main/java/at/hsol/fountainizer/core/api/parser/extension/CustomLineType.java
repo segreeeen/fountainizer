@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A type of line an extension adds to Fountain (plugin spec, 9.2 and 13.2), such as the sound effects of a radio
+ * A type of line an extension adds to Fountain, such as the sound effects of a radio
  * play: {@code SOUND: A door creaks}. A line of it has the type {@code LineType.CUSTOM} in the result, and this type
  * in {@code Line.getCustomType()}. How it is printed is part of it; build one with {@link #builder(String, String)}.
  *

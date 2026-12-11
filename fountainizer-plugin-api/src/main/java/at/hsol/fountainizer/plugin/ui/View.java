@@ -11,8 +11,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * What a view in the script details or a pane of the plugin shows (spec 7.3): its name, its symbol, and a component
- * of building blocks (spec 7.8) that the editor builds in every window and keeps up to date. Build one with
+ * What a view in the script details or a pane of the plugin shows: its name, its symbol, and a component
+ * of building blocks that the editor builds in every window and keeps up to date. Build one with
  * {@link #builder} and add it with {@code Ui.addDetailsView} or {@code Ui.addPane}.
  *
  * <pre>{@code

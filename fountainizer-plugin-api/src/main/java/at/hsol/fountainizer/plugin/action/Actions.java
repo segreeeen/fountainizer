@@ -2,7 +2,7 @@ package at.hsol.fountainizer.plugin.action;
 
 import at.hsol.fountainizer.plugin.Registration;
 
-/** Adds the plugin's actions to the editor (spec 7.1). */
+/** Adds the plugin's actions to the editor. */
 public interface Actions {
 
     /**

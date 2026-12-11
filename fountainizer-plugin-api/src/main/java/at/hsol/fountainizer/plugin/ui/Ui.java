@@ -9,14 +9,14 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * What a plugin adds to the windows of the editor (spec 7). Everything here can be called from any thread. A dialog
- * gives its answer as a {@link CompletableFuture} that the editor completes on the plugin's thread (spec 6.2); the
+ * What a plugin adds to the windows of the editor. Everything here can be called from any thread. A dialog
+ * gives its answer as a {@link CompletableFuture} that the editor completes on the plugin's thread; the
  * plugin goes on with {@code thenAccept} and does not wait for it.
  */
 public interface Ui {
 
     /**
-     * Adds a small element at the right of the bar under the editor (spec 7.4); the editor shows it under every
+     * Adds a small element at the right of the bar under the editor; the editor shows it under every
      * editor and follows its values.
      *
      * @throws IllegalArgumentException if the plugin has an element with the same id already
@@ -24,7 +24,7 @@ public interface Ui {
     Registration addStatusItem(StatusItem item);
 
     /**
-     * Adds a menu to the menu bar (spec 7.2), after "View" and before "Plugins": a place for actions
+     * Adds a menu to the menu bar, after "View" and before "Plugins": a place for actions
      * ({@code Action.Builder.showIn}) and submenus. A menu without entries is not shown.
      *
      * @param id   unique among the plugin's menus and submenus; lower-case letters, digits, dots and hyphens
@@ -34,7 +34,7 @@ public interface Ui {
     Place addMenu(String id, String name);
 
     /**
-     * Adds a submenu (spec 7.2) at the end of the plugin's entries in {@code inside}: a menu of the editor, one of
+     * Adds a submenu at the end of the plugin's entries in {@code inside}: a menu of the editor, one of
      * the plugin's own menus or submenus, or a context menu. A submenu without entries is not shown.
      *
      * @param id   unique among the plugin's menus and submenus; lower-case letters, digits, dots and hyphens
@@ -45,7 +45,7 @@ public interface Ui {
     Place addSubmenu(String id, String name, Place inside);
 
     /**
-     * Adds a pane around the editor (spec 7.3) that shows {@code view}, in every window. It behaves like the
+     * Adds a pane around the editor that shows {@code view}, in every window. It behaves like the
      * editor's own panes: it can be docked at any side, float, be collapsed and hidden, and keeps its place. The menu
      * "View" has an entry to show and hide it. At first it is docked at the right.
      *
@@ -54,7 +54,7 @@ public interface Ui {
     PaneHandle addPane(View view);
 
     /**
-     * Adds a view to the script details (spec 7.3), with a tab next to "Scenes", "Characters" and "Notes", in every
+     * Adds a view to the script details, with a tab next to "Scenes", "Characters" and "Notes", in every
      * window.
      *
      * @throws IllegalArgumentException if the plugin has a view with the same id already
@@ -62,7 +62,7 @@ public interface Ui {
     Registration addDetailsView(View view);
 
     /**
-     * Adds a tab to the editor's settings (spec 7.5) that shows {@code content}, usually a {@code Form}. Inputs there
+     * Adds a tab to the editor's settings that shows {@code content}, usually a {@code Form}. Inputs there
      * that are tied to settings are held back until the user presses OK, as on the editor's own tabs; Cancel leaves
      * the settings as they were. So is a secret typed into a {@code SecretField}.
      */
@@ -95,7 +95,7 @@ public interface Ui {
     /** Lets the user choose a folder; empty if the user cancels. */
     CompletableFuture<Optional<Path>> chooseFolder(String title);
 
-    /** Shows that something takes a while, in the bar under the editor (spec 7.7), until it is closed. */
+    /** Shows that something takes a while, in the bar under the editor, until it is closed. */
     ProgressHandle showProgress(String title);
 
     /**
@@ -104,6 +104,6 @@ public interface Ui {
      */
     ProgressHandle showProgress(String title, Runnable onCancel);
 
-    /** Shows a notice in the window in front (spec 7.7); it goes away by itself or with a click. */
+    /** Shows a notice in the window in front; it goes away by itself or with a click. */
     void showNotice(NoticeLevel level, String text);
 }

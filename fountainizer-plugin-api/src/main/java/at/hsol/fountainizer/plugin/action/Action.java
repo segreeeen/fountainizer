@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Something the user can start: from a menu, the toolbar, a context menu or a keyboard shortcut (spec 7.1). Build one
+ * Something the user can start: from a menu, the toolbar, a context menu or a keyboard shortcut. Build one
  * with {@link #builder} and register it with {@code PluginContext.actions().register(...)}.
  * <p>
  * An action either runs ({@link Builder#onRun}), switches something on and off ({@link Builder#toggleWith}), or
@@ -175,7 +175,7 @@ public final class Action {
             return this;
         }
 
-        /** What happens when the user starts the action. Runs on the plugin's thread (spec 6.2). */
+        /** What happens when the user starts the action. Runs on the plugin's thread. */
         public Builder onRun(Consumer<ActionContext> handler) {
             this.onRun = Objects.requireNonNull(handler);
             return this;
@@ -193,7 +193,7 @@ public final class Action {
         /**
          * What happens when the user presses the action's shortcut, for holding a key down, such as to speak while
          * it is held. Holding the key down does not repeat it. A click in a menu presses and releases at once; a
-         * button in the toolbar is pressed and released with the mouse. Runs on the plugin's thread (spec 6.2).
+         * button in the toolbar is pressed and released with the mouse. Runs on the plugin's thread.
          */
         public Builder onPress(Consumer<ActionContext> handler) {
             this.onPress = Objects.requireNonNull(handler);

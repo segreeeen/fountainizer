@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Editor and preview of one script. The editor becomes the content of a tab, the preview is shown in the preview
- * pane of the window while the tab is in front (spec, 4.18).
+ * pane of the window while the tab is in front.
  * <p>
  * After every change the text is parsed once, in the background, so typing never waits for the parser (bigfish,
  * 4600 lines, takes about 20 ms); the editor then shows the new highlighting and layout. While the parser works,
@@ -57,7 +57,7 @@ public final class ScriptView {
     private final ScriptProcessor processor = new ScriptProcessor();
 
     private final BorderPane previewArea = new BorderPane();
-    /** The editor with the small bar under it (spec, 4.33); the toolbar belongs to the window (4.31). */
+    /** The editor with the small bar under it; the toolbar belongs to the window. */
     private final EditorStatusBar statusBar;
     private final BorderPane editorArea;
 
@@ -78,7 +78,7 @@ public final class ScriptView {
     /** The text to parse next; null while there is none. Only the newest counts. */
     private final AtomicReference<String> waiting = new AtomicReference<>();
     private final List<Runnable> parsedListeners = new ArrayList<>();
-    /** The characters' details, which the editor does not show but the parser reads at the end (spec, 6.11). */
+    /** The characters' details, which the editor does not show but the parser reads at the end. */
     private volatile List<CharacterDetails> characterDetails = List.of();
     private boolean closed;
     /** Held here: the setting knows it only weakly, so a closed view can go. Another page layout: a new preview. */
@@ -89,7 +89,7 @@ public final class ScriptView {
     };
 
     /**
-     * @param statusItems the elements of the bar under the editor (spec, 4.33)
+     * @param statusItems the elements of the bar under the editor
      * @param scope       where the values of plugins are shown for this script
      */
     ScriptView(Register<StatusItem> statusItems, Scope scope) {
@@ -100,7 +100,7 @@ public final class ScriptView {
         editor.onTextChanged(this::show);
         editor.completeCharacterNames(() -> latest.parsed());
         editor.onCursorLineChanged(htmlPreview::followLine);
-        // editor and preview scroll together (spec, 4.42); a click in the preview goes to its line (4.43)
+        // editor and preview scroll together; a click in the preview goes to its line
         editor.onScrolled(line -> {
             if (Theme.scrollTogetherProperty().get() && previewMode == PreviewMode.HTML) {
                 htmlPreview.scrollToLine(line);
@@ -159,7 +159,7 @@ public final class ScriptView {
         show(editor.getText());
     }
 
-    /** The editor of the text, for the search (spec, 4.30). */
+    /** The editor of the text, for the search. */
     ScriptEditor editor() {
         return editor;
     }
@@ -271,6 +271,6 @@ public final class ScriptView {
     }
 
     private void updatePdfPreview() {
-        pdfPreview.show(CharacterDetailsBlock.join(editor.getText(), characterDetails)); // with the details (6.11)
+        pdfPreview.show(CharacterDetailsBlock.join(editor.getText(), characterDetails)); // with the details
     }
 }

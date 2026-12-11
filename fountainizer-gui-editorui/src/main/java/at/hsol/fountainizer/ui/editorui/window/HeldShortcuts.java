@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * The shortcuts of the actions that are held in one window (plugin spec, 7.1): pressing the keys presses the action,
+ * The shortcuts of the actions that are held in one window: pressing the keys presses the action,
  * releasing the main key releases it. The keys are caught before the window's other shortcuts and before the
  * editor, so that they neither run the action once more as an accelerator nor type anything. Holding the keys does
  * not press it again. When the window loses the focus, every action still pressed is released.

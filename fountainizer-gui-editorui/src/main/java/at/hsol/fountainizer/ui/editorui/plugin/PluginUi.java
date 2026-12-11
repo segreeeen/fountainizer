@@ -58,7 +58,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 /**
- * What one plugin shows in the windows (plugin spec, 7): its menus and submenus, its panes, elements of the bar under
+ * What one plugin shows in the windows: its menus and submenus, its panes, elements of the bar under
  * each editor, and notices. The
  * texts of an element are computed for the script of its editor, on the plugin's thread, and shown on the JavaFX
  * thread.

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The screenplay layout of spec 4.11: indents of the print, in characters of the editor. */
+/** The screenplay layout of the editor: indents of the print, in characters of the editor. */
 class ScriptLayoutTest {
 
     /** Courier Prime 15 px is 9 px wide per character: 1.25 px per point of the print. */

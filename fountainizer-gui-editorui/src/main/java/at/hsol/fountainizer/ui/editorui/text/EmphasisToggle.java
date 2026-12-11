@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Switches an emphasis on or off for a part of one line (spec, 4.12): the text keeps its characters, only the
+ * Switches an emphasis on or off for a part of one line: the text keeps its characters, only the
  * markup around them changes. A line is seen as its content (all characters that are not markup) and the kinds of
  * emphasis every content character has; the selection is a range of the content, so selecting {@code *test*} or
  * only {@code test} is the same.

@@ -40,7 +40,7 @@ class EmphasizedTextPart implements StylizedTextPart {
 		});
 	}
 
-    /** This text is in {@code markup} of an extension: it gets its id and its style (plugin spec, 13.4). */
+    /** This text is in {@code markup} of an extension: it gets its id and its style. */
     void applyMarkup(InlineMarkup markup) {
         this.markupId = markup.id();
         switch (markup.style()) {

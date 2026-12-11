@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-/** The page layout of all scripts (spec, 4.14) in the settings file: a template, or own values in mm. */
+/** The page layout of all scripts in the settings file: a template, or own values in mm. */
 class PageSetupTest {
 
     @TempDir

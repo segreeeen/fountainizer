@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * A value that can change, and that the editor and the plugin can watch (spec 6.4). Building blocks that get a
+ * A value that can change, and that the editor and the plugin can watch. Building blocks that get a
  * {@code Value}, such as the text in the bar under the editor or the check mark of a menu entry, follow it by
  * themselves.
  * <p>
@@ -28,7 +28,7 @@ public sealed interface Value<T> permits Variable, ValueImpl {
 
     /**
      * Calls {@code listener} with the new value every time the value changes, in the window in front. The listener
-     * runs on the plugin's thread (spec 6.2). Closing the returned registration stops it.
+     * runs on the plugin's thread. Closing the returned registration stops it.
      */
     Registration onChange(Consumer<? super T> listener);
 

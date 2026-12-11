@@ -3,7 +3,7 @@ package at.hsol.fountainizer.plugin.component;
 import java.util.Objects;
 
 /**
- * A field for a secret, such as an API key or a password (spec 7.5, 8.8): what is typed is not shown, and it is kept
+ * A field for a secret, such as an API key or a password: what is typed is not shown, and it is kept
  * in the plugin's secrets ({@code PluginContext.secrets()}) under {@code key}, not in its settings. The field shows
  * whether a secret is kept, not the secret itself.
  */

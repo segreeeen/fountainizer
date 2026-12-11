@@ -14,7 +14,7 @@ import java.util.Set;
 
 /**
  * With Strg held, the line under the mouse is underlined and the mouse pointer a hand, if a click there leads
- * somewhere (spec, 4.37): scene headings and character lines.
+ * somewhere: scene headings and character lines.
  */
 final class LinkHover {
 

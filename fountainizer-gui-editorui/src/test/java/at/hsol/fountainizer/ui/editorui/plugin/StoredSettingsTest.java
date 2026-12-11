@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** The settings of a plugin (plugin spec, 8.6): read from the settings file, saved when the plugin sets them. */
+/** The settings of a plugin: read from the settings file, saved when the plugin sets them. */
 class StoredSettingsTest {
 
     @TempDir

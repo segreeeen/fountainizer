@@ -33,7 +33,7 @@ import java.util.stream.Stream;
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * Search and replace (spec, 4.30): a window of its own beside the editor window, for the script in front. What is
+ * Search and replace: a window of its own beside the editor window, for the script in front. What is
  * found is marked in the text as it is typed, the current place stronger and selected; "3 von 293" says where it is.
  * Enter goes to the next place, Shift+Enter to the one before, Escape closes the window and takes the marks away.
  * The search can be case sensitive, find whole words only, and be kept to some Fountain elements.
@@ -148,7 +148,7 @@ public final class FindDialog {
         finder.follow(shown);
     }
 
-    /** {@code listener} runs when the window has closed, e.g. for the search bar to mark again (spec, 4.32). */
+    /** {@code listener} runs when the window has closed, e.g. for the search bar to mark again. */
     public void onHidden(Runnable listener) {
         hiddenListener = listener;
     }

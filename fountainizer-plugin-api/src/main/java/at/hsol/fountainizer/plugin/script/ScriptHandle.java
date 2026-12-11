@@ -11,13 +11,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * One open script (spec 8.1).
+ * One open script.
  * <p>
  * Reading works from any thread and gives what the editor published last. Events come on the plugin's thread, with
  * the data of the moment of the event. Changes go from any thread; what has a result returns a
  * {@link CompletableFuture}, completed on the plugin's thread.
  * <p>
- * Every position given to the editor names the version of the text it is in (8.3), as the plugin gets the changes a
+ * Every position given to the editor names the version of the text it is in, as the plugin gets the changes a
  * little after the editor: the editor moves it through everything since. The editor keeps its changes from the
  * version it last told the plugin with {@link #onChange}, and the latest few in any case; an older version is
  * refused. Once the script is closed, every call does nothing.
@@ -58,7 +58,7 @@ public interface ScriptHandle {
      */
     CompletableFuture<Void> select(long version, int from, int to);
 
-    // ---- Changing the text (spec 8.2) ----
+    // ---- Changing the text ----
 
     /**
      * Makes {@code edits}, in the order of the text and not overlapping, as one step for undo, like the actions of
@@ -86,7 +86,7 @@ public interface ScriptHandle {
     CompletableFuture<Boolean> insertAtCursor(String text);
 
     /**
-     * Starts provisional text at the cursor (spec 8.4), such as for dictation; see {@link Composition}. One shown
+     * Starts provisional text at the cursor, such as for dictation; see {@link Composition}. One shown
      * before, also by another plugin, is cancelled.
      */
     Composition compose();
@@ -101,7 +101,7 @@ public interface ScriptHandle {
      */
     void setEditable(boolean editable);
 
-    // ---- Every change, its origin, changes from elsewhere and anchors (spec 8.3) ----
+    // ---- Every change, its origin, changes from elsewhere and anchors ----
 
     /**
      * {@code listener} gets every change of the text, in order, each exactly once: typing, pasting, the toolbar,
@@ -127,7 +127,7 @@ public interface ScriptHandle {
     CompletableFuture<Anchor> createAnchor(long version, int position, Gravity gravity);
 
     /**
-     * Shows the cursor of another person at {@code position} of the text of {@code version} (spec 7.6), in
+     * Shows the cursor of another person at {@code position} of the text of {@code version}, in
      * {@code color} with a tag with {@code name}; see {@link OtherCursor}. Fails if that version is too old or the
      * position is not in its text.
      */

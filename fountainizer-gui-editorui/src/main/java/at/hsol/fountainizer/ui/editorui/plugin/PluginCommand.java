@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * An action of a plugin as a {@link Command} of the editor (plugin spec, 7.1): its shortcut is kept and set like
+ * An action of a plugin as a {@link Command} of the editor: its shortcut is kept and set like
  * those of the editor's own actions, in a section of its plugin.
  *
  * @param id {@code plugin.<plugin-id>.<action-id>}

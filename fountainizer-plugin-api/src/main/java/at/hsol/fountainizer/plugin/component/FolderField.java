@@ -5,7 +5,7 @@ import at.hsol.fountainizer.plugin.Variable;
 import java.util.Objects;
 
 /**
- * A field for the path of a folder, with a button that opens the folder chooser of the system (spec 7.8). It shows
+ * A field for the path of a folder, with a button that opens the folder chooser of the system. It shows
  * {@code path} and writes the path typed or chosen into it, as text.
  */
 public final class FolderField implements Component {

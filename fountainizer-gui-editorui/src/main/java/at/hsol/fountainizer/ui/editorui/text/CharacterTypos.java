@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Character names that are probably typos of another, more frequent one ("EDWRAD" next to "EDWARD"; spec, 4.44).
+ * Character names that are probably typos of another, more frequent one ("EDWRAD" next to "EDWARD").
  * Two names are similar when the Damerau-Levenshtein distance between them (letters changed, added, left out or
  * swapped with their neighbor) is small for their length. Umlauts count as their spelling out too: KÖNIG and KOENIG
  * are the same name, written two ways. Names that differ in a digit never are similar ("POLIZIST 1",
@@ -98,7 +98,7 @@ public final class CharacterTypos {
         return name.replace("Ä", "AE").replace("Ö", "OE").replace("Ü", "UE");
     }
 
-    /** Whether one of the two is noted as not a typo of the other (spec, 4.44, 6.12). */
+    /** Whether one of the two is noted as not a typo of the other. */
     private static boolean ignored(ScriptOutline.Character a, ScriptOutline.Character b,
                                    Function<String, CharacterDetails> details) {
         return details.apply(a.name()).isNotTypoOf(b.name()) || details.apply(b.name()).isNotTypoOf(a.name());

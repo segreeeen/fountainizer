@@ -3,7 +3,7 @@ package at.hsol.fountainizer.core.api.parser.extension;
 import at.hsol.fountainizer.core.api.parser.Line;
 
 /**
- * The few changes a {@link ResultProcessor} may make to a result (plugin spec, 9.5). They keep the result
+ * The few changes a {@link ResultProcessor} may make to a result. They keep the result
  * consistent: lines change only between action and the types of the extension, which both end a block of dialogue,
  * so no other line changes its meaning; and the text of character names and scene headings stays as it is, since
  * the lists of characters and scenes hold it too. Each change refuses with an {@link IllegalArgumentException} what

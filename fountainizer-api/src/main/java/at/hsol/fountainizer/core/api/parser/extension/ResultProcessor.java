@@ -3,7 +3,7 @@ package at.hsol.fountainizer.core.api.parser.extension;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 
 /**
- * Works on the finished result of the parser (plugin spec, 9.5 and 13.5), such as to add data or to give lines
+ * Works on the finished result of the parser, such as to add data or to give lines
  * another meaning. It runs after everything else the parser does, the rules, title page and markup of all extensions
  * included; processors of several extensions run in the order of their ids.
  * <p>

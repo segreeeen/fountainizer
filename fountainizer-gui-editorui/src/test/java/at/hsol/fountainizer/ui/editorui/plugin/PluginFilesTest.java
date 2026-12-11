@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Installing and removing the files of plugins (plugin spec, 4.3). */
+/** Installing and removing the files of plugins. */
 class PluginFilesTest {
 
     @TempDir

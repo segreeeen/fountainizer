@@ -3,7 +3,7 @@ package at.hsol.fountainizer.core.api.parser.extension;
 import java.util.Optional;
 
 /**
- * Tells whether a line is of a type of an extension (plugin spec, 9.2 and 13.2). Where it is asked is given when it is
+ * Tells whether a line is of a type of an extension. Where it is asked is given when it is
  * added to the extension ({@link ParserExtension.Builder#lineRule}): before the built-in types, or only for lines that
  * would else be action. The first rule that matches wins, in the order of the extensions' ids.
  * <p>

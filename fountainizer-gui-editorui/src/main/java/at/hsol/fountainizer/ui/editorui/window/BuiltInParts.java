@@ -107,7 +107,7 @@ final class BuiltInParts {
                 .withTip(Messages.get(action.tipKey()));
     }
 
-    /** Bold, italic or underline: its button shows whether the text at the cursor has it (spec, 4.12). */
+    /** Bold, italic or underline: its button shows whether the text at the cursor has it. */
     private static WindowAction showingEmphasis(EditorAction action, Kind kind) {
         return WindowAction.showingState(action, Messages.get(action.messageKey()),
                         target -> target.script().ifPresent(script -> script.run(action)),
@@ -134,7 +134,7 @@ final class BuiltInParts {
     }
 
     /**
-     * The menus File, Edit and View (spec, 4.34, 4.45), in the order they always had, and the context menus of the
+     * The menus File, Edit and View, in the order they always had, and the context menus of the
      * editor and of a tab.
      */
     private void addMenus() {
@@ -164,12 +164,12 @@ final class BuiltInParts {
         add(Menus.VIEW, EditorAction.TOOLBAR, EditorAction.SEARCH, EditorAction.PREVIEW, EditorAction.DETAILS,
                 null, EditorAction.RESET_LAYOUT);
 
-        // the context menu of the editor (plugin spec, 7.2): the clipboard, for the editor it was opened in
+        // the context menu of the editor: the clipboard, for the editor it was opened in
         onEditorScript(MessageKey.MENU_EDIT_CUT, ScriptEditor::cut);
         onEditorScript(MessageKey.MENU_EDIT_COPY, ScriptEditor::copy);
         onEditorScript(MessageKey.MENU_EDIT_PASTE, ScriptEditor::paste);
 
-        // the context menu of a tab (spec, 4.16), for the script of that tab
+        // the context menu of a tab, for the script of that tab
         onTabScript(MessageKey.TAB_MOVE_TO_NEW_WINDOW, (window, script) -> window.workspace().moveToNewWindow(script));
         onTabScript(MessageKey.TAB_CLOSE, (window, script) -> window.workspace().close(script));
     }
@@ -192,7 +192,7 @@ final class BuiltInParts {
         return item;
     }
 
-    /** Emphasis and the Fountain elements (spec, 4.12), in the order they always had. */
+    /** Emphasis and the Fountain elements, in the order they always had. */
     private void addToolbar() {
         button(EditorAction.BOLD, "B", "toolbar-bold");
         button(EditorAction.ITALIC, "I", "toolbar-italic");
@@ -217,7 +217,7 @@ final class BuiltInParts {
         }
     }
 
-    /** The preview and the script details with their views (spec, 4.2, 4.20). */
+    /** The preview and the script details with their views. */
     private void addPanes() {
         extensions.panes().add(Origin.EDITOR, new PaneEntry(DockLayout.PREVIEW, EditorWindow::previewPane));
         extensions.panes().add(Origin.EDITOR, new PaneEntry(DockLayout.DETAILS, EditorWindow::detailsPane));

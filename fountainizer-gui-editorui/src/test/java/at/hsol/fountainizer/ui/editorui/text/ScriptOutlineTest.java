@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The scenes and characters of spec 4.25 and 4.26, as the script details list them. */
+/** The scenes and characters of a script, as the script details list them. */
 class ScriptOutlineTest {
 
     private static final String SCRIPT = String.join("\n",

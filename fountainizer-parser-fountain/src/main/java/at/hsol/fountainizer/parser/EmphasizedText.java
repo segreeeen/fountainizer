@@ -30,7 +30,7 @@ public class EmphasizedText implements StylizedText {
 	}
 
 	/**
-	 * {@code rawText} with its emphasis, and with {@code markups} of extensions (plugin spec, 13.4), in the order
+	 * {@code rawText} with its emphasis, and with {@code markups} of extensions, in the order
 	 * they are tried where two could start.
 	 */
 	static EmphasizedText withMarkups(String rawText, List<InlineMarkup> markups) {

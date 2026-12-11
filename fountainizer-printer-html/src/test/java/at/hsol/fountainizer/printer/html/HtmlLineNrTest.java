@@ -96,7 +96,7 @@ class HtmlLineNrTest {
 
         String html = print(new StubContent(lines, Map.of()));
 
-        // the marker ends its page; what follows is on the next one (spec, 6.10)
+        // the marker ends its page; what follows is on the next one
         assertTrue(html.contains("<p class=\"action\" data-line=\"0\">First page.</p>"
                 + "<div class=\"pagebreak\" data-line=\"1\"></div><div class=\"page-number\">1</div></div>"
                 + "<div class=\"page\"><p class=\"action\" data-line=\"2\">Second page.</p>"), html);

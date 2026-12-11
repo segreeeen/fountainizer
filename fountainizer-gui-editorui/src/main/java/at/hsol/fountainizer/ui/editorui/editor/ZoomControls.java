@@ -24,7 +24,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * The size of the text in the editors (spec, 4.21), in the bar under an editor (4.33): smaller, the size with a list
+ * The size of the text in the editors, in the bar under an editor: smaller, the size with a list
  * of the steps to choose from, larger. Its buttons never take the focus from the editor.
  */
 public final class ZoomControls {
@@ -86,7 +86,7 @@ public final class ZoomControls {
         return button;
     }
 
-    /** The tooltips name the current shortcuts (spec, 4.13). */
+    /** The tooltips name the current shortcuts. */
     private void showShortcuts(Shortcuts shortcuts) {
         tooltips.forEach((action, tooltip) -> tooltip.setText(shortcuts.tooltip(action)));
     }

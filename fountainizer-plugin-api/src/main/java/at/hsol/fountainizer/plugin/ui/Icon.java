@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A symbol, such as for an action in the toolbar (spec 7.1). It is drawn the way the editor draws its own symbols,
+ * A symbol, such as for an action in the toolbar. It is drawn the way the editor draws its own symbols,
  * so that it fits every palette: a few SVG paths on a square of 16 × 16 px, each in one of three roles.
  *
  * <pre>{@code

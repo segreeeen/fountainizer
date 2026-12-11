@@ -19,7 +19,7 @@ public class BodyParser extends Pass<ParserObject> {
         this(List.of());
     }
 
-    /** Parses the body with the line types of {@code extensions} (plugin spec, 13.2). */
+    /** Parses the body with the line types of {@code extensions}. */
     public BodyParser(List<ParserExtension> extensions) {
         this.rules = new LineRules(extensions);
     }
@@ -82,7 +82,7 @@ public class BodyParser extends Pass<ParserObject> {
         ParserContent content = parserObject.content();
         ParserMetaData stats = parserObject.metaData();
 
-        // the rules of extensions come before the built-in types, or instead of action (plugin spec, 9.2)
+        // the rules of extensions come before the built-in types, or instead of action
         Optional<Match> custom = rules.test(LineRule.Place.BEFORE_BUILTIN, l);
         LineType type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, parserObject);
         if (type == LineType.ACTION) {
@@ -94,7 +94,7 @@ public class BodyParser extends Pass<ParserObject> {
         l.setLineType(type);
         if (custom.isPresent()) {
             l.setCustomType(custom.get().type());
-            l.setTextAsWritten(l.getText()); // to give it back if the line becomes action again (plugin spec, 13.5)
+            l.setTextAsWritten(l.getText()); // to give it back if the line becomes action again
         }
         if (type == LineType.HEADING) {
             l.setHeadingType(LineClassifier.getHeading(l));

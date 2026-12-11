@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Extensions that work on the finished result (plugin spec, 9.5 and 13.5), with a radio play. */
+/** Extensions that work on the finished result, with a radio play. */
 class ResultProcessorTest {
 
     private static final CustomLineType SOUND = CustomLineType.builder("radio.sound", "Sound").uppercase().build();

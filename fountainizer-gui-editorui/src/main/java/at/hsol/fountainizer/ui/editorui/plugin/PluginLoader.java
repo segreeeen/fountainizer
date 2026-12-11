@@ -32,19 +32,18 @@ import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 /**
- * Finds the plugins in {@code ~/.fountainizer/plugins/} and loads each into a module layer of its own (plugin spec,
- * 5.1): one folder per plugin, with the plugin's JAR and beside it {@code lib/} with its libraries.
+ * Finds the plugins in {@code ~/.fountainizer/plugins/} and loads each into a module layer of its own: one folder per plugin, with the plugin's JAR and beside it {@code lib/} with its libraries.
  * <p>
  * Before a plugin is loaded, or installed, its JAR is checked ({@link #inspect}): it says who it is in
  * {@link #PROPERTIES}, needs this major version of the plugin API, is a Java module that provides a plugin, and
  * requires nothing it may not have: the plugin API, {@code fountainizer.api}, the JDK and its own libraries, JavaFX
- * only with the permission "javafx", and no other module of the editor (6.3, 6.5).
+ * only with the permission "javafx", and no other module of the editor.
  * <p>
  * The plugin itself is not made here: that runs the plugin's code, which belongs on the plugin's thread.
  */
 final class PluginLoader {
 
-    /** The version of the plugin API this editor has (spec, 5.3); a plugin needs the same major version. */
+    /** The version of the plugin API this editor has; a plugin needs the same major version. */
     static final String API_VERSION = "1.0";
     static final String PROPERTIES = "META-INF/fountainizer-plugin.properties";
     static final String JAVAFX_PERMISSION = "javafx";
@@ -199,7 +198,7 @@ final class PluginLoader {
      * Every plugin in {@code directory}, by the names of their folders.
      *
      * @param enabled whether the plugin with an id is switched on
-     * @param granted the permissions the user granted to the plugin with an id (spec, 4.4)
+     * @param granted the permissions the user granted to the plugin with an id
      */
     List<Result> loadAll(Path directory, Predicate<String> enabled, Function<String, Set<String>> granted) {
         return loadAll(folders(directory), enabled, granted);
@@ -209,7 +208,7 @@ final class PluginLoader {
      * The plugins in {@code folders}, in this order; of two with the same id, the first is loaded.
      *
      * @param enabled whether the plugin with an id is switched on
-     * @param granted the permissions the user granted to the plugin with an id (spec, 4.4)
+     * @param granted the permissions the user granted to the plugin with an id
      */
     List<Result> loadAll(List<Path> folders, Predicate<String> enabled, Function<String, Set<String>> granted) {
         List<Result> results = new ArrayList<>();

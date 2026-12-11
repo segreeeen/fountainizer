@@ -11,7 +11,7 @@ import org.fxmisc.richtext.CodeArea;
 import java.util.Optional;
 
 /**
- * The cursor of another person (plugin spec, 7.6), such as someone writing in the same script at the same time: a
+ * The cursor of another person, such as someone writing in the same script at the same time: a
  * cursor in their color that does not blink, with a tag with their name above it. It moves with the text; what the
  * user types right at it goes behind it, as that person did not write it. Used on the JavaFX thread only.
  */

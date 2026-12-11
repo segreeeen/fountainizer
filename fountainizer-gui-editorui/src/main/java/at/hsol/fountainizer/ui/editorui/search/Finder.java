@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * Searching in the script in front, for the search bar (spec, 4.32) and the dialog Suchen/Ersetzen (4.30): finds the
+ * Searching in the script in front, for the search bar and the dialog Suchen/Ersetzen: finds the
  * places, marks them in the editor, the current one selected, and goes from one to the next. Follows the tab in
  * front and finds the places again whenever its text has been parsed anew.
  */

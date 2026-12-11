@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.Properties;
 
 /**
- * The shortcut of every {@link Command} (spec, 4.13): the defaults, as changed by the user. Kept in
+ * The shortcut of every {@link Command}: the defaults, as changed by the user. Kept in
  * {@code ~/.fountainizer/settings.properties} as {@code shortcut.<command id>=<combination>}, {@code none} for a
  * command whose shortcut was removed; a missing or unreadable entry means the default.
  * <p>
@@ -156,7 +156,7 @@ public final class Shortcuts {
      *
      * @param shortcuts     with the command
      * @param defaultTakenBy the command that has the default shortcut of the new one already, if one has: then the
-     *                       new one gets none (plugin spec, 7.1)
+     *                       new one gets none
      */
     public record Added(Shortcuts shortcuts, Optional<Command> defaultTakenBy) {
     }
@@ -221,7 +221,7 @@ public final class Shortcuts {
      * The shortcut that a key press makes, while one is recorded in the settings for {@code command}. Nothing for a
      * modifier alone (the user is still pressing the combination), nor for a key without Ctrl, Alt or Meta, except
      * F1 to F24: pressing it while typing would run the action. Enter is typing for the actions of line breaks
-     * ({@link Command#takesPlainEnter()}): they may have it alone, or with Shift (spec, 4.45).
+     * ({@link Command#takesPlainEnter()}): they may have it alone, or with Shift.
      */
     static Optional<KeyCombination> recorded(KeyEvent event, Command command) {
         KeyCode code = event.getCode();

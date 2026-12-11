@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * An entry of an {@link ItemList} (spec 7.3): a text, and if wanted a second line, a symbol and a color. A click on
+ * An entry of an {@link ItemList}: a text, and if wanted a second line, a symbol and a color. A click on
  * it goes to a line of the script ({@link #jumpTo}) or calls code of the plugin ({@link #onSelect}).
  *
  * <pre>{@code

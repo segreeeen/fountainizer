@@ -15,7 +15,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Markup inside lines an extension adds (plugin spec, 9.4 and 13.4), with a radio play. */
+/** Markup inside lines an extension adds, with a radio play. */
 class InlineMarkupTest {
 
     /** {@code {{…}}}: directions for the speakers, printed bold; {@code <<…>>}: notes, not printed. */

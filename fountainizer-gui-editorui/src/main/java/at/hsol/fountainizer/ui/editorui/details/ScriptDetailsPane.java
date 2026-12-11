@@ -28,7 +28,7 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
- * The pane "Skript-Details" (spec, 4.20): views of what there is to know about the script (scenes, characters,
+ * The pane "Skript-Details": views of what there is to know about the script (scenes, characters,
  * notes, and those of plugins) to switch between, with a bar of their tabs at the outer edge of the pane. The views
  * come from a register of {@link DetailsView}s; each makes its content for this pane when it is first needed.
  * A click on a tab shows its view; a click on the tab of the view that is shown collapses the docked pane to the
@@ -92,7 +92,7 @@ public final class ScriptDetailsPane {
         return pane;
     }
 
-    /** A character clicked in a scene: the view "Figuren" with its entry chosen (spec, 4.28). */
+    /** A character clicked in a scene: the view "Figuren" with its entry chosen. */
     private void showCharacter(String key) {
         if (dock != null) {
             dock.change(layout -> layout.showing(DockLayout.DETAILS, DockLayout.CHARACTERS_VIEW));
@@ -101,7 +101,7 @@ public final class ScriptDetailsPane {
     }
 
     /**
-     * A click with Strg in the text (spec, 4.37): on a scene heading the scene in the view "Szenen", on a character
+     * A click with Strg in the text: on a scene heading the scene in the view "Szenen", on a character
      * line the character in the view "Figuren", chosen, opened and scrolled to; elsewhere nothing.
      */
     public void reveal(ScriptDocument document, int line, int column) {
@@ -183,7 +183,7 @@ public final class ScriptDetailsPane {
         Optional<DetailsView> shown = view(placement.view());
         pane.setTitle(shown.map(DetailsView::name).orElse(""));
         content.getChildren().setAll(shown.map(view -> content(view).node()).stream().toList());
-        if (dock != null) { // the order of the characters is kept with the layout of the window (spec, 4.26)
+        if (dock != null) { // the order of the characters is kept with the layout of the window
             characters.sorting(dock.layout().characterSort(),
                     sort -> dock.keep(layout -> layout.withCharacterSort(sort)));
         }

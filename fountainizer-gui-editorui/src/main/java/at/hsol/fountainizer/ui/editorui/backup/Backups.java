@@ -32,7 +32,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Backs up every open script, so nothing gets lost (spec, 4.7):
+ * Backs up every open script, so nothing gets lost:
  * <ul>
  *   <li>every 5 seconds the text of each script that changed goes to its newest backup;</li>
  *   <li>after {@link EditorSettings#editsPerVersion()} edits the backup is also kept as a version; for a file, the

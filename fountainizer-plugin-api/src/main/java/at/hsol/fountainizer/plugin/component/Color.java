@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A color (spec 7.8): one of the palette, which changes with it, or a fixed one, such as the color of a person.
+ * A color: one of the palette, which changes with it, or a fixed one, such as the color of a person.
  * Prefer the colors of the palette: they fit the light and the dark palettes alike.
  */
 public final class Color {

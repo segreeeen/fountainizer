@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.Properties;
 
 /**
- * The secrets of one plugin (plugin spec, 8.8), in {@code secrets.properties} in its data folder. Where the file
+ * The secrets of one plugin, in {@code secrets.properties} in its data folder. Where the file
  * system knows owners' rights (Linux, macOS), only the user may read and write the file (600); on Windows it lies in
  * the user's profile. Read when first used, written at once on every change, from any thread.
  */

@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** The parser keeps its extensions in the order of their ids, whatever order they came in (plugin spec, 9.1). */
+/** The parser keeps its extensions in the order of their ids, whatever order they came in. */
 class ParserExtensionOrderTest {
 
     private static ParserExtension extension(String id) {

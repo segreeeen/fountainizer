@@ -10,7 +10,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Enter starts a new element (spec, 4.38); lines and takes move (4.39). */
+/** Enter starts a new element; lines and takes move. */
 class LineEditsTest {
 
     private static String apply(String text, ScriptEdits.Edit edit) {

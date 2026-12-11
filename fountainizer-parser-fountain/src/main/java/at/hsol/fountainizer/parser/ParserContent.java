@@ -16,7 +16,7 @@ class ParserContent implements Content {
     private final Map<LineType, List<Line>> titlePageLines;
     /** The lines of the keys of the title page of extensions, by key, in the order the keys come. */
     private final Map<String, List<Line>> customTitlePageFields = new LinkedHashMap<>();
-    /** The markup of the parser's extensions, which every line gets (plugin spec, 13.4). */
+    /** The markup of the parser's extensions, which every line gets. */
     private List<InlineMarkup> inlineMarkups = List.of();
 
     Function<ParserLine, ParserLine> getPreviousLineFunction;
@@ -132,7 +132,7 @@ class ParserContent implements Content {
         this.inlineMarkups = List.copyOf(markups);
     }
 
-    /** Adds {@code l} to the lines of {@code key}, a key of the title page of an extension (plugin spec, 13.3). */
+    /** Adds {@code l} to the lines of {@code key}, a key of the title page of an extension. */
     void addCustomTitlePageLine(String key, Line l) {
         customTitlePageFields.computeIfAbsent(key, k -> new ArrayList<>()).add(l);
     }

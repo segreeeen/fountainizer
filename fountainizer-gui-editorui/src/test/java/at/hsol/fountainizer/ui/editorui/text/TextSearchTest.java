@@ -13,7 +13,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Search and replace of spec 4.30. */
+/** Searching and replacing in the text of a script. */
 class TextSearchTest {
 
     private static final String SCRIPT = String.join("\n",

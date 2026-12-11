@@ -26,7 +26,7 @@ public enum LineType {
     TITLEPAGE_LEFT(false, false, false),
     TITLEPAGE_RIGHT(false, false, false),
     /**
-     * A line of a type an extension adds (plugin spec, 13.2); which one, {@code Line.getCustomType()} tells. Its text
+     * A line of a type an extension adds; which one, {@code Line.getCustomType()} tells. Its text
      * is already printed as that type says (capitals, emphasis, marker); never without extensions.
      */
     CUSTOM(false, false, false);

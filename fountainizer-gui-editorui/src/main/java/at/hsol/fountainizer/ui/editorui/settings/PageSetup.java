@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.Properties;
 
 /**
- * The page layout of all scripts (spec, 4.14): a template on a paper, or own values. Kept in
+ * The page layout of all scripts: a template on a paper, or own values. Kept in
  * {@code ~/.fountainizer/settings.properties}: {@code page.paper}, {@code page.template} ({@code custom} for own
  * values) and every value in mm ({@code page.margin.top}, {@code page.dialogue.left}, {@code page.dialogue.align}
  * …). Missing or unreadable entries have the values of the template, Fountainizer on US Letter by default.

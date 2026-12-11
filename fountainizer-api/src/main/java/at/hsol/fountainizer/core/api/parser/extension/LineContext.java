@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * What a {@link LineRule} sees of a line and its neighbors (plugin spec, 9.2). Lines that contain only comments are
+ * What a {@link LineRule} sees of a line and its neighbors. Lines that contain only comments are
  * skipped, as if they were not there.
  *
  * @param text             the text of the line, as written, without comments

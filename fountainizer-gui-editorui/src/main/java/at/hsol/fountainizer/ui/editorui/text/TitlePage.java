@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * The title page at the start of a script's text, as the dialog of the script properties reads and writes it
- * (spec, 4.17). Read by the parser's rules: it starts with a known key ({@code Title:}, {@code Credit:} …) in the
+ * The title page at the start of a script's text, as the dialog of the script properties reads and writes it.
+ * Read by the parser's rules: it starts with a known key ({@code Title:}, {@code Credit:} …) in the
  * first line and ends at the first empty line; a line {@code Key: value} starts an entry, any other line continues
  * the value of the entry before.
  * <p>

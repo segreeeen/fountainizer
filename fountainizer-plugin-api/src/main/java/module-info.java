@@ -1,6 +1,6 @@
 /**
- * The plugin API of the Fountainizer editor (plugin spec, 6–8): what plugins compile against. It has no JavaFX types
- * (6.3). The package {@code internal} holds the editor's side of the observable values; only the editor reads it.
+ * The plugin API of the Fountainizer editor: what plugins compile against. It has no JavaFX types.
+ * The package {@code internal} holds the editor's side of the observable values; only the editor reads it.
  */
 module fountainizer.plugin.api {
     requires transitive fountainizer.api;

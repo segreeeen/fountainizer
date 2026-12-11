@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/** The open scripts (spec 8.1). */
+/** The open scripts. */
 public interface Scripts {
 
     /** All open scripts, in the order they were opened. */
@@ -18,7 +18,7 @@ public interface Scripts {
     Optional<ScriptHandle> focused();
 
     /**
-     * The selected script, as a source for building blocks (spec 6.4). Shown in a window, it is the script in the
+     * The selected script, as a source for building blocks. Shown in a window, it is the script in the
      * selected tab of that window; read with {@code get()} or followed with {@code onChange} outside a window, the
      * script in front, so it also tells when another script comes to the front. With {@code flatMap} it leads to
      * values that belong to a script.
@@ -26,7 +26,7 @@ public interface Scripts {
     Value<Optional<ScriptHandle>> selectedScript();
 
     /**
-     * The parser result of the selected script, as a source for building blocks (spec 6.4). Shown in a window, it is
+     * The parser result of the selected script, as a source for building blocks. Shown in a window, it is
      * the script in the selected tab of that window; read with {@code get()}, the script in front. Empty while no
      * script is open or before it is parsed; it changes when the tab changes and when the script is parsed again.
      */

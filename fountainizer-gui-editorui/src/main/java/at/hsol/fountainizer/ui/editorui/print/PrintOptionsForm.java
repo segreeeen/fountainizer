@@ -26,7 +26,7 @@ import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
  * How a script is printed: title page, character page (sorted, with which details), take and page numbers, a
- * highlighted character. The same fields in the export (spec, 4.4) and in the properties of a script (4.17).
+ * highlighted character. The same fields in the export and in the properties of a script.
  */
 final class PrintOptionsForm {
 

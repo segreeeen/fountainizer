@@ -42,7 +42,7 @@ class GoldenParserTest {
         return SAMPLES.stream().map(name -> DynamicTest.dynamicTest(name, () -> check(name)));
     }
 
-    /** An extension that adds nothing must not change the result (plugin spec, 13). */
+    /** An extension that adds nothing must not change the result. */
     @TestFactory
     Stream<DynamicTest> anExtensionThatAddsNothingChangesNothing() {
         List<ParserExtension> extensions = List.of(ParserExtension.builder("test.nothing").build());

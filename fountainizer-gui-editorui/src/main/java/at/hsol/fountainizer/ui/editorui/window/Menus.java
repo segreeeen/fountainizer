@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The menus of the windows (plugin spec, 7.2): the menus of the menu bar with their submenus, and the context menus
+ * The menus of the windows: the menus of the menu bar with their submenus, and the context menus
  * of the editor and of a tab. Every menu keeps its entries in a {@link Register} under its id, in blocks by origin.
  * The windows build their menus from here.
  */

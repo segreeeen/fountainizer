@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * The steps of a text since a version some holder still needs (plugin spec, 8.3). A plugin gets the changes on its
+ * The steps of a text since a version some holder still needs. A plugin gets the changes on its
  * own thread, a little after the editor, and gives positions in the version it knows; with the steps since then,
  * such a position is moved to where it is now ({@link #map}).
  * <p>

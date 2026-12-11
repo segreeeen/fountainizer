@@ -48,7 +48,7 @@ public interface MetaData {
     }
 
     /**
-     * The number of lines of each type of an extension (plugin spec, 13.2), by the id of the type; only types that
+     * The number of lines of each type of an extension, by the id of the type; only types that
      * have lines, empty without extensions. Lines of these types are not counted as action.
      */
     default Map<String, Integer> getCustomCounts() {
@@ -56,7 +56,7 @@ public interface MetaData {
     }
 
     /**
-     * What extensions put into the result while working on it (plugin spec, 13.5), by key; each key starts with the
+     * What extensions put into the result while working on it, by key; each key starts with the
      * id of its extension. Empty without extensions.
      */
     default Map<String, Object> getExtras() {

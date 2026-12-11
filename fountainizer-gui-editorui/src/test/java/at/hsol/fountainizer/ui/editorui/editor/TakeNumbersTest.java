@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
-/** The take numbers of spec 4.22: those of the character lines, as the preview prints them. */
+/** The take numbers beside the editor: those of the character lines, as the preview prints them. */
 class TakeNumbersTest {
 
     private static final String SCRIPT = "INT. HAUS - TAG\n\nANNA\nHallo.\n\nBOB\nNa?\n\nANNA\nGut.";

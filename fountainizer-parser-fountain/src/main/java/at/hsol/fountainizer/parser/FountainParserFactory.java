@@ -14,7 +14,7 @@ public class FountainParserFactory {
     }
 
     /**
-     * A parser for Fountain with {@code extensions} (plugin spec, 13.1); they run in the order of their ids, whatever
+     * A parser for Fountain with {@code extensions}; they run in the order of their ids, whatever
      * the order of the list. Without extensions, it parses exactly as {@link #create(Options)}.
      *
      * @throws IllegalArgumentException if two extensions have the same id

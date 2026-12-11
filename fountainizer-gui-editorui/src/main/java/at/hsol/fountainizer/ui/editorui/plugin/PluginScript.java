@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * One open script as one plugin sees it (plugin spec, 8.1–8.3). Reading takes what the editor published last; changes
+ * One open script as one plugin sees it. Reading takes what the editor published last; changes
  * are made on the JavaFX thread; results and events go to the plugin's thread.
  */
 final class PluginScript implements ScriptHandle {

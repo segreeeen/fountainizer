@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A field for the path of a file, with a button that opens the file chooser of the system (spec 7.8). It shows
+ * A field for the path of a file, with a button that opens the file chooser of the system. It shows
  * {@code path} and writes the path typed or chosen into it, as text.
  */
 public final class FileField implements Component {

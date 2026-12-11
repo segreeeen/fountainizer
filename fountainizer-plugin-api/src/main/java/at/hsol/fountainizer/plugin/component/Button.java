@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A button (spec 7.8) that runs code of the plugin when clicked, or one of its actions (spec 7.1).
+ * A button that runs code of the plugin when clicked, or one of its actions.
  *
  * <pre>{@code
  * Button.of("Invite", () -> invite());   // runs on the plugin's thread
@@ -28,7 +28,7 @@ public final class Button implements Component {
         this.action = action;
     }
 
-    /** A button with {@code text} that calls {@code onClick} on the plugin's thread (spec 6.2). */
+    /** A button with {@code text} that calls {@code onClick} on the plugin's thread. */
     public static Button of(String text, Runnable onClick) {
         return new Button(Objects.requireNonNull(text), null, Objects.requireNonNull(onClick), null);
     }

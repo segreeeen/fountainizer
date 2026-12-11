@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Fields with labels, one below the other, like the editor's own settings (spec 7.5): the labels in a column at the
+ * Fields with labels, one below the other, like the editor's own settings: the labels in a column at the
  * left, the fields in a column at the right. A form is a component like any other; a settings tab, a view and a
  * dialog show it alike. Any building block can be a field, with what it can have: {@code enabledWhen} and
  * {@code visibleWhen} go for its whole row, label included.

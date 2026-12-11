@@ -15,7 +15,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Function;
 
 /**
- * The settings of one plugin (plugin spec, 8.6): kept in the editor's settings file, each under
+ * The settings of one plugin: kept in the editor's settings file, each under
  * {@code plugin.<plugin-id>.<key>}, and saved in the background whenever the plugin sets one. A setting that cannot
  * be read as its type has its default.
  */

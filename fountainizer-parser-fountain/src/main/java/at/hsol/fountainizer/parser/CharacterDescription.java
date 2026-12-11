@@ -83,7 +83,7 @@ class CharacterDescription implements CharacterInfo {
 		return details == null ? "" : details.background();
 	}
 
-	/** What the script's block of characters notes about this one (spec, 6.11); the gender follows from it. */
+	/** What the script's block of characters notes about this one; the gender follows from it. */
 	void setDetails(CharacterDetails details) {
 		this.details = details;
 		String noted = details.gender().toLowerCase(java.util.Locale.ROOT);

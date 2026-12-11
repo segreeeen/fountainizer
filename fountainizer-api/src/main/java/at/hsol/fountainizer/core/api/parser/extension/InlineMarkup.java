@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Markup inside a line an extension adds (plugin spec, 9.4 and 13.4), between an opening and a closing mark, such as
+ * Markup inside a line an extension adds, between an opening and a closing mark, such as
  * {@code {{read slowly}}}. The marks are not printed; the text between them is printed in its {@link Style}, and is a
  * part of the line's {@code StylizedText} of its own, with the id of the markup ({@code getMarkupId()}). It may be
  * inside emphasis and hold emphasis: {@code *{{x}}*} and {@code {{*x*}}} both work. Markup of extensions does not

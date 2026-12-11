@@ -1,7 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
 /**
- * A place in the text that moves with it (plugin spec, 8.3): text inserted or removed before it moves it, text
+ * A place in the text that moves with it: text inserted or removed before it moves it, text
  * inserted exactly at it goes before or behind it as its {@link Gravity} says, and if the text around it is removed,
  * it stays where the removal was.
  * <p>

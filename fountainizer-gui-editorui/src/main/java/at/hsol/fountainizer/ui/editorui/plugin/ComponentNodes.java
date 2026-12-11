@@ -100,7 +100,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Builds the components of a plugin (plugin spec, 7.8) as JavaFX, in one window, in the look of the editor, and keeps
+ * Builds the components of a plugin as JavaFX, in one window, in the look of the editor, and keeps
  * them up to date. Everything shown follows its {@link Value}; every input is written into its {@link Variable} at
  * once. Code of the plugin (clicks, selections, the entries of a context menu) runs on the plugin's thread, never on
  * the JavaFX thread.

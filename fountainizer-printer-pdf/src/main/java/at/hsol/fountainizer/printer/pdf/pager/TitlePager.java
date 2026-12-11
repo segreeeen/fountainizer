@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Prints the title page as screenplays have it (spec, 6.8): the title centered at a third of the page, in capitals
+ * Prints the title page as screenplays have it: the title centered at a third of the page, in capitals
  * and bold; credit, author(s) and source centered below it, an empty line between them; contact, notes and copyright
  * at the bottom left, draft date at the bottom right, both ending at the bottom margin. Everything keeps to the
  * margins of the page layout. The lines of one entry (one key with its value lines) share their

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Emphasis as a switch (spec, 4.12), with the examples of the spec. */
+/** Emphasis as a switch: on where it is off, off where it is on. */
 class EmphasisToggleTest {
 
     /** Toggles like the toolbar: removes if the whole selection has it, else adds. [ and ] mark the selection. */

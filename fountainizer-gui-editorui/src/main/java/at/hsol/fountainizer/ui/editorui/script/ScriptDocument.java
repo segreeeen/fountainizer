@@ -55,26 +55,26 @@ public final class ScriptDocument {
     private static final String MODIFIED_MARK = "• ";
 
     private final ScriptView view;
-    /** Where the values of plugins are shown for this script (plugin spec, 6.4); closed with it. */
+    /** Where the values of plugins are shown for this script; closed with it. */
     private final Scope scope = new Scope(this);
-    /** The notes of the parsed text (spec, 4.19), for the list of notes. */
+    /** The notes of the parsed text, for the list of notes. */
     private final ReadOnlyObjectWrapper<List<Note>> notes = new ReadOnlyObjectWrapper<>(List.of());
-    /** The scenes and characters of the parsed text (spec, 4.25, 4.26), for their lists. */
+    /** The scenes and characters of the parsed text, for their lists. */
     private final ReadOnlyObjectWrapper<ScriptOutline> outline = new ReadOnlyObjectWrapper<>(ScriptOutline.EMPTY);
     private final Tab tab = new Tab();
     /** The title of the tab; also where a tab is grabbed to drag it ({@link TabDragging}). */
     private final Label tabTitle = new Label();
     private static final AtomicLong IDS = new AtomicLong();
-    /** Stays the same as long as the script is open (plugin spec, 8.1). */
+    /** Stays the same as long as the script is open. */
     private final String id = "script-" + IDS.incrementAndGet();
-    /** Those who want the script to be read only, such as plugins (plugin spec, 8.2); on the JavaFX thread. */
+    /** Those who want the script to be read only, such as plugins; on the JavaFX thread. */
     private final Set<Object> readOnlyFor = new HashSet<>();
     /** Whether it may be edited; read from any thread. */
     private volatile boolean editable = true;
     private final ReadOnlyStringWrapper name = new ReadOnlyStringWrapper();
 
     /**
-     * What is noted about the characters (spec, 4.35, 6.11), by {@link CharacterDetailsBlock#key}. It is not in the
+     * What is noted about the characters, by {@link CharacterDetailsBlock#key}. It is not in the
      * editor: the block is taken from the end of the text when it comes in and added again when it goes out.
      */
     private final Map<String, CharacterDetails> characterDetails = new LinkedHashMap<>();
@@ -92,7 +92,7 @@ public final class ScriptDocument {
     /** A tab of the last session: while its text is read, it is empty but not unused. */
     private boolean fromLastSession;
 
-    /** @param statusItems the elements of the bar under its editor (spec, 4.33) */
+    /** @param statusItems the elements of the bar under its editor */
     public ScriptDocument(Register<StatusItem> statusItems) {
         view = new ScriptView(statusItems, scope);
         tab.setContent(view.editorNode());
@@ -108,7 +108,7 @@ public final class ScriptDocument {
             updateName();
             notes.set(List.copyOf(view.parsed().metaData().getNotes()));
             outline.set(ScriptOutline.of(view.parsed()));
-            Set<Integer> links = new HashSet<>(); // where Strg+click leads (spec, 4.37)
+            Set<Integer> links = new HashSet<>(); // where Strg+click leads
             outline.get().scenes().forEach(scene -> links.add(scene.line()));
             outline.get().characters().forEach(character -> links.addAll(character.takeLines()));
             view.editor().useLinkLines(links);
@@ -148,7 +148,7 @@ public final class ScriptDocument {
         return Optional.ofNullable(file);
     }
 
-    /** The text of the script as it goes into the file: the editor's text with the block of characters (6.11). */
+    /** The text of the script as it goes into the file: the editor's text with the block of characters. */
     public String text() {
         return CharacterDetailsBlock.join(view.text(), characterDetails.values());
     }
@@ -173,7 +173,7 @@ public final class ScriptDocument {
         return details != null ? details : CharacterDetails.empty(name);
     }
 
-    /** Notes {@code details} for its character; the script counts as changed (spec, 4.35). */
+    /** Notes {@code details} for its character; the script counts as changed. */
     public void noteCharacterDetails(CharacterDetails details) {
         String key = CharacterDetailsBlock.key(details.name());
         if (details.equals(characterDetails.get(key)) || details.isEmpty() && !characterDetails.containsKey(key)) {
@@ -188,8 +188,8 @@ public final class ScriptDocument {
     }
 
     /**
-     * {@code details} with those of {@code from} moved to {@code to}, merged into those it has (renaming, merging;
-     * spec, 4.36), and {@code from} replaced by {@code to} where a character is noted as not a typo of it (4.44).
+     * {@code details} with those of {@code from} moved to {@code to}, merged into those it has (when renaming
+     * or merging characters), and {@code from} replaced by {@code to} where a character is noted as not a typo of it.
      */
     private static Map<String, CharacterDetails> movedDetails(Map<String, CharacterDetails> details, String from,
                                                              String to) {
@@ -207,8 +207,8 @@ public final class ScriptDocument {
 
     /**
      * Gives the characters {@code names} the name {@code to} in the character lines of the script, as one change
-     * that can be undone, and moves their details to it: renaming one (spec, 4.35) or merging several into one
-     * (4.36). Undoing the change also gives back the details as they were; doing it again moves them again. The
+     * that can be undone, and moves their details to it: renaming one or merging several into one.
+     * Undoing the change also gives back the details as they were; doing it again moves them again. The
      * running text keeps the names.
      */
     public void renameCharacters(List<String> names, String to) {
@@ -278,7 +278,7 @@ public final class ScriptDocument {
     }
 
     /**
-     * Gives the script these title page and options (spec, 4.17), as one change that can be undone. A new script
+     * Gives the script these title page and options, as one change that can be undone. A new script
      * starts with them: undo cannot take them away, and the cursor goes to the end, below the title page.
      */
     public void apply(ScriptProperties properties, boolean newScript) {
@@ -304,7 +304,7 @@ public final class ScriptDocument {
         return view.parsed().metaData().getCharacters().stream().map(CharacterInfo::getDisplayName).toList();
     }
 
-    /** Does an action of the toolbar on this script (spec, 4.12). */
+    /** Does an action of the toolbar on this script. */
     public void run(EditorAction action) {
         view.run(action);
     }
@@ -398,7 +398,7 @@ public final class ScriptDocument {
         view.goTo(line, column);
     }
 
-    /** The editor of the text, for the search (spec, 4.30). */
+    /** The editor of the text, for the search. */
     public ScriptEditor editor() {
         return view.editor();
     }
@@ -408,7 +408,7 @@ public final class ScriptDocument {
         return LineTypes.of(view.parsed().content());
     }
 
-    /** What a click with Strg in the text shows (spec, 4.37); set by the window the script is in front of. */
+    /** What a click with Strg in the text shows; set by the window the script is in front of. */
     private BiConsumer<Integer, Integer> shortcutClick = (line, column) -> { };
 
     /** A click with Strg at line and column (from 0) goes to {@code shown} from now on. */
@@ -427,7 +427,7 @@ public final class ScriptDocument {
         scope.close();
     }
 
-    /** Where the values of plugins are shown for this script (plugin spec, 6.4). */
+    /** Where the values of plugins are shown for this script. */
     public Scope scope() {
         return scope;
     }

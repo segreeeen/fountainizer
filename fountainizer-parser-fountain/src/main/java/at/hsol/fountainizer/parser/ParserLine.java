@@ -22,7 +22,7 @@ public class ParserLine implements Line {
 	private HeadingType headingType;
     /** For a line of {@link LineType#CUSTOM}: its type; else null. */
     private CustomLineType customType;
-    /** The markup of the parser's extensions, in the order it is tried (plugin spec, 13.4). */
+    /** The markup of the parser's extensions, in the order it is tried. */
     private List<InlineMarkup> inlineMarkups = List.of();
     /** For a line of a type of an extension: its text as it was written, before the type formatted it; else null. */
     private String textAsWritten;
@@ -91,7 +91,7 @@ public class ParserLine implements Line {
 				? new EmphasizedText(getText(), null)
 				: EmphasizedText.withMarkups(getText(), inlineMarkups);
 		if (customType != null) {
-			// the emphasis of the type goes on the whole line, on top of what is written in it (plugin spec, 13.2)
+			// the emphasis of the type goes on the whole line, on top of what is written in it
 			rich.emphasizeAll(customType.bold(), customType.italic(), customType.underlined());
 		}
 		return rich;

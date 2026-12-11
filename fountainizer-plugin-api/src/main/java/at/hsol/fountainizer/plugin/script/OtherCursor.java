@@ -3,11 +3,10 @@ package at.hsol.fountainizer.plugin.script;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The cursor of another person in the text (spec 7.6), such as someone writing in the same script at the same time;
+ * The cursor of another person in the text, such as someone writing in the same script at the same time;
  * made with {@link ScriptHandle#addCursor}. It is shown in the person's color, with a tag with their name, and moves
  * with the text by itself: when the user types, when changes come in from elsewhere, and when the editor scrolls or
- * zooms. What the user types right at it goes behind it. The selection of another person is a marking at anchors
- * (spec 8.5).
+ * zooms. What the user types right at it goes behind it. The selection of another person is a marking at anchors.
  * <pre>{@code
  * OtherCursor anna = script.addCursor(version, 120, "Anna", Color.hex("#3a7bd5")).join();
  * anna.move(laterVersion, 140);   // where Anna is now, in the text of the version her client saw

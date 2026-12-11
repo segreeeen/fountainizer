@@ -54,19 +54,19 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The view "Figuren" of the script details (spec, 4.26): the characters of the script in front, as the character
+ * The view "Figuren" of the script details: the characters of the script in front, as the character
  * page prints them (name, takes, first and last take), sorted by takes or by name. Clicking a character goes through
  * its takes: to the first, and on each further click to the next ({@link #nextTake}). The list follows the text: it
  * changes whenever the script has been parsed.
  * <p>
- * The arrow before a character opens it (spec, 4.35): fields for its name, gender, traits and background. A new name
+ * The arrow before a character opens it: fields for its name, gender, traits and background. A new name
  * renames it in the character lines of the script. Ctrl+click chooses several characters; "Zusammenführen…" merges
- * them into one of them (4.36). A character whose name is probably a typo of a more frequent one says so, with
- * actions to merge it into that one or to leave it (4.44).
+ * them into one of them. A character whose name is probably a typo of a more frequent one says so, with
+ * actions to merge it into that one or to leave it.
  */
 public final class CharactersView implements DetailsContent {
 
-    /** The genders to choose, as they are kept in the script (6.11); shown in the language of the editor. */
+    /** The genders to choose, as they are kept in the script; shown in the language of the editor. */
     /** How many lines the field for the background shows before it scrolls. */
     private static final int BACKGROUND_ROWS = 4;
     private static final List<Gender> GENDERS = List.of(
@@ -101,7 +101,7 @@ public final class CharactersView implements DetailsContent {
     private Step stepping;
     /** The characters opened, by their names (as {@link CharacterDetailsBlock#key}). */
     private final OpenEntries<String> open = new OpenEntries<>(list::refresh);
-    /** The characters that are probably typos, by {@link ScriptOutline.Character#key()} (spec, 4.44). */
+    /** The characters that are probably typos, by {@link ScriptOutline.Character#key()}. */
     private Map<String, CharacterTypos.Typo> typos = Map.of();
 
     /** Where in the takes of a character the cursor was put last. */
@@ -147,7 +147,7 @@ public final class CharactersView implements DetailsContent {
         return node;
     }
 
-    /** Sorts the characters so; {@code chosen} gets the order the user chooses, to keep it (spec, 4.26). */
+    /** Sorts the characters so; {@code chosen} gets the order the user chooses, to keep it. */
     void sorting(ScriptOutline.CharacterSort value, Consumer<ScriptOutline.CharacterSort> chosen) {
         sortChosen = chosen;
         sort(value);
@@ -186,19 +186,19 @@ public final class CharactersView implements DetailsContent {
         list.show(characters.stream().sorted(sort.comparator()).toList());
     }
 
-    /** By name, and by the traits noted (spec, 4.35). */
+    /** By name, and by the traits noted. */
     private boolean matches(ScriptOutline.Character character, String query) {
         return DetailsList.contains(character.name(), query)
                 || document != null && DetailsList.contains(document.characterDetails(character.name()).traits(),
                 query);
     }
 
-    /** Chooses the entry of the character with that key and scrolls to it (spec, 4.28). */
+    /** Chooses the entry of the character with that key and scrolls to it. */
     void select(String key) {
         list.select(character -> character.key().equals(key));
     }
 
-    /** Chooses the character with that key, opens it and scrolls to it (spec, 4.37). */
+    /** Chooses the character with that key, opens it and scrolls to it. */
     void selectAndOpen(String key) {
         if (document != null) {
             document.outlineProperty().get().characters().stream().filter(c -> c.key().equals(key)).findFirst()
@@ -254,7 +254,7 @@ public final class CharactersView implements DetailsContent {
     }
 
     /**
-     * A new name for {@code character} (spec, 4.35): in capitals, in its character lines. Empty: not taken. The
+     * A new name for {@code character}: in capitals, in its character lines. Empty: not taken. The
      * name of another character: merged into it, if the user agrees. Gives whether the name was taken.
      */
     private boolean rename(ScriptOutline.Character character, String typed) {
@@ -290,7 +290,7 @@ public final class CharactersView implements DetailsContent {
                 .ask();
     }
 
-    /** "Zu welcher Figur zusammenführen?" for the characters chosen (spec, 4.36). */
+    /** "Zu welcher Figur zusammenführen?" for the characters chosen. */
     private void askMerge() {
         List<ScriptOutline.Character> chosen = List.copyOf(list.chosen());
         if (document == null || chosen.size() < 2) {
@@ -323,14 +323,14 @@ public final class CharactersView implements DetailsContent {
         merge(chosen.stream().filter(character -> character != target).toList(), target);
     }
 
-    /** The character lines of {@code others} get the name of {@code target}; their details go into its (4.36). */
+    /** The character lines of {@code others} get the name of {@code target}; their details go into its. */
     private void merge(List<ScriptOutline.Character> others, ScriptOutline.Character target) {
         others.forEach(other -> open.close(CharacterDetailsBlock.key(other.name())));
         document.renameCharacters(others.stream().map(ScriptOutline.Character::name).toList(), target.name());
         select(target.key());
     }
 
-    /** Selects {@code character} and goes to its first take, as a click on its entry does (spec, 4.44). */
+    /** Selects {@code character} and goes to its first take, as a click on its entry does. */
     private void goToFirstTake(ScriptOutline.Character character) {
         if (document == null || character.takeLines().isEmpty()) {
             return;
@@ -341,7 +341,7 @@ public final class CharactersView implements DetailsContent {
         document.goTo(character.takeLines().get(0), 0);
     }
 
-    /** {@code character} is not a typo of {@code other}: noted with it, the hint goes (spec, 4.44, 6.12). */
+    /** {@code character} is not a typo of {@code other}: noted with it, the hint goes. */
     private void ignoreTypo(ScriptOutline.Character character, ScriptOutline.Character other) {
         CharacterDetails details = document.characterDetails(character.name());
         List<String> names = new ArrayList<>(details.notTypoOf());
@@ -357,7 +357,7 @@ public final class CharactersView implements DetailsContent {
 
     /**
      * Arrow, name and takes; below, while going through its takes, which one it is at; when open, the fields of the
-     * character (spec, 4.35).
+     * character.
      */
     private final class CharacterEntry implements DetailsList.Entry<ScriptOutline.Character> {
 
@@ -399,7 +399,7 @@ public final class CharactersView implements DetailsContent {
             box.getStyleClass().add("character-entry");
         }
 
-        /** "Ähnlichkeit zu EDWARD gefunden. Zusammenführen?" with the actions merge and leave it (spec, 4.44). */
+        /** "Ähnlichkeit zu EDWARD gefunden. Zusammenführen?" with the actions merge and leave it. */
         private HBox buildTypo() {
             typoBefore.getStyleClass().add("character-typo-text");
             typoAfter.getStyleClass().add("character-typo-text");

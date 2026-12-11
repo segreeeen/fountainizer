@@ -16,7 +16,7 @@ import javafx.stage.Stage;
 import java.util.function.Consumer;
 
 /**
- * The scripts with changes that are in no file (spec, 4.7): never saved and not open, or files closed without
+ * The scripts with changes that are in no file: never saved and not open, or files closed without
  * saving. One can be opened again or discarded.
  */
 public final class UnsavedScriptsDialog {

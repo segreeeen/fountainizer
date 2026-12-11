@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The line rules of the parser's extensions (plugin spec, 9.2 and 13.2), in the order they are asked: by the ids of
- * their extensions (9.1), and within an extension in the order they were added. The first rule that matches wins.
+ * The line rules of the parser's extensions, in the order they are asked: by the ids of
+ * their extensions, and within an extension in the order they were added. The first rule that matches wins.
  */
 final class LineRules {
 
