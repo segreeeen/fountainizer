@@ -249,6 +249,8 @@ public enum MessageKey {
     PROPERTIES_FIELD_NOTES("properties.field.notes"),
     PROPERTIES_FIELD_COPYRIGHT("properties.field.copyright"),
     PROPERTIES_NOTE("properties.note"),
+    PROPERTIES_CUSTOM_FIELD("properties.customField"),
+    PROPERTIES_CUSTOM_FIELD_HIDDEN("properties.customField.hidden"),
     PROPERTIES_PRINT_NOTE("properties.print.note"),
 
     // Dockable panes

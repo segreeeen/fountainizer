@@ -1,15 +1,18 @@
 package at.hsol.fountainizer.ui.editorui.text;
 
 import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
+import at.hsol.fountainizer.ui.editorui.script.ParserExtensions;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -32,7 +35,7 @@ public record TitlePage(List<Entry> entries, int start, int end) {
 
     /** Same as the parser's TitleParser. */
     private static final Pattern KEY_VALUE = Pattern.compile("^([A-Za-z][A-Za-z ]{0,30}?)\\s*:\\s*(.*)$");
-    /** The keys the parser knows; a title page must start with one. */
+    /** The keys the parser knows without extensions; a title page must start with one or with a key of one. */
     private static final Set<String> KNOWN = Set.of("title", "credit", "author", "authors", "source", "draft date",
             "date", "contact", "notes", "copyright", "revision", "fountainizer");
     /** Indent of the lines of a value over several lines. */
@@ -70,10 +73,25 @@ public record TitlePage(List<Entry> entries, int start, int end) {
         entries = List.copyOf(entries);
     }
 
+    /**
+     * The title page of {@code text}, read as the parser of the editor reads it: it may also start with a key of the
+     * title page of an active parser extension.
+     */
     public static TitlePage of(String text) {
+        return of(text, ParserExtensions.shared().titlePageFields().stream()
+                .map(field -> field.field().key()).toList());
+    }
+
+    /**
+     * The title page of {@code text}, which may start with a built-in key or with one of {@code moreKeys}, the keys
+     * of parser extensions (case and spaces do not count).
+     */
+    public static TitlePage of(String text, Collection<String> moreKeys) {
+        Set<String> starts = moreKeys.stream().map(TitlePage::normalize).collect(Collectors.toSet());
+        starts.addAll(KNOWN);
         int start = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK.length() : 0;
         String[] lines = text.substring(start).split("\n", -1);
-        if (lines.length == 0 || lines[0].isBlank() || keyOf(lines[0]).filter(KNOWN::contains).isEmpty()) {
+        if (lines.length == 0 || lines[0].isBlank() || keyOf(lines[0]).filter(starts::contains).isEmpty()) {
             return new TitlePage(List.of(), start, start);
         }
         List<Entry> entries = new ArrayList<>();
@@ -185,6 +203,11 @@ public record TitlePage(List<Entry> entries, int start, int end) {
     private static Optional<String> keyOf(String line) {
         Matcher m = KEY_VALUE.matcher(line.strip());
         return m.matches() ? Optional.of(normalize(m.group(1))) : Optional.empty();
+    }
+
+    /** Whether {@code key} is one the parser knows without extensions (case and spaces do not count). */
+    public static boolean isBuiltIn(String key) {
+        return KNOWN.contains(normalize(key));
     }
 
     private static String normalize(String key) {

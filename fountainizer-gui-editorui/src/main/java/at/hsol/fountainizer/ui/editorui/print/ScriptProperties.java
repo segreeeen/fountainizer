@@ -4,20 +4,31 @@ import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
 import at.hsol.fountainizer.ui.editorui.text.TitlePage;
 
+import at.hsol.fountainizer.ui.editorui.script.ParserExtensions;
+
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
  * Title page and options of a script, as the dialog of the script properties shows them, and the
  * change of the text that puts them in.
  *
- * @param titlePage the values of the title page; a missing or blank one is not written
- * @param options   the options of the script
+ * @param titlePage    the values of the title page; a missing or blank one is not written
+ * @param customFields the values of the keys of the title page of parser extensions, by the key as the extension
+ *                     gives it, in the order they are shown; a blank one is not written
+ * @param options      the options of the script
  */
-public record ScriptProperties(Map<Field, String> titlePage, ScriptOptions options) {
+public record ScriptProperties(Map<Field, String> titlePage, Map<String, String> customFields,
+                               ScriptOptions options) {
 
     /** The entries of the title page the dialog offers, with their keys: the first one is written. */
     enum Field {
@@ -59,23 +70,57 @@ public record ScriptProperties(Map<Field, String> titlePage, ScriptOptions optio
         EnumMap<Field, String> copy = new EnumMap<>(Field.class);
         titlePage.forEach((field, value) -> copy.put(field, value == null ? "" : value.strip()));
         titlePage = Map.copyOf(copy);
+        Map<String, String> customCopy = new LinkedHashMap<>();
+        customFields.forEach((key, value) -> customCopy.put(key, value == null ? "" : value.strip()));
+        customFields = Collections.unmodifiableMap(customCopy);
     }
 
-    /** What the text has. */
+    /** Title page and options without keys of parser extensions. */
+    public ScriptProperties(Map<Field, String> titlePage, ScriptOptions options) {
+        this(titlePage, Map.of(), options);
+    }
+
+    /** What the text has, with the keys of the title page of the active parser extensions. */
     public static ScriptProperties of(String text) {
-        TitlePage page = TitlePage.of(text);
+        return of(text, activeKeys());
+    }
+
+    private static List<String> activeKeys() {
+        return ParserExtensions.shared().titlePageFields().stream().map(field -> field.field().key()).toList();
+    }
+
+    /**
+     * The title page of {@code text}; it may start with one of {@code customKeys} or with a key of an active parser
+     * extension.
+     */
+    private static TitlePage page(String text, Collection<String> customKeys) {
+        Set<String> keys = new LinkedHashSet<>(customKeys);
+        keys.addAll(activeKeys());
+        return TitlePage.of(text, keys);
+    }
+
+    /** What the text has, with {@code customKeys}, keys of the title page of parser extensions, in this order. */
+    public static ScriptProperties of(String text, Collection<String> customKeys) {
+        TitlePage page = page(text, customKeys);
         Map<Field, String> values = new EnumMap<>(Field.class);
         Stream.of(Field.values()).forEach(field ->
                 page.value(field.keys).ifPresent(value -> values.put(field, value)));
-        return new ScriptProperties(values, ScriptOptions.of(page));
+        Map<String, String> customValues = new LinkedHashMap<>();
+        customKeys.forEach(key -> customValues.put(key, page.value(key).orElse("")));
+        return new ScriptProperties(values, customValues, ScriptOptions.of(page));
     }
 
     public ScriptProperties withOptions(ScriptOptions newOptions) {
-        return new ScriptProperties(titlePage, newOptions);
+        return new ScriptProperties(titlePage, customFields, newOptions);
     }
 
     String value(Field field) {
         return titlePage.getOrDefault(field, "");
+    }
+
+    /** The value of the key {@code key} of a parser extension; empty if there is none. */
+    String customValue(String key) {
+        return customFields.getOrDefault(key, "");
     }
 
     /**
@@ -83,12 +128,17 @@ public record ScriptProperties(Map<Field, String> titlePage, ScriptOptions optio
      * does not know kept. None if nothing changes.
      */
     public Optional<TitlePage.TextEdit> editOf(String text) {
-        TitlePage page = TitlePage.of(text);
-        ScriptProperties before = of(text);
+        TitlePage page = page(text, customFields.keySet());
+        ScriptProperties before = of(text, customFields.keySet());
         TitlePage changed = page;
         for (Field field : Field.values()) { // a loop: each change builds on the page before it
             if (!value(field).equals(before.value(field))) { // unchanged entries stay as written, all of them
                 changed = changed.with(value(field), field.keys);
+            }
+        }
+        for (String key : customFields.keySet()) { // a loop: each change builds on the page before it
+            if (!customValue(key).equals(before.customValue(key))) {
+                changed = changed.with(customValue(key), key);
             }
         }
         if (!options.equals(before.options())) {

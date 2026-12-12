@@ -7,6 +7,7 @@ import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.parser.extension.LineRule;
 import at.hsol.fountainizer.core.api.parser.extension.Match;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
+import at.hsol.fountainizer.core.api.parser.extension.TitlePageField;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.ui.editorui.extension.Registration;
@@ -110,5 +111,20 @@ class ParserExtensionsTest {
                 extensions.customTypes().stream().map(look -> look.type().id() + " " + look.color()).toList());
         assertThrows(IllegalArgumentException.class,
                 () -> extensions.add(sounds("other"), Map.of("radio.music", "#000000"), e -> { }));
+    }
+
+    @Test
+    void titlePageKeysAreThoseTheParserUses() {
+        ParserExtensions extensions = new ParserExtensions();
+        extensions.add(ParserExtension.builder("zeta")
+                .titlePageField("Narrator", TitlePageField.Place.CENTERED)
+                .titlePageField("Studio", TitlePageField.Place.HIDDEN).build(), e -> { });
+        extensions.add(ParserExtension.builder("alpha")
+                .titlePageField("Draft Date", TitlePageField.Place.LEFT)
+                .titlePageField("narrator", TitlePageField.Place.LEFT).build(), e -> { });
+
+        // a built-in key wins; of the same key (case does not count) only the first by id
+        assertEquals(List.of("narrator:alpha", "Studio:zeta"), extensions.titlePageFields().stream()
+                .map(field -> field.field().key() + ":" + field.extensionId()).toList());
     }
 }

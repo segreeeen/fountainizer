@@ -6,6 +6,7 @@ import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -157,5 +158,68 @@ class ScriptPropertiesTest {
                 "in a fixed order");
         assertEquals(options.characterDetails(),
                 options.applyTo(new at.hsol.fountainizer.printer.pdf.PdfOptions()).characterPageDetails());
+    }
+
+    private static final List<String> RADIO_KEYS = List.of("Narrator", "Studio");
+
+    @Test
+    void readsTheKeysOfParserExtensions() {
+        ScriptProperties properties = ScriptProperties.of("""
+                Title: Radio
+                NARRATOR: Anna
+
+                INT. STUDIO - DAY""", RADIO_KEYS);
+        assertEquals(List.of("Narrator", "Studio"), List.copyOf(properties.customFields().keySet()));
+        assertEquals("Anna", properties.customValue("Narrator"));
+        assertEquals("", properties.customValue("Studio"));
+    }
+
+    @Test
+    void writesOnlyChangedKeysOfParserExtensionsBeforeTheOptions() {
+        String text = """
+                Title: Radio
+                NARRATOR: Anna
+                Fountainizer: highlight=JIM
+
+                INT. STUDIO - DAY""";
+        ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
+        ScriptProperties changed = new ScriptProperties(read.titlePage(),
+                Map.of("Narrator", "Anna", "Studio", "Funkhaus"), read.options());
+        assertEquals("""
+                Title: Radio
+                NARRATOR: Anna
+                Studio: Funkhaus
+                Fountainizer: highlight=JIM
+
+                INT. STUDIO - DAY""", apply(changed, text), "the unchanged entry keeps its key as written");
+    }
+
+    @Test
+    void aBlankValueRemovesTheKeyOfAParserExtension() {
+        String text = "Title: Radio\nNarrator: Anna\n\nINT. STUDIO - DAY";
+        ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
+        ScriptProperties changed = new ScriptProperties(read.titlePage(), Map.of("Narrator", " ", "Studio", ""),
+                read.options());
+        assertEquals("Title: Radio\n\nINT. STUDIO - DAY", apply(changed, text));
+    }
+
+    @Test
+    void aTitlePageThatStartsWithAKeyOfAParserExtensionIsFound() {
+        String text = "Narrator: Anna\n\nINT. STUDIO - DAY";
+        ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
+        assertEquals("Anna", read.customValue("Narrator"));
+        ScriptProperties titled = new ScriptProperties(values(ScriptProperties.Field.TITLE, "Radio"),
+                read.customFields(), read.options());
+        assertEquals("Narrator: Anna\nTitle: Radio\n\nINT. STUDIO - DAY", apply(titled, text),
+                "no second title page in front");
+    }
+
+    @Test
+    void keysOfExtensionsThatAreNotActiveStayAsWritten() {
+        String text = "Title: Radio\nProducer: Max\nNarrator: Anna\n\nINT. STUDIO - DAY";
+        ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
+        ScriptProperties changed = new ScriptProperties(values(ScriptProperties.Field.TITLE, "Radio Play"),
+                read.customFields(), read.options());
+        assertEquals("Title: Radio Play\nProducer: Max\nNarrator: Anna\n\nINT. STUDIO - DAY", apply(changed, text));
     }
 }

@@ -5,12 +5,15 @@ import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
+import at.hsol.fountainizer.core.api.parser.extension.TitlePageField;
 import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.ui.editorui.editor.CustomTypeLook;
 import at.hsol.fountainizer.ui.editorui.extension.Registration;
+import at.hsol.fountainizer.ui.editorui.text.TitlePage;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -108,6 +111,33 @@ public final class ParserExtensions {
             }
         }
         return looks;
+    }
+
+    /**
+     * A key of the title page of an active extension.
+     *
+     * @param field       the key and where it is printed
+     * @param extensionId the id of the extension that adds it
+     */
+    public record CustomTitleField(TitlePageField field, String extensionId) {
+    }
+
+    /**
+     * The keys of the title page of the active extensions, extension by extension in the order of their ids, as the
+     * parser uses them: not those a built-in key has, and of two extensions with the same key (case and spaces do not
+     * count) only the first.
+     */
+    public List<CustomTitleField> titlePageFields() {
+        List<CustomTitleField> fields = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Entry entry : active) {
+            for (TitlePageField field : entry.extension().titlePageFields()) {
+                if (!TitlePage.isBuiltIn(field.key()) && seen.add(field.normalizedKey())) {
+                    fields.add(new CustomTitleField(field, entry.extension().id()));
+                }
+            }
+        }
+        return fields;
     }
 
     /**
