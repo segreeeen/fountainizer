@@ -1,5 +1,6 @@
 package at.hsol.fountainizer.plugin.component;
 
+import at.hsol.fountainizer.plugin.internal.WebAccess;
 import at.hsol.fountainizer.plugin.internal.WebPosts;
 
 import java.net.URI;
@@ -51,6 +52,10 @@ public final class Web implements Component {
     private final String source;
     private final Consumer<String> onMessage;
     private final WebPosts posts = new WebPosts();
+
+    static {
+        WebAccess.use(web -> web.posts); // the editor's way to the messages; plugins do not see it
+    }
 
     private Web(Kind kind, String source, Consumer<String> onMessage) {
         this.kind = kind;
@@ -118,6 +123,7 @@ public final class Web implements Component {
         posts.post(Objects.requireNonNull(text));
     }
 
+    /** Where the page comes from. */
     public Kind kind() {
         return kind;
     }
@@ -127,13 +133,9 @@ public final class Web implements Component {
         return source;
     }
 
+    /** What gets the messages of the page's JavaScript, if anything. */
     public Optional<Consumer<String>> onMessage() {
         return Optional.ofNullable(onMessage);
-    }
-
-    /** Where the editor gets what {@link #post(String)} sends; the pages listen there. */
-    public WebPosts posts() {
-        return posts;
     }
 
     /** Builds a {@link Web}. */
@@ -154,6 +156,7 @@ public final class Web implements Component {
             return this;
         }
 
+        /** The page. */
         public Web build() {
             return new Web(kind, source, onMessage);
         }

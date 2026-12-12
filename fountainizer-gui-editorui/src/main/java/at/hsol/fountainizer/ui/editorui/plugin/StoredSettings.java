@@ -49,7 +49,7 @@ final class StoredSettings implements PluginSettings {
     }
 
     @Override
-    public Variable<Boolean> getBooleanSetting(String key, boolean defaultValue) {
+    public Variable<Boolean> booleanSetting(String key, boolean defaultValue) {
         return setting(key, Boolean.class, defaultValue, text -> switch (text) {
             case "true" -> true;
             case "false" -> false;
@@ -58,12 +58,12 @@ final class StoredSettings implements PluginSettings {
     }
 
     @Override
-    public Variable<Integer> getIntegerSetting(String key, int defaultValue) {
+    public Variable<Integer> integerSetting(String key, int defaultValue) {
         return setting(key, Integer.class, defaultValue, Integer::valueOf);
     }
 
     @Override
-    public Variable<String> getStringSetting(String key, String defaultValue) {
+    public Variable<String> stringSetting(String key, String defaultValue) {
         return setting(key, String.class, Objects.requireNonNull(defaultValue), text -> text);
     }
 

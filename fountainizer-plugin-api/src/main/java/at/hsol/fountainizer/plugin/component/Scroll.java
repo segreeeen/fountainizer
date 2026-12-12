@@ -14,10 +14,12 @@ public final class Scroll implements Component {
         this.content = content;
     }
 
+    /** {@code content}, with scroll bars when it does not fit. */
     public static Scroll of(Component content) {
         return new Scroll(Objects.requireNonNull(content));
     }
 
+    /** What scrolls. */
     public Component content() {
         return content;
     }

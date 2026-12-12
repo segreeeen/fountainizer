@@ -43,10 +43,12 @@ public final class MarkStyle {
         return new MarkStyle(Kind.BACKGROUND, color);
     }
 
+    /** How the mark looks. */
     public Kind kind() {
         return kind;
     }
 
+    /** The color of the line or of the background. */
     public Color color() {
         return color;
     }

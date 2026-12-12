@@ -29,6 +29,7 @@ public final class Progress implements Component {
         return new Progress(Value.of(UNKNOWN));
     }
 
+    /** How far it is, from 0 to 1, or below 0 while it is not known; null counts as not known. */
     public Value<Double> done() {
         return done;
     }

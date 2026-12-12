@@ -18,10 +18,12 @@ public final class Checkbox implements Component {
         this.on = on;
     }
 
+    /** A checkbox with {@code text} next to it that follows {@code on} and sets it when clicked. */
     public static Checkbox of(String text, Variable<Boolean> on) {
         return new Checkbox(Objects.requireNonNull(text), Objects.requireNonNull(on));
     }
 
+    /** The text next to the box. */
     public String text() {
         return text;
     }

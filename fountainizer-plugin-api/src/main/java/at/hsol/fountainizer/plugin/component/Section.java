@@ -25,16 +25,18 @@ public final class Section implements Component {
         return new Section(heading, content, expanded);
     }
 
+    /** The heading to click. */
     public String heading() {
         return heading;
     }
 
+    /** What folds away. */
     public Component content() {
         return content;
     }
 
     /** Whether it is open at first. */
-    public boolean expanded() {
+    public boolean isExpanded() {
         return expanded;
     }
 }

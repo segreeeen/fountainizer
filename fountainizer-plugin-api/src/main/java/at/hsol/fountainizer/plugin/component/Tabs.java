@@ -22,10 +22,12 @@ public final class Tabs implements Component {
             return new Tab(name, content);
         }
 
+        /** The name on the tab. */
         public String name() {
             return name;
         }
 
+        /** What the tab shows. */
         public Component content() {
             return content;
         }
@@ -50,6 +52,7 @@ public final class Tabs implements Component {
         return new Tabs(Components.listOf(tabs));
     }
 
+    /** The tabs, from left to right. */
     public List<Tab> tabs() {
         return tabs;
     }

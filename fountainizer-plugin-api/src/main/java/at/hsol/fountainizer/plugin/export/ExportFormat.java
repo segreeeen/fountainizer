@@ -45,18 +45,22 @@ public final class ExportFormat {
         return new ExportFormat(id, name.strip(), extension, Objects.requireNonNull(writer));
     }
 
+    /** Unique among the formats of the plugin. */
     public String id() {
         return id;
     }
 
+    /** The name in the menu "Export" and in the file dialog. */
     public String name() {
         return name;
     }
 
+    /** The extension of the files, without the dot. */
     public String extension() {
         return extension;
     }
 
+    /** What writes the file. */
     public ExportWriter writer() {
         return writer;
     }

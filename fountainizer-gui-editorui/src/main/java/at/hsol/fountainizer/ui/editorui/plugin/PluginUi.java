@@ -95,7 +95,7 @@ final class PluginUi implements Ui {
         }
         String menuId = newMenuId(id);
         plugin.parts().add(() -> plugin.menus().add(inside, new MenuEntry.Submenu(menuId, name)));
-        return new MenuPlace(menuId, inside.inMenuBar());
+        return new MenuPlace(menuId, inside.isInMenuBar());
     }
 
     /** {@code plugin.<plugin-id>.<id>}, which no menu of the editor or of another plugin has. */

@@ -38,14 +38,17 @@ public final class Grid implements Component {
         return new Grid(columns, children, Objects.requireNonNull(gap));
     }
 
+    /** How many components are next to each other. */
     public int columns() {
         return columns;
     }
 
+    /** The components, row by row from the top left. */
     public List<Component> children() {
         return children;
     }
 
+    /** The space between the rows and the columns. */
     public Gap gap() {
         return gap;
     }

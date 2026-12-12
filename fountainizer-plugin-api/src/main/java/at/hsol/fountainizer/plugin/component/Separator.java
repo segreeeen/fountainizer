@@ -10,6 +10,7 @@ public final class Separator implements Component {
     private Separator() {
     }
 
+    /** A thin line, across a column and upright in a row. */
     public static Separator of() {
         return LINE;
     }

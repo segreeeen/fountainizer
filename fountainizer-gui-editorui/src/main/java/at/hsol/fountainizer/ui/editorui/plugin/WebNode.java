@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui.plugin;
 
 import at.hsol.fountainizer.plugin.Registration;
 import at.hsol.fountainizer.plugin.component.Web;
+import at.hsol.fountainizer.plugin.internal.WebAccess;
 import at.hsol.fountainizer.ui.editorui.theme.Palette;
 import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import javafx.application.Platform;
@@ -143,7 +144,7 @@ final class WebNode extends StackPane {
             }
         });
         Theme.paletteProperty().addListener(new WeakChangeListener<>(paletteListener));
-        listening = web.posts().listen(text -> Platform.runLater(() -> posted(text)));
+        listening = WebAccess.posts(web).listen(text -> Platform.runLater(() -> posted(text)));
         engine.load(home);
     }
 

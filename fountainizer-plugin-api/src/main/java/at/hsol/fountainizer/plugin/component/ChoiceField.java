@@ -21,10 +21,15 @@ public final class ChoiceField implements Component {
         this.choices = Objects.requireNonNull(choices);
     }
 
+    /** A field to choose one of {@code choices}; it writes the value of the choice into {@code chosen}. */
     public static ChoiceField of(Variable<String> chosen, List<Choice> choices) {
         return new ChoiceField(chosen, Value.of(Components.listOf(choices)));
     }
 
+    /**
+     * A field to choose one of {@code choices}, which may change, such as the microphones that are connected; it
+     * writes the value of the choice into {@code chosen}.
+     */
     public static ChoiceField of(Variable<String> chosen, Value<List<Choice>> choices) {
         return new ChoiceField(chosen, choices);
     }
@@ -34,6 +39,7 @@ public final class ChoiceField implements Component {
         return chosen;
     }
 
+    /** What can be chosen; null is shown as nothing to choose. */
     public Value<List<Choice>> choices() {
         return choices;
     }

@@ -27,10 +27,12 @@ public final class ItemList implements Component {
         this.itemActions = itemActions;
     }
 
+    /** A list of {@code items}, following them when they change. */
     public static ItemList of(Value<List<Item>> items) {
         return new ItemList(items, null, List.of());
     }
 
+    /** A list of {@code items} that does not change. */
     public static ItemList of(List<Item> items) {
         return of(Value.of(Components.listOf(items)));
     }
@@ -55,14 +57,17 @@ public final class ItemList implements Component {
         return new ItemList(items, placeholder, list);
     }
 
+    /** The entries; null is shown as an empty list. */
     public Value<List<Item>> items() {
         return items;
     }
 
+    /** What is shown while the list is empty, if anything. */
     public Optional<String> placeholder() {
         return Optional.ofNullable(placeholder);
     }
 
+    /** The actions shown when an entry is right-clicked. */
     public List<Action> itemActions() {
         return itemActions;
     }

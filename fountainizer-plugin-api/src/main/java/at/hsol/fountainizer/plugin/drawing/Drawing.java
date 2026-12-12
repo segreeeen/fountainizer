@@ -40,14 +40,17 @@ public final class Drawing {
         return of(width, height, List.of());
     }
 
+    /** The width, in its own units. */
     public double width() {
         return width;
     }
 
+    /** The height, in its own units. */
     public double height() {
         return height;
     }
 
+    /** The shapes, the first one at the bottom. */
     public List<Shape> shapes() {
         return shapes;
     }

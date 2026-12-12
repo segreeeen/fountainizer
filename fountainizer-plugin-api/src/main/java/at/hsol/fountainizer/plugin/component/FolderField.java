@@ -16,6 +16,7 @@ public final class FolderField implements Component {
         this.path = path;
     }
 
+    /** A field for the path of a folder, with a button that opens a dialog to choose one. */
     public static FolderField of(Variable<String> path) {
         return new FolderField(Objects.requireNonNull(path));
     }

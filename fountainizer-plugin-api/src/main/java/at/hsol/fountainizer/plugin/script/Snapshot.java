@@ -18,6 +18,7 @@ public record Snapshot(String text, Selection selection) {
         return selection.version();
     }
 
+    /** The position of the cursor. */
     public int cursor() {
         return selection.cursor();
     }

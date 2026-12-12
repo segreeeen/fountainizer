@@ -22,6 +22,7 @@ public final class FileField implements Component {
         this.extensions = extensions;
     }
 
+    /** A field for the path of a file, with a button that opens a dialog to choose one. */
     public static FileField of(Variable<String> path) {
         return new FileField(path, null, List.of());
     }

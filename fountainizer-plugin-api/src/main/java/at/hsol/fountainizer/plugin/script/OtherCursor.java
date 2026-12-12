@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.plugin.script;
 
+import at.hsol.fountainizer.plugin.Registration;
+
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -14,7 +16,7 @@ import java.util.concurrent.CompletableFuture;
  * }</pre>
  * It is removed when the script is closed.
  */
-public interface OtherCursor {
+public interface OtherCursor extends Registration {
 
     /**
      * Puts it at {@code position} of the text of {@code version}; fails if that version is too old or the position
@@ -25,7 +27,8 @@ public interface OtherCursor {
     /** Where it is now, in the text as the editor published it last. From any thread. */
     int position();
 
-    /** Removes it from the text. */
+    /** Removes it from the text. Closing it a second time does nothing. */
+    @Override
     void close();
 
     /** Whether it was closed, or the script was. */

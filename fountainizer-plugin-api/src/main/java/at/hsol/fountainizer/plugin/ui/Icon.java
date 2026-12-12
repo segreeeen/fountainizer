@@ -35,10 +35,10 @@ public record Icon(List<Path> paths) implements Component {
      *
      * @param svg  the path in the notation of SVG, such as {@code M1.5 2.5h13v11h-13z}
      * @param role how it is colored
-     * @throws IllegalArgumentException if {@code svg} has signs that are not part of an SVG path
      */
     public record Path(String svg, Role role) {
 
+        /** @throws IllegalArgumentException if {@code svg} has signs that are not part of an SVG path */
         public Path {
             Objects.requireNonNull(role);
             if (!Objects.requireNonNull(svg).matches("[MmLlHhVvCcSsQqTtAaZz0-9.,eE+\\-\\s]+")) {
@@ -55,6 +55,11 @@ public record Icon(List<Path> paths) implements Component {
         }
     }
 
+    /**
+     * A symbol drawn from {@code paths}.
+     *
+     * @throws IllegalArgumentException without paths
+     */
     public static Icon of(Path... paths) {
         return new Icon(List.of(paths));
     }

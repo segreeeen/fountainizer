@@ -20,8 +20,8 @@ final class SoundSettings {
 
     SoundSettings(PluginContext context) {
         this.context = context;
-        this.soundPrefix = context.settings().getStringSetting("prefix.sound", SoundLines.DEFAULT_SOUND_PREFIX);
-        this.musicPrefix = context.settings().getStringSetting("prefix.music", SoundLines.DEFAULT_MUSIC_PREFIX);
+        this.soundPrefix = context.settings().stringSetting("prefix.sound", SoundLines.DEFAULT_SOUND_PREFIX);
+        this.musicPrefix = context.settings().stringSetting("prefix.music", SoundLines.DEFAULT_MUSIC_PREFIX);
     }
 
     /** The lines as the settings say now. */
@@ -34,7 +34,7 @@ final class SoundSettings {
         ResourceBundle messages = context.messages();
         context.ui().addSettingsTab(messages.getString("settings.tab"), Form.builder()
                 .addHeading(messages.getString("settings.heading"))
-                .addText(messages.getString("settings.explanation"))
+                .addExplanation(messages.getString("settings.explanation"))
                 .add(messages.getString("settings.sound"),
                         TextField.of(soundPrefix).withPrompt(SoundLines.DEFAULT_SOUND_PREFIX))
                 .add(messages.getString("settings.music"),

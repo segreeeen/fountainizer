@@ -33,10 +33,12 @@ public final class NumberField implements Component {
         return number;
     }
 
+    /** The smallest number that can be entered. */
     public int min() {
         return min;
     }
 
+    /** The largest number that can be entered. */
     public int max() {
         return max;
     }

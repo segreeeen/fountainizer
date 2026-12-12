@@ -1,6 +1,8 @@
 package at.hsol.fountainizer.ui.editorui.plugin;
 
+import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.plugin.Registration;
 import at.hsol.fountainizer.plugin.component.Color;
 import at.hsol.fountainizer.plugin.script.Anchor;
@@ -11,10 +13,10 @@ import at.hsol.fountainizer.plugin.script.Composition;
 import at.hsol.fountainizer.plugin.script.Gravity;
 import at.hsol.fountainizer.plugin.script.ManualMark;
 import at.hsol.fountainizer.plugin.script.Mark;
-import at.hsol.fountainizer.plugin.script.ManualMark;
-import at.hsol.fountainizer.plugin.script.Mark;
 import at.hsol.fountainizer.plugin.script.OtherCursor;
+import at.hsol.fountainizer.plugin.script.Outline;
 import at.hsol.fountainizer.plugin.script.ScriptHandle;
+import at.hsol.fountainizer.plugin.script.ScriptOptions;
 import at.hsol.fountainizer.plugin.script.Selection;
 import at.hsol.fountainizer.plugin.script.Snapshot;
 import at.hsol.fountainizer.plugin.script.TextEdit;
@@ -28,6 +30,9 @@ import at.hsol.fountainizer.ui.editorui.editor.TextSnapshot;
 import at.hsol.fountainizer.ui.editorui.editor.UndoHook;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.text.CharacterRenaming;
+import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.application.Platform;
 
 import java.nio.file.Path;
@@ -38,7 +43,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.StreamSupport;
 
 /**
  * One open script as one plugin sees it. Reading takes what the editor published last; changes
@@ -51,6 +58,8 @@ final class PluginScript implements ScriptHandle {
     private final ScriptEditor editor;
     private volatile String title;
     private volatile Optional<Path> file;
+    private volatile List<CharacterDetails> characterDetails;
+    private volatile ScriptOptions scriptOptions;
     private volatile boolean closed;
 
     /** Made on the JavaFX thread. */
@@ -64,6 +73,28 @@ final class PluginScript implements ScriptHandle {
             title = name;
             file = document.file();
         });
+        this.characterDetails = document.characterDetailsProperty().get();
+        this.scriptOptions = toPlugin(document.optionsProperty().get());
+        document.characterDetailsProperty().addListener((observable, before, details) -> characterDetails = details);
+        document.optionsProperty().addListener((observable, before, options) -> scriptOptions = toPlugin(options));
+    }
+
+    /** The options as a plugin sees them. */
+    static ScriptOptions toPlugin(at.hsol.fountainizer.ui.editorui.print.ScriptOptions options) {
+        return new ScriptOptions(options.titlePage(), options.characterPage(), options.sort(), options.takeNumbers(),
+                options.pageNumbers(), Optional.of(options.highlight()).filter(name -> !name.isEmpty()),
+                options.characterDetails(), options.plugins());
+    }
+
+    /** The outline as a plugin sees it. */
+    static Outline toPlugin(ScriptOutline outline) {
+        return new Outline(outline.scenes().stream()
+                .map(scene -> new Outline.Scene(scene.number(), scene.line(), scene.heading(),
+                        scene.characters().stream().map(ScriptOutline.SceneCharacter::name).toList()))
+                .toList(),
+                outline.characters().stream()
+                        .map(character -> new Outline.CharacterEntry(character.name(), character.takeLines()))
+                        .toList());
     }
 
     /** The script was closed; on the JavaFX thread. */
@@ -110,6 +141,41 @@ final class PluginScript implements ScriptHandle {
     }
 
     @Override
+    public Outline outline() {
+        return parsed().map(result -> toPlugin(ScriptOutline.of(result))).orElse(Outline.EMPTY);
+    }
+
+    @Override
+    public Optional<Line> lineAt(int position) {
+        return parsed().flatMap(result -> lineAt(text(), result, position));
+    }
+
+    /** The line of {@code parsed} at {@code position} of {@code text}; empty if it has no line there. */
+    static Optional<Line> lineAt(String text, ParserResult parsed, int position) {
+        int end = Math.clamp(position, 0, text.length());
+        int line = 0;
+        for (int i = 0; i < end; i++) { // positions in the text
+            if (text.charAt(i) == '\n') {
+                line++;
+            }
+        }
+        int wanted = line;
+        return StreamSupport.stream(parsed.content().spliterator(), false)
+                .filter(parsedLine -> parsedLine.getLineNr() == wanted)
+                .findFirst();
+    }
+
+    @Override
+    public List<CharacterDetails> characterDetails() {
+        return characterDetails;
+    }
+
+    @Override
+    public ScriptOptions scriptOptions() {
+        return scriptOptions;
+    }
+
+    @Override
     public int cursor() {
         return editor.snapshot().cursor();
     }
@@ -144,6 +210,28 @@ final class PluginScript implements ScriptHandle {
             active.set(false);
             following.close();
         };
+    }
+
+    @Override
+    public Registration onCharacterDetailsChange(Consumer<List<CharacterDetails>> listener) {
+        return follow(document.characterDetailsProperty(), details -> details, listener);
+    }
+
+    @Override
+    public Registration onScriptOptionsChange(Consumer<ScriptOptions> listener) {
+        return follow(document.optionsProperty(), PluginScript::toPlugin, listener);
+    }
+
+    /** Tells {@code listener} each new value of {@code value}, as the plugin sees it, on the plugin's thread. */
+    private <T, R> Registration follow(ObservableValue<T> value, Function<T, R> convert,
+                                       Consumer<R> listener) {
+        Objects.requireNonNull(listener);
+        AtomicBoolean active = new AtomicBoolean(true);
+        ChangeListener<T> watching = (observable, before, now) -> {
+            R told = convert.apply(now);
+            tell(active, () -> listener.accept(told));
+        };
+        return listenOnFx(active, () -> value.addListener(watching), () -> value.removeListener(watching));
     }
 
     @Override
@@ -367,6 +455,15 @@ final class PluginScript implements ScriptHandle {
     }
 
     @Override
+    public CompletableFuture<Void> setCharacterDetails(CharacterDetails details) {
+        Objects.requireNonNull(details);
+        return onFx(() -> null, () -> {
+            document.noteCharacterDetails(details);
+            return null;
+        });
+    }
+
+    @Override
     public void setEditable(boolean editable) {
         Platform.runLater(() -> {
             if (!closed) {
@@ -435,7 +532,7 @@ final class PluginScript implements ScriptHandle {
 
         private final TextMarks marks;
         private final TextMarks.Placed placed;
-        private volatile boolean removed;
+        private volatile boolean closed;
 
         PluginManualMark(TextMarks marks) {
             this.marks = marks;
@@ -453,16 +550,16 @@ final class PluginScript implements ScriptHandle {
         }
 
         @Override
-        public void remove() {
-            if (!removed) {
-                removed = true;
+        public void close() {
+            if (!closed) {
+                closed = true;
                 Platform.runLater(marks::close);
             }
         }
 
         @Override
-        public boolean isRemoved() {
-            return removed || marks.isClosed();
+        public boolean isClosed() {
+            return closed || marks.isClosed();
         }
     }
 
@@ -515,12 +612,12 @@ final class PluginScript implements ScriptHandle {
         }
 
         @Override
-        public void release() {
+        public void close() {
             anchor.release();
         }
 
         @Override
-        public boolean isReleased() {
+        public boolean isClosed() {
             return anchor.isReleased();
         }
     }

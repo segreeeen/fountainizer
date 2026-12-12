@@ -35,42 +35,52 @@ public final class Text implements Component {
         this.style = style;
     }
 
+    /** {@code text} like the other texts of the editor's panes. */
     public static Text of(String text) {
         return of(Value.of(Objects.requireNonNull(text)));
     }
 
+    /** A text that follows {@code text}, like the other texts of the editor's panes. */
     public static Text of(Value<String> text) {
         return new Text(text, Style.NORMAL);
     }
 
+    /** {@code text} as a heading: bigger and bold. */
     public static Text heading(String text) {
         return heading(Value.of(Objects.requireNonNull(text)));
     }
 
+    /** A heading that follows {@code text}. */
     public static Text heading(Value<String> text) {
         return new Text(text, Style.HEADING);
     }
 
+    /** {@code text}, paler, for what is less important, such as a hint. */
     public static Text dimmed(String text) {
         return dimmed(Value.of(Objects.requireNonNull(text)));
     }
 
+    /** A paler text that follows {@code text}. */
     public static Text dimmed(Value<String> text) {
         return new Text(text, Style.DIMMED);
     }
 
+    /** {@code text} in the color the editor uses for warnings. */
     public static Text warning(String text) {
         return warning(Value.of(Objects.requireNonNull(text)));
     }
 
+    /** A warning that follows {@code text}. */
     public static Text warning(Value<String> text) {
         return new Text(text, Style.WARNING);
     }
 
+    /** {@code text} in the color the editor uses for errors. */
     public static Text error(String text) {
         return error(Value.of(Objects.requireNonNull(text)));
     }
 
+    /** An error that follows {@code text}. */
     public static Text error(Value<String> text) {
         return new Text(text, Style.ERROR);
     }
@@ -80,6 +90,7 @@ public final class Text implements Component {
         return text;
     }
 
+    /** How it looks. */
     public Style style() {
         return style;
     }

@@ -33,10 +33,12 @@ public final class Slider implements Component {
         return value;
     }
 
+    /** The value at the left end. */
     public double min() {
         return min;
     }
 
+    /** The value at the right end. */
     public double max() {
         return max;
     }

@@ -34,7 +34,7 @@ public final class Action {
         id = builder.id;
         name = builder.name;
         defaultShortcut = builder.defaultShortcut;
-        places = builder.places.stream().anyMatch(Place::inMenuBar) ? List.copyOf(builder.places)
+        places = builder.places.stream().anyMatch(Place::isInMenuBar) ? List.copyOf(builder.places)
                 : withPluginsMenu(builder.places);
         enabledWhen = builder.enabledWhen;
         onRun = builder.onRun;
@@ -50,6 +50,9 @@ public final class Action {
         return List.copyOf(all);
     }
 
+    /**
+     * Starts an action with {@code id}: unique among the actions of the plugin; lower-case letters, digits, dots and hyphens.
+     */
     public static Builder builder(String id) {
         return new Builder(id);
     }
@@ -64,6 +67,7 @@ public final class Action {
         return name;
     }
 
+    /** The shortcut it has until the user changes it; empty if it has none. */
     public Optional<Shortcut> defaultShortcut() {
         return Optional.ofNullable(defaultShortcut);
     }
@@ -111,6 +115,7 @@ public final class Action {
         return Optional.ofNullable(icon);
     }
 
+    /** Builds an {@link Action}; a name, at least one place in the menu bar and what it does are required. */
     public static final class Builder {
 
         private final String id;

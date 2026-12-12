@@ -27,6 +27,11 @@ public record Shortcut(Key key, Set<Modifier> modifiers) {
         }
     }
 
+    /**
+     * {@code key} with {@code modifiers} held down, such as {@code Shortcut.of(Key.F7, Modifier.SHIFT)}.
+     *
+     * @throws IllegalArgumentException if the shortcut would get in the way of typing
+     */
     public static Shortcut of(Key key, Modifier... modifiers) {
         Set<Modifier> set = EnumSet.noneOf(Modifier.class);
         set.addAll(List.of(modifiers));

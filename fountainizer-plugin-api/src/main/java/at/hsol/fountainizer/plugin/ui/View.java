@@ -42,22 +42,27 @@ public final class View {
         return new Builder(id);
     }
 
+    /** Unique among the views of the plugin. */
     public String id() {
         return id;
     }
 
+    /** The name on its tab, in its header and in the menu "View". */
     public String name() {
         return name;
     }
 
+    /** Its symbol on its tab; empty for the symbol all plugins share. */
     public Optional<Icon> icon() {
         return Optional.ofNullable(icon);
     }
 
+    /** What it shows. */
     public Component component() {
         return component;
     }
 
+    /** Builds a {@link View}; a name and something to show are required. */
     public static final class Builder {
 
         private final String id;

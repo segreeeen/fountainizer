@@ -21,10 +21,12 @@ public final class Column implements Component {
         this.align = align;
     }
 
+    /** {@code children} one below the other, with a small gap between them. */
     public static Column of(Component... children) {
         return new Column(Components.listOf(children), Gap.SMALL, Gap.NONE, Align.START);
     }
 
+    /** {@code children} one below the other, with a small gap between them. */
     public static Column of(List<? extends Component> children) {
         return new Column(Components.listOf(children), Gap.SMALL, Gap.NONE, Align.START);
     }
@@ -44,18 +46,22 @@ public final class Column implements Component {
         return new Column(children, gap, padding, Objects.requireNonNull(align));
     }
 
+    /** The components, from top to bottom. */
     public List<Component> children() {
         return children;
     }
 
+    /** The space between the components. */
     public Gap gap() {
         return gap;
     }
 
+    /** The space around all of them. */
     public Gap padding() {
         return padding;
     }
 
+    /** Where the components are across the width. */
     public Align align() {
         return align;
     }

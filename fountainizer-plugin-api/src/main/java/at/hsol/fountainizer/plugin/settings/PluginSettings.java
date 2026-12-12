@@ -14,11 +14,11 @@ import at.hsol.fountainizer.plugin.Variable;
 public interface PluginSettings {
 
     /** An on/off setting, for example whether something is visible. */
-    Variable<Boolean> getBooleanSetting(String key, boolean defaultValue);
+    Variable<Boolean> booleanSetting(String key, boolean defaultValue);
 
     /** A number setting. */
-    Variable<Integer> getIntegerSetting(String key, int defaultValue);
+    Variable<Integer> integerSetting(String key, int defaultValue);
 
     /** A text setting. */
-    Variable<String> getStringSetting(String key, String defaultValue);
+    Variable<String> stringSetting(String key, String defaultValue);
 }

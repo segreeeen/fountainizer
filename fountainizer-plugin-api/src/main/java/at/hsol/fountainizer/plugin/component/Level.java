@@ -16,10 +16,12 @@ public final class Level implements Component {
         this.level = Objects.requireNonNull(level);
     }
 
+    /** A bar that follows {@code level}. */
     public static Level of(Value<Double> level) {
         return new Level(level);
     }
 
+    /** The level, from 0 to 1; null is shown as 0. */
     public Value<Double> level() {
         return level;
     }

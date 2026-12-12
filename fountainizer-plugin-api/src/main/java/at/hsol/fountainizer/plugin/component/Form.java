@@ -14,10 +14,10 @@ import java.util.Optional;
  * {@code visibleWhen} go for its whole row, label included.
  *
  * <pre>{@code
- * Variable<Boolean> cloud = settings.getBooleanSetting("cloud", false);
+ * Variable<Boolean> cloud = settings.booleanSetting("cloud", false);
  * Form.builder()
  *         .addHeading("Recognition")
- *         .add("Language", ChoiceField.of(settings.getStringSetting("language", "de"), LANGUAGES))
+ *         .add("Language", ChoiceField.of(settings.stringSetting("language", "de"), LANGUAGES))
  *         .addCheckbox("Use a cloud service", cloud)
  *         .add("API key", SecretField.of("apiKey").enabledWhen(cloud))
  *         .add(Button.of(downloadModel))
@@ -65,14 +65,17 @@ public final class Form implements Component {
         this.rows = rows;
     }
 
+    /** Starts an empty form. */
     public static Builder builder() {
         return new Builder();
     }
 
+    /** The rows, from top to bottom. */
     public List<FormRow> rows() {
         return rows;
     }
 
+    /** Builds a {@link Form} row by row. */
     public static final class Builder {
 
         private final List<FormRow> rows = new ArrayList<>();
@@ -87,7 +90,7 @@ public final class Form implements Component {
         }
 
         /** A text that explains something, over the whole width. */
-        public Builder addText(String text) {
+        public Builder addExplanation(String text) {
             rows.add(new Explanation(text));
             return this;
         }
@@ -110,6 +113,7 @@ public final class Form implements Component {
             return this;
         }
 
+        /** The form with the rows added so far. */
         public Form build() {
             return new Form(List.copyOf(rows));
         }

@@ -20,6 +20,7 @@ public final class SecretField implements Component {
         return new SecretField(Objects.requireNonNull(key));
     }
 
+    /** The name of the secret in {@code secrets()}. */
     public String key() {
         return key;
     }

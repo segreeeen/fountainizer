@@ -45,8 +45,8 @@ class CanvasNodeTest {
     void theTopShapeWithAnIdUnderThePointIsFound() throws Exception {
         fx(() -> {
             List<Node> nodes = List.of(
-                    CanvasNode.node(Shape.rect(0, 0, 100, 20).id("track")),
-                    CanvasNode.node(Shape.rect(10, 5, 20, 10).id("sound-1")),
+                    CanvasNode.node(Shape.rect(0, 0, 100, 20).withId("track")),
+                    CanvasNode.node(Shape.rect(10, 5, 20, 10).withId("sound-1")),
                     CanvasNode.node(Shape.rect(15, 5, 2, 10))); // no id: the mouse goes through it
             assertEquals(Optional.of("sound-1"), CanvasNode.shapeAt(nodes, 16, 8));
             assertEquals(Optional.of("track"), CanvasNode.shapeAt(nodes, 50, 8));
@@ -58,7 +58,7 @@ class CanvasNodeTest {
     @Test
     void colorsOfThePaletteFollowIt() throws Exception {
         fx(() -> {
-            Node node = CanvasNode.node(Shape.circle(5, 5, 2).fill(Color.ACCENT).stroke(Color.hex("#3a7bd5"), 0.5));
+            Node node = CanvasNode.node(Shape.circle(5, 5, 2).withFill(Color.ACCENT).withStroke(Color.hex("#3a7bd5"), 0.5));
             assertTrue(node.getStyle().contains("-fx-fill: -fe-accent;"), node.getStyle());
             assertTrue(node.getStyle().contains("-fx-stroke: #3a7bd5;"), node.getStyle());
             assertTrue(CanvasNode.node(Shape.text(0, 10, "Tür", 8)).getStyle().contains("-fx-font-size: 8.0px;"));

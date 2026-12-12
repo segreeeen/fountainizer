@@ -104,6 +104,26 @@ class FountainizerBlockDocumentTest {
                 fx(document::text));
     }
 
+    @Test
+    void thoseThatFollowThemAreToldOfNewDetailsAndOptions() throws Exception {
+        fx(() -> document.load(FILE, "INT. STUDIO - DAY\n\nJIM\nHi.\n"));
+        List<Object> told = new java.util.ArrayList<>();
+        fx(() -> {
+            document.characterDetailsProperty().addListener((observable, before, details) -> told.add(details));
+            document.optionsProperty().addListener((observable, before, options) -> told.add(options));
+        });
+
+        at.hsol.fountainizer.core.api.types.CharacterDetails jim =
+                at.hsol.fountainizer.core.api.types.CharacterDetails.empty("JIM").withGender("male");
+        fx(() -> document.noteCharacterDetails(jim));
+        ScriptOptions options = ScriptOptions.of(Map.of("Options", "no title page"));
+        fx(() -> document.apply(document.properties().withOptions(options), false));
+
+        assertEquals(List.of(List.of(jim), options), told);
+        assertEquals(List.of(jim), fx(() -> document.characterDetailsProperty().get()));
+        assertEquals(options, fx(() -> document.optionsProperty().get()));
+    }
+
     private static void await(Callable<Boolean> condition) throws Exception {
         long end = System.currentTimeMillis() + 10_000;
         while (!fx(condition)) {

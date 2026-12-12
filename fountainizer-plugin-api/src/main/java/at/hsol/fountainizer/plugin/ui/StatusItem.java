@@ -24,6 +24,7 @@ public final class StatusItem {
         visible = builder.visible;
     }
 
+    /** Starts a status item with {@code id}, unique among the status items of the plugin. */
     public static Builder builder(String id) {
         return new Builder(id);
     }
@@ -33,14 +34,17 @@ public final class StatusItem {
         return id;
     }
 
+    /** The text it shows. */
     public Value<String> text() {
         return text;
     }
 
+    /** Whether it is shown; null counts as hidden. */
     public Value<Boolean> visible() {
         return visible;
     }
 
+    /** Builds a {@link StatusItem}; a text is required. */
     public static final class Builder {
 
         private final String id;

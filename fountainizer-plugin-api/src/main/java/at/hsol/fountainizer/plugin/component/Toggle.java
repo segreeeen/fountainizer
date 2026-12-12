@@ -18,10 +18,12 @@ public final class Toggle implements Component {
         this.on = on;
     }
 
+    /** A switch with {@code text} next to it that follows {@code on} and sets it when clicked. */
     public static Toggle of(String text, Variable<Boolean> on) {
         return new Toggle(Objects.requireNonNull(text), Objects.requireNonNull(on));
     }
 
+    /** The text next to the switch. */
     public String text() {
         return text;
     }

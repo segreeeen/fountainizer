@@ -56,7 +56,7 @@ final class SoundList {
                         .withDetail(MessageFormat.format(messages.getString("item.detail"), kind, scene))
                         .withColor(SoundLines.COLORS.get(SoundLines.isSound(line)
                                 ? SoundLines.SOUND.id() : SoundLines.MUSIC.id()))
-                        .jumpTo(line.getLineNr()));
+                        .withLine(line.getLineNr()));
             }
         }
         return items;

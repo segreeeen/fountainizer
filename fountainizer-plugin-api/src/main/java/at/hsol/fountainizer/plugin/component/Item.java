@@ -8,10 +8,10 @@ import java.util.OptionalInt;
 
 /**
  * An entry of an {@link ItemList}: a text, and if wanted a second line, a symbol and a color. A click on
- * it goes to a line of the script ({@link #jumpTo}) or calls code of the plugin ({@link #onSelect}).
+ * it goes to a line of the script ({@link #withLine}) or calls code of the plugin ({@link #withOnSelect}).
  *
  * <pre>{@code
- * Item.of(sound.text()).withDetail(sound.scene()).jumpTo(sound.line())
+ * Item.of(sound.text()).withDetail(sound.scene()).withLine(sound.line())
  * }</pre>
  */
 public final class Item {
@@ -32,6 +32,7 @@ public final class Item {
         this.onSelect = onSelect;
     }
 
+    /** An entry that shows {@code text} and does nothing when clicked. */
     public static Item of(String text) {
         return new Item(text, null, null, null, -1, null);
     }
@@ -53,34 +54,38 @@ public final class Item {
 
     /**
      * The same, going to {@code line} of the script in front when clicked: lines count from 0, as in the parser
-     * result. Instead of {@link #onSelect}.
+     * result. Instead of {@link #withOnSelect}.
      *
      * @throws IllegalArgumentException if {@code line} is below 0
      */
-    public Item jumpTo(int line) {
+    public Item withLine(int line) {
         if (line < 0) {
             throw new IllegalArgumentException("Lines count from 0, not " + line);
         }
         return new Item(text, detail, icon, color, line, null);
     }
 
-    /** The same, calling {@code onSelect} on the plugin's thread when clicked. Instead of {@link #jumpTo}. */
-    public Item onSelect(Runnable onSelect) {
+    /** The same, calling {@code onSelect} on the plugin's thread when clicked. Instead of {@link #withLine}. */
+    public Item withOnSelect(Runnable onSelect) {
         return new Item(text, detail, icon, color, -1, Objects.requireNonNull(onSelect));
     }
 
+    /** The first line. */
     public String text() {
         return text;
     }
 
+    /** The second, paler line, if it has one. */
     public Optional<String> detail() {
         return Optional.ofNullable(detail);
     }
 
+    /** The symbol in front of the text, if it has one. */
     public Optional<Icon> icon() {
         return Optional.ofNullable(icon);
     }
 
+    /** The color of the dot in front of the text, if it has one. */
     public Optional<Color> color() {
         return Optional.ofNullable(color);
     }
@@ -90,6 +95,7 @@ public final class Item {
         return line < 0 ? OptionalInt.empty() : OptionalInt.of(line);
     }
 
+    /** What it calls when clicked; empty if it goes to a line or does nothing. */
     public Optional<Runnable> onSelect() {
         return Optional.ofNullable(onSelect);
     }

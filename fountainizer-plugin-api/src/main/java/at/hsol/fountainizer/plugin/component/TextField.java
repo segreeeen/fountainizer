@@ -19,6 +19,7 @@ public final class TextField implements Component {
         this.prompt = prompt;
     }
 
+    /** A field for one line of text that follows {@code text} and sets it as the user types. */
     public static TextField of(Variable<String> text) {
         return new TextField(Objects.requireNonNull(text), null);
     }
@@ -33,6 +34,7 @@ public final class TextField implements Component {
         return text;
     }
 
+    /** What is shown pale while the field is empty, if anything. */
     public Optional<String> prompt() {
         return Optional.ofNullable(prompt);
     }

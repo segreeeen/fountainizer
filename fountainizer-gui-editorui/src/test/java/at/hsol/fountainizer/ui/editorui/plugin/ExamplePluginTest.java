@@ -153,7 +153,7 @@ class ExamplePluginTest {
             assertTrue(marks.getFirst().tooltip().isPresent());
 
             // a prefix changed in the settings is used at once, the old one no longer
-            plugin.thread().execute(() -> plugin.settings().getStringSetting("prefix.sound", "GERÄUSCH:")
+            plugin.thread().execute(() -> plugin.settings().stringSetting("prefix.sound", "GERÄUSCH:")
                     .set("SFX:"));
             waitFor(() -> types(ParserExtensions.shared().parse(OPTIONS, "INT. HAUS\n\nSFX: Donner\n"))
                     .contains(SOUND));

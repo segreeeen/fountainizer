@@ -386,7 +386,10 @@ context.ui().addPane(View.builder("waveform")
   `createAnchor`, `askForText`. Ereignisse heißen `on…` (`onRun`, `onChange`), Bedingungen `…When`
   (`enabledWhen`, `visibleWhen`).
 - Was einen Wert liest, heißt wie der Wert, wie bei Records: `text()`, `settings()`, `selectedParserResult()`.
-- Fabriken heißen `of` oder `builder`; Kopien mit einer Änderung `with…` (`Item.withDetail`).
+- Fabriken heißen `of` oder `builder`, oder wie das, was entsteht (`Text.heading`, `Shape.line`,
+  `Split.sideBySide`); Kopien mit einer Änderung `with…` (`Item.withDetail`, `Item.withOnSelect`).
+- Wahrheitswerte heißen `is…` oder `has…` (`isEditable()`, `hasScript()`), außer bei Records, deren Felder sie
+  sind.
 
 ## 7. Die Plugin-API: Oberfläche
 
@@ -461,7 +464,7 @@ Die Vorschau ist nicht erweiterbar (Abschnitt 2).
 ```java
 Value<List<Item>> sounds = context.scripts().selectedParserResult()
         .map(result -> result.map(Sounds::of).orElse(List.of()).stream()
-                .map(sound -> Item.of(sound.text()).withDetail(sound.scene()).jumpTo(sound.line()))
+                .map(sound -> Item.of(sound.text()).withDetail(sound.scene()).withLine(sound.line()))
                 .toList());
 context.ui().addDetailsView(View.builder("sounds")
         .setName(messages.getString("view.sounds"))
@@ -480,8 +483,8 @@ context.ui().addPane(...)                            // eigener Bereich, gleiche
   in jedem Fenster steht sie für dessen ausgewähltes Skript (8.1). Eine Liste, die nicht vom Skript abhängt (z. B.
   die Teilnehmer einer Sitzung), kommt aus einer eigenen `Variable`.
 - Ein `Item` hat einen Text, optional eine zweite Zeile (`detail`), ein Symbol und eine Farbe (z. B. die einer
-  Person): `withDetail`, `withIcon`, `withColor`. Ein Klick springt im Skript zu `jumpTo(zeile)` oder ruft
-  `onSelect` auf dem Thread des Plugins auf.
+  Person): `withDetail`, `withIcon`, `withColor`. Ein Klick springt im Skript zu `withLine(zeile)` oder ruft
+  `withOnSelect(...)` auf dem Thread des Plugins auf.
   Rechtsklick zeigt die Aktionen, die das Plugin der Liste gibt (`withItemActions(...)`, mit dem Eintrag im
   `ActionContext`). Aussehen, Filterfeld und Tastatur sind die der eingebauten Listen (Szenen, Figuren, Notizen).
 - Eigene Bereiche verhalten sich wie die eingebauten: andocken an jede Seite, schweben, einklappen, Platz merken
@@ -500,7 +503,7 @@ Value<String> words = context.scripts().selectedParserResult()
         .map(result -> result.map(r -> messages.get(MessageKey.STATUS, WordCount.of(r).total())).orElse(""));
 context.ui().addStatusItem(StatusItem.builder("words")
         .showText(words)
-        .visibleWhen(context.settings().getBooleanSetting("visible", true))
+        .visibleWhen(context.settings().booleanSetting("visible", true))
         .build());
 ```
 
@@ -519,13 +522,13 @@ Einstellungen (8.8) verbunden sind.
 
 ```java
 PluginSettings settings = context.settings();
-Variable<Boolean> cloud = settings.getBooleanSetting("cloud", false);
+Variable<Boolean> cloud = settings.booleanSetting("cloud", false);
 // mics: ein Value<List<Choice>> mit den Mikrofonen, den das Plugin nachführt; downloadModel: eine Aktion (7.1)
 context.ui().addSettingsTab(messages.getString("settings.tab"), Form.builder()
         .add(messages.getString("settings.language"),
-                ChoiceField.of(settings.getStringSetting("language", "de"), LANGUAGES))
+                ChoiceField.of(settings.stringSetting("language", "de"), LANGUAGES))
         .add(messages.getString("settings.microphone"),
-                ChoiceField.of(settings.getStringSetting("microphone", ""), mics))
+                ChoiceField.of(settings.stringSetting("microphone", ""), mics))
         .addCheckbox(messages.getString("settings.cloud"), cloud)
         .add(messages.getString("settings.apiKey"), SecretField.of("apiKey").enabledWhen(cloud))
         .add(Button.of(downloadModel))
@@ -533,7 +536,7 @@ context.ui().addSettingsTab(messages.getString("settings.tab"), Form.builder()
 ```
 
 - Ein Formular hat Zeilen: `add(beschriftung, baustein)` (links die Beschriftung, rechts das Feld), `add(baustein)`
-  (über die ganze Breite), `addCheckbox(text, variable)`, `addHeading(text)`, `addText(text)` (erklärend). Jeder
+  (über die ganze Breite), `addCheckbox(text, variable)`, `addHeading(text)`, `addExplanation(text)` (erklärend). Jeder
   Baustein (7.8) kann ein Feld sein; `enabledWhen` und `visibleWhen` am Feld gelten für die ganze Zeile samt
   Beschriftung.
 
@@ -679,9 +682,10 @@ Ein Skript ist ein **`ScriptHandle`**:
 | `text()` | der ganze Text, wie im Editor |
 | `parsed()` | das letzte Ergebnis des Parsers (`ParserResult`), im Hintergrund geparst; Ereignis `onParsed` |
 | `outline()` | Szenen und Figuren als fertige Daten (Name, Takes, Zeilen), wie die Skript-Details sie zeigen |
-| `lineTypeAt(position)` | Zeilentyp an einer Stelle, auch eigene Typen (9.2) |
+| `lineAt(position)` | die Zeile des letzten Parser-Ergebnisses an einer Stelle: ihr Typ, auch eigene Typen (9.2); leer, solange die Zeile noch nicht geparst ist |
 | `cursor()`, `selection()` | Position des Cursors; Auswahl als `Selection(version, cursor, from, to)`, mit der Version, auf die sich die Positionen beziehen; Ereignis `onSelectionChange`; setzen mit `select(from, to)` |
-| `characterDetails()` | die Angaben zu Figuren (Geschlecht, Eigenschaften, Hintergrund, ignorierte Tippfehler) als Daten; ändern mit `setCharacterDetails(...)` als ein Schritt zum Rückgängigmachen; Ereignis bei Änderung |
+| `characterDetails()` | die Angaben zu Figuren (Geschlecht, Eigenschaften, Hintergrund, ignorierte Tippfehler) als Daten; ändern mit `setCharacterDetails(...)`, wie im Editor ohne Schritt zum Rückgängigmachen; Ereignis `onCharacterDetailsChange` |
+| `scriptOptions()` | die Optionen des Skripts aus dem Block am Ende (Druck, verwendete Plugins), nur lesend; Ereignis `onScriptOptionsChange` |
 | `setEditable(boolean)` | nur lesen, z. B. für Zuschauer oder ohne Verbindung; im Tab sichtbar |
 | `addCursor(version, position, name, color)` | ein Cursor einer anderen Person (7.6) |
 | `isClosed()` | danach sind alle Aufrufe wirkungslos |
@@ -730,7 +734,8 @@ Für gemeinsames Bearbeiten muss ein Plugin **jede** Änderung genau kennen und 
 - **Anker:** `createAnchor(version, position, Gravity)` gibt einen `Anchor`, der mit dem Text wandert; `position()`
   sagt, wo er jetzt steht. `Gravity.LEFT` bleibt vor Text, der genau an seiner Stelle eingefügt wird, `RIGHT` dahinter
   (wie in energa). Wird der Text um den Anker gelöscht, steht er an der Stelle der Löschung. Anker gelten, bis das
-  Skript geschlossen oder der Anker freigegeben wird (`release()`).
+  Skript oder der Anker geschlossen wird (`close()`). Anker, Markierungen von Hand und Cursor anderer Personen sind
+  `Registration`s: Sie enden mit `close()`, `isClosed()` sagt, ob sie geendet haben.
 
 ### 8.4 Vorläufiger Text
 
@@ -788,12 +793,12 @@ der Printer (`ByteArrayPrinter`, `StringPrinter`) lassen sich direkt verwenden.
 ### 8.8 Einstellungen, Daten, Geheimnisse, Texte
 
 - `settings()` – eigene Einstellungen; gespeichert in der Einstellungsdatei des Editors unter `plugin.<id>.`, also
-  mit der Sitzung, den Tastenkürzeln usw. `getBooleanSetting(key, vorgabe)`, `getIntegerSetting`, `getStringSetting`
+  mit der Sitzung, den Tastenkürzeln usw. `booleanSetting(key, vorgabe)`, `integerSetting`, `stringSetting`
   geben
   eine `Variable` (6.4) mit dem gespeicherten Wert (sonst der Vorgabe), und jede Änderung wird gespeichert. Derselbe
   Schlüssel gibt immer dieselbe `Variable`, so sehen alle Teile des Plugins denselben Wert; ein Umschalter (7.1),
   eine Sichtbarkeit (7.4) oder ein Feld (7.5) bekommt sie direkt:
-  `.toggleWith(context.settings().getBooleanSetting("visible", true))`.
+  `.toggleWith(context.settings().booleanSetting("visible", true))`.
 - `dataDirectory()` – `~/.fountainizer/plugin-data/<id>/`, z. B. für Sprachmodelle; bleibt bei Updates.
 - `secrets()` – Geheimnisse wie API-Schlüssel und Anmeldedaten, getrennt von den Einstellungen in
   `plugin-data/<id>/secrets.properties`, nur für den Benutzer lesbar (unter Linux und macOS Rechte 600; unter

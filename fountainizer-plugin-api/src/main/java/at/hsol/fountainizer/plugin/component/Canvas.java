@@ -30,10 +30,12 @@ public final class Canvas implements Component {
         this.onKey = onKey;
     }
 
+    /** A canvas that shows {@code drawing} and draws it again when it changes. */
     public static Canvas of(Value<Drawing> drawing) {
         return new Canvas(drawing, null, null);
     }
 
+    /** A canvas that shows {@code drawing}, which does not change. */
     public static Canvas of(Drawing drawing) {
         return of(Value.of(Objects.requireNonNull(drawing)));
     }
@@ -48,14 +50,17 @@ public final class Canvas implements Component {
         return new Canvas(drawing, onMouse, Objects.requireNonNull(onKey));
     }
 
+    /** What it shows. */
     public Value<Drawing> drawing() {
         return drawing;
     }
 
+    /** What is told about the mouse, if anything. */
     public Optional<Consumer<CanvasMouseEvent>> onMouse() {
         return Optional.ofNullable(onMouse);
     }
 
+    /** What is told about the keyboard, if anything. */
     public Optional<Consumer<CanvasKeyEvent>> onKey() {
         return Optional.ofNullable(onKey);
     }

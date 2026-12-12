@@ -26,10 +26,12 @@ public final class Link implements Component {
         return new Link(Objects.requireNonNull(text), address);
     }
 
+    /** The text shown. */
     public String text() {
         return text;
     }
 
+    /** The address it opens in the browser. */
     public URI address() {
         return address;
     }

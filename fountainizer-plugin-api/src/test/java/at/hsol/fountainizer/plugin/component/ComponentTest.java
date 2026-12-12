@@ -55,7 +55,7 @@ class ComponentTest {
         assertThrows(IllegalArgumentException.class, () -> Tabs.of());
         assertThrows(NullPointerException.class, () -> Column.of(Text.of("a"), null));
         assertThrows(IllegalArgumentException.class, () -> Link.of("x", URI.create("file:///etc/passwd")));
-        assertThrows(IllegalArgumentException.class, () -> Item.of("x").jumpTo(-1));
+        assertThrows(IllegalArgumentException.class, () -> Item.of("x").withLine(-1));
         assertThrows(IllegalArgumentException.class, () -> Color.hex("red"));
         assertThrows(IllegalArgumentException.class, () -> Color.rgb(0, 256, 0));
     }
@@ -80,8 +80,8 @@ class ComponentTest {
 
     @Test
     void anItemGoesToALineOrCallsCodeButNotBoth() {
-        Item jumping = Item.of("Szene").onSelect(() -> { }).jumpTo(4);
-        Item calling = Item.of("Szene").jumpTo(4).onSelect(() -> { });
+        Item jumping = Item.of("Szene").withOnSelect(() -> { }).withLine(4);
+        Item calling = Item.of("Szene").withLine(4).withOnSelect(() -> { });
 
         assertEquals(4, jumping.line().orElseThrow());
         assertTrue(jumping.onSelect().isEmpty());

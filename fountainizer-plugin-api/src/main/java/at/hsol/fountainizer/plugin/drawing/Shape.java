@@ -8,7 +8,7 @@ import java.util.Optional;
 
 /**
  * A shape of a {@link Drawing}: a line, a rectangle, a circle, a path or a text, in the units of the drawing. Made
- * with the factories; {@link #fill}, {@link #stroke} and {@link #id} give a copy with that changed.
+ * with the factories; {@link #withFill}, {@link #withStroke} and {@link #id} give a copy with that changed.
  * <p>
  * A line has a stroke in the color of the text, one unit wide; the other shapes are filled with the color of the
  * text. Colors of the palette change with the palette.
@@ -96,7 +96,7 @@ public final class Shape {
     }
 
     /** The same, filled with {@code color}; null for no fill. */
-    public Shape fill(Color color) {
+    public Shape withFill(Color color) {
         return new Shape(kind, numbers, content, color, stroke, strokeWidth, id);
     }
 
@@ -105,7 +105,7 @@ public final class Shape {
      *
      * @throws IllegalArgumentException if the width is negative
      */
-    public Shape stroke(Color color, double width) {
+    public Shape withStroke(Color color, double width) {
         if (width < 0 || !Double.isFinite(width)) {
             throw new IllegalArgumentException("An outline is not " + width + " wide");
         }
@@ -113,10 +113,11 @@ public final class Shape {
     }
 
     /** The same, with {@code id}: mouse events on it name it in {@link CanvasMouseEvent#shapeId()}. */
-    public Shape id(String id) {
+    public Shape withId(String id) {
         return new Shape(kind, numbers, content, fill, stroke, strokeWidth, Objects.requireNonNull(id));
     }
 
+    /** What kind of shape it is. */
     public Kind kind() {
         return kind;
     }
@@ -134,18 +135,22 @@ public final class Shape {
         return Optional.ofNullable(content);
     }
 
+    /** The color it is filled with, if any. */
     public Optional<Color> fillColor() {
         return Optional.ofNullable(fill);
     }
 
+    /** The color of its outline, if it has one. */
     public Optional<Color> strokeColor() {
         return Optional.ofNullable(stroke);
     }
 
+    /** The width of its outline, in the units of the drawing. */
     public double strokeWidth() {
         return strokeWidth;
     }
 
+    /** The name that mouse events on it give, if it has one. */
     public Optional<String> id() {
         return Optional.ofNullable(id);
     }

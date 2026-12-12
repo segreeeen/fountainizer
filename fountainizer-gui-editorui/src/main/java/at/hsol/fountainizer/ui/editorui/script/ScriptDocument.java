@@ -94,6 +94,11 @@ public final class ScriptDocument {
      * either.
      */
     private final Map<String, String> blockEntries = new LinkedHashMap<>();
+    /** The details of the characters as a list, new after every change; for those that follow them. */
+    private final ReadOnlyObjectWrapper<List<CharacterDetails>> characterDetailsList =
+            new ReadOnlyObjectWrapper<>(List.of());
+    /** The options of the script, new after every change; for those that follow them. */
+    private final ReadOnlyObjectWrapper<ScriptOptions> optionsValue = new ReadOnlyObjectWrapper<>(ScriptOptions.DEFAULTS);
     /** Null while the script was never saved, and for a script of a source. */
     private Path file;
     /** The source of a plugin the script comes from; null for others. */
@@ -202,7 +207,24 @@ public final class ScriptDocument {
             }
         }
         view.useBlock(blockEntries, List.copyOf(characterDetails.values()));
+        publishBlock();
         return script;
+    }
+
+    /** Tells those that follow them the details of the characters and the options as they are now. */
+    private void publishBlock() {
+        characterDetailsList.set(List.copyOf(characterDetails.values()));
+        optionsValue.set(options());
+    }
+
+    /** The details of the characters, in the order of the block; a new list after every change. */
+    public ReadOnlyObjectProperty<List<CharacterDetails>> characterDetailsProperty() {
+        return characterDetailsList.getReadOnlyProperty();
+    }
+
+    /** The options of the script; new after every change. */
+    public ReadOnlyObjectProperty<ScriptOptions> optionsProperty() {
+        return optionsValue.getReadOnlyProperty();
     }
 
     /** The options of the script, from the block at its end. */
@@ -309,6 +331,7 @@ public final class ScriptDocument {
     /** What the block at the end holds has changed: the script is parsed again and counts as changed. */
     private void blockChanged() {
         view.useBlock(blockEntries, List.copyOf(characterDetails.values()));
+        publishBlock();
         editsSinceBackup++;
         editsSinceVersion++;
         updateName();

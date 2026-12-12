@@ -16,6 +16,7 @@ public final class Choice {
         this.text = Objects.requireNonNull(text);
     }
 
+    /** A choice that writes {@code value} into the variable and shows {@code text}. */
     public static Choice of(String value, String text) {
         return new Choice(value, text);
     }

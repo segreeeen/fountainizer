@@ -52,10 +52,12 @@ public final class Button implements Component {
         return new Button(text, Objects.requireNonNull(icon), onClick, action);
     }
 
+    /** The text on the button. */
     public String text() {
         return text;
     }
 
+    /** The symbol in front of the text, if it has one. */
     public Optional<Icon> icon() {
         return Optional.ofNullable(icon);
     }

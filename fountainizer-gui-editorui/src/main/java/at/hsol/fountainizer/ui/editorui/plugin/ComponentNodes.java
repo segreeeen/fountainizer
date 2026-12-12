@@ -398,14 +398,14 @@ final class ComponentNodes {
 
     private Node section(Section section) {
         TitledPane pane = styled(new TitledPane(section.heading(), node(section.content())), "section");
-        pane.setExpanded(section.expanded());
+        pane.setExpanded(section.isExpanded());
         pane.setAnimated(false);
         return pane;
     }
 
     private Node split(Split split) {
         SplitPane pane = styled(new SplitPane(node(split.first()), node(split.second())), "split");
-        pane.setOrientation(split.vertical() ? Orientation.VERTICAL : Orientation.HORIZONTAL);
+        pane.setOrientation(split.isVertical() ? Orientation.VERTICAL : Orientation.HORIZONTAL);
         pane.setDividerPositions(split.position());
         return pane;
     }

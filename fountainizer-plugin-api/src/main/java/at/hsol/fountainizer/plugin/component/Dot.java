@@ -13,6 +13,7 @@ public final class Dot implements Component {
         this.color = Objects.requireNonNull(color);
     }
 
+    /** A dot in {@code color}. */
     public static Dot of(Color color) {
         return new Dot(Value.of(Objects.requireNonNull(color)));
     }
@@ -22,6 +23,7 @@ public final class Dot implements Component {
         return new Dot(color);
     }
 
+    /** The color; null is shown as no dot. */
     public Value<Color> color() {
         return color;
     }

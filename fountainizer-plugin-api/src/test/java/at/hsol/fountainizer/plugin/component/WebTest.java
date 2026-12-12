@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.plugin.component;
 
 import at.hsol.fountainizer.plugin.Registration;
+import at.hsol.fountainizer.plugin.internal.WebAccess;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ class WebTest {
         Web web = Web.html("<p>x</p>").build();
         List<String> page = new ArrayList<>();
         web.post("before");
-        Registration listening = web.posts().listen(page::add);
+        Registration listening = WebAccess.posts(web).listen(page::add);
         web.post("one");
         listening.close();
         web.post("after");

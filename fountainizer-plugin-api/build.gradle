@@ -9,7 +9,7 @@ version = '1.0.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
-    // The versions of the API published so far, for japicmp (below): for now only in Maven Local
+    // The versions of the API published so far, for japicmp (below), come from Maven Local
     mavenLocal {
         content {
             includeGroup 'at.hsol'
@@ -18,7 +18,7 @@ repositories {
 }
 
 dependencies {
-    // ParserResult and the other types of the parser are part of the plugin API (spec, 6.3)
+    // ParserResult and the other types of the parser are part of the plugin API
     api project(':fountainizer-api')
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.8.1'
@@ -33,7 +33,7 @@ java {
     withSourcesJar() // so that plugin authors see the documentation in their IDE
 }
 
-// Plugins compile against it (plugin spec, 4.2): ./gradlew publishToMavenLocal
+// Plugins compile against it: ./gradlew publishToMavenLocal
 publishing {
     publications {
         maven(MavenPublication) {
@@ -42,9 +42,9 @@ publishing {
     }
 }
 
-// Compatibility within a major version (plugin spec, 5.3): japicmp compares the API with the version last published,
-// named in gradle.properties as pluginApiBaseline. Until 1.0 is published there is nothing to compare, and the
-// check is skipped; it can also be tried once with -PpluginApiBaseline=<version>.
+// Compatibility within a major version: japicmp compares the API with the version last published,
+// named in gradle.properties as pluginApiBaseline. Without it there is nothing to compare, and the check is
+// skipped; it can also be tried once with -PpluginApiBaseline=<version>.
 def baseline = providers.gradleProperty('pluginApiBaseline').getOrElse('')
 def baselineApi = configurations.detachedConfiguration()
 if (!baseline.isEmpty()) {
@@ -85,4 +85,95 @@ def checkApiImplemented = tasks.register('checkApiForPlugins', me.champeau.gradl
 
 tasks.named('check') {
     dependsOn checkApiBinary, checkApiImplemented
+}
+
+// The documentation has no broken references or HTML: a mistake fails the build. Tags such as @return are not
+// required, the comments say it in sentences.
+tasks.named('javadoc', Javadoc) {
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+    options.addBooleanOption('Xwerror', true)
+}
+
+// Every public type and member a plugin sees has a comment, so plugin authors never find a gap. Read with the
+// compiler: what Java writes itself (accessors of records, values() of enums), what overrides a documented method,
+// record components and canonical constructors of records (the @param of the record says them) and enum constants
+// (their names say them) need none.
+def checkApiDocs = tasks.register('checkApiDocs') {
+    description = 'Fails if a public type or member of the plugin API has no Javadoc'
+    def sources = fileTree('src/main/java') { include '**/*.java' }
+    def modulePath = configurations.compileClasspath
+    inputs.files(sources)
+    def layout = project.layout
+    doLast {
+        def compiler = javax.tools.ToolProvider.getSystemJavaCompiler()
+        def files = compiler.getStandardFileManager(null, null, null)
+        def units = files.getJavaFileObjectsFromFiles(sources.files)
+        // only errors matter here; the modules the API exports its internal package to are not on the path
+        def errors = []
+        def listener = { d -> if (d.kind == javax.tools.Diagnostic.Kind.ERROR) errors << d.toString() }
+                as javax.tools.DiagnosticListener
+        def task = (com.sun.source.util.JavacTask) compiler.getTask(null, files, listener,
+                ['-proc:none', '--module-path', modulePath.asPath], null, units)
+        def parsed = task.parse()
+        task.analyze()
+        if (!errors.isEmpty()) {
+            throw new GradleException('The plugin API does not compile:\n' + errors.join('\n'))
+        }
+        def elements = task.elements
+        def trees = com.sun.source.util.Trees.instance(task)
+        def missing = []
+        def isPublic = { e -> e.modifiers.contains(javax.lang.model.element.Modifier.PUBLIC) ||
+                e.modifiers.contains(javax.lang.model.element.Modifier.PROTECTED) ||
+                (e.enclosingElement?.kind?.isInterface()
+                        && !e.modifiers.contains(javax.lang.model.element.Modifier.PRIVATE)) }
+        def overrides = { e ->
+            def type = e.enclosingElement
+            def supers = task.types.directSupertypes(type.asType())
+            def seen = [] as Set
+            def queue = new ArrayList(supers)
+            while (!queue.isEmpty()) {
+                def t = queue.remove(0)
+                def element = task.types.asElement(t)
+                if (element == null || !seen.add(element)) continue
+                if (element.enclosedElements.any { it.kind == javax.lang.model.element.ElementKind.METHOD &&
+                        elements.overrides(e, it, type) }) return true
+                queue.addAll(task.types.directSupertypes(t))
+            }
+            false
+        }
+        def visit
+        visit = { javax.lang.model.element.TypeElement type ->
+            if (!isPublic(type)) return
+            if (elements.getDocComment(type) == null) missing << type.qualifiedName.toString()
+            type.enclosedElements.each { member ->
+                if (member instanceof javax.lang.model.element.TypeElement) { visit(member); return }
+                if (!isPublic(member) || trees.getPath(member) == null) return // what Java writes itself
+                if (member.kind in [javax.lang.model.element.ElementKind.RECORD_COMPONENT,
+                                    javax.lang.model.element.ElementKind.ENUM_CONSTANT]) return
+                if (member.kind == javax.lang.model.element.ElementKind.METHOD && overrides(member)) return
+                if (member.kind == javax.lang.model.element.ElementKind.CONSTRUCTOR && type.kind ==
+                        javax.lang.model.element.ElementKind.RECORD && member.parameters*.asType()*.toString() ==
+                        type.recordComponents*.asType()*.toString()) return
+                if (elements.getDocComment(member) == null) missing << "${type.qualifiedName}.${member}"
+            }
+        }
+        parsed.each { cu ->
+            def path = cu.sourceFile.toUri().path
+            if (path.contains('/internal/') || path.endsWith('module-info.java')) return
+            cu.typeDecls.each { decl ->
+                def element = trees.getElement(trees.getPath(cu, decl))
+                if (element instanceof javax.lang.model.element.TypeElement) visit(element)
+            }
+        }
+        def report = layout.buildDirectory.file('reports/api-docs.txt').get().asFile
+        report.parentFile.mkdirs()
+        report.text = missing.join('\n') + '\n'
+        if (!missing.isEmpty()) {
+            throw new GradleException("${missing.size()} public types and members have no Javadoc, see $report")
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn checkApiDocs
 }

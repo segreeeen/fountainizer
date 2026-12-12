@@ -15,4 +15,9 @@ public record MenuPlace(String id, boolean inMenuBar) implements Place {
     public MenuPlace {
         Objects.requireNonNull(id);
     }
+
+    @Override
+    public boolean isInMenuBar() {
+        return inMenuBar;
+    }
 }

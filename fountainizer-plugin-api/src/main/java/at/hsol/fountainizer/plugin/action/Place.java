@@ -36,5 +36,5 @@ public sealed interface Place permits BuiltInPlace, MenuPlace {
     Place TAB_CONTEXT_MENU = BuiltInPlace.TAB_CONTEXT_MENU;
 
     /** Whether this place is a menu of the menu bar, or a submenu in one. */
-    boolean inMenuBar();
+    boolean isInMenuBar();
 }

@@ -17,7 +17,7 @@ import java.util.function.Function;
  * Table.of(people)
  *         .withColumn("Name", Person::name)
  *         .withColumn("Lines", person -> Integer.toString(person.lines()))
- *         .onSelect(person -> showDetails(person));
+ *         .withOnSelect(person -> showDetails(person));
  * }</pre>
  *
  * @param <T> what a row is
@@ -35,6 +35,7 @@ public final class Table<T> implements Component {
             this.cells = cells;
         }
 
+        /** The thing this row shows. */
         public T item() {
             return item;
         }
@@ -64,10 +65,15 @@ public final class Table<T> implements Component {
                 .toList());
     }
 
+    /**
+     * A table with a row for each of {@code rows}, following them when they change; the columns come with
+     * {@link #withColumn}.
+     */
     public static <T> Table<T> of(Value<List<T>> rows) {
         return new Table<>(Objects.requireNonNull(rows), List.of(), List.of(), null);
     }
 
+    /** A table with a row for each of {@code rows}, which do not change; the columns come with {@link #withColumn}. */
     public static <T> Table<T> of(List<T> rows) {
         return of(Value.of(Components.listOf(rows)));
     }
@@ -85,18 +91,21 @@ public final class Table<T> implements Component {
     }
 
     /** The same, calling {@code onSelect} on the plugin's thread with the row the user selects. */
-    public Table<T> onSelect(Consumer<? super T> onSelect) {
+    public Table<T> withOnSelect(Consumer<? super T> onSelect) {
         return new Table<>(items, headings, cells, Objects.requireNonNull(onSelect));
     }
 
+    /** The headings of the columns, from left to right. */
     public List<String> headings() {
         return headings;
     }
 
+    /** The rows with the text of each column; null is shown as an empty table. */
     public Value<List<Row<T>>> rows() {
         return rows;
     }
 
+    /** What is called with the row the user selects, if anything. */
     public Optional<Consumer<? super T>> onSelect() {
         return Optional.ofNullable(onSelect);
     }

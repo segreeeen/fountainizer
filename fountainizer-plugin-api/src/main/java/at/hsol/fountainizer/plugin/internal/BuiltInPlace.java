@@ -13,7 +13,7 @@ public enum BuiltInPlace implements Place {
     TAB_CONTEXT_MENU;
 
     @Override
-    public boolean inMenuBar() {
+    public boolean isInMenuBar() {
         return switch (this) {
             case FILE_MENU, EDIT_MENU, VIEW_MENU, PLUGINS_MENU -> true;
             case TOOLBAR, EDITOR_CONTEXT_MENU, TAB_CONTEXT_MENU -> false;

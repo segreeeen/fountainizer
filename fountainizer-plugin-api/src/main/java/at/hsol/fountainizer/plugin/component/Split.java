@@ -50,10 +50,11 @@ public final class Split implements Component {
     }
 
     /** Whether one is above the other. */
-    public boolean vertical() {
+    public boolean isVertical() {
         return vertical;
     }
 
+    /** Where the border is at first, from 0 at the left or top to 1 at the right or bottom. */
     public double position() {
         return position;
     }

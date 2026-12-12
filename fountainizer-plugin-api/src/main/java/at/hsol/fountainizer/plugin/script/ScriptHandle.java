@@ -1,6 +1,8 @@
 package at.hsol.fountainizer.plugin.script;
 
+import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.types.CharacterDetails;
 import at.hsol.fountainizer.plugin.Registration;
 import at.hsol.fountainizer.plugin.component.Color;
 
@@ -45,8 +47,42 @@ public interface ScriptHandle {
     /** {@code listener} gets each new parser result. */
     Registration onParsed(Consumer<ParserResult> listener);
 
+    /** The scenes and characters of the last result of the parser; {@link Outline#EMPTY} before the first. */
+    Outline outline();
+
+    /**
+     * The line of the last result of the parser at {@code position} of the current text: its type
+     * ({@link Line#getLineType()}), and for a type of a parser extension that type ({@link Line#getCustomType()}).
+     * Empty before the first result, and for a line the last result does not have yet: right after a change, the
+     * parse of it may still be on its way.
+     */
+    Optional<Line> lineAt(int position);
+
+    /**
+     * What is noted about the characters of the script (gender, traits, background, names that are not typos of
+     * them), in the order the script keeps them; characters without notes are not in the list.
+     */
+    List<CharacterDetails> characterDetails();
+
+    /**
+     * Notes {@code details} for its character, in place of what was noted about it; empty details take the notes
+     * away. The script counts as changed. As when the details are edited in the editor, undo does not take it back.
+     */
+    CompletableFuture<Void> setCharacterDetails(CharacterDetails details);
+
+    /** {@code listener} gets the details of all characters whenever they change. */
+    Registration onCharacterDetailsChange(Consumer<List<CharacterDetails>> listener);
+
+    /** The options of the script: what its print contains and which plugins it uses. */
+    ScriptOptions scriptOptions();
+
+    /** {@code listener} gets the options of the script whenever they change. */
+    Registration onScriptOptionsChange(Consumer<ScriptOptions> listener);
+
+    /** The position of the cursor in the text. */
     int cursor();
 
+    /** The cursor and the selection, with the version of the text their positions are in. */
     Selection selection();
 
     /** {@code listener} gets the cursor and the selection whenever they move. */

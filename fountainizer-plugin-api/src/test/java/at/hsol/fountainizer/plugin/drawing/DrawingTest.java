@@ -24,7 +24,7 @@ class DrawingTest {
         Shape line = Shape.line(0, 0, 10, 10);
         assertEquals(Optional.of(Color.TEXT), line.strokeColor());
         assertEquals(Optional.empty(), line.fillColor());
-        Shape block = Shape.rect(1, 2, 3, 4).fill(Color.ACCENT).stroke(Color.COMMENT, 0.5).id("sound-1");
+        Shape block = Shape.rect(1, 2, 3, 4).withFill(Color.ACCENT).withStroke(Color.COMMENT, 0.5).withId("sound-1");
         assertEquals(List.of(1.0, 2.0, 3.0, 4.0), block.numbers());
         assertEquals(Optional.of(Color.ACCENT), block.fillColor());
         assertEquals(0.5, block.strokeWidth());
@@ -38,6 +38,6 @@ class DrawingTest {
         assertThrows(IllegalArgumentException.class, () -> Shape.circle(0, 0, -1));
         assertThrows(IllegalArgumentException.class, () -> Shape.text(0, 0, "x", 0));
         assertThrows(IllegalArgumentException.class, () -> Shape.line(0, Double.POSITIVE_INFINITY, 1, 1));
-        assertThrows(IllegalArgumentException.class, () -> Shape.line(0, 0, 1, 1).stroke(Color.TEXT, -1));
+        assertThrows(IllegalArgumentException.class, () -> Shape.line(0, 0, 1, 1).withStroke(Color.TEXT, -1));
     }
 }

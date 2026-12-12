@@ -28,9 +28,9 @@ class StoredSettingsTest {
     void aSettingThatWasNeverSavedHasItsDefault() {
         StoredSettings settings = settings(new Properties());
 
-        assertEquals(true, settings.getBooleanSetting("visible", true).get());
-        assertEquals(12, settings.getIntegerSetting("size", 12).get());
-        assertEquals("words", settings.getStringSetting("unit", "words").get());
+        assertEquals(true, settings.booleanSetting("visible", true).get());
+        assertEquals(12, settings.integerSetting("size", 12).get());
+        assertEquals("words", settings.stringSetting("unit", "words").get());
     }
 
     @Test
@@ -42,8 +42,8 @@ class StoredSettingsTest {
 
         StoredSettings settings = settings(saved);
 
-        assertEquals(false, settings.getBooleanSetting("visible", true).get());
-        assertEquals(14, settings.getIntegerSetting("size", 12).get());
+        assertEquals(false, settings.booleanSetting("visible", true).get());
+        assertEquals(14, settings.integerSetting("size", 12).get());
     }
 
     @Test
@@ -54,13 +54,13 @@ class StoredSettingsTest {
 
         StoredSettings settings = settings(saved);
 
-        assertEquals(true, settings.getBooleanSetting("visible", true).get());
-        assertEquals(12, settings.getIntegerSetting("size", 12).get());
+        assertEquals(true, settings.booleanSetting("visible", true).get());
+        assertEquals(12, settings.integerSetting("size", 12).get());
     }
 
     @Test
     void aSettingIsSavedWhenThePluginSetsIt() throws IOException {
-        Variable<Boolean> visible = settings(new Properties()).getBooleanSetting("visible", true);
+        Variable<Boolean> visible = settings(new Properties()).booleanSetting("visible", true);
 
         visible.set(false);
 
@@ -72,8 +72,8 @@ class StoredSettingsTest {
     void aSettingAskedForAgainIsTheSameVariable() {
         StoredSettings settings = settings(new Properties());
 
-        assertSame(settings.getBooleanSetting("visible", true), settings.getBooleanSetting("visible", false));
-        assertThrows(IllegalArgumentException.class, () -> settings.getStringSetting("visible", "yes"));
-        assertThrows(IllegalArgumentException.class, () -> settings.getStringSetting("no spaces", "x"));
+        assertSame(settings.booleanSetting("visible", true), settings.booleanSetting("visible", false));
+        assertThrows(IllegalArgumentException.class, () -> settings.stringSetting("visible", "yes"));
+        assertThrows(IllegalArgumentException.class, () -> settings.stringSetting("no spaces", "x"));
     }
 }
