@@ -4,9 +4,11 @@ import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -16,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DockLayoutTest {
 
     private static final String PREVIEW = DockLayout.PREVIEW;
+    private static final Set<DockLayout.Side> ALL = EnumSet.allOf(DockLayout.Side.class);
 
     @Test
     void byDefaultThePreviewIsRightOfTheEditorHalfTheWidth() {
@@ -98,10 +101,14 @@ class DockLayoutTest {
 
     @Test
     void theNearestSideOfAPoint() {
-        assertEquals(DockLayout.Side.LEFT, DockLayout.Side.nearest(0.1, 0.5));
-        assertEquals(DockLayout.Side.RIGHT, DockLayout.Side.nearest(0.8, 0.4));
-        assertEquals(DockLayout.Side.TOP, DockLayout.Side.nearest(0.5, 0.05));
-        assertEquals(DockLayout.Side.BOTTOM, DockLayout.Side.nearest(0.3, 0.9));
+        assertEquals(DockLayout.Side.LEFT, DockLayout.Side.nearest(0.1, 0.5, ALL).orElseThrow());
+        assertEquals(DockLayout.Side.RIGHT, DockLayout.Side.nearest(0.8, 0.4, ALL).orElseThrow());
+        assertEquals(DockLayout.Side.TOP, DockLayout.Side.nearest(0.5, 0.05, ALL).orElseThrow());
+        assertEquals(DockLayout.Side.BOTTOM, DockLayout.Side.nearest(0.3, 0.9, ALL).orElseThrow());
+        // only the allowed sides: the search bar goes to the top or the bottom only
+        assertEquals(DockLayout.Side.TOP, DockLayout.Side.nearest(0.05, 0.3,
+                EnumSet.of(DockLayout.Side.TOP, DockLayout.Side.BOTTOM)).orElseThrow());
+        assertEquals(Optional.empty(), DockLayout.Side.nearest(0.5, 0.5, Set.of()));
     }
 
     @Test
@@ -156,5 +163,66 @@ class DockLayoutTest {
 
         assertEquals(List.of("plugin.sounds.list"), read.docked(DockLayout.Side.BOTTOM));
         assertEquals(layout.placement("plugin.sounds.list"), read.placement("plugin.sounds.list"));
+    }
+
+    /** The preview, the script details and the pane "a" stacked at the right, in this order. */
+    private static DockLayout threeAtTheRight() {
+        return DockLayout.defaults().knowing(List.of("a"))
+                .dockedAt(PREVIEW, DockLayout.Side.RIGHT, 0)
+                .dockedAt(DockLayout.DETAILS, DockLayout.Side.RIGHT, 1)
+                .dockedAt("a", DockLayout.Side.RIGHT, 2);
+    }
+
+    @Test
+    void aPaneMovesOnePlaceAtItsSide() {
+        DockLayout layout = threeAtTheRight();
+        assertEquals(List.of(PREVIEW, DockLayout.DETAILS, "a"), layout.docked(DockLayout.Side.RIGHT));
+
+        assertEquals(List.of(PREVIEW, "a", DockLayout.DETAILS), layout.moved(DockLayout.DETAILS, 1, id -> true)
+                .orElseThrow().docked(DockLayout.Side.RIGHT));
+        assertEquals(List.of(DockLayout.DETAILS, PREVIEW, "a"), layout.moved(DockLayout.DETAILS, -1, id -> true)
+                .orElseThrow().docked(DockLayout.Side.RIGHT));
+        assertEquals(Optional.empty(), layout.moved(PREVIEW, -1, id -> true), "the first goes no further back");
+        assertEquals(Optional.empty(), layout.moved("a", 1, id -> true), "the last goes no further on");
+    }
+
+    @Test
+    void aPaneMovesPastThePanesThatDoNotCount() {
+        DockLayout layout = threeAtTheRight();
+        // the script details are not in the window, or drawn otherwise: the move goes past them
+        assertEquals(List.of(DockLayout.DETAILS, "a", PREVIEW), layout.moved(PREVIEW, 1,
+                id -> !id.equals(DockLayout.DETAILS)).orElseThrow().docked(DockLayout.Side.RIGHT));
+        assertEquals(Optional.empty(), layout.moved(PREVIEW, 1, id -> false));
+    }
+
+    @Test
+    void aPaneAtTheTopMovesSideways() {
+        DockLayout layout = DockLayout.defaults().dockedAt(PREVIEW, DockLayout.Side.TOP, 0)
+                .dockedAt(DockLayout.DETAILS, DockLayout.Side.TOP, 1);
+        assertEquals(List.of(DockLayout.DETAILS, PREVIEW), layout.moved(PREVIEW, 1, id -> true).orElseThrow()
+                .docked(DockLayout.Side.TOP));
+    }
+
+    @Test
+    void aFloatingPaneDoesNotMove() {
+        DockLayout layout = threeAtTheRight().floating(DockLayout.DETAILS, null);
+        assertEquals(Optional.empty(), layout.moved(DockLayout.DETAILS, 1, id -> true));
+    }
+
+    @Test
+    void theOrderIsKept() {
+        Properties properties = new Properties();
+        threeAtTheRight().moved("a", -1, id -> true).orElseThrow().write(properties, "dock.");
+        assertEquals(List.of(PREVIEW, "a", DockLayout.DETAILS),
+                DockLayout.read(properties, "dock.").knowing(List.of("a")).docked(DockLayout.Side.RIGHT));
+    }
+
+    @Test
+    void aPaneAtASideItMayNotBeAtGoesToAnAllowedOne() {
+        DockLayout layout = DockLayout.defaults().shown(PREVIEW, false)
+                .within(PREVIEW, EnumSet.of(DockLayout.Side.BOTTOM, DockLayout.Side.LEFT));
+        assertEquals(DockLayout.Side.LEFT, layout.placement(PREVIEW).side(), "the first allowed side");
+        assertFalse(layout.placement(PREVIEW).shown(), "still hidden");
+        assertEquals(layout, layout.within(PREVIEW, EnumSet.of(DockLayout.Side.LEFT)));
     }
 }

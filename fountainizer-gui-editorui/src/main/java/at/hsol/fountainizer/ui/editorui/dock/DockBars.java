@@ -24,7 +24,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
@@ -60,7 +59,6 @@ public final class DockBars {
         void orient(boolean upright);
     }
 
-    private static final String MARKER_STYLE_CLASS = "dock-drop-marker";
     /** How far from the window a floating bar first is, if it never floated. */
     private static final double FLOATING_OFFSET = 60;
     /** How far the mouse must move with the button held to drag a bar, not click it. */
@@ -108,8 +106,8 @@ public final class DockBars {
     private final Stage owner;
     private final DockArea dock;
     private final BorderPane around = new BorderPane();
-    private final Region marker = new Region();
-    private final StackPane root = new StackPane(around, marker);
+    private final DropMarker marker = new DropMarker();
+    private final StackPane root = new StackPane(around, marker.node());
     private final Map<String, Entry> bars = new LinkedHashMap<>();
     /** While a docked bar is dragged by its grip: where the mouse was pressed, in the grip. */
     private final Map<String, Point2D> pressedAt = new HashMap<>();
@@ -122,10 +120,6 @@ public final class DockBars {
         this.owner = owner;
         this.dock = dock;
         around.setCenter(dock.node());
-        marker.getStyleClass().add(MARKER_STYLE_CLASS);
-        marker.setManaged(false);
-        marker.setMouseTransparent(true);
-        marker.setVisible(false);
         dock.onUse(this::rebuild); // another layout, e.g. reset
         owner.showingProperty().addListener((observable, was, showing) -> {
             if (showing) {
@@ -164,7 +158,8 @@ public final class DockBars {
         Map<DockLayout.Side, List<Node>> docked = new HashMap<>();
         for (Entry entry : bars.values()) { // a loop: it places each bar and collects them by side
             DockLayout.BarPlacement placement = placement(entry.id);
-            DockLayout.Side side = entry.sides.contains(placement.side()) ? placement.side() : DockLayout.Side.TOP;
+            DockLayout.Side side = entry.sides.contains(placement.side()) ? placement.side()
+                    : Stream.of(DockLayout.Side.values()).filter(entry.sides::contains).findFirst().orElseThrow();
             boolean floating = placement.shown() && placement.floating();
             if (entry.window != null && !floating) {
                 closeWindow(entry);
@@ -294,13 +289,14 @@ public final class DockBars {
                 entry.window.setY(event.getScreenY() - pressed.getY());
             } else {
                 sideAt(entry, event.getScreenX(), event.getScreenY())
-                        .ifPresentOrElse(this::showMarker, () -> marker.setVisible(false));
+                        .ifPresentOrElse(side -> marker.showStrip(side, root.getWidth(), root.getHeight(),
+                                MARKER_THICKNESS), marker::hide);
             }
             event.consume();
         });
         entry.grip.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> {
             Point2D pressed = pressedAt.remove(entry.id);
-            marker.setVisible(false);
+            marker.hide();
             if (pressed == null) {
                 return;
             }
@@ -329,25 +325,6 @@ public final class DockBars {
         if (local == null || local.getX() < 0 || local.getY() < 0 || local.getX() > width || local.getY() > height) {
             return Optional.empty();
         }
-        Map<DockLayout.Side, Double> distance = new HashMap<>();
-        distance.put(DockLayout.Side.LEFT, local.getX() / width);
-        distance.put(DockLayout.Side.RIGHT, 1 - local.getX() / width);
-        distance.put(DockLayout.Side.TOP, local.getY() / height);
-        distance.put(DockLayout.Side.BOTTOM, 1 - local.getY() / height);
-        return distance.entrySet().stream().filter(side -> entry.sides.contains(side.getKey()))
-                .min(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
-    }
-
-    /** A strip along the side where the bar would go. */
-    private void showMarker(DockLayout.Side side) {
-        double width = root.getWidth();
-        double height = root.getHeight();
-        switch (side) {
-            case TOP -> marker.resizeRelocate(0, 0, width, MARKER_THICKNESS);
-            case BOTTOM -> marker.resizeRelocate(0, height - MARKER_THICKNESS, width, MARKER_THICKNESS);
-            case LEFT -> marker.resizeRelocate(0, 0, MARKER_THICKNESS, height);
-            case RIGHT -> marker.resizeRelocate(width - MARKER_THICKNESS, 0, MARKER_THICKNESS, height);
-        }
-        marker.setVisible(true);
+        return DockLayout.Side.nearest(local.getX() / width, local.getY() / height, entry.sides);
     }
 }
