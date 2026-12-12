@@ -3,10 +3,12 @@ package at.hsol.fountainizer.ui.editorui.script;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.hsol.fountainizer.core.api.parser.extension.TitlePageField;
 import at.hsol.fountainizer.parser.FountainParserFactory;
+import at.hsol.fountainizer.ui.editorui.editor.CustomMarkupLook;
 import at.hsol.fountainizer.ui.editorui.editor.CustomTypeLook;
 import at.hsol.fountainizer.ui.editorui.extension.Registration;
 import at.hsol.fountainizer.ui.editorui.text.TitlePage;
@@ -36,7 +38,7 @@ public final class ParserExtensions {
     /** The color in the editor of a type that is given none: that of action. */
     static final String DEFAULT_COLOR = "-fe-action";
 
-    /** An active extension, the colors of its types by their ids, and who is told when it fails. */
+    /** An active extension, the colors of its types and markup by their ids, and who is told when it fails. */
     private record Entry(ParserExtension extension, Map<String, String> colors,
                          Consumer<ParserExtensionException> failed) {
     }
@@ -54,7 +56,7 @@ public final class ParserExtensions {
     }
 
     /**
-     * Adds {@code extension} with the color of action for all its types; see
+     * Adds {@code extension} with the color of action for all its types, and its markup in the color of its lines; see
      * {@link #add(ParserExtension, Map, Consumer)}.
      */
     public Registration add(ParserExtension extension, Consumer<ParserExtensionException> failed) {
@@ -64,20 +66,22 @@ public final class ParserExtensions {
     /**
      * Adds {@code extension}; the open scripts are parsed again.
      *
-     * @param colors the colors of its types in the editor, by the ids of the types, as CSS colors; a type that is not
-     *               in it has the color of action
+     * @param colors the colors of its types and its markup in the editor, by their ids, as CSS colors; a type that is
+     *               not in it has the color of action, the text of a markup that is not in it the color of its line
+     *               (that of notes if the markup is hidden)
      * @param failed told, on the thread that parsed, when the extension throws while parsing; it is taken away then
      * @return takes the extension away again
-     * @throws IllegalArgumentException if an extension with the same id is active, or a key of {@code colors} is not
-     *                                  the id of a type of the extension
+     * @throws IllegalArgumentException if an extension with the same id is active, or a key of {@code colors} is
+     *                                  neither the id of a type nor of a markup of the extension
      */
     public Registration add(ParserExtension extension, Map<String, String> colors,
                             Consumer<ParserExtensionException> failed) {
-        Set<String> typeIds = extension.lineTypes().stream().map(CustomLineType::id).collect(Collectors.toSet());
+        Set<String> ids = extension.lineTypes().stream().map(CustomLineType::id).collect(Collectors.toCollection(HashSet::new));
+        extension.inlineMarkups().forEach(markup -> ids.add(markup.id()));
         for (String id : colors.keySet()) {
-            if (!typeIds.contains(id)) {
-                throw new IllegalArgumentException("A color is given for " + id + ", which is not a line type of the "
-                        + "parser extension " + extension.id());
+            if (!ids.contains(id)) {
+                throw new IllegalArgumentException("A color is given for " + id + ", which is neither a line type nor "
+                        + "a markup of the parser extension " + extension.id());
             }
         }
         Entry entry = new Entry(extension, Map.copyOf(colors), failed);
@@ -108,6 +112,20 @@ public final class ParserExtensions {
         for (Entry entry : active) {
             for (CustomLineType type : entry.extension().lineTypes()) {
                 looks.add(new CustomTypeLook(type, entry.colors().getOrDefault(type.id(), DEFAULT_COLOR)));
+            }
+        }
+        return looks;
+    }
+
+    /**
+     * The markup of the active extensions with the colors given to them, extension by extension in the order of their
+     * ids: the order in which the parser tries them.
+     */
+    public List<CustomMarkupLook> customMarkups() {
+        List<CustomMarkupLook> looks = new ArrayList<>();
+        for (Entry entry : active) {
+            for (InlineMarkup markup : entry.extension().inlineMarkups()) {
+                looks.add(new CustomMarkupLook(markup, Optional.ofNullable(entry.colors().get(markup.id()))));
             }
         }
         return looks;

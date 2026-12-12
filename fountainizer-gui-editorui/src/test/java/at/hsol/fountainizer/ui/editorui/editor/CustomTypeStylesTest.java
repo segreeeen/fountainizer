@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.editorui.editor;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.Content;
 import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.hsol.fountainizer.core.api.parser.extension.LineRule;
 import at.hsol.fountainizer.core.api.parser.extension.Match;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
@@ -56,7 +57,7 @@ class CustomTypeStylesTest {
     @Test
     void eachTypeHasItsColorAndTheEmphasisItIsPrintedWith() {
         String css = CustomTypeStyles.highlightCss(List.of(new CustomTypeLook(SOUND, "-fe-transition"),
-                new CustomTypeLook(NOTE, "#3a7bd5")));
+                new CustomTypeLook(NOTE, "#3a7bd5")), List.of());
         String sound = css.substring(css.indexOf(".line-custom-radio_sound"), css.indexOf(".line-custom-radio_note"));
         String note = css.substring(css.indexOf(".line-custom-radio_note"));
         assertTrue(sound.contains("-fx-fill: -fe-transition;") && sound.contains("-fx-font-weight: bold;"), sound);
@@ -79,5 +80,18 @@ class CustomTypeStylesTest {
         assertTrue(rule.contains(String.format(java.util.Locale.ROOT, "-fx-padding: %.1fpx 0.0px 0.0px %.1fpx;",
                 12 * scale, 108 * scale)), rule);
         assertTrue(rule.contains("-fx-text-alignment: left;"), rule);
+    }
+
+    @Test
+    void markupHasTheColorGivenToItAfterTheTypes() {
+        InlineMarkup direction = InlineMarkup.of("radio.direction", "{{", "}}", InlineMarkup.Style.ITALIC);
+        InlineMarkup aside = InlineMarkup.of("radio.aside", "<<", ">>", InlineMarkup.Style.HIDDEN);
+        String css = CustomTypeStyles.highlightCss(List.of(new CustomTypeLook(SOUND, "-fe-transition")),
+                List.of(new CustomMarkupLook(direction, Optional.of("-fe-heading")),
+                        new CustomMarkupLook(aside, Optional.empty())));
+        int markup = css.indexOf(".markup-custom-radio_direction {");
+        assertTrue(markup > css.indexOf(".line-custom-radio_sound"), "the color of the markup wins: " + css);
+        assertTrue(css.substring(markup).contains("-fx-fill: -fe-heading;"), css);
+        assertFalse(css.contains("markup-custom-radio_aside"), "without a color the markup has no rule: " + css);
     }
 }

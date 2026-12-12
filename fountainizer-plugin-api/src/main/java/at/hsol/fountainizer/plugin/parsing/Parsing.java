@@ -31,17 +31,19 @@ public interface Parsing {
 
     /**
      * Adds {@code extension} to the parser of the editor, until the registration is closed or the plugin stops. The
-     * editor shows the lines of its types in {@code colors} and lays them out as they are printed.
+     * editor shows the lines of its types in {@code colors} and lays them out as they are printed; it shows the text
+     * of its markup, marks included, with the emphasis it is printed with and in {@code colors}.
      * <p>
      * Its id is the id of the plugin, or starts with the id of the plugin and a dot, so that the ids of its types
      * show which plugin they belong to.
      *
-     * @param colors the colors of the extension's types of lines in the editor, by the ids of the types; a type that
-     *               is not in it has the color of action. Colors of the palette, such as {@link Color#TRANSITION},
-     *               change with the palette and fit the light and the dark ones alike.
+     * @param colors the colors of the extension's types of lines and of its markup in the editor, by their ids; a
+     *               type that is not in it has the color of action, a markup that is not in it the color of its line
+     *               (hidden markup that of notes). Colors of the palette, such as {@link Color#TRANSITION}, change
+     *               with the palette and fit the light and the dark ones alike.
      * @throws IllegalArgumentException if the id does not start with the id of the plugin, an extension with the same
-     *                                  id is added already, or a key of {@code colors} is not the id of one of the
-     *                                  extension's types
+     *                                  id is added already, or a key of {@code colors} is neither the id of one of the
+     *                                  extension's types nor of one of its markups
      */
     Registration addExtension(ParserExtension extension, Map<String, Color> colors);
 

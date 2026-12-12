@@ -4,6 +4,7 @@ import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.hsol.fountainizer.core.api.parser.extension.LineRule;
 import at.hsol.fountainizer.core.api.parser.extension.Match;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
@@ -126,5 +127,20 @@ class ParserExtensionsTest {
         // a built-in key wins; of the same key (case does not count) only the first by id
         assertEquals(List.of("narrator:alpha", "Studio:zeta"), extensions.titlePageFields().stream()
                 .map(field -> field.field().key() + ":" + field.extensionId()).toList());
+    }
+
+    @Test
+    void markupHasTheColorGivenToItElseNone() {
+        ParserExtensions extensions = new ParserExtensions();
+        ParserExtension radio = ParserExtension.builder("radio")
+                .inlineMarkup("radio.direction", "{{", "}}", InlineMarkup.Style.ITALIC)
+                .inlineMarkup("radio.aside", "<<", ">>", InlineMarkup.Style.HIDDEN)
+                .build();
+        extensions.add(radio, Map.of("radio.aside", "-fe-heading"), e -> { });
+
+        assertEquals(List.of("radio.direction Optional.empty", "radio.aside Optional[-fe-heading]"),
+                extensions.customMarkups().stream().map(look -> look.markup().id() + " " + look.color()).toList());
+        assertThrows(IllegalArgumentException.class,
+                () -> extensions.add(sounds("other"), Map.of("radio.aside", "#000000"), e -> { }));
     }
 }

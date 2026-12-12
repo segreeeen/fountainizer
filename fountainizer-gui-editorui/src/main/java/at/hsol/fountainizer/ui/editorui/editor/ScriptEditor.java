@@ -142,6 +142,8 @@ public final class ScriptEditor {
     private boolean stylingScrolled;
     /** The types of the active parser extensions, with their colors; in the stylesheet of the layout. */
     private List<CustomTypeLook> customTypes = List.of();
+    /** The markup of the active parser extensions, with their colors; in the stylesheet of the layout. */
+    private List<CustomMarkupLook> customMarkups = List.of();
     /** Width of the line numbers when the layout stylesheet was made; they grow with the number of lines. */
     private int lineNumberDigits = -1;
     /** The line numbers can be measured only after the next layout of the editor. */
@@ -641,11 +643,12 @@ public final class ScriptEditor {
     }
 
     /**
-     * Shows the lines of {@code looks}, the types of the active parser extensions, in their colors, and lays them out
-     * as they are printed.
+     * Shows the lines of {@code types}, the types of the active parser extensions, in their colors, and lays them out
+     * as they are printed; shows the text of {@code markups}, their markup, in the colors given to them.
      */
-    public void useCustomTypes(List<CustomTypeLook> looks) {
-        customTypes = List.copyOf(looks);
+    public void useCustomLooks(List<CustomTypeLook> types, List<CustomMarkupLook> markups) {
+        customTypes = List.copyOf(types);
+        customMarkups = List.copyOf(markups);
         updateLayoutStylesheet();
     }
 
@@ -664,7 +667,7 @@ public final class ScriptEditor {
             takeNumbers.withoutLayout(characterWidth());
         }
         css = ScriptLayout.fontCss(FONT_SIZE * zoom(), LINE_NUMBER_SIZE * zoom())
-                + CustomTypeStyles.highlightCss(customTypes) + css;
+                + CustomTypeStyles.highlightCss(customTypes, customMarkups) + css;
         String stylesheet = "data:text/css;base64,"
                 + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
         if (Objects.equals(stylesheet, layoutStylesheet)) {
