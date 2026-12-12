@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -174,5 +175,27 @@ class TitleParserTest {
 
     private static List<Integer> numbers(Content c, LineType type) {
         return c.getTitlepageLines().get(type).stream().map(Line::getLineTypeNumber).toList();
+    }
+
+    @Test
+    void eachPlaceHasAFixedOrderWhateverTheOrderOfTheScript() {
+        Content c = parse("Source: nach einer Novelle\nAuthor: Anna\nContact: anna@example.org\n"
+                + "Credit: geschrieben von\nDraft date: 1.1.2027\nTitle: Die Tür\nNotes: Entwurf\n\nINT. KÜCHE\n");
+        assertEquals(List.of("Die Tür"), title(c, LineType.TITLEPAGE_TITLE));
+        assertEquals(List.of("geschrieben von", "Anna", "nach einer Novelle"), title(c, LineType.TITLEPAGE_CENTERED));
+        assertEquals(List.of("anna@example.org", "Entwurf"), title(c, LineType.TITLEPAGE_LEFT));
+        assertEquals(List.of("1.1.2027"), title(c, LineType.TITLEPAGE_RIGHT));
+    }
+
+    @Test
+    void theLinesOfAKeyStayTogetherAndTheSameKeyKeepsTheOrderOfTheScript() {
+        Content c = parse("Title: Die Tür\nAuthor: Anna\nSource: Novelle\nAuthor: Bert\nCarla\n"
+                + "Credit: von\n\nINT. KÜCHE\n");
+        assertEquals(List.of("von", "Anna", "Bert", "Carla", "Novelle"), title(c, LineType.TITLEPAGE_CENTERED));
+        // the numbers keep the entries apart: Bert and Carla are one, Anna another
+        List<Integer> numbers = c.getTitlepageLines().get(LineType.TITLEPAGE_CENTERED).stream()
+                .map(Line::getLineTypeNumber).toList();
+        assertEquals(numbers.get(2), numbers.get(3));
+        assertNotEquals(numbers.get(1), numbers.get(2));
     }
 }
