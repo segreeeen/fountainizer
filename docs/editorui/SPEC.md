@@ -495,22 +495,33 @@ Ein Dialog für die Titelseite und die Optionen eines Skripts; beim Anlegen (4.1
 - **Optionen:** Titelseite drucken, Figurenseite drucken (sortiert nach Name oder Takes; „mit: ☑ Geschlecht
   ☑ Eigenschaften ☑ Hintergrund“, was zu jeder Figur mitgedruckt wird, wenn eingetragen; Standard: alles, 6.9), Take-Nummern, Seitenzahlen, Figur
   hervorheben (Auswahl aus den Figuren des Skripts; beim Anlegen noch leer).
-- **Im Skript gespeichert:** Titelseite und Optionen stehen in der Datei, die Optionen als eigene Zeile der
-  Titelseite, nur was vom Standard abweicht:
+- **Im Skript gespeichert:** Titelseite und Optionen stehen in der Datei. Die Titelseite steht am Anfang, die
+  Optionen stehen im Block am Ende, in dem alles steht, was nur Fountainizer braucht (6.11), nur was vom Standard
+  abweicht:
 
       Title: Das Urteil
       Author: SeGreeeen
-      Fountainizer: no character page, characters by takes, highlight KÖNIG
+
+      …
+
+      /* Fountainizer
+      Options: no character page, characters by takes, highlight KÖNIG
+      */
 
   Werte: `no title page`, `no character page`, `characters by takes`, `characters without gender`,
   `characters without traits`, `characters without background`, `no take numbers`, `no page numbers`,
-  `highlight <NAME>`. Ohne die Zeile gilt der Standard (alles drucken, Figuren nach Name, nichts hervorgehoben).
-  Fountainizer druckt die Zeile nicht; andere Programme ignorieren unbekannte Angaben meist.
+  `highlight <NAME>`. Ohne den Eintrag gilt der Standard (alles drucken, Figuren nach Name, nichts hervorgehoben).
+  Der Block ist ein Boneyard: Fountain druckt ihn nicht, andere Programme lassen ihn stehen. Der Editor zeigt ihn
+  nicht an.
+- **Ältere Skripte** hatten die Optionen als Zeile `Fountainizer: …` auf der Titelseite. Beim Öffnen liest der
+  Editor sie, nimmt sie aus dem Text und schreibt sie beim nächsten Speichern in den Block; allein dadurch gilt das
+  Skript nicht als geändert. Der Parser druckt die Zeile weiterhin nicht.
 - **Vorschau und Export** nutzen die Optionen des Skripts: Die Vorschau (HTML und PDF) zeigt, was exportiert
   wird, und der Export-Dialog ist damit vorausgefüllt. Ändert man dort etwas, wird es ins Skript übernommen.
   Global bleiben nur Formate, Ziel und „Dateien danach öffnen“.
-- **Später ändern:** Der Dialog liest Titelseite und Optionen aus dem Text. OK schreibt die Titelseite neu, als
-  ein Schritt, den Rückgängig zurücknimmt. Angaben, die der Dialog nicht kennt (z. B. `Revision:`), bleiben stehen;
+- **Später ändern:** Der Dialog liest Titelseite und Optionen aus dem Skript. OK schreibt die Titelseite neu, als
+  ein Schritt, den Rückgängig zurücknimmt; geänderte Optionen kommen in den Block am Ende. Sie stehen nicht im Text,
+  also nimmt Rückgängig sie nicht zurück, das Skript gilt aber als geändert. Angaben, die der Dialog nicht kennt (z. B. `Revision:`), bleiben stehen;
   Hervorhebungen im Text (`**…**`) bleiben erhalten.
 
 Umsetzung (Schritt 13):
@@ -519,14 +530,14 @@ Umsetzung (Schritt 13):
   übrigen Tabs.
 - Dialog (`ScriptPropertiesDialog`): Titelseite oben, Druck-Optionen unten; beim Anlegen „Anlegen“ und das heutige
   Datum, sonst „Übernehmen“. Ein neues Skript bekommt die Titelseite und eine Leerzeile, der Cursor steht darunter.
-- Geschrieben werden nur geänderte Angaben, an ihrer Stelle; neue kommen ans Ende der Titelseite, die Zeile
-  `Fountainizer:` bleibt die letzte. Werte über mehrere Zeilen werden eingerückt. Wird ein Feld geleert, fallen
+- Geschrieben werden nur geänderte Angaben, an ihrer Stelle; neue kommen ans Ende der Titelseite. Eine Zeile
+  `Fountainizer:` älterer Skripte fällt weg. Werte über mehrere Zeilen werden eingerückt. Wird ein Feld geleert, fallen
   alle Angaben dieses Felds weg (Autor: `Author` und `Authors`). Ohne Angaben fällt die Titelseite samt Leerzeile
   weg. Ein Byte Order Mark am Anfang der Datei bleibt vorne.
 - Die Titelseite liest der Editor nach den Regeln des Parsers (`TitlePage`): Sie beginnt mit einer bekannten Angabe
   in der ersten Zeile und endet an der ersten Leerzeile.
 - Vorschau (HTML und PDF) und Export nehmen die Optionen des Skripts; der Export-Dialog zeigt sie, und was man dort
-  ändert, kommt als Zeile `Fountainizer:` ins Skript (rückgängig machbar). In den Einstellungen bleiben nur
+  ändert, kommt in den Block am Ende des Skripts (nicht rückgängig machbar). In den Einstellungen bleiben nur
   Formate und „danach öffnen“.
 - Einstellungen > Allgemein: „Beim Anlegen eines Skripts nach Titelseite und Optionen fragen“
   (`editor.askPropertiesOnNew`).
@@ -684,7 +695,7 @@ Der Editor zeigt vor jeder Figurenzeile ihre **Takenummer**, wie die Vorschau: �
 - **Wo:** Hat der Name eine Einrückung, in der die Nummer Platz hat (Drehbuch-Layout, z. B. Vorlage „Hollywood“),
   steht sie darin. Sonst (Vorlage „Fountainizer“, oder ohne Drehbuch-Layout) bekommt der Text links einen schmalen
   Rand, so breit wie die längste Nummer, wie der Seitenrand in der Vorschau, und die Nummer steht dort.
-- **Wie die Vorschau:** Steht im Skript „Fountainizer: no take numbers“ (4.17), zeigt auch der Editor keine Nummern,
+- **Wie die Vorschau:** Steht im Skript „Options: no take numbers“ (4.17), zeigt auch der Editor keine Nummern,
   und der Rand fällt weg.
 - Die Nummern kommen vom Parser (die Nummer der Figurenzeile, `Line.getLineTypeNumber()`) und folgen dem Text nach
   jedem Parsen. Sie wachsen mit dem Zoom (4.21).
@@ -1240,7 +1251,8 @@ Für 4.17:
 
 - **Parser:** Die Angabe `Fountainizer:` auf der Titelseite ist bekannt und wird nicht gedruckt (wie `Revision:`).
   Bisher erkennt der Parser eine Titelseite nur, wenn ihre erste Zeile eine bekannte Angabe ist; ein Skript mit nur
-  `Fountainizer: …` hätte die Zeile sonst als Handlung im Text.
+  `Fountainizer: …` hätte die Zeile sonst als Handlung im Text. Seit die Optionen im Block am Ende stehen (6.11),
+  schreibt der Editor die Zeile nicht mehr; der Parser kennt sie weiter, damit ältere Skripte richtig drucken.
 - **printer-html:** Die Vorschau soll alle Optionen zeigen, die das PDF kennt. Neu im HTML:
   - Take-Nummern vor dem Figurennamen, wenn `printTakeNumber()` gesetzt ist (wie im PDF),
   - keine Seitenzahlen, wenn `printPageNumber()` nicht gesetzt ist,
@@ -1334,8 +1346,8 @@ des Skripts.
 
 Umsetzung der Liste (Schritt 29, Core-Änderung, zugestimmt am 2026-12-08): neues Enum `CharacterPageDetail`
 (`GENDER`, `TRAITS`, `BACKGROUND`; Bezeichnung und Text je Sprache) in `fountainizer-api`; `Options` bekommt
-`characterPageDetails()`/`setCharacterPageDetails(Set)`, Standard alle. Die Auswahl gilt pro Skript (Zeile
-`Fountainizer:`), nicht global.
+`characterPageDetails()`/`setCharacterPageDetails(Set)`, Standard alle. Die Auswahl gilt pro Skript (Eintrag
+`Options:` im Block am Ende), nicht global.
 
 ### 6.10 HTML-Seiten in Java gesetzt (`fountainizer-printer-html`)
 
@@ -1360,13 +1372,19 @@ Jetzt setzt `HtmlPrinter` die Seiten selbst; die HTML-Seite enthält fertige Sei
 Umsetzung: `HtmlPages` (Umbruch, Seiten), `HtmlPrinter.createPages`; `script.js` entfällt. Die Vorschau des Editors
 braucht ihren eigenen Handler für die Fenstergröße nicht mehr (`preview.js`).
 
-### 6.11 Angaben zu Figuren im Skript (`fountainizer-api`, `fountainizer-parser-fountain`)
+### 6.11 Der Block am Ende: Optionen, Plugins und Angaben zu Figuren (`fountainizer-api`, `fountainizer-parser-fountain`)
 
-Die Angaben aus 4.35 stehen im Skript, in einem **Boneyard-Block** am Ende. Fountain druckt Boneyard nicht und andere
-Programme lassen ihn stehen; der Block bleibt also gültiges Fountain und reist mit der Datei.
+Alles, was nur Fountainizer braucht, steht im Skript in einem **Boneyard-Block** am Ende: die Optionen des Drucks
+(4.17), die Plugins, deren Syntax das Skript verwendet (Plugin-Spezifikation 9.6), und die Angaben aus 4.35. Fountain
+druckt Boneyard nicht und andere Programme lassen ihn stehen; der Block bleibt also gültiges Fountain und reist mit
+der Datei.
 
 ```
-/* Fountainizer: Characters
+/* Fountainizer
+Options: no character page, characters by takes
+Plugins: at.example.sounds
+
+Characters:
 
 EDWARD
 Gender: male
@@ -1382,7 +1400,11 @@ Gender: female
 
 - Der Block ist **englisch**, unabhängig von der Sprache des Editors, und folgt den Ausdrücken von Fountain: die
   Figuren heißen dort *Characters*, und die Angaben stehen als `Key: Wert` wie auf der Titelseite.
-- Die erste Zeile `/* Fountainizer: Characters` kennzeichnet den Block; andere Boneyards bleiben unberührt. Es gibt
+- Die erste Zeile `/* Fountainizer` kennzeichnet den Block; andere Boneyards bleiben unberührt. Zuerst kommen die
+  Einträge (`Options:`, `Plugins:`), dann nach einer Leerzeile `Characters:` und die Figuren. Einträge, die der
+  Editor nicht kennt, bleiben erhalten, wenn er den Block neu schreibt. Ältere Skripte haben einen Block, der mit
+  `/* Fountainizer: Characters` beginnt und nur Figuren enthält; er wird weiter gelesen und beim Speichern in der
+  neuen Form geschrieben. Es gibt
   höchstens einen, und er steht **ganz am Ende der Datei**, nach dem Skript (nicht auf der Titelseite; nur die
   Schreibweise der Angaben ist die der Titelseite). Nach ihm kommt nichts mehr außer Leerzeilen. Ein Block
   anderswo im Skript gilt als gewöhnlicher Boneyard.
@@ -1397,7 +1419,8 @@ Gender: female
 - `*/` am Zeilenanfang im Hintergrund würde den Block beenden: der Editor schreibt es als `* /`.
 
 **Lesen und Schreiben** des Blocks steht an einer Stelle in der API, `CharacterDetails` (die Angaben einer Figur)
-und `CharacterDetailsBlock` (Block aus dem Text lösen, lesen, schreiben), damit Parser und Editor dasselbe Format
+und `FountainizerBlock` (Block aus dem Text lösen, Einträge und Figuren lesen, schreiben; früher
+`CharacterDetailsBlock`), damit Parser und Editor dasselbe Format
 verwenden.
 
 **Parser und API:** Der Parser liest den Block und gibt die Angaben mit den Figuren heraus:
@@ -1428,7 +1451,7 @@ Not a typo of: MARIA, MARIO
 
 **API:** `CharacterDetails` bekommt die Komponente `notTypoOf` (`List<String>`, nie `null`, unveränderlich), dazu
 `withNotTypoOf(List<String>)`. `isEmpty()` berücksichtigt sie, `mergedWith` vereinigt die Listen (ohne Doppelte und
-ohne den eigenen Namen). `CharacterDetailsBlock` liest und schreibt den Schlüssel. Da `CharacterDetails` ein Record
+ohne den eigenen Namen). `FountainizerBlock` liest und schreibt den Schlüssel. Da `CharacterDetails` ein Record
 ist, ändert sich sein Konstruktor; die Aufrufer im Projekt werden angepasst.
 
 **Parser und Druck:** unverändert. Der Parser reicht die Angabe nicht weiter; `CharacterInfo` bleibt, wie es ist.

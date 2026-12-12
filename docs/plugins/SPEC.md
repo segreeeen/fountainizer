@@ -890,8 +890,11 @@ kennen. Nachbearbeiten läuft nach allen eingebauten Schritten und nach den Rege
 
 ### 9.6 Skripte, die ein fehlendes Plugin brauchen
 
-- Ein Skript nennt die Plugins, deren Syntax es verwendet, in seinen Optionen auf der Titelseite (4.17 der
-  editorUI-Spezifikation): `Fountainizer: …, plugins at.example.sounds`. Der Editor trägt das selbst ein, sobald
+- Ein Skript nennt die Plugins, deren Syntax es verwendet, im Block am Ende (6.11 der editorUI-Spezifikation):
+  `Plugins: at.example.sounds`. Ältere Skripte hatten das als `Fountainizer: …, plugins at.example.sounds` auf der
+  Titelseite; der Editor liest es dort und schreibt es beim Speichern in den Block. So wird der Eintrag auch
+  gefunden, wenn die Titelseite mit einer Angabe eines fehlenden Plugins beginnt, die ohne das Plugin keine
+  Titelseite ergibt. Der Editor trägt das selbst ein, sobald
   eine Parser-Erweiterung im Skript etwas erkannt hat, und nimmt es wieder heraus, wenn nichts mehr davon vorkommt.
 - Fehlt beim Öffnen ein genanntes Plugin (nicht installiert oder aus), öffnet sich das Skript trotzdem: Zeilen
   eigener Typen sind dann **Handlung**, eigene Angaben der Titelseite werden nicht gedruckt, eigenes Markup bleibt
