@@ -191,7 +191,13 @@ final class PluginScript implements ScriptHandle {
         List<Change> changes = step.changes().stream()
                 .map(change -> new Change(change.from(), change.removedLength(), change.inserted()))
                 .toList();
-        return new ChangeSet(step.version(), changes, ChangeOrigin.valueOf(step.origin().name()), step.pluginId());
+        return new ChangeSet(step.version(), changes, toPlugin(step.origin()), step.pluginId());
+    }
+
+    /** What a plugin is told of where a change came from: what the editor writes when saving is its own action. */
+    private static ChangeOrigin toPlugin(at.hsol.fountainizer.ui.editorui.editor.ChangeOrigin origin) {
+        return origin == at.hsol.fountainizer.ui.editorui.editor.ChangeOrigin.SAVE ? ChangeOrigin.TYPED
+                : ChangeOrigin.valueOf(origin.name());
     }
 
     /** Runs {@code event} on the plugin's thread, unless its listener was removed or the script closed meanwhile. */

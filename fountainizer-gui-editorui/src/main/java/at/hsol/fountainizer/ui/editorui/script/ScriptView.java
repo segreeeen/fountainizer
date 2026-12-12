@@ -27,6 +27,9 @@ import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -61,6 +64,9 @@ public final class ScriptView {
     /** The editor with the small bar under it; the toolbar belongs to the window. */
     private final EditorStatusBar statusBar;
     private final BorderPane editorArea;
+    private final MissingPluginsBar missingPlugins = new MissingPluginsBar();
+    /** Whether each plugin the script names is there; every plugin counts as running until it is known. */
+    private Function<String, PluginPresence> pluginPresence = id -> PluginPresence.RUNNING;
 
     private final PauseTransition htmlPreviewDelay = new PauseTransition(HTML_PREVIEW_DELAY);
     private final PauseTransition pdfPreviewDelay = new PauseTransition(PDF_PREVIEW_DELAY);
@@ -98,7 +104,7 @@ public final class ScriptView {
      */
     ScriptView(Register<StatusItem> statusItems, Scope scope) {
         statusBar = new EditorStatusBar(statusItems, scope);
-        editorArea = new BorderPane(editor.node(), null, null, statusBar.node(), null);
+        editorArea = new BorderPane(editor.node(), missingPlugins.node(), null, statusBar.node(), null);
         previewArea.setCenter(htmlPreview.node());
 
         editor.onTextChanged(this::show);
@@ -169,6 +175,11 @@ public final class ScriptView {
      */
     void replace(TitlePage.TextEdit edit, boolean newScript) {
         editor.replace(edit.start(), edit.end(), edit.replacement(), newScript);
+    }
+
+    /** Replaces a part of the text as part of saving ({@link ScriptEditor#replaceWhenSaving}). */
+    void replaceWhenSaving(TitlePage.TextEdit edit) {
+        editor.replaceWhenSaving(edit.start(), edit.end(), edit.replacement());
     }
 
     /** The details of the characters to parse with the text from now on; parses again. */
@@ -277,7 +288,26 @@ public final class ScriptView {
         editor.showHighlighting(processed.highlighting());
         editor.showLayout(layout);
         editor.showTakeNumbers(takes);
+        checkPlugins();
         parsedListeners.forEach(Runnable::run);
+    }
+
+    /** Tells from now on whether a plugin the script names is there; the bar above the editor says if one is not. */
+    void usePluginPresence(Function<String, PluginPresence> presence) {
+        pluginPresence = presence;
+        checkPlugins();
+    }
+
+    /** Shows above the editor which plugins the script names in its options that are not running. */
+    void checkPlugins() {
+        Map<String, PluginPresence> missing = new TreeMap<>();
+        for (String id : latest.options().plugins()) {
+            PluginPresence presence = pluginPresence.apply(id);
+            if (presence != PluginPresence.RUNNING) {
+                missing.put(id, presence);
+            }
+        }
+        missingPlugins.show(missing);
     }
 
     private static int lineCount(String text) {

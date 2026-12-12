@@ -1027,6 +1027,16 @@ public final class ScriptEditor {
     }
 
     /**
+     * Replaces a part of the text as part of saving: no step of its own to undo, the steps before it stay, the cursor
+     * stays at its place in the text. Nothing happens if the script may not be changed.
+     */
+    public void replaceWhenSaving(int start, int end, String replacement) {
+        if (isEditable()) {
+            changing(ChangeOrigin.SAVE, Optional.empty(), () -> codeArea.replaceText(start, end, replacement));
+        }
+    }
+
+    /**
      * Marks the places found by the search over the highlighting, {@code current} stronger (-1: none); no places
      * take the marks away.
      */

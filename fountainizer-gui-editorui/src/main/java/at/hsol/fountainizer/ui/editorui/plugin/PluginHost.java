@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.editorui.plugin;
 import at.hsol.fountainizer.plugin.PluginInfo;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.script.PluginPresence;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
 import at.hsol.fountainizer.ui.editorui.settings.EditorHome;
 import at.hsol.fountainizer.ui.editorui.settings.SettingsFile;
@@ -71,6 +72,10 @@ public final class PluginHost {
     /** What the user changed since the start, by the folder. JavaFX thread. */
     private final Map<Path, InstalledPlugin.Change> changes = new HashMap<>();
     private final ReadOnlyBooleanWrapper restartNeeded = new ReadOnlyBooleanWrapper();
+    /** The folder of each installed plugin whose id is known, by the id. JavaFX thread. */
+    private final Map<String, Path> folderOfId = new HashMap<>();
+    /** Whether the plugins have been loaded and started; until then it is not known which are there. */
+    private boolean pluginsStarted;
 
     /** How a plugin was at the start, and why. */
     private record Started(InstalledPlugin.Status status, String detail) {
@@ -122,10 +127,14 @@ public final class PluginHost {
                 case PluginLoader.Loaded loaded -> {
                     running.add(new RunningPlugin(loaded, this));
                     started.put(loaded.folder(), new Started(InstalledPlugin.Status.ACTIVE, ""));
+                    folderOfId.putIfAbsent(loaded.info().id(), loaded.folder());
                 }
-                case PluginLoader.SwitchedOff off ->
-                        started.put(off.folder(), new Started(InstalledPlugin.Status.OFF, ""));
+                case PluginLoader.SwitchedOff off -> {
+                    started.put(off.folder(), new Started(InstalledPlugin.Status.OFF, ""));
+                    folderOfId.putIfAbsent(off.info().id(), off.folder());
+                }
                 case PluginLoader.Rejected rejected -> {
+                    rejected.info().ifPresent(info -> folderOfId.putIfAbsent(info.id(), rejected.folder()));
                     started.put(rejected.folder(), new Started(InstalledPlugin.Status.INCOMPATIBLE,
                             rejected.reason()));
                     showNotice(Notices.Level.ERROR,
@@ -135,6 +144,31 @@ public final class PluginHost {
         }
         running.forEach(plugin -> openDocuments.forEach(document -> plugin.pluginScripts().opened(document, false)));
         running.forEach(RunningPlugin::start);
+        pluginsStarted = true;
+        openDocuments.forEach(ScriptDocument::pluginsChanged);
+    }
+
+    /**
+     * Whether the plugin {@code id} is installed and running. Until the plugins are started every plugin counts as
+     * running, so that no script warns of a plugin before it is known whether it is there.
+     */
+    public PluginPresence presence(String id) {
+        if (!pluginsStarted) {
+            return PluginPresence.RUNNING;
+        }
+        Path folder = folderOfId.get(id);
+        if (folder == null) {
+            return PluginPresence.NOT_INSTALLED;
+        }
+        Started was = started.get(folder);
+        return was != null && was.status() == InstalledPlugin.Status.ACTIVE ? PluginPresence.RUNNING
+                : PluginPresence.NOT_RUNNING;
+    }
+
+    /** The ids of the plugins that are running. */
+    public Set<String> runningPlugins() {
+        return folderOfId.keySet().stream().filter(id -> presence(id) == PluginPresence.RUNNING)
+                .collect(Collectors.toCollection(TreeSet::new));
     }
 
     /** Stops the plugins; the editor is closing. */
@@ -145,7 +179,10 @@ public final class PluginHost {
 
     /** The plugin in {@code folder} failed in its start and stays off. Call from any thread. */
     void startFailed(Path folder, String reason) {
-        Platform.runLater(() -> started.put(folder, new Started(InstalledPlugin.Status.FAILED, reason)));
+        Platform.runLater(() -> {
+            started.put(folder, new Started(InstalledPlugin.Status.FAILED, reason));
+            openDocuments.forEach(ScriptDocument::pluginsChanged);
+        });
     }
 
     /** The folder of the plugin under development, if the editor was started with one. */
@@ -234,6 +271,7 @@ public final class PluginHost {
                 replaced.map(InstalledPlugin::folder).orElse(null));
         changes.remove(replaced.map(InstalledPlugin::folder).orElse(folder));
         changes.put(folder, replaced.isPresent() ? InstalledPlugin.Change.UPDATED : InstalledPlugin.Change.INSTALLED);
+        folderOfId.put(info.id(), folder);
         Map<String, String> entries = Map.of(enabledKey(info.id()), "true",
                 permissionsKey(info.id()), String.join(",", new TreeSet<>(info.permissions())));
         entries.forEach(management::setProperty);
@@ -267,6 +305,7 @@ public final class PluginHost {
         PluginFiles.deleteAll(plugin.folder());
         changes.remove(plugin.folder());
         plugin.info().map(PluginInfo::id).ifPresent(id -> {
+            folderOfId.remove(id, plugin.folder());
             management.remove(enabledKey(id));
             management.remove(permissionsKey(id));
             String installation = "plugins." + id + ".";
@@ -305,6 +344,7 @@ public final class PluginHost {
     public void documentAdded(ScriptDocument document) {
         sources.documentAdded(document);
         openDocuments.add(document);
+        document.usePluginPresence(this::presence);
         running.forEach(plugin -> plugin.pluginScripts().opened(document, true));
     }
 

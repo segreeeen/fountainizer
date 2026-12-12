@@ -20,7 +20,8 @@ import java.util.function.Supplier;
  * </ul>
  * A step may have a hook ({@link UndoHook}), run after its text is undone or done again.
  * <p>
- * Changes from elsewhere ({@link ChangeOrigin#REMOTE}) are no steps: undo takes back only the user's own. The steps
+ * Changes from elsewhere ({@link ChangeOrigin#REMOTE}) and those the editor makes when it saves
+ * ({@link ChangeOrigin#SAVE}) are no steps: undo takes back only the user's own. The steps
  * are moved through them instead, as in CodeMirror: the next step to undo and the next to redo at once, so they fit
  * the text as it is now; for the steps below them, the changes are kept with the step above and moved on to them
  * when they come to the top.
@@ -88,7 +89,7 @@ final class UndoHistory {
                 sinceLastChange();
                 forget();
             }
-            case REMOTE -> moveThrough(step.changes()); // not the user's: no pause ends with it
+            case REMOTE, SAVE -> moveThrough(step.changes()); // not the user's: no pause ends with it
         }
     }
 

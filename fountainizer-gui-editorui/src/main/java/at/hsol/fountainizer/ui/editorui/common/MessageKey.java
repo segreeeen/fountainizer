@@ -354,6 +354,8 @@ public enum MessageKey {
     MENU_PLUGINS("menu.plugins"),
     PLUGIN_SECTION("plugin.section"),
     PLUGIN_NOT_LOADED("plugin.notLoaded"),
+    PLUGIN_MISSING_NOT_INSTALLED("plugin.missing.notInstalled"),
+    PLUGIN_MISSING_NOT_RUNNING("plugin.missing.notRunning"),
     PLUGIN_START_FAILED("plugin.startFailed"),
     PLUGIN_ERROR("plugin.error"),
     PLUGIN_PARSER_FAILED("plugin.parserFailed"),

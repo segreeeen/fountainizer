@@ -190,4 +190,14 @@ class UndoHistoryTest {
         assertEquals("", text.toString());
         assertFalse(history.canUndo());
     }
+
+    @Test
+    void whatTheEditorWritesWhenSavingIsNoStep() {
+        type(0, "Anna");
+        now += UndoHistory.MERGE_PAUSE_NANOS;
+        make(List.of(new TextChange(0, "", "Title: x\n\n")), ChangeOrigin.SAVE);
+        history.undo();
+        assertEquals("Title: x\n\n", text.toString()); // only the typing was a step, moved through the saving
+        assertFalse(history.canUndo());
+    }
 }

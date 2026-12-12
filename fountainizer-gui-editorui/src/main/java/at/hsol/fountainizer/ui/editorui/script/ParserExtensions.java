@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.script;
 
 import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
@@ -15,11 +16,14 @@ import at.hsol.fountainizer.ui.editorui.text.TitlePage;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -38,8 +42,11 @@ public final class ParserExtensions {
     /** The color in the editor of a type that is given none: that of action. */
     static final String DEFAULT_COLOR = "-fe-action";
 
-    /** An active extension, the colors of its types and markup by their ids, and who is told when it fails. */
-    private record Entry(ParserExtension extension, Map<String, String> colors,
+    /**
+     * An active extension, the plugin that added it (null if none did), the colors of its types and markup by their
+     * ids, and who is told when it fails.
+     */
+    private record Entry(ParserExtension extension, String pluginId, Map<String, String> colors,
                          Consumer<ParserExtensionException> failed) {
     }
 
@@ -76,6 +83,15 @@ public final class ParserExtensions {
      */
     public Registration add(ParserExtension extension, Map<String, String> colors,
                             Consumer<ParserExtensionException> failed) {
+        return add(null, extension, colors, failed);
+    }
+
+    /**
+     * Adds {@code extension} for the plugin {@code pluginId}; see {@link #add(ParserExtension, Map, Consumer)}. A
+     * script that uses the extension names the plugin in its options when it is saved.
+     */
+    public Registration add(String pluginId, ParserExtension extension, Map<String, String> colors,
+                            Consumer<ParserExtensionException> failed) {
         Set<String> ids = extension.lineTypes().stream().map(CustomLineType::id).collect(Collectors.toCollection(HashSet::new));
         extension.inlineMarkups().forEach(markup -> ids.add(markup.id()));
         for (String id : colors.keySet()) {
@@ -84,7 +100,7 @@ public final class ParserExtensions {
                         + "a markup of the parser extension " + extension.id());
             }
         }
-        Entry entry = new Entry(extension, Map.copyOf(colors), failed);
+        Entry entry = new Entry(extension, pluginId, Map.copyOf(colors), failed);
         synchronized (this) {
             if (find(extension.id(), active).isPresent()) {
                 throw new IllegalArgumentException("There is already a parser extension " + extension.id());
@@ -129,6 +145,36 @@ public final class ParserExtensions {
             }
         }
         return looks;
+    }
+
+    /**
+     * The plugins whose active extensions found something in {@code parsed}: a line of one of their types, a key of
+     * the title page they add, or text in their markup.
+     */
+    public Set<String> usedPlugins(ParserResult parsed) {
+        Map<String, String> pluginOf = new HashMap<>(); // ids of types, markup and keys -> the plugin
+        for (Entry entry : active) {
+            if (entry.pluginId() == null) {
+                continue;
+            }
+            entry.extension().lineTypes().forEach(type -> pluginOf.put(type.id(), entry.pluginId()));
+            entry.extension().inlineMarkups().forEach(markup -> pluginOf.put(markup.id(), entry.pluginId()));
+        }
+        // the parser gives the lines of a key of the title page by the key as the extension that has it gives it
+        Map<String, String> pluginOfKey = new HashMap<>();
+        for (CustomTitleField field : titlePageFields()) {
+            find(field.extensionId(), active).map(Entry::pluginId)
+                    .ifPresent(plugin -> pluginOfKey.put(field.field().key(), plugin));
+        }
+        Set<String> used = new TreeSet<>();
+        parsed.content().getCustomTitlePageFields().keySet().stream().map(pluginOfKey::get)
+                .filter(Objects::nonNull).forEach(used::add);
+        for (Line line : parsed.content()) {
+            line.getCustomType().map(type -> pluginOf.get(type.id())).ifPresent(used::add);
+            line.getRichString().getStylizedTextParts().forEach(part ->
+                    part.getMarkupId().map(pluginOf::get).ifPresent(used::add));
+        }
+        return used;
     }
 
     /**

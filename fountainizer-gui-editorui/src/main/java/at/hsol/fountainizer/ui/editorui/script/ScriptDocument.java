@@ -18,7 +18,9 @@ import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.editor.UndoHook;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
+import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
+import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.text.CharacterRenaming;
@@ -40,7 +42,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
@@ -283,6 +287,43 @@ public final class ScriptDocument {
      */
     public void apply(ScriptProperties properties, boolean newScript) {
         properties.editOf(editorText()).ifPresent(edit -> view.replace(edit, newScript));
+    }
+
+    /**
+     * Makes the options of the script name the plugins whose parser extensions it uses, as part of saving: no step of
+     * its own to undo. A plugin that is running is named if the text uses it, and only then; the names of the other
+     * plugins stay, as without them it is not known whether the text uses them.
+     *
+     * @param running the ids of the plugins that are running
+     */
+    public void namePluginsUsed(Set<String> running) {
+        String text = editorText();
+        ScriptOptions options = ScriptOptions.of(text);
+        ParserResult parsed = Parsers.create(PreviewDocument.previewOptions(options)).parse(text());
+        Set<String> plugins = pluginsToName(options.plugins(), running,
+                ParserExtensions.shared().usedPlugins(parsed));
+        ScriptProperties.pluginsEditOf(text, plugins).ifPresent(view::replaceWhenSaving);
+    }
+
+    /**
+     * The plugins a script names after saving: of those it {@code named}, the ones that are not {@code running}, and
+     * those whose parser extensions it {@code used}.
+     */
+    static Set<String> pluginsToName(Set<String> named, Set<String> running, Set<String> used) {
+        Set<String> plugins = new TreeSet<>(named);
+        plugins.removeIf(running::contains);
+        plugins.addAll(used);
+        return plugins;
+    }
+
+    /** Tells from now on whether a plugin the script names is there; above the editor it says if one is not. */
+    public void usePluginPresence(Function<String, PluginPresence> presence) {
+        view.usePluginPresence(presence);
+    }
+
+    /** Which plugins are running has changed: the script says again which of those it names are not. */
+    public void pluginsChanged() {
+        view.checkPlugins();
     }
 
     /** The title page and options the script has now. */

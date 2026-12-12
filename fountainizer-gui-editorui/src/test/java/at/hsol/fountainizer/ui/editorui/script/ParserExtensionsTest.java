@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -142,5 +143,24 @@ class ParserExtensionsTest {
                 extensions.customMarkups().stream().map(look -> look.markup().id() + " " + look.color()).toList());
         assertThrows(IllegalArgumentException.class,
                 () -> extensions.add(sounds("other"), Map.of("radio.aside", "#000000"), e -> { }));
+    }
+
+    @Test
+    void thePluginsUsedAreThoseWhoseExtensionsFoundSomething() {
+        ParserExtensions extensions = new ParserExtensions();
+        extensions.add("at.sounds", sounds("at.sounds"), Map.of(), e -> { });
+        extensions.add("at.radio", ParserExtension.builder("at.radio")
+                .titlePageField("Narrator", TitlePageField.Place.CENTERED)
+                .inlineMarkup("at.radio.direction", "{{", "}}", InlineMarkup.Style.ITALIC).build(), Map.of(), e -> { });
+        extensions.add("at.unused", ParserExtension.builder("at.unused")
+                .inlineMarkup("at.unused.loud", "^^", "^^", InlineMarkup.Style.BOLD).build(), Map.of(), e -> { });
+        extensions.add(sounds("other"), e -> { }); // no plugin added it
+
+        assertEquals(Set.of("at.sounds"), extensions.usedPlugins(extensions.parse(OPTIONS, SCRIPT)));
+        assertEquals(Set.of("at.radio"), extensions.usedPlugins(extensions.parse(OPTIONS,
+                "Title: Radio\nNarrator: Anna\n\nJim sits.\n")));
+        assertEquals(Set.of("at.radio"), extensions.usedPlugins(extensions.parse(OPTIONS,
+                "Jim sits {{slowly}}.\n")));
+        assertEquals(Set.of(), extensions.usedPlugins(extensions.parse(OPTIONS, "Jim sits.\n")));
     }
 }

@@ -54,7 +54,7 @@ final class PluginParsing implements Parsing {
         Map<String, String> css = new HashMap<>();
         colors.forEach((id, color) -> css.put(Objects.requireNonNull(id),
                 PluginScript.css(Objects.requireNonNull(color))));
-        return hold.apply(extensions.add(extension, css, failed));
+        return hold.apply(extensions.add(pluginId, extension, css, failed));
     }
 
     private boolean belongsToPlugin(String id) {

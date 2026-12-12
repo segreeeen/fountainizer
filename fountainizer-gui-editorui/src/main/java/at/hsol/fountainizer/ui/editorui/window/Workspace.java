@@ -570,6 +570,7 @@ public final class Workspace {
     }
 
     private void write(EditorWindow window, ScriptDocument document, Path file) {
+        document.namePluginsUsed(plugins.runningPlugins());
         String text = document.text();
         CompletableFuture.runAsync(() -> ScriptFiles.write(file, text))
                 .thenRunAsync(() -> {

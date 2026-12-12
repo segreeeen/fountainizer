@@ -125,7 +125,8 @@ public record ScriptProperties(Map<Field, String> titlePage, Map<String, String>
 
     /**
      * The change of {@code text} that gives it these properties: its title page written anew, entries the dialog
-     * does not know kept. None if nothing changes.
+     * does not know kept. The plugins the options name stay as {@code text} has them: they change only when the
+     * script is saved ({@link #pluginsEditOf}). None if nothing changes.
      */
     public Optional<TitlePage.TextEdit> editOf(String text) {
         TitlePage page = page(text, customFields.keySet());
@@ -141,9 +142,23 @@ public record ScriptProperties(Map<Field, String> titlePage, Map<String, String>
                 changed = changed.with(customValue(key), key);
             }
         }
-        if (!options.equals(before.options())) {
-            changed = changed.with(options.format(), ScriptOptions.KEY);
+        ScriptOptions newOptions = options.withPlugins(before.options().plugins());
+        if (!newOptions.equals(before.options())) {
+            changed = changed.with(newOptions.format(), ScriptOptions.KEY);
         }
         return page.editTo(changed, text);
+    }
+
+    /**
+     * The change of {@code text} that makes its options name {@code plugins} as the plugins it uses, all other
+     * options as they are. None if they name them already.
+     */
+    public static Optional<TitlePage.TextEdit> pluginsEditOf(String text, Set<String> plugins) {
+        TitlePage page = page(text, List.of());
+        ScriptOptions before = ScriptOptions.of(page);
+        if (before.plugins().equals(Set.copyOf(plugins))) {
+            return Optional.empty();
+        }
+        return page.editTo(page.with(before.withPlugins(plugins).format(), ScriptOptions.KEY), text);
     }
 }
