@@ -13,5 +13,10 @@ public enum ChangeOrigin {
     /** Changes from elsewhere that a plugin brings in, such as those of other people in a shared session. */
     REMOTE,
     /** The whole text replaced without history, such as when a file is opened. */
-    LOAD
+    LOAD,
+    /**
+     * What the editor writes into the script when it is saved, such as the plugins it uses: part of saving, so no
+     * step of its own to undo; the steps before it stay.
+     */
+    SAVE
 }

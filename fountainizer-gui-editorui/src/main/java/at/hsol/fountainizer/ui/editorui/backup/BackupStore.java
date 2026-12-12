@@ -89,12 +89,13 @@ public final class BackupStore {
     /** How much of the hash of its path names the folder of a file: 12 bytes, 24 hex digits, unique enough. */
     private static final int KEY_BYTES = 12;
     private static final String UNNAMED_PREFIX = "u-";
+    private static final String SOURCE_PREFIX = "s-";
     private static final String INFO = "info.properties";
     private static final String PATH = "path";
     private static final String CURRENT = "current.fountain";
     private static final String VERSIONS = "versions";
     private static final String EXTENSION = ".fountain";
-    private static final Pattern KEY = Pattern.compile("f-\\p{XDigit}{24}|u-[\\p{XDigit}-]{36}");
+    private static final Pattern KEY = Pattern.compile("[fs]-\\p{XDigit}{24}|u-[\\p{XDigit}-]{36}");
     private static final DateTimeFormatter VERSION_NAME =
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").withZone(ZoneOffset.UTC);
 
@@ -108,10 +109,18 @@ public final class BackupStore {
 
     /** The folder for a file; the same every time the file is opened. */
     public static String keyFor(Path file) {
+        return FILE_PREFIX + hash(file.toAbsolutePath().normalize().toString());
+    }
+
+    /** The folder for a script of a plugin's source; the same every time the source is opened. */
+    public static String keyFor(String pluginId, String sourceKey) {
+        return SOURCE_PREFIX + hash(pluginId + "\n" + sourceKey);
+    }
+
+    private static String hash(String text) {
         try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(
-                    file.toAbsolutePath().normalize().toString().getBytes(StandardCharsets.UTF_8));
-            return FILE_PREFIX + HexFormat.of().formatHex(hash, 0, KEY_BYTES);
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash, 0, KEY_BYTES);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Every Java has SHA-256", e);
         }

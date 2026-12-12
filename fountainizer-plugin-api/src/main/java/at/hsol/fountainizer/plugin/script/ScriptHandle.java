@@ -133,6 +133,13 @@ public interface ScriptHandle {
      */
     CompletableFuture<OtherCursor> addCursor(long version, int position, String name, Color color);
 
+    /**
+     * Draws {@code mark} into the text, with its positions in the text of {@code version}; see {@link ManualMark}.
+     * For marks that follow the text as it is parsed, a {@link at.hsol.fountainizer.plugin.parsing.Marker} fits
+     * better. Fails if that version is too old or the mark goes beyond the end of its text.
+     */
+    CompletableFuture<ManualMark> addMark(long version, Mark mark);
+
     /** Whether the script is closed; then every call does nothing. */
     boolean isClosed();
 }

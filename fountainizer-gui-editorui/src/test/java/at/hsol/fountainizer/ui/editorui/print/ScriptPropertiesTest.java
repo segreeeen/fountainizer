@@ -6,6 +6,7 @@ import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -157,5 +158,100 @@ class ScriptPropertiesTest {
                 "in a fixed order");
         assertEquals(options.characterDetails(),
                 options.applyTo(new at.hsol.fountainizer.printer.pdf.PdfOptions()).characterPageDetails());
+    }
+
+    private static final List<String> RADIO_KEYS = List.of("Narrator", "Studio");
+
+    @Test
+    void readsTheKeysOfParserExtensions() {
+        ScriptProperties properties = ScriptProperties.of("""
+                Title: Radio
+                NARRATOR: Anna
+
+                INT. STUDIO - DAY""", RADIO_KEYS);
+        assertEquals(List.of("Narrator", "Studio"), List.copyOf(properties.customFields().keySet()));
+        assertEquals("Anna", properties.customValue("Narrator"));
+        assertEquals("", properties.customValue("Studio"));
+    }
+
+    @Test
+    void writesOnlyChangedKeysOfParserExtensionsBeforeTheOptions() {
+        String text = """
+                Title: Radio
+                NARRATOR: Anna
+                Fountainizer: highlight=JIM
+
+                INT. STUDIO - DAY""";
+        ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
+        ScriptProperties changed = new ScriptProperties(read.titlePage(),
+                Map.of("Narrator", "Anna", "Studio", "Funkhaus"), read.options());
+        assertEquals("""
+                Title: Radio
+                NARRATOR: Anna
+                Studio: Funkhaus
+                Fountainizer: highlight=JIM
+
+                INT. STUDIO - DAY""", apply(changed, text), "the unchanged entry keeps its key as written");
+    }
+
+    @Test
+    void aBlankValueRemovesTheKeyOfAParserExtension() {
+        String text = "Title: Radio\nNarrator: Anna\n\nINT. STUDIO - DAY";
+        ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
+        ScriptProperties changed = new ScriptProperties(read.titlePage(), Map.of("Narrator", " ", "Studio", ""),
+                read.options());
+        assertEquals("Title: Radio\n\nINT. STUDIO - DAY", apply(changed, text));
+    }
+
+    @Test
+    void aTitlePageThatStartsWithAKeyOfAParserExtensionIsFound() {
+        String text = "Narrator: Anna\n\nINT. STUDIO - DAY";
+        ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
+        assertEquals("Anna", read.customValue("Narrator"));
+        ScriptProperties titled = new ScriptProperties(values(ScriptProperties.Field.TITLE, "Radio"),
+                read.customFields(), read.options());
+        assertEquals("Narrator: Anna\nTitle: Radio\n\nINT. STUDIO - DAY", apply(titled, text),
+                "no second title page in front");
+    }
+
+    @Test
+    void keysOfExtensionsThatAreNotActiveStayAsWritten() {
+        String text = "Title: Radio\nProducer: Max\nNarrator: Anna\n\nINT. STUDIO - DAY";
+        ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
+        ScriptProperties changed = new ScriptProperties(values(ScriptProperties.Field.TITLE, "Radio Play"),
+                read.customFields(), read.options());
+        assertEquals("Title: Radio Play\nProducer: Max\nNarrator: Anna\n\nINT. STUDIO - DAY", apply(changed, text));
+    }
+
+    @Test
+    void theOptionsNameThePluginsApartBySpaces() {
+        ScriptOptions options = ScriptOptions.parse("no take numbers, plugins at.example.sounds  at.example.music");
+        assertEquals(java.util.Set.of("at.example.music", "at.example.sounds"), options.plugins());
+        assertEquals("no take numbers, plugins at.example.music at.example.sounds", options.format());
+        assertEquals(ScriptOptions.DEFAULTS.withPlugins(java.util.Set.of("at.x")), ScriptOptions.parse("plugins at.x"));
+    }
+
+    @Test
+    void theDialogLeavesThePluginsAsTheTextHasThem() {
+        String text = "Title: Radio\nFountainizer: plugins at.example.sounds\n\nINT. STUDIO - DAY";
+        ScriptProperties fromDialog = ScriptProperties.of(text).withOptions(ScriptOptions.parse("no take numbers"));
+        assertEquals("Title: Radio\nFountainizer: no take numbers, plugins at.example.sounds\n\nINT. STUDIO - DAY",
+                apply(fromDialog, text));
+        assertEquals(Optional.empty(), ScriptProperties.of(text).withOptions(ScriptOptions.DEFAULTS).editOf(text),
+                "options without plugins do not take them away");
+    }
+
+    @Test
+    void savingNamesThePluginsInTheOptions() {
+        String text = "Title: Radio\n\nINT. STUDIO - DAY";
+        String named = ScriptProperties.pluginsEditOf(text, java.util.Set.of("at.example.sounds"))
+                .map(edit -> edit.applyTo(text)).orElseThrow();
+        assertEquals("Title: Radio\nFountainizer: plugins at.example.sounds\n\nINT. STUDIO - DAY", named);
+        assertEquals(Optional.empty(), ScriptProperties.pluginsEditOf(named, java.util.Set.of("at.example.sounds")));
+        assertEquals(text, ScriptProperties.pluginsEditOf(named, java.util.Set.of())
+                .map(edit -> edit.applyTo(named)).orElseThrow(), "without plugins and other options no entry");
+        String withoutTitlePage = "INT. STUDIO - DAY";
+        assertEquals("Fountainizer: plugins at.a\n\nINT. STUDIO - DAY", ScriptProperties.pluginsEditOf(
+                withoutTitlePage, java.util.Set.of("at.a")).map(edit -> edit.applyTo(withoutTitlePage)).orElseThrow());
     }
 }

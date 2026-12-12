@@ -2,6 +2,7 @@ package at.hsol.fountainizer.ui.editorui.backup;
 
 import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
 import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
+import at.hsol.fountainizer.ui.editorui.script.ScriptSource;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -30,6 +31,8 @@ import java.util.Set;
  * window.0.tabs=2
  * window.0.tab.0.backup=f-…  key of its backups ({@link BackupStore})
  * window.0.tab.0.file=/home/me/script.fountain   missing for a script that was never saved
+ * window.0.tab.0.source.plugin=at.example.share   for a script of a plugin's source: the plugin
+ * window.0.tab.0.source.key=room-42                 and the key of the source
  * window.0.pane.preview.side=right   where the panes are ({@link DockLayout#write})
  * </pre>
  *
@@ -50,8 +53,14 @@ public record Session(List<Window> windows) {
     /**
      * @param backupKey where its backups are
      * @param file      its file, null for a script that was never saved
+     * @param source    the source of a plugin it comes from, null for others
      */
-    public record Tab(String backupKey, Path file) {
+    public record Tab(String backupKey, Path file, ScriptSource.Reference source) {
+
+        /** A tab that comes from no source of a plugin. */
+        public Tab(String backupKey, Path file) {
+            this(backupKey, file, null);
+        }
     }
 
     public Session {
@@ -94,6 +103,10 @@ public record Session(List<Window> windows) {
             for (int t = 0; t < window.tabs().size(); t++) { // the number is part of the key
                 Tab tab = window.tabs().get(t);
                 properties.setProperty(prefix + "tab." + t + ".backup", tab.backupKey());
+                if (tab.source() != null) {
+                    properties.setProperty(prefix + "tab." + t + ".source.plugin", tab.source().pluginId());
+                    properties.setProperty(prefix + "tab." + t + ".source.key", tab.source().key());
+                }
                 if (tab.file() != null) {
                     properties.setProperty(prefix + "tab." + t + ".file", tab.file().toString());
                 }
@@ -143,8 +156,12 @@ public record Session(List<Window> windows) {
             return Optional.empty();
         }
         String file = properties.getProperty(prefix + "file");
+        String sourcePlugin = properties.getProperty(prefix + "source.plugin");
+        String sourceKey = properties.getProperty(prefix + "source.key");
+        ScriptSource.Reference source = sourcePlugin != null && sourceKey != null
+                ? new ScriptSource.Reference(sourcePlugin, sourceKey) : null;
         try {
-            return Optional.of(new Tab(key, file == null ? null : Path.of(file)));
+            return Optional.of(new Tab(key, file == null ? null : Path.of(file), source));
         } catch (InvalidPathException e) {
             LOG.log(System.Logger.Level.WARNING, "Not a file, the tab is left out: " + file, e);
             return Optional.empty();

@@ -87,9 +87,10 @@ public class ParserLine implements Line {
 	}
 
 	public EmphasizedText getRichString() {
+		String text = getText() == null ? "" : getText(); // a line without text, such as an empty one, has empty text
 		EmphasizedText rich = inlineMarkups.isEmpty()
-				? new EmphasizedText(getText(), null)
-				: EmphasizedText.withMarkups(getText(), inlineMarkups);
+				? new EmphasizedText(text, null)
+				: EmphasizedText.withMarkups(text, inlineMarkups);
 		if (customType != null) {
 			// the emphasis of the type goes on the whole line, on top of what is written in it
 			rich.emphasizeAll(customType.bold(), customType.italic(), customType.underlined());

@@ -10,6 +10,7 @@ import at.hsol.fountainizer.ui.editorui.editor.ScriptLayout;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.editor.TakeNumbers;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
+import at.hsol.fountainizer.ui.editorui.extension.Registration;
 import at.hsol.fountainizer.ui.editorui.preview.HtmlPreview;
 import at.hsol.fountainizer.ui.editorui.preview.PdfPreview;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
@@ -26,6 +27,9 @@ import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -60,6 +64,9 @@ public final class ScriptView {
     /** The editor with the small bar under it; the toolbar belongs to the window. */
     private final EditorStatusBar statusBar;
     private final BorderPane editorArea;
+    private final MissingPluginsBar missingPlugins = new MissingPluginsBar();
+    /** Whether each plugin the script names is there; every plugin counts as running until it is known. */
+    private Function<String, PluginPresence> pluginPresence = id -> PluginPresence.RUNNING;
 
     private final PauseTransition htmlPreviewDelay = new PauseTransition(HTML_PREVIEW_DELAY);
     private final PauseTransition pdfPreviewDelay = new PauseTransition(PDF_PREVIEW_DELAY);
@@ -75,6 +82,9 @@ public final class ScriptView {
 
     /** The newest parsed version of the text, for the preview after the typing pause. */
     private ScriptProcessor.ProcessedScript latest;
+    /** The text {@link #latest} was made of, and its version in the editor. */
+    private String latestText;
+    private long latestVersion;
     /** The text to parse next; null while there is none. Only the newest counts. */
     private final AtomicReference<String> waiting = new AtomicReference<>();
     private final List<Runnable> parsedListeners = new ArrayList<>();
@@ -87,6 +97,9 @@ public final class ScriptView {
             showPreview(previewMode);
         }
     };
+    /** Parses the text again when a parser extension is added or taken away; closed with the view. */
+    private Registration extensionsWatch = () -> {
+    };
 
     /**
      * @param statusItems the elements of the bar under the editor
@@ -94,7 +107,7 @@ public final class ScriptView {
      */
     ScriptView(Register<StatusItem> statusItems, Scope scope) {
         statusBar = new EditorStatusBar(statusItems, scope);
-        editorArea = new BorderPane(editor.node(), null, null, statusBar.node(), null);
+        editorArea = new BorderPane(editor.node(), missingPlugins.node(), null, statusBar.node(), null);
         previewArea.setCenter(htmlPreview.node());
 
         editor.onTextChanged(this::show);
@@ -118,7 +131,23 @@ public final class ScriptView {
         pdfPreviewDelay.setOnFinished(event -> updatePdfPreview());
         Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
         latest = processor.process(editor.getText()); // the empty text: there is always a parse
+        latestText = editor.getText();
+        latestVersion = editor.version();
         show(editor.getText());
+        useCustomLooks();
+        extensionsWatch = ParserExtensions.shared().onChange(() -> Platform.runLater(this::extensionsChanged));
+    }
+
+    /** The parser extensions changed: the editor gets their types, and the text is parsed again with them. */
+    private void extensionsChanged() {
+        if (!closed) {
+            useCustomLooks();
+            show(editor.getText());
+        }
+    }
+
+    private void useCustomLooks() {
+        editor.useCustomLooks(ParserExtensions.shared().customTypes(), ParserExtensions.shared().customMarkups());
     }
 
     /** The editor with the small bar under it. */
@@ -153,6 +182,11 @@ public final class ScriptView {
         editor.replace(edit.start(), edit.end(), edit.replacement(), newScript);
     }
 
+    /** Replaces a part of the text as part of saving ({@link ScriptEditor#replaceWhenSaving}). */
+    void replaceWhenSaving(TitlePage.TextEdit edit) {
+        editor.replaceWhenSaving(edit.start(), edit.end(), edit.replacement());
+    }
+
     /** The details of the characters to parse with the text from now on; parses again. */
     void useCharacterDetails(List<CharacterDetails> details) {
         characterDetails = List.copyOf(details);
@@ -169,6 +203,11 @@ public final class ScriptView {
         return latest.parsed();
     }
 
+    /** The latest parse with the text it was made of. */
+    ParsedScript parsedScript() {
+        return new ParsedScript(latestText, latestVersion, latest.parsed());
+    }
+
     /** {@code listener} runs after every change of the text; {@link #parsed()} may still be the one before. */
     void onTextChanged(Runnable listener) {
         editor.onTextChanged(text -> listener.run());
@@ -182,6 +221,7 @@ public final class ScriptView {
     /** Stops the background work; the view is not used any more. */
     void close() {
         closed = true;
+        extensionsWatch.close();
         editor.close();
         htmlPreviewDelay.stop();
         pdfPreviewDelay.stop();
@@ -255,10 +295,31 @@ public final class ScriptView {
             return;
         }
         latest = processed;
+        latestText = text;
+        latestVersion = editor.version(); // the text is the editor's, so this is its version
         editor.showHighlighting(processed.highlighting());
         editor.showLayout(layout);
         editor.showTakeNumbers(takes);
+        checkPlugins();
         parsedListeners.forEach(Runnable::run);
+    }
+
+    /** Tells from now on whether a plugin the script names is there; the bar above the editor says if one is not. */
+    void usePluginPresence(Function<String, PluginPresence> presence) {
+        pluginPresence = presence;
+        checkPlugins();
+    }
+
+    /** Shows above the editor which plugins the script names in its options that are not running. */
+    void checkPlugins() {
+        Map<String, PluginPresence> missing = new TreeMap<>();
+        for (String id : latest.options().plugins()) {
+            PluginPresence presence = pluginPresence.apply(id);
+            if (presence != PluginPresence.RUNNING) {
+                missing.put(id, presence);
+            }
+        }
+        missingPlugins.show(missing);
     }
 
     private static int lineCount(String text) {

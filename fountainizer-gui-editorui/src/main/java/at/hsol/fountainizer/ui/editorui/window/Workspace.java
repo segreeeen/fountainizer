@@ -20,6 +20,7 @@ import at.hsol.fountainizer.ui.editorui.plugin.PluginHost;
 import at.hsol.fountainizer.ui.editorui.plugin.PluginsTab;
 import at.hsol.fountainizer.ui.editorui.print.ScriptPropertiesDialog;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
+import at.hsol.fountainizer.ui.editorui.script.ScriptSource;
 import at.hsol.fountainizer.ui.editorui.settings.EditorHome;
 import at.hsol.fountainizer.ui.editorui.settings.EditorSettings;
 import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
@@ -129,6 +130,7 @@ public final class Workspace {
     /** Starts the backups and the plugins; call once, when the first window is there. */
     public void start() {
         backups.start();
+        plugins.useSourceOpener(this::openSource);
         plugins.start();
     }
 
@@ -243,14 +245,21 @@ public final class Workspace {
         document.exported(request.base());
         String text = document.text();
         CompletableFuture.supplyAsync(() -> Exporter.export(text, request.base(), request.settings()))
-                .thenAcceptAsync(written -> exported(window, written, request.settings()), Platform::runLater)
+                .thenAcceptAsync(result -> exported(window, result, request.settings()), Platform::runLater)
                 .exceptionallyAsync(error -> {
                     showError(window, MessageKey.ERROR_EXPORT, request.base(), error);
                     return null;
                 }, Platform::runLater);
     }
 
-    private void exported(EditorWindow window, List<Path> written, ExportSettings settings) {
+    private void exported(EditorWindow window, Exporter.Result result, ExportSettings settings) {
+        if (!result.failures().isEmpty()) {
+            showFailedFormats(window, result.failures());
+        }
+        List<Path> written = result.written();
+        if (written.isEmpty()) {
+            return;
+        }
         if (settings.openAfterwards()) {
             written.forEach(file -> showDocument.accept(file.toUri().toString()));
             return;
@@ -261,6 +270,25 @@ public final class Workspace {
         done.initOwner(window.stage());
         Theme.openAtContentSize(done);
         done.show();
+    }
+
+    /** Tells which formats of plugins were not written, and why. */
+    private static void showFailedFormats(EditorWindow window, List<Exporter.Failure> failures) {
+        List<String> lines = new ArrayList<>();
+        for (Exporter.Failure failure : failures) {
+            LOG.log(System.Logger.Level.WARNING, "The export format " + failure.format().key() + " failed",
+                    failure.error());
+            Exception error = failure.error();
+            String reason = error.getMessage() != null ? error.getClass().getSimpleName() + ": " + error.getMessage()
+                    : error.getClass().getSimpleName();
+            lines.add(Messages.get(MessageKey.EXPORT_FORMAT_FAILED, failure.format().name(),
+                    failure.format().pluginName(), reason));
+        }
+        Alert alert = new Alert(Alert.AlertType.ERROR, String.join("\n", lines));
+        alert.setHeaderText(null);
+        alert.initOwner(window.stage());
+        Theme.openAtContentSize(alert);
+        alert.show();
     }
 
     /** Whether files that exist may be overwritten; asks only if there are any. */
@@ -398,6 +426,9 @@ public final class Workspace {
                                           Consumer<Consumer<Backups.RestoredTab>> read) {
         ScriptDocument document = newDocument();
         document.restoring(tab.backupKey());
+        if (tab.source() != null) {
+            document.restoringSource(tab.source()); // its plugin may open the source again once it runs
+        }
         window.addReplacingUnused(document);
         read.accept(restored -> {
             if (restored.text() == null) {
@@ -556,7 +587,60 @@ public final class Workspace {
     }
 
     void save(EditorWindow window, ScriptDocument document) {
+        Optional<ScriptSource> source = document.source();
+        if (source.isPresent()) {
+            saveAtSource(window, document, source.get());
+            return;
+        }
         document.file().ifPresentOrElse(file -> write(window, document, file), () -> saveAs(window, document));
+    }
+
+    /** Lets the source of the script save it; if it does not, asks for a file for a copy. */
+    private void saveAtSource(EditorWindow window, ScriptDocument document, ScriptSource source) {
+        document.namePluginsUsed(plugins.runningPlugins());
+        String text = document.text();
+        CompletableFuture<ScriptSource.SaveResult> saving;
+        try {
+            saving = source.save().apply(text);
+        } catch (RuntimeException e) {
+            saving = CompletableFuture.failedFuture(e);
+        }
+        saving.thenAcceptAsync(result -> {
+                    if (result == ScriptSource.SaveResult.SAVED) {
+                        document.savedAtSource(text);
+                    } else {
+                        saveAs(window, document);
+                    }
+                }, Platform::runLater)
+                .exceptionallyAsync(error -> {
+                    showError(window, MessageKey.ERROR_SAVE_AT_SOURCE, source.title(), error);
+                    return null;
+                }, Platform::runLater);
+    }
+
+    /** The one of {@code documents} that is the open script of the source {@code reference}, if any. */
+    static Optional<ScriptDocument> withSource(List<ScriptDocument> documents, ScriptSource.Reference reference) {
+        return documents.stream()
+                .filter(document -> document.source().map(ScriptSource::reference).filter(reference::equals)
+                        .isPresent())
+                .findFirst();
+    }
+
+    /**
+     * Opens the script of {@code source} in {@code window}, starting with {@code text}; if it is open already, brings
+     * its tab to the front instead.
+     */
+    public ScriptDocument openSource(EditorWindow window, ScriptSource source, String text) {
+        Optional<ScriptDocument> open = withSource(documents(), source.reference());
+        if (open.isPresent()) {
+            show(open.get());
+            return open.get();
+        }
+        ScriptDocument document = newDocument();
+        document.openSource(source, text);
+        window.addReplacingUnused(document);
+        show(document);
+        return document;
     }
 
     void saveAs(EditorWindow window, ScriptDocument document) {
@@ -570,7 +654,17 @@ public final class Workspace {
     }
 
     private void write(EditorWindow window, ScriptDocument document, Path file) {
+        document.namePluginsUsed(plugins.runningPlugins());
         String text = document.text();
+        if (document.source().isPresent()) { // an independent copy: the tab stays the script of the source
+            CompletableFuture.runAsync(() -> ScriptFiles.write(file, text))
+                    .thenRunAsync(() -> remember(file), Platform::runLater)
+                    .exceptionallyAsync(error -> {
+                        showError(window, MessageKey.ERROR_SAVE, file, error);
+                        return null;
+                    }, Platform::runLater);
+            return;
+        }
         CompletableFuture.runAsync(() -> ScriptFiles.write(file, text))
                 .thenRunAsync(() -> {
                     String oldKey = document.backupKey();
@@ -711,7 +805,7 @@ public final class Workspace {
         });
     }
 
-    private static void showError(EditorWindow window, MessageKey messageKey, Path file, Throwable error) {
+    private static void showError(EditorWindow window, MessageKey messageKey, Object file, Throwable error) {
         Throwable cause = error.getCause() != null ? error.getCause() : error;
         Alert alert = new Alert(Alert.AlertType.ERROR, Messages.get(messageKey, file, cause.getMessage()));
         alert.initOwner(window.stage());

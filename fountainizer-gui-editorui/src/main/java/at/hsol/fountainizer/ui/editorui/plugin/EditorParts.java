@@ -43,6 +43,26 @@ final class EditorParts {
         });
     }
 
+    /**
+     * Holds a part that is added already, so that it is taken away with the others. If they are taken away already,
+     * the part goes at once. Call from any thread.
+     *
+     * @return for the plugin: takes the part away again
+     */
+    at.hsol.fountainizer.plugin.Registration hold(Registration added) {
+        Platform.runLater(() -> {
+            if (removed) {
+                added.close();
+            } else {
+                held.add(added);
+            }
+        });
+        return () -> Platform.runLater(() -> {
+            held.remove(added);
+            added.close();
+        });
+    }
+
     /** Takes everything away, and keeps what is still to be added from being added. Call on the JavaFX thread. */
     void removeAll() {
         removed = true;

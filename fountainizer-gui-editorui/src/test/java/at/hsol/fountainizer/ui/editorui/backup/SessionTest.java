@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.editorui.backup;
 import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
 import at.hsol.fountainizer.ui.editorui.backup.Session;
 import at.hsol.fountainizer.ui.editorui.dock.DockLayout;
+import at.hsol.fountainizer.ui.editorui.script.ScriptSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,7 +29,9 @@ class SessionTest {
         Session session = new Session(List.of(
                 new Session.Window(10, 20, 1400, 800, false, 1, List.of(
                         new Session.Tab(FILE_KEY, Path.of("/scripts/urteil.fountain")),
-                        new Session.Tab(UNNAMED_KEY, null)),
+                        new Session.Tab(UNNAMED_KEY, null),
+                        new Session.Tab(BackupStore.keyFor("at.share", "room 42"), null,
+                                new ScriptSource.Reference("at.share", "room 42"))),
                         DockLayout.defaults().floating(DockLayout.PREVIEW, new DockLayout.Bounds(50, 60, 600, 800.5))
                                 .withSize(DockLayout.Side.BOTTOM, 0.4)),
                 new Session.Window(500, 300.5, 900, 700, true, 0, List.of(
@@ -37,7 +40,7 @@ class SessionTest {
         Path file = directory.resolve("session.properties");
         session.save(file);
         assertEquals(Optional.of(session), Session.load(file));
-        assertEquals(3, session.tabCount());
+        assertEquals(4, session.tabCount());
     }
 
     @Test

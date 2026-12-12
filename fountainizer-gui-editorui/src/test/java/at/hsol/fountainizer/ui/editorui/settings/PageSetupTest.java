@@ -9,9 +9,11 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The page layout of all scripts in the settings file: a template, or own values in mm. */
 class PageSetupTest {
@@ -81,5 +83,85 @@ class PageSetupTest {
         assertEquals(4, own.withPaper(PageLayout.Paper.A4).layout().margins().left());
         assertEquals(PageSetup.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4),
                 PageSetup.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER).withPaper(PageLayout.Paper.A4));
+    }
+
+    private static final PageLayout.Spacing WIDE = new PageLayout.Spacing(PageSetup.toPoints(10),
+            PageSetup.toPoints(20), PageSetup.toPoints(3), PageSetup.toPoints(4), PageLayout.Alignment.RIGHT);
+
+    @Test
+    void theSpacingOfACustomTypeIsReadBackWithATemplate() {
+        Path file = directory.resolve("settings.properties");
+        PageSetup setup = PageSetup.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4)
+                .withCustomSpacing("radio.sound", WIDE);
+        setup.save(file);
+
+        PageSetup loaded = PageSetup.load(file);
+        assertEquals(PageLayout.Template.HOLLYWOOD, loaded.template());
+        PageLayout.Spacing read = loaded.layout().customSpacings().get("radio.sound");
+        assertEquals(WIDE.left(), read.left(), 0.01);
+        assertEquals(WIDE.right(), read.right(), 0.01);
+        assertEquals(WIDE.before(), read.before(), 0.01);
+        assertEquals(WIDE.after(), read.after(), 0.01);
+        assertEquals(PageLayout.Alignment.RIGHT, read.alignment());
+    }
+
+    @Test
+    void customTypesOfPluginsThatAreNotActiveAreKept() throws IOException {
+        Path file = Files.writeString(directory.resolve("settings.properties"), """
+                page.template=fountainizer
+                page.custom.other.plugin.note.left=5
+                page.custom.other.plugin.note.align=center
+                """);
+        // the setup is changed while the plugin of other.plugin.note is not active
+        PageSetup.load(file).withCustomSpacing("radio.sound", WIDE).save(file);
+
+        Properties saved = SettingsFile.read(file);
+        assertEquals("5.00", saved.getProperty("page.custom.other.plugin.note.left"));
+        assertEquals("center", saved.getProperty("page.custom.other.plugin.note.align"));
+        assertEquals("10.00", saved.getProperty("page.custom.radio.sound.left"));
+    }
+
+    @Test
+    void aMissingValueOfACustomTypeIsThatOfAction() throws IOException {
+        Path file = Files.writeString(directory.resolve("settings.properties"), """
+                page.template=hollywood
+                page.custom.radio.sound.before=7
+                page.custom.radio.sound.align=wrong
+                """);
+        PageLayout.Spacing read = PageSetup.load(file).layout().customSpacings().get("radio.sound");
+        PageLayout.Spacing action = PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER)
+                .spacing(LineType.ACTION);
+        assertEquals(PageSetup.toPoints(7), read.before(), 0.01);
+        assertEquals(action.left(), read.left(), 0.01);
+        assertEquals(action.alignment(), read.alignment());
+    }
+
+    @Test
+    void theDefaultRemovesTheEntriesOfTheType() {
+        Path file = directory.resolve("settings.properties");
+        PageSetup setup = PageSetup.defaults().withCustomSpacing("radio.sound", WIDE);
+        setup.save(file);
+        PageSetup reset = PageSetup.load(file).withCustomSpacing("radio.sound", null);
+        reset.save(file);
+
+        assertTrue(PageSetup.load(file).layout().customSpacings().isEmpty());
+        assertEquals(PageSetup.defaults(), PageSetup.load(file));
+    }
+
+    @Test
+    void customSpacingsStayWhenTemplateOrPaperChange() {
+        PageSetup setup = PageSetup.of(PageLayout.Template.FOUNTAINIZER, PageLayout.Paper.LETTER)
+                .withCustomSpacing("radio.sound", WIDE);
+        assertEquals(PageLayout.Template.FOUNTAINIZER, setup.template());
+
+        PageSetup hollywood = setup.withTemplate(PageLayout.Template.HOLLYWOOD);
+        assertEquals(PageLayout.Template.HOLLYWOOD, hollywood.template());
+        assertEquals(WIDE, hollywood.layout().customSpacings().get("radio.sound"));
+        assertEquals(PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER).margins(),
+                hollywood.layout().margins());
+
+        assertEquals(WIDE, hollywood.withPaper(PageLayout.Paper.A5).layout().customSpacings().get("radio.sound"));
+        PageSetup own = new PageSetup(null, setup.layout());
+        assertEquals(WIDE, own.withPaper(PageLayout.Paper.A5).layout().customSpacings().get("radio.sound"));
     }
 }

@@ -1,6 +1,11 @@
 package at.hsol.fountainizer.ui.editorui.text;
 
-import at.hsol.fountainizer.core.api.types.LineType;
+import at.hsol.fountainizer.core.api.Options;
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
+import at.hsol.fountainizer.core.api.parser.extension.LineRule;
+import at.hsol.fountainizer.core.api.parser.extension.Match;
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
+import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
 import at.hsol.fountainizer.ui.editorui.script.ScriptProcessor;
 import at.hsol.fountainizer.ui.editorui.text.LineTypes;
@@ -9,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,8 +28,8 @@ class TextSearchTest {
     private static List<TextSearch.Match> find(String text, boolean caseSensitive, boolean wholeWords,
                                                Set<TextSearch.Element> elements) {
         ScriptProcessor.ProcessedScript processed = new ScriptProcessor().process(SCRIPT);
-        Map<Integer, LineType> types = LineTypes.of(processed.parsed().content());
-        return TextSearch.find(SCRIPT, new TextSearch.Query(text, caseSensitive, wholeWords, elements), types);
+        Map<Integer, LineTypes.Kind> kinds = LineTypes.kinds(processed.parsed().content());
+        return TextSearch.find(SCRIPT, new TextSearch.Query(text, caseSensitive, wholeWords, elements), kinds);
     }
 
     private static List<String> found(List<TextSearch.Match> matches) {
@@ -87,5 +93,45 @@ class TextSearchTest {
                 new StyledSpan(1, List.of("a", "find-match", "find-current")),
                 new StyledSpan(2, List.of("b", "find-match", "find-current")),
                 new StyledSpan(2, List.of("b"))), marked);
+    }
+
+    private static final CustomLineType SOUND = CustomLineType.builder("radio.sound", "Sound").build();
+    private static final CustomLineType NOTE = CustomLineType.builder("radio.note", "Note").build();
+    private static final ParserExtension RADIO = ParserExtension.builder("radio").lineType(SOUND).lineType(NOTE)
+            .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("SOUND:")
+                    ? Optional.of(Match.of(SOUND, 6)) : Optional.empty())
+            .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("NOTE:")
+                    ? Optional.of(Match.of(NOTE, 5)) : Optional.empty())
+            .build();
+    private static final String RADIO_SCRIPT = String.join("\n",
+            "Will walks in.", "", "SOUND: Will's door.", "", "NOTE: Will is late.", "", "WILL", "Hello.");
+
+    private static List<String> findInRadio(Set<TextSearch.Element> elements, Set<String> customTypes) {
+        Map<Integer, LineTypes.Kind> kinds = LineTypes.kinds(
+                FountainParserFactory.create(new Options() { }, List.of(RADIO)).parse(RADIO_SCRIPT).content());
+        return TextSearch.find(RADIO_SCRIPT, new TextSearch.Query("will", false, false, elements, customTypes), kinds)
+                .stream().map(m -> RADIO_SCRIPT.substring(m.start(), m.end()) + "@" + m.start()).toList();
+    }
+
+    @Test
+    void aTypeOfAParserExtensionKeepsTheSearchToItsLines() {
+        assertEquals(List.of("Will@23"), findInRadio(Set.of(), Set.of("radio.sound")));
+        assertEquals(List.of("Will@43"), findInRadio(Set.of(), Set.of("radio.note")));
+    }
+
+    @Test
+    void typesOfParserExtensionsAndElementsAddUp() {
+        assertEquals(List.of("Will@23", "WILL@58"),
+                findInRadio(Set.of(TextSearch.Element.CHARACTER), Set.of("radio.sound")));
+    }
+
+    @Test
+    void actionDoesNotFindTypesOfParserExtensions() {
+        assertEquals(List.of("Will@0"), findInRadio(Set.of(TextSearch.Element.ACTION), Set.of()));
+    }
+
+    @Test
+    void withNothingChosenTypesOfParserExtensionsAreSearchedToo() {
+        assertEquals(List.of("Will@0", "Will@23", "Will@43", "WILL@58"), findInRadio(Set.of(), Set.of()));
     }
 }

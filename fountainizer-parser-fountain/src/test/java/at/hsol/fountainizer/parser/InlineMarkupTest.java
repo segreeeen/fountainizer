@@ -104,4 +104,17 @@ class InlineMarkupTest {
         assertEquals(Optional.of("radio.direction"), slow.getMarkupId());
         assertTrue(slow.isBold());
     }
+
+    @Test
+    void everyLineHasItsPartsAlsoWithoutText() {
+        // also an empty line has its parts, with and without extensions, and they are the same
+        ParserResult with = parse("Anna geht.\n\nINT. HAUS - TAG\n", RADIO);
+        ParserResult without = parse("Anna geht.\n\nINT. HAUS - TAG\n");
+        java.util.Iterator<Line> lines = without.content().iterator();
+        for (Line line : with.content()) {
+            Line plain = lines.next();
+            assertEquals(described(plain.getRichString().getStylizedTextParts()),
+                    described(line.getRichString().getStylizedTextParts()), "line " + line.getLineNr());
+        }
+    }
 }

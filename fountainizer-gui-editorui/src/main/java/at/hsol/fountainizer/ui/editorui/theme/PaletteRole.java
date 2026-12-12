@@ -4,6 +4,8 @@ import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.theme.Palette;
 
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Arrays;
 
 /**
  * What a color of a {@link Palette} is used for. Each role is a looked-up CSS color in the stylesheets:
@@ -74,5 +76,10 @@ public enum PaletteRole {
 
     MessageKey messageKey() {
         return messageKey;
+    }
+
+    /** The role whose looked-up color is {@code cssName}, such as {@code -fe-accent}. */
+    public static Optional<PaletteRole> ofCssName(String cssName) {
+        return Arrays.stream(values()).filter(role -> role.cssName().equals(cssName)).findFirst();
     }
 }

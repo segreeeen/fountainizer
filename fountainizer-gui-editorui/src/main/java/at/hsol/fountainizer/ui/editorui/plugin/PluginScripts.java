@@ -6,9 +6,14 @@ import at.hsol.fountainizer.plugin.Value;
 import at.hsol.fountainizer.plugin.internal.Scope;
 import at.hsol.fountainizer.plugin.internal.ScopedSource;
 import at.hsol.fountainizer.plugin.internal.Values;
+import at.hsol.fountainizer.plugin.script.DocumentSource;
+import at.hsol.fountainizer.plugin.script.SaveResult;
 import at.hsol.fountainizer.plugin.script.ScriptHandle;
 import at.hsol.fountainizer.plugin.script.Scripts;
+import at.hsol.fountainizer.plugin.script.SourceRestorer;
+import at.hsol.fountainizer.plugin.script.TabMark;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
+import at.hsol.fountainizer.ui.editorui.script.ScriptSource;
 import javafx.application.Platform;
 
 import java.util.ArrayList;
@@ -20,6 +25,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -122,6 +128,116 @@ final class PluginScripts implements Scripts {
     @Override
     public Registration onClosed(Consumer<ScriptHandle> listener) {
         return listen(closedListeners, listener);
+    }
+
+    @Override
+    public CompletableFuture<ScriptHandle> open(DocumentSource source) {
+        Objects.requireNonNull(source);
+        CompletableFuture<ScriptHandle> result = new CompletableFuture<>();
+        Read read;
+        try {
+            read = Read.of(source);
+        } catch (RuntimeException e) {
+            result.completeExceptionally(e);
+            return result;
+        }
+        Platform.runLater(() -> {
+            Optional<ScriptHandle> script;
+            try {
+                script = plugin.host().openSource(scriptSource(source, read), read.text()).flatMap(this::handleOf);
+            } catch (RuntimeException e) {
+                plugin.thread().execute(() -> result.completeExceptionally(e));
+                return;
+            }
+            plugin.thread().execute(() -> script.ifPresentOrElse(result::complete,
+                    () -> result.completeExceptionally(new IllegalStateException("There is no window to open it in"))));
+        });
+        return result;
+    }
+
+    @Override
+    public Registration restoreWith(SourceRestorer restorer) {
+        Objects.requireNonNull(restorer);
+        AtomicBoolean active = new AtomicBoolean(true);
+        Platform.runLater(() -> {
+            List<ScriptDocument> documents;
+            synchronized (open) {
+                documents = List.copyOf(open.keySet());
+            }
+            for (ScriptDocument document : documents) {
+                document.sourceReference()
+                        .filter(reference -> reference.pluginId().equals(plugin.info().id()))
+                        .filter(reference -> document.source().isEmpty())
+                        .ifPresent(reference -> plugin.thread().execute(() -> {
+                            if (active.get()) {
+                                reopen(restorer, document, reference.key());
+                            }
+                        }));
+            }
+        });
+        return () -> active.set(false);
+    }
+
+    /** Asks {@code restorer} for the source of {@code document}; on the plugin's thread. */
+    private void reopen(SourceRestorer restorer, ScriptDocument document, String key) {
+        try {
+            restorer.reopen(key).ifPresent(source -> {
+                Read read = Read.of(source);
+                if (!read.key().equals(key)) {
+                    throw new IllegalArgumentException("The restorer gave a source with the key " + read.key()
+                            + " for " + key);
+                }
+                Platform.runLater(() -> {
+                    synchronized (open) {
+                        if (closed.contains(document)) {
+                            return;
+                        }
+                    }
+                    document.sourceReopened(scriptSource(source, read), read.text());
+                });
+            });
+        } catch (RuntimeException e) {
+            plugin.failed(e);
+        }
+    }
+
+    /** What the editor needs of a plugin's source, read at once on the caller's thread. */
+    private record Read(String key, String title, String text, Optional<TabMark> mark) {
+
+        static Read of(DocumentSource source) {
+            return new Read(Objects.requireNonNull(source.key(), "key"),
+                    Objects.requireNonNull(source.title(), "title"), Objects.requireNonNull(source.text(), "text"),
+                    Objects.requireNonNull(source.mark(), "mark"));
+        }
+    }
+
+    /** The source as the editor keeps it; on the JavaFX thread, where the mark is drawn. */
+    private ScriptSource scriptSource(DocumentSource source, Read read) {
+        return new ScriptSource(plugin.info().id(), read.key(), read.title(),
+                read.mark().map(mark -> ComponentNodes.draw(mark.icon())), read.mark().map(TabMark::tooltip),
+                text -> save(source, text));
+    }
+
+    /** Lets the source save {@code text} on the plugin's thread. */
+    private CompletableFuture<ScriptSource.SaveResult> save(DocumentSource source, String text) {
+        CompletableFuture<ScriptSource.SaveResult> result = new CompletableFuture<>();
+        plugin.thread().execute(() -> {
+            try {
+                source.save(text).whenComplete((answer, error) -> {
+                    if (error != null) {
+                        result.completeExceptionally(error);
+                    } else if (answer == null) {
+                        result.completeExceptionally(new IllegalStateException("The source gave no answer"));
+                    } else {
+                        result.complete(answer == SaveResult.DONE ? ScriptSource.SaveResult.SAVED
+                                : ScriptSource.SaveResult.SAVE_AS);
+                    }
+                });
+            } catch (RuntimeException e) {
+                result.completeExceptionally(e);
+            }
+        });
+        return result;
     }
 
     private static Registration listen(List<Consumer<ScriptHandle>> listeners, Consumer<ScriptHandle> listener) {

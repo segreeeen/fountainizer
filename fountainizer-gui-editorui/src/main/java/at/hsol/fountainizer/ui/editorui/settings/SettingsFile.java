@@ -47,6 +47,17 @@ public final class SettingsFile {
                 .forEach(properties::remove));
     }
 
+    /**
+     * Removes the entries whose key {@code remove} accepts and sets {@code entries}, keeping all others; in a single
+     * write, so the file never holds one change without the other.
+     */
+    public static void replace(Path file, Predicate<String> remove, Map<String, String> entries) {
+        change(file, properties -> {
+            properties.stringPropertyNames().stream().filter(remove).forEach(properties::remove);
+            properties.putAll(entries);
+        });
+    }
+
     private static void change(Path file, Consumer<Properties> change) {
         try {
             Properties properties = read(file);

@@ -18,7 +18,9 @@ import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.hsol.fountainizer.ui.editorui.editor.StatusItem;
 import at.hsol.fountainizer.ui.editorui.editor.UndoHook;
 import at.hsol.fountainizer.ui.editorui.extension.Register;
+import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
 import at.hsol.fountainizer.ui.editorui.print.Exporter;
+import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
 import at.hsol.fountainizer.ui.editorui.print.ScriptProperties;
 import at.hsol.fountainizer.ui.editorui.settings.EditorAction;
 import at.hsol.fountainizer.ui.editorui.text.CharacterRenaming;
@@ -32,15 +34,20 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
@@ -53,6 +60,8 @@ import java.util.stream.Collectors;
 public final class ScriptDocument {
 
     private static final String MODIFIED_MARK = "• ";
+    /** Between the mark of a source and the lock in the tab. */
+    private static final double TAB_MARK_GAP = 3;
 
     private final ScriptView view;
     /** Where the values of plugins are shown for this script; closed with it. */
@@ -78,9 +87,16 @@ public final class ScriptDocument {
      * editor: the block is taken from the end of the text when it comes in and added again when it goes out.
      */
     private final Map<String, CharacterDetails> characterDetails = new LinkedHashMap<>();
-    /** Null while the script was never saved. */
+    /** Null while the script was never saved, and for a script of a source. */
     private Path file;
-    /** The text as it is in the file. */
+    /** The source of a plugin the script comes from; null for others. */
+    private ScriptSource source;
+    /**
+     * The source the script came from in the last session, while it is not known whether the plugin opens it again;
+     * also the source itself once it is open.
+     */
+    private ScriptSource.Reference sourceReference;
+    /** The text as it is in the file, or at the source. */
     private String savedText = "";
     /** Where its backups go ({@link BackupStore}); changes when the script gets a file. */
     private String backupKey = BackupStore.newUnnamedKey();
@@ -285,6 +301,43 @@ public final class ScriptDocument {
         properties.editOf(editorText()).ifPresent(edit -> view.replace(edit, newScript));
     }
 
+    /**
+     * Makes the options of the script name the plugins whose parser extensions it uses, as part of saving: no step of
+     * its own to undo. A plugin that is running is named if the text uses it, and only then; the names of the other
+     * plugins stay, as without them it is not known whether the text uses them.
+     *
+     * @param running the ids of the plugins that are running
+     */
+    public void namePluginsUsed(Set<String> running) {
+        String text = editorText();
+        ScriptOptions options = ScriptOptions.of(text);
+        ParserResult parsed = Parsers.create(PreviewDocument.previewOptions(options)).parse(text());
+        Set<String> plugins = pluginsToName(options.plugins(), running,
+                ParserExtensions.shared().usedPlugins(parsed));
+        ScriptProperties.pluginsEditOf(text, plugins).ifPresent(view::replaceWhenSaving);
+    }
+
+    /**
+     * The plugins a script names after saving: of those it {@code named}, the ones that are not {@code running}, and
+     * those whose parser extensions it {@code used}.
+     */
+    static Set<String> pluginsToName(Set<String> named, Set<String> running, Set<String> used) {
+        Set<String> plugins = new TreeSet<>(named);
+        plugins.removeIf(running::contains);
+        plugins.addAll(used);
+        return plugins;
+    }
+
+    /** Tells from now on whether a plugin the script names is there; above the editor it says if one is not. */
+    public void usePluginPresence(Function<String, PluginPresence> presence) {
+        view.usePluginPresence(presence);
+    }
+
+    /** Which plugins are running has changed: the script says again which of those it names are not. */
+    public void pluginsChanged() {
+        view.checkPlugins();
+    }
+
     /** The title page and options the script has now. */
     public ScriptProperties properties() {
         return ScriptProperties.of(editorText());
@@ -311,7 +364,7 @@ public final class ScriptDocument {
 
     /** A new script nobody has typed into: opening a file may replace it. */
     public boolean isUnused() {
-        return file == null && !fromLastSession && text().isEmpty();
+        return file == null && sourceReference == null && !fromLastSession && text().isEmpty();
     }
 
     public String id() {
@@ -335,7 +388,7 @@ public final class ScriptDocument {
         }
         editable = readOnlyFor.isEmpty();
         view.editor().setEditable(editable);
-        tabTitle.setGraphic(editable ? null : Icon.LOCK.node());
+        updateTabGraphic();
     }
 
     /** The script is a tab of the last session; its backups are under {@code key}, its text comes later. */
@@ -344,8 +397,14 @@ public final class ScriptDocument {
         this.fromLastSession = true;
     }
 
-    /** Shows the newest backup of a script without file, from the last session. */
+    /**
+     * Shows the newest backup of a script without file, from the last session. Nothing if the plugin of its source
+     * has opened the source again meanwhile: then the script has the text of the source.
+     */
     public void restored(String text) {
+        if (source != null) {
+            return;
+        }
         view.setText(takeCharacterDetails(text));
         editsSinceBackup = 0; // the backup has this text
         editsSinceVersion = 0;
@@ -361,6 +420,75 @@ public final class ScriptDocument {
         editsSinceBackup = 0; // loading is no edit: the file has this text
         editsSinceVersion = 0;
         updateName();
+    }
+
+    /** Shows the script of {@code source}, which starts with {@code text}; the source has that text. */
+    public void openSource(ScriptSource source, String text) {
+        this.source = source;
+        this.sourceReference = source.reference();
+        this.backupKey = BackupStore.keyFor(source.pluginId(), source.key());
+        this.savedText = text;
+        view.setText(takeCharacterDetails(text));
+        editsSinceBackup = 1; // backed up soon, so it is found again even if it is never changed
+        editsSinceVersion = 0;
+        showSourceMark();
+        updateName();
+    }
+
+    /** The script is a tab of the last session that came from {@code reference}; its text comes later. */
+    public void restoringSource(ScriptSource.Reference reference) {
+        this.sourceReference = reference;
+    }
+
+    /**
+     * The plugin opened the source of this restored script again: from now on it is the script of {@code source}.
+     * If the source has another text than the backup, it gets that text, without anything to undo.
+     */
+    public void sourceReopened(ScriptSource source, String text) {
+        this.source = source;
+        this.sourceReference = source.reference();
+        this.savedText = text;
+        if (!text.equals(text())) {
+            view.setText(takeCharacterDetails(text));
+            editsSinceBackup++;
+        }
+        showSourceMark();
+        updateName();
+    }
+
+    /** The source of a plugin the script comes from, if it is open. */
+    public Optional<ScriptSource> source() {
+        return Optional.ofNullable(source);
+    }
+
+    /** The source the script comes from, or came from in the last session while it is not open again. */
+    public Optional<ScriptSource.Reference> sourceReference() {
+        return Optional.ofNullable(sourceReference);
+    }
+
+    /** The source has {@code text} now: it counts as saved. */
+    public void savedAtSource(String text) {
+        this.savedText = text;
+        updateName();
+    }
+
+    /** The mark of the source before the title, and its tooltip on the title. */
+    private void showSourceMark() {
+        tabTitle.setTooltip(source.tooltip().map(Tooltip::new).orElse(null));
+        updateTabGraphic();
+    }
+
+    /** The mark of the source and the lock of a script that can only be read, side by side. */
+    private void updateTabGraphic() {
+        List<Node> marks = new ArrayList<>();
+        if (source != null) {
+            source.mark().ifPresent(marks::add);
+        }
+        if (!editable) {
+            marks.add(Icon.LOCK.node());
+        }
+        tabTitle.setGraphic(marks.isEmpty() ? null : marks.size() == 1 ? marks.getFirst()
+                : new HBox(TAB_MARK_GAP, marks.toArray(Node[]::new)));
     }
 
     /**
@@ -408,6 +536,14 @@ public final class ScriptDocument {
         return LineTypes.of(view.parsed().content());
     }
 
+    /**
+     * What each line is, with the id of the type of a parser extension for its lines, from the newest parse (it may
+     * be of the text before the last change).
+     */
+    public Map<Integer, LineTypes.Kind> lineKinds() {
+        return LineTypes.kinds(view.parsed().content());
+    }
+
     /** What a click with Strg in the text shows; set by the window the script is in front of. */
     private BiConsumer<Integer, Integer> shortcutClick = (line, column) -> { };
 
@@ -437,9 +573,15 @@ public final class ScriptDocument {
         return view.parsed();
     }
 
+    /** The latest parse with the text it was made of and the version of that text; on the JavaFX thread. */
+    public ParsedScript parsedScript() {
+        return view.parsedScript();
+    }
+
     private void updateName() {
         String text = text();
-        name.set(file != null ? file.getFileName().toString() : placeholderName(view.parsed(), text));
+        name.set(source != null ? source.title()
+                : file != null ? file.getFileName().toString() : placeholderName(view.parsed(), text));
         tabTitle.setText((text.equals(savedText) ? "" : MODIFIED_MARK) + name.get());
     }
 

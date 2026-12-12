@@ -8,11 +8,19 @@ import at.hsol.fountainizer.ui.editorui.script.Parsers;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 
-/** Writes a script as PDF and/or HTML. No JavaFX here: slow, so called in the background. */
+/** Writes a script as PDF, HTML and the formats of plugins. No JavaFX here: slow, so called in the background. */
 public final class Exporter {
 
     private Exporter() {
@@ -28,8 +36,21 @@ public final class Exporter {
         return chosen.resolveSibling(withoutExtension(chosen.getFileName().toString()));
     }
 
-    /** The files an export with these settings writes. */
+    /** A format of a plugin that could not be written, and why. */
+    public record Failure(PluginFormat format, Exception error) {
+    }
+
+    /** The files an export wrote, and the formats of plugins that failed. */
+    public record Result(List<Path> written, List<Failure> failures) {
+    }
+
+    /** The files an export with these settings writes, with the formats of the plugins that are there. */
     public static List<Path> outputs(Path base, ExportSettings settings) {
+        return outputs(base, settings, PluginFormats.shared().of(settings.formats()));
+    }
+
+    /** The files an export with these settings writes, with {@code formats} as the formats of plugins chosen. */
+    static List<Path> outputs(Path base, ExportSettings settings, List<PluginFormat> formats) {
         List<Path> files = new ArrayList<>();
         if (settings.pdf()) {
             files.add(withExtension(base, ".pdf"));
@@ -37,32 +58,86 @@ public final class Exporter {
         if (settings.html()) {
             files.add(withExtension(base, ".html"));
         }
+        formats.forEach(format -> files.add(withExtension(base, "." + format.extension())));
         return files;
     }
 
     /**
-     * Writes {@code text} as the chosen formats next to {@code base}.
-     *
-     * @return the files written
+     * The files that more than one of the formats would write, in the order of {@code outputs}; names that differ
+     * only in case count as the same, since some file systems do not tell them apart.
      */
-    public static List<Path> export(String text, Path base, ExportSettings settings) {
-        if (!settings.hasOutput()) {
-            throw new IllegalArgumentException("Neither PDF nor HTML is chosen");
+    public static List<Path> sameFiles(List<Path> outputs) {
+        Set<String> seen = new HashSet<>();
+        Set<Path> twice = new LinkedHashSet<>();
+        for (Path file : outputs) {
+            if (!seen.add(file.toString().toLowerCase(Locale.ROOT))) {
+                twice.add(file);
+            }
+        }
+        return List.copyOf(twice);
+    }
+
+    /**
+     * Writes {@code text} as the chosen formats next to {@code base}, with the formats of the plugins that are there.
+     * A format of a plugin that fails is left out; the others are written all the same.
+     *
+     * @throws IllegalArgumentException if no format is chosen, or two would write the same file
+     */
+    public static Result export(String text, Path base, ExportSettings settings) {
+        return export(text, base, settings, PluginFormats.shared().of(settings.formats()));
+    }
+
+    static Result export(String text, Path base, ExportSettings settings, List<PluginFormat> formats) {
+        List<Path> outputs = outputs(base, settings, formats);
+        if (outputs.isEmpty()) {
+            throw new IllegalArgumentException("No format is chosen");
+        }
+        if (!sameFiles(outputs).isEmpty()) {
+            throw new IllegalArgumentException("Two formats would write " + sameFiles(outputs));
         }
         ParserResult script = Parsers.create(settings.toPdfOptions()).parse(text);
+        List<Path> written = new ArrayList<>();
+        List<Failure> failures = new ArrayList<>();
         try {
             if (settings.pdf()) {
-                PdfPrinterFactory.createFilePrinter(settings.toPdfOptions())
-                        .printToFile(script, withExtension(base, ".pdf").toString());
+                Path file = withExtension(base, ".pdf");
+                PdfPrinterFactory.createFilePrinter(settings.toPdfOptions()).printToFile(script, file.toString());
+                written.add(file);
             }
             if (settings.html()) {
-                HtmlPrinterFactory.createFilePrinter(settings.toHtmlOptions())
-                        .printToFile(script, withExtension(base, ".html").toString());
+                Path file = withExtension(base, ".html");
+                HtmlPrinterFactory.createFilePrinter(settings.toHtmlOptions()).printToFile(script, file.toString());
+                written.add(file);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return outputs(base, settings);
+        for (PluginFormat format : formats) {
+            Path file = withExtension(base, "." + format.extension());
+            try {
+                byte[] content = format.writer().write(script, settings.toOptions());
+                writeWhole(file, Objects.requireNonNull(content, "The format gave no content"));
+                written.add(file);
+            } catch (Exception e) {
+                failures.add(new Failure(format, e));
+            }
+        }
+        return new Result(written, failures);
+    }
+
+    /** Writes {@code content} to a file next to {@code file} first, so that a failure leaves no half file. */
+    private static void writeWhole(Path file, byte[] content) throws IOException {
+        Path part = file.resolveSibling("." + file.getFileName() + ".part");
+        try {
+            Files.write(part, content);
+            try {
+                Files.move(part, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(part);
+        }
     }
 
     private static Path withExtension(Path base, String extension) {

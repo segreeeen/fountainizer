@@ -1,13 +1,16 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
 import at.hsol.fountainizer.core.api.parser.Content;
+import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
 import at.hsol.fountainizer.ui.editorui.text.EmphasisScanner;
-import at.hsol.fountainizer.ui.editorui.text.LineTypes;
+import at.hsol.fountainizer.ui.editorui.text.MarkupScanner;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,7 +20,8 @@ import java.util.regex.Pattern;
  * Computes the syntax highlighting of a Fountain script: which CSS style classes every part of the text gets.
  * <p>
  * The type of a line comes from the parser's result, so the editor shows exactly what will be printed. On top of that
- * come emphasis ({@link EmphasisScanner}) and block comments ({@code /* ... *}{@code /}).
+ * come emphasis ({@link EmphasisScanner}), the markup of parser extensions ({@link MarkupScanner}) and block comments
+ * ({@code /* ... *}{@code /}).
  * <p>
  * No JavaFX here: the result is a list of {@link StyledSpan}s that the editor turns into RichTextFX style spans.
  */
@@ -41,7 +45,18 @@ public final class ScriptHighlighter {
      * @param parsed the parser's result for exactly this text
      */
     public List<StyledSpan> highlight(String text, Content parsed) {
-        Map<Integer, LineType> lineTypes = LineTypes.of(parsed);
+        return highlight(text, parsed, List.of());
+    }
+
+    /**
+     * Style spans covering the whole text, in order, with the markup of parser extensions. Their lengths add up to
+     * {@code text.length()}.
+     *
+     * @param parsed  the parser's result for exactly this text
+     * @param markups the markup of the extensions it was parsed with, in the order the parser tries them
+     */
+    public List<StyledSpan> highlight(String text, Content parsed, List<InlineMarkup> markups) {
+        Map<Integer, String> lineClasses = lineClasses(parsed);
         boolean[] inComment = commentCharacters(text);
 
         List<StyledSpan> spans = new ArrayList<>();
@@ -49,7 +64,7 @@ public final class ScriptHighlighter {
         int lineStart = 0;
         for (int lineNr = 0; lineNr < lines.length; lineNr++) { // positions in the text
             String line = lines[lineNr];
-            addLineSpans(spans, line, lineTypes.get(lineNr), inComment, lineStart);
+            addLineSpans(spans, line, lineClasses.get(lineNr), inComment, lineStart, markups);
 
             boolean lineBreakFollows = lineNr < lines.length - 1;
             if (lineBreakFollows) {
@@ -58,6 +73,21 @@ public final class ScriptHighlighter {
             lineStart += line.length() + 1;
         }
         return spans;
+    }
+
+    /**
+     * The style class of every line with a type, by its place in the text: by the type of its parser extension for
+     * the lines of such a type, else by its line type.
+     */
+    private static Map<Integer, String> lineClasses(Content parsed) {
+        Map<Integer, String> classes = new HashMap<>();
+        for (Line line : parsed) {
+            if (line.getLineType() != null) {
+                classes.put(line.getLineNr(), CustomTypeStyles.typeOf(line).map(CustomTypeStyles::lineClass)
+                        .orElseGet(() -> styleClassOf(line.getLineType())));
+            }
+        }
+        return classes;
     }
 
     /** CSS style class of a line type: {@code HEADING} gives {@code "line-heading"}. */
@@ -73,17 +103,18 @@ public final class ScriptHighlighter {
     }
 
     /** Splits one line into spans wherever its styles change. */
-    private static void addLineSpans(List<StyledSpan> spans, String line, LineType type, boolean[] inComment,
-                                     int lineStart) {
+    private static void addLineSpans(List<StyledSpan> spans, String line, String lineClass, boolean[] inComment,
+                                     int lineStart, List<InlineMarkup> markups) {
         if (line.isEmpty()) {
             return;
         }
-        List<String> lineStyles = type == null ? List.of() : List.of(styleClassOf(type));
+        List<String> lineStyles = lineClass == null ? List.of() : List.of(lineClass);
         List<EmphasisScanner.Emphasis> emphases = EmphasisScanner.scan(line);
+        List<MarkupScanner.Markup> inMarkup = MarkupScanner.scan(line, markups);
 
-        // most lines have neither emphasis nor comments: one span for the whole line
+        // most lines have neither emphasis, markup nor comments: one span for the whole line
         boolean lineHasComment = containsTrue(inComment, lineStart, lineStart + line.length());
-        if (emphases.isEmpty() && !lineHasComment) {
+        if (emphases.isEmpty() && inMarkup.isEmpty() && !lineHasComment) {
             addSpan(spans, line.length(), lineStyles);
             return;
         }
@@ -95,8 +126,13 @@ public final class ScriptHighlighter {
                     styles.add(styleClassOf(emphasis.kind()));
                 }
             }
+            for (MarkupScanner.Markup markup : inMarkup) { // a loop: at the position i of the line
+                if (i >= markup.start() && i < markup.end()) {
+                    addAll(styles, stylesOf(markup.markup()));
+                }
+            }
             if (inComment[lineStart + i]) {
-                styles.add(COMMENT);
+                addAll(styles, List.of(COMMENT));
             }
             addSpan(spans, 1, styles);
         }
@@ -109,6 +145,27 @@ public final class ScriptHighlighter {
             }
         }
         return false;
+    }
+
+    /**
+     * The classes of the text of {@code markup}: its own, for its color, and the emphasis it is printed with; hidden
+     * markup looks like a note. Text in capitals keeps its letters, as the editor shows the text as written.
+     */
+    static List<String> stylesOf(InlineMarkup markup) {
+        String style = switch (markup.style()) {
+            case BOLD -> BOLD;
+            case ITALIC -> ITALIC;
+            case UNDERLINED -> UNDERLINE;
+            case HIDDEN -> COMMENT;
+            case UPPERCASE -> null;
+        };
+        return style == null ? List.of(CustomTypeStyles.markupClass(markup))
+                : List.of(style, CustomTypeStyles.markupClass(markup));
+    }
+
+    /** Adds those of {@code more} that {@code styles} does not have yet. */
+    private static void addAll(List<String> styles, List<String> more) {
+        more.stream().filter(style -> !styles.contains(style)).forEach(styles::add);
     }
 
     private static String styleClassOf(EmphasisScanner.Kind kind) {

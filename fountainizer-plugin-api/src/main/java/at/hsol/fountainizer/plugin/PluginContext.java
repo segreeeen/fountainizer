@@ -1,6 +1,8 @@
 package at.hsol.fountainizer.plugin;
 
 import at.hsol.fountainizer.plugin.action.Actions;
+import at.hsol.fountainizer.plugin.export.Exports;
+import at.hsol.fountainizer.plugin.parsing.Parsing;
 import at.hsol.fountainizer.plugin.script.Scripts;
 import at.hsol.fountainizer.plugin.settings.PluginSettings;
 import at.hsol.fountainizer.plugin.settings.Secrets;
@@ -24,6 +26,12 @@ public interface PluginContext {
 
     /** The open scripts. */
     Scripts scripts();
+
+    /** The editor's parser: parsing text, and parser extensions that add to the Fountain syntax. */
+    Parsing parsing();
+
+    /** Formats of the plugin's own in the export dialog, besides PDF and HTML. */
+    Exports exports();
 
     /** The plugin's own settings, saved in the editor's settings file. */
     PluginSettings settings();

@@ -1,5 +1,8 @@
 package at.hsol.fountainizer.ui.editorui.plugin;
 
+import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
+import at.hsol.fountainizer.plugin.export.Exports;
+import at.hsol.fountainizer.ui.editorui.print.PluginFormats;
 import at.hsol.fountainizer.plugin.Plugin;
 import at.hsol.fountainizer.plugin.PluginContext;
 import at.hsol.fountainizer.plugin.PluginInfo;
@@ -13,6 +16,7 @@ import at.hsol.fountainizer.plugin.ui.Ui;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.extension.Origin;
+import at.hsol.fountainizer.ui.editorui.script.ParserExtensions;
 import at.hsol.fountainizer.ui.editorui.settings.Command;
 import at.hsol.fountainizer.ui.editorui.window.Extensions;
 import at.hsol.fountainizer.ui.editorui.window.Notices;
@@ -50,6 +54,9 @@ final class RunningPlugin implements PluginContext {
     private final PluginActions actions;
     private final PluginUi ui;
     private final PluginScripts scripts;
+    private final PluginParsing parsing;
+    private final PluginMarkers markers;
+    private final PluginExports exports;
     private final StoredSettings settings;
     private final ResourceBundle messages;
     private final StoredSecrets secrets;
@@ -77,6 +84,10 @@ final class RunningPlugin implements PluginContext {
         this.ui = new PluginUi(this);
         this.scripts = new PluginScripts(this,
                 Values.scoped(thread, Scope.GLOBAL, host.sources()::selectedParserResult));
+        this.markers = new PluginMarkers(thread, this::markerFailed);
+        this.parsing = new PluginParsing(info.id(), ParserExtensions.shared(), markers, parts::hold,
+                this::extensionFailed);
+        this.exports = new PluginExports(info.id(), info.name(), PluginFormats.shared(), parts::hold);
         this.settings = new StoredSettings(info.id(), host.savedSettings(), host.settingsFile(), host.settingsSaver(),
                 thread);
         this.messages = PluginMessages.load(provider.type().getModule(), Locale.getDefault());
@@ -112,14 +123,27 @@ final class RunningPlugin implements PluginContext {
         thread.stop(millis);
     }
 
-    /** What the plugin threw, other than when it starts: shown, but the plugin goes on. */
-    private void failed(Throwable e) {
+    /** What the plugin threw, other than when it starts: shown, but the plugin goes on. Any thread. */
+    void failed(Throwable e) {
         LOG.log(System.Logger.Level.ERROR, "The plugin " + info.id() + " had an error", e);
         long now = System.currentTimeMillis();
         if (now - lastNotice > NOTICE_PAUSE_MILLIS) {
             lastNotice = now;
             showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_ERROR, info.name(), text(e)));
         }
+    }
+
+    /** One of the plugin's parser extensions threw while parsing; the editor switched it off. Any thread. */
+    private void extensionFailed(ParserExtensionException e) {
+        LOG.log(System.Logger.Level.ERROR, "A parser extension of the plugin " + info.id() + " failed", e);
+        Throwable cause = e.getCause() != null ? e.getCause() : e;
+        showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_PARSER_FAILED, info.name(), text(cause)));
+    }
+
+    /** One of the plugin's markers threw or gave wrong marks; the editor switched it off. Any thread. */
+    private void markerFailed(Throwable e) {
+        LOG.log(System.Logger.Level.ERROR, "A marker of the plugin " + info.id() + " failed", e);
+        showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_MARKER_FAILED, info.name(), text(e)));
     }
 
     private static String text(Throwable e) {
@@ -152,6 +176,10 @@ final class RunningPlugin implements PluginContext {
     /** The section of the plugin's commands among the shortcuts. */
     Command.Section section() {
         return actions.section();
+    }
+
+    PluginHost host() {
+        return host;
     }
 
     EditorSources sources() {
@@ -194,9 +222,24 @@ final class RunningPlugin implements PluginContext {
         return scripts;
     }
 
+    @Override
+    public PluginParsing parsing() {
+        return parsing;
+    }
+
+    @Override
+    public Exports exports() {
+        return exports;
+    }
+
     /** The open scripts as this plugin sees them; told of opening and closing by the host. */
     PluginScripts pluginScripts() {
         return scripts;
+    }
+
+    /** The plugin's markers; told on the JavaFX thread which scripts are open. */
+    PluginMarkers markers() {
+        return markers;
     }
 
     @Override

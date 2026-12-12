@@ -1,6 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.editor;
 
 import at.hsol.fountainizer.core.api.parser.Parser;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptHighlighter;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
@@ -133,5 +134,26 @@ class ScriptHighlighterTest {
     void neighboringCharactersWithTheSameStylesShareOneSpan() {
         List<StyledSpan> spans = highlight("Jim enters.");
         assertEquals(List.of(new StyledSpan(11, List.of("line-action"))), spans);
+    }
+
+    @Test
+    void markupOfParserExtensionsHasItsClassAndTheEmphasisItIsPrintedWith() {
+        InlineMarkup direction = InlineMarkup.of("radio.direction", "{{", "}}", InlineMarkup.Style.ITALIC);
+        InlineMarkup aside = InlineMarkup.of("radio.aside", "<<", ">>", InlineMarkup.Style.HIDDEN);
+        InlineMarkup loud = InlineMarkup.of("radio.loud", "^^", "^^", InlineMarkup.Style.UPPERCASE);
+        String text = "Anna {{slowly}} <<cut?>> ^^now^^ [[a <<b>>]]";
+        Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions());
+        List<StyledSpan> spans = highlighter.highlight(text, parser.parse(text).content(),
+                List.of(direction, aside, loud));
+
+        assertEquals(text.length(), totalLength(spans));
+        assertEquals(List.of("line-action"), stylesAt(spans, 0));
+        assertEquals(List.of("line-action", "italic", "markup-custom-radio_direction"), stylesAt(spans, 5));
+        assertEquals(List.of("line-action", "italic", "markup-custom-radio_direction"), stylesAt(spans, 13));
+        assertEquals(List.of("line-action", "comment", "markup-custom-radio_aside"), stylesAt(spans, 16));
+        assertEquals(List.of("line-action", "markup-custom-radio_loud"), stylesAt(spans, 25));
+        // hidden markup in a note: the class of a note only once
+        assertEquals(List.of("line-action", "comment", "markup-custom-radio_aside"),
+                stylesAt(spans, text.indexOf("<<b>>")));
     }
 }

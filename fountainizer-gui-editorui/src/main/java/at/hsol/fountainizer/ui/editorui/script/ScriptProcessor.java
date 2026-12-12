@@ -2,6 +2,8 @@ package at.hsol.fountainizer.ui.editorui.script;
 
 import at.hsol.fountainizer.core.api.parser.Parser;
 import at.hsol.fountainizer.core.api.parser.ParserResult;
+import at.hsol.fountainizer.core.api.parser.extension.InlineMarkup;
+import at.hsol.fountainizer.ui.editorui.editor.CustomMarkupLook;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptHighlighter;
 import at.hsol.fountainizer.ui.editorui.editor.StyledSpan;
 import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
@@ -39,6 +41,9 @@ public final class ScriptProcessor {
         ScriptOptions options = ScriptOptions.of(text);
         Parser parser = Parsers.create(PreviewDocument.previewOptions(options));
         ParserResult parsed = parser.parse(file);
-        return new ProcessedScript(highlighter.highlight(text, parsed.content()), parsed, options);
+        // read after parsing: if the extensions changed in between, the text is parsed and highlighted again
+        List<InlineMarkup> markups = ParserExtensions.shared().customMarkups().stream()
+                .map(CustomMarkupLook::markup).toList();
+        return new ProcessedScript(highlighter.highlight(text, parsed.content(), markups), parsed, options);
     }
 }

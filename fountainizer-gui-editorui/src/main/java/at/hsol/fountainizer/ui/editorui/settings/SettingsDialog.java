@@ -3,6 +3,7 @@ package at.hsol.fountainizer.ui.editorui.settings;
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
+import at.hsol.fountainizer.ui.editorui.script.ParserExtensions;
 import at.hsol.fountainizer.ui.editorui.settings.EditorSettings;
 import at.hsol.fountainizer.ui.editorui.settings.PageEditor;
 import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
@@ -89,7 +90,7 @@ public final class SettingsDialog {
                            Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs, Node plugins) {
         paletteEditor = new PaletteEditor(customPalettes, palette);
         shortcutEditor = new ShortcutEditor(shortcuts);
-        pageEditor = new PageEditor(page);
+        pageEditor = new PageEditor(page, ParserExtensions.shared());
         autosave.setSelected(current.autosave());
         screenplayLayout.setSelected(current.screenplayLayout());
         askPropertiesOnNew.setSelected(current.askPropertiesOnNew());
@@ -156,8 +157,13 @@ public final class SettingsDialog {
     public static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
                                  Palette palette, Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs,
                                  Node plugins) {
-        return new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page, pluginTabs, plugins).dialog
-                .showAndWait();
+        SettingsDialog settings = new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page,
+                pluginTabs, plugins);
+        try {
+            return settings.dialog.showAndWait();
+        } finally {
+            settings.pageEditor.close();
+        }
     }
 
     private GridPane form() {
