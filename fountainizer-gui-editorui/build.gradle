@@ -41,6 +41,21 @@ test {
     useJUnitPlatform()
 }
 
+// With "gradle checkExample", the test task installs the example plugin in the editor and tests it there
+// (ExamplePluginTest), and only that. The plugin is built in its own folder first, like a plugin outside the
+// repository. Other runs leave the test out. The standard test task is used, as only it runs on the module path.
+if (gradle.startParameter.taskNames.any { it == 'checkExample' || it == ':checkExample' }) {
+    test {
+        filter {
+            includeTestsMatching '*.ExamplePluginTest'
+        }
+        systemProperty 'fountainizer.exampleJar',
+                rootProject.file('fountainizer-plugin-example/build/libs/sounds-1.0.0.jar').absolutePath
+        dependsOn rootProject.tasks.named('buildExample')
+        outputs.upToDateWhen { false }
+    }
+}
+
 // The editor as a whole, with all its libraries, for runFountainizer in the Gradle plugin for plugins (plugin spec,
 // 4.2): ./gradlew publishToMavenLocal
 publishing {

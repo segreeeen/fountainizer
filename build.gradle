@@ -72,3 +72,20 @@ tasks.register('publishToMavenLocal') {
     description = 'Publishes the plugin API, its slots for JavaFX, fountainizer-api, the editor and the Gradle plugin to Maven Local'
     dependsOn gradle.includedBuild('fountainizer-gradle-plugin').task(':publishToMavenLocal')
 }
+
+// The example plugin: built in its own folder with the Gradle plugin from Maven Local, exactly like a plugin outside
+// the repository, after everything it needs is published there
+tasks.register('buildExample', GradleBuild) {
+    description = 'Builds and tests the example plugin in fountainizer-plugin-example'
+    dir = file('fountainizer-plugin-example')
+    tasks = ['build']
+    // inside GradleBuild, "tasks" names the tasks to run in the other build, so the projects are named explicitly
+    dependsOn allprojects.collect { it.tasks.matching { task -> task.name == 'publishToMavenLocal' } }
+}
+
+// ./gradlew checkExample: the example plugin built, tested by itself, installed in the editor and tested there
+tasks.register('checkExample') {
+    group = 'verification'
+    description = 'Builds the example plugin, installs it in the editor and tests it there'
+    dependsOn ':fountainizer-gui-editorui:test'
+}

@@ -205,6 +205,11 @@ public final class PluginHost {
                 plugin -> plugin.failed(error), () -> before.uncaughtException(thread, error)));
     }
 
+    /** The running plugin with the id {@code id}, if it runs. On the JavaFX thread. */
+    Optional<RunningPlugin> running(String id) {
+        return running.stream().filter(plugin -> plugin.info().id().equals(id)).findFirst();
+    }
+
     /** The plugin whose code threw {@code error}, or its cause. */
     private Optional<RunningPlugin> pluginOf(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {

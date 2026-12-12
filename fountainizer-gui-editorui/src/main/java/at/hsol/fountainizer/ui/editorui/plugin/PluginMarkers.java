@@ -54,6 +54,11 @@ final class PluginMarkers {
         return () -> Platform.runLater(running::stop);
     }
 
+    /** The markers that run now, in the order they were added. On the JavaFX thread. */
+    List<Marker> active() {
+        return markers.stream().map(running -> running.marker).toList();
+    }
+
     // ---- Told by the editor, on the JavaFX thread ----
 
     /** {@code document} was opened: the markers run for it after every parse, and at once. */
