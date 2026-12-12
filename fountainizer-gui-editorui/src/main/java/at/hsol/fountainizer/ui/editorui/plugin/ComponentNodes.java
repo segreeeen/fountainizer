@@ -6,6 +6,7 @@ import at.hsol.fountainizer.plugin.Variable;
 import at.hsol.fountainizer.plugin.action.Action;
 import at.hsol.fountainizer.plugin.action.ActionContext;
 import at.hsol.fountainizer.plugin.component.Button;
+import at.hsol.fountainizer.plugin.component.Canvas;
 import at.hsol.fountainizer.plugin.component.Checkbox;
 import at.hsol.fountainizer.plugin.component.Choice;
 import at.hsol.fountainizer.plugin.component.ChoiceField;
@@ -218,6 +219,7 @@ final class ComponentNodes {
             case Form form -> form(form);
             case ItemList list -> itemList(list);
             case Table<?> table -> table(table);
+            case Canvas canvas -> canvas(canvas);
             case Dynamic dynamic -> dynamic(dynamic);
         };
     }
@@ -876,6 +878,12 @@ final class ComponentNodes {
     // ---- Changing structure ----
 
     /** Builds the content anew with a fresh instance whenever it changes; the old one is disposed. */
+    private Node canvas(Canvas canvas) {
+        CanvasNode node = styled(new CanvasNode(plugin.thread(), canvas.onMouse(), canvas.onKey()), "canvas");
+        follow(canvas.drawing(), node::show);
+        return node;
+    }
+
     private Node dynamic(Dynamic dynamic) {
         StackPane holder = styled(new StackPane(), "dynamic");
         holder.setAlignment(Pos.TOP_LEFT);
