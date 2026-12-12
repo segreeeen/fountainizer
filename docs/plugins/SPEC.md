@@ -971,6 +971,9 @@ Als Test der API und als Vorlage für Autoren: **„Geräusche“** für Hörspi
 Es wird mit dem Gradle-Plugin gebaut (4.2), genau wie ein Plugin außerhalb des Repositorys, und ist damit
 zugleich der Test des Gradle-Plugins. Tests installieren die JAR und prüfen das Ergebnis im Editor.
 
+Die Anleitung für Plugin-Autoren (`docs/plugins/ANLEITUNG.md`) erklärt das Beispiel Schritt für Schritt, zusammen
+mit einer kleinen Wortzahl als erstem Plugin.
+
 ## 12. Nötige Änderungen in editorUI
 
 Unabhängig von Plugins, aber Voraussetzung:
