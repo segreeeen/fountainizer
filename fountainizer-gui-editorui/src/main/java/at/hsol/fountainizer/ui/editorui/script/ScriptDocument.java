@@ -408,6 +408,14 @@ public final class ScriptDocument {
         return LineTypes.of(view.parsed().content());
     }
 
+    /**
+     * What each line is, with the id of the type of a parser extension for its lines, from the newest parse (it may
+     * be of the text before the last change).
+     */
+    public Map<Integer, LineTypes.Kind> lineKinds() {
+        return LineTypes.kinds(view.parsed().content());
+    }
+
     /** What a click with Strg in the text shows; set by the window the script is in front of. */
     private BiConsumer<Integer, Integer> shortcutClick = (line, column) -> { };
 

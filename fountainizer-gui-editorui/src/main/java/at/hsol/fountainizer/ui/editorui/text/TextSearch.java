@@ -15,7 +15,8 @@ import java.util.stream.IntStream;
 
 /**
  * Finding text in a script: what is searched for, as written (no patterns), case ignored unless asked,
- * whole words only if asked, and only in some Fountain elements if any are chosen.
+ * whole words only if asked, and only in some Fountain elements and types of lines of parser extensions if any are
+ * chosen.
  */
 public final class TextSearch {
 
@@ -58,23 +59,49 @@ public final class TextSearch {
      * @param text          as written; empty finds nothing
      * @param caseSensitive whether "Will" and "WILL" differ
      * @param wholeWords    whether only whole words count: "Will" does not find "William"
-     * @param elements      only in these; none: everywhere
+     * @param elements      only in these, and in the lines of {@code customTypes}; none of both: everywhere
+     * @param customTypes   the ids of types of lines of parser extensions: only in their lines, and in those of
+     *                      {@code elements}
      */
-    public record Query(String text, boolean caseSensitive, boolean wholeWords, Set<Element> elements) {
+    public record Query(String text, boolean caseSensitive, boolean wholeWords, Set<Element> elements,
+                        Set<String> customTypes) {
+
+        public Query {
+            elements = Set.copyOf(elements);
+            customTypes = Set.copyOf(customTypes);
+        }
+
+        /** A query that is not kept to types of lines of parser extensions. */
+        public Query(String text, boolean caseSensitive, boolean wholeWords, Set<Element> elements) {
+            this(text, caseSensitive, wholeWords, elements, Set.of());
+        }
+
+        /** Whether a line of {@code kind} is searched; null for a line without a type. */
+        boolean searches(LineTypes.Kind kind) {
+            if (elements.isEmpty() && customTypes.isEmpty()) {
+                return true;
+            }
+            if (kind == null) {
+                return false;
+            }
+            return elements.stream().anyMatch(element -> element.types().contains(kind.type()))
+                    || kind.customTypeId() != null && customTypes.contains(kind.customTypeId());
+        }
     }
 
     /** A place found: from {@code start} to {@code end} (exclusive) in the text. */
     public record Match(int start, int end) {
     }
 
-    /** All places of {@code query} in {@code text}, in their order; {@code lineTypes} for the elements. */
-    public static List<Match> find(String text, Query query, Map<Integer, LineType> lineTypes) {
+    /**
+     * All places of {@code query} in {@code text}, in their order; {@code lines}, what each line is by line from 0,
+     * for the elements and types the query is kept to.
+     */
+    public static List<Match> find(String text, Query query, Map<Integer, LineTypes.Kind> lines) {
         List<Match> matches = new ArrayList<>();
         if (query.text().isEmpty()) {
             return matches;
         }
-        Set<LineType> wanted = EnumSet.noneOf(LineType.class);
-        query.elements().forEach(element -> wanted.addAll(element.types()));
         Matcher matcher = pattern(query).matcher(text);
         int line = 0;
         int lineChecked = 0; // the text up to here has been counted into line
@@ -87,7 +114,7 @@ public final class TextSearch {
                     line++;
                 }
             }
-            if (wanted.isEmpty() || wanted.contains(lineTypes.get(line))) {
+            if (query.searches(lines.get(line))) {
                 matches.add(new Match(matcher.start(), matcher.end()));
             }
         }

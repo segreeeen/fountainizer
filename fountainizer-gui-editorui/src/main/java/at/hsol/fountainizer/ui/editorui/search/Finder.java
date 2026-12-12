@@ -78,7 +78,7 @@ final class Finder {
             return;
         }
         ScriptEditor editor = document.editor();
-        matches = TextSearch.find(editor.getText(), query.get(), document.lineTypes());
+        matches = TextSearch.find(editor.getText(), query.get(), document.lineKinds());
         if (jump) {
             current = TextSearch.nextFrom(matches, editor.selectionStart());
             if (current >= 0) {
