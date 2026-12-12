@@ -30,6 +30,16 @@ class ExportSettingsTest {
     }
 
     @Test
+    void theChosenFormatsOfPluginsAreRemembered() {
+        Path file = directory.resolve("settings.properties");
+        ExportSettings settings = ExportSettings.of(true, false, java.util.Set.of("radio/scenes", "at.x/fdx"),
+                ScriptOptions.DEFAULTS, true);
+        settings.save(file);
+        assertEquals(java.util.Set.of("at.x/fdx", "radio/scenes"), ExportSettings.load(file).formats());
+        assertEquals(settings.formats(), settings.withHighlightCharacter("ANNA").formats());
+    }
+
+    @Test
     void defaultsWithoutAFile() {
         assertEquals(ExportSettings.defaults(), ExportSettings.load(directory.resolve("settings.properties")));
     }

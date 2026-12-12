@@ -243,14 +243,21 @@ public final class Workspace {
         document.exported(request.base());
         String text = document.text();
         CompletableFuture.supplyAsync(() -> Exporter.export(text, request.base(), request.settings()))
-                .thenAcceptAsync(written -> exported(window, written, request.settings()), Platform::runLater)
+                .thenAcceptAsync(result -> exported(window, result, request.settings()), Platform::runLater)
                 .exceptionallyAsync(error -> {
                     showError(window, MessageKey.ERROR_EXPORT, request.base(), error);
                     return null;
                 }, Platform::runLater);
     }
 
-    private void exported(EditorWindow window, List<Path> written, ExportSettings settings) {
+    private void exported(EditorWindow window, Exporter.Result result, ExportSettings settings) {
+        if (!result.failures().isEmpty()) {
+            showFailedFormats(window, result.failures());
+        }
+        List<Path> written = result.written();
+        if (written.isEmpty()) {
+            return;
+        }
         if (settings.openAfterwards()) {
             written.forEach(file -> showDocument.accept(file.toUri().toString()));
             return;
@@ -261,6 +268,25 @@ public final class Workspace {
         done.initOwner(window.stage());
         Theme.openAtContentSize(done);
         done.show();
+    }
+
+    /** Tells which formats of plugins were not written, and why. */
+    private static void showFailedFormats(EditorWindow window, List<Exporter.Failure> failures) {
+        List<String> lines = new ArrayList<>();
+        for (Exporter.Failure failure : failures) {
+            LOG.log(System.Logger.Level.WARNING, "The export format " + failure.format().key() + " failed",
+                    failure.error());
+            Exception error = failure.error();
+            String reason = error.getMessage() != null ? error.getClass().getSimpleName() + ": " + error.getMessage()
+                    : error.getClass().getSimpleName();
+            lines.add(Messages.get(MessageKey.EXPORT_FORMAT_FAILED, failure.format().name(),
+                    failure.format().pluginName(), reason));
+        }
+        Alert alert = new Alert(Alert.AlertType.ERROR, String.join("\n", lines));
+        alert.setHeaderText(null);
+        alert.initOwner(window.stage());
+        Theme.openAtContentSize(alert);
+        alert.show();
     }
 
     /** Whether files that exist may be overwritten; asks only if there are any. */

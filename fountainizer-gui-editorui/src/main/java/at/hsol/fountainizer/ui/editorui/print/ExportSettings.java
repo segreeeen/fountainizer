@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Collections;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * What the export dialog offers, the same as simplegui. Formats and "open afterwards" are remembered for
@@ -30,10 +32,12 @@ import java.util.Set;
  * @param highlightCharacter the character whose lines are printed in red; empty for none
  * @param openAfterwards     open the written files
  * @param characterDetails   what the character page prints of each character besides name and takes
+ * @param formats            the keys of the formats of plugins to write ({@link PluginFormat#key()}); also of
+ *                           formats whose plugin is not there, so that they are chosen again once it is
  */
 public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean characterPage, Options.SortMode sort,
                       boolean takeNumbers, boolean pageNumbers, String highlightCharacter, boolean openAfterwards,
-                      Set<CharacterPageDetail> characterDetails) {
+                      Set<CharacterPageDetail> characterDetails, Set<String> formats) {
 
     private static final System.Logger LOG = System.getLogger(ExportSettings.class.getName());
     private static final String PREFIX = "export.";
@@ -42,6 +46,15 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
         sort = sort == null ? Options.SortMode.BY_NAME : sort;
         highlightCharacter = highlightCharacter == null ? "" : highlightCharacter.strip();
         characterDetails = characterDetails == null ? Set.of() : Set.copyOf(characterDetails);
+        formats = formats == null ? Set.of() : Collections.unmodifiableSet(new TreeSet<>(formats));
+    }
+
+    /** Without formats of plugins. */
+    public ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean characterPage, Options.SortMode sort,
+                          boolean takeNumbers, boolean pageNumbers, String highlightCharacter, boolean openAfterwards,
+                          Set<CharacterPageDetail> characterDetails) {
+        this(pdf, html, titlePage, characterPage, sort, takeNumbers, pageNumbers, highlightCharacter, openAfterwards,
+                characterDetails, Set.of());
     }
 
     /** With the details on the character page by default: those are the script's, not kept with the last export. */
@@ -55,22 +68,23 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
         return new ExportSettings(true, false, true, true, Options.SortMode.BY_NAME, true, true, "", true);
     }
 
-    /** At least one format is chosen. */
-    boolean hasOutput() {
-        return pdf || html;
-    }
-
     /** The settings of an export: its formats, the options of the script, and whether to open the files. */
     static ExportSettings of(boolean pdf, boolean html, ScriptOptions options, boolean openAfterwards) {
+        return of(pdf, html, Set.of(), options, openAfterwards);
+    }
+
+    /** {@link #of(boolean, boolean, ScriptOptions, boolean)} with formats of plugins, by their keys. */
+    static ExportSettings of(boolean pdf, boolean html, Set<String> formats, ScriptOptions options,
+                             boolean openAfterwards) {
         return new ExportSettings(pdf, html, options.titlePage(), options.characterPage(), options.sort(),
                 options.takeNumbers(), options.pageNumbers(), options.highlight(), openAfterwards,
-                options.characterDetails());
+                options.characterDetails(), formats);
     }
 
     /** The same settings, highlighting {@code character} ("" for none). */
     ExportSettings withHighlightCharacter(String character) {
         return new ExportSettings(pdf, html, titlePage, characterPage, sort, takeNumbers, pageNumbers, character,
-                openAfterwards, characterDetails);
+                openAfterwards, characterDetails, formats);
     }
 
     /** The options of the script in these settings: they are the script's, not the last export's. */
@@ -87,7 +101,8 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
         String highlight = characters.stream().filter(name -> name.equalsIgnoreCase(options.highlight()))
                 .findFirst().orElse(options.highlight());
         return new ExportSettings(pdf, html, options.titlePage(), options.characterPage(), options.sort(),
-                options.takeNumbers(), options.pageNumbers(), highlight, openAfterwards, options.characterDetails());
+                options.takeNumbers(), options.pageNumbers(), highlight, openAfterwards, options.characterDetails(),
+                formats);
     }
 
     PdfOptions toPdfOptions() {
@@ -96,6 +111,11 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
 
     HtmlOptions toHtmlOptions() {
         return applyTo(new HtmlOptions(false));
+    }
+
+    /** What was chosen to print, for a format of a plugin. */
+    Options toOptions() {
+        return applyTo(new Options() { });
     }
 
     private <T extends Options> T applyTo(T options) {
@@ -121,7 +141,9 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
                 flag(properties, "takeNumbers", defaults.takeNumbers()),
                 flag(properties, "pageNumbers", defaults.pageNumbers()),
                 properties.getProperty(PREFIX + "highlightCharacter", ""),
-                flag(properties, "openAfterwards", defaults.openAfterwards()));
+                flag(properties, "openAfterwards", defaults.openAfterwards()),
+                ScriptOptions.DEFAULTS.characterDetails(),
+                formats(properties.getProperty(PREFIX + "formats", "")));
     }
 
     /** Writes the settings to {@code file}; other entries there stay as they are. */
@@ -135,7 +157,19 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
                 PREFIX + "takeNumbers", Boolean.toString(takeNumbers),
                 PREFIX + "pageNumbers", Boolean.toString(pageNumbers),
                 PREFIX + "highlightCharacter", highlightCharacter,
-                PREFIX + "openAfterwards", Boolean.toString(openAfterwards)));
+                PREFIX + "openAfterwards", Boolean.toString(openAfterwards),
+                PREFIX + "formats", String.join(",", formats)));
+    }
+
+    /** The keys of formats, apart by commas. */
+    private static Set<String> formats(String value) {
+        Set<String> keys = new TreeSet<>();
+        for (String key : value.split(",")) {
+            if (!key.isBlank()) {
+                keys.add(key.strip());
+            }
+        }
+        return keys;
     }
 
     private static boolean flag(Properties properties, String key, boolean fallback) {

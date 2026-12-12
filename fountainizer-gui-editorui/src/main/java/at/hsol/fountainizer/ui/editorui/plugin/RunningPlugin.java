@@ -1,6 +1,8 @@
 package at.hsol.fountainizer.ui.editorui.plugin;
 
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
+import at.hsol.fountainizer.plugin.export.Exports;
+import at.hsol.fountainizer.ui.editorui.print.PluginFormats;
 import at.hsol.fountainizer.plugin.Plugin;
 import at.hsol.fountainizer.plugin.PluginContext;
 import at.hsol.fountainizer.plugin.PluginInfo;
@@ -54,6 +56,7 @@ final class RunningPlugin implements PluginContext {
     private final PluginScripts scripts;
     private final PluginParsing parsing;
     private final PluginMarkers markers;
+    private final PluginExports exports;
     private final StoredSettings settings;
     private final ResourceBundle messages;
     private final StoredSecrets secrets;
@@ -84,6 +87,7 @@ final class RunningPlugin implements PluginContext {
         this.markers = new PluginMarkers(thread, this::markerFailed);
         this.parsing = new PluginParsing(info.id(), ParserExtensions.shared(), markers, parts::hold,
                 this::extensionFailed);
+        this.exports = new PluginExports(info.id(), info.name(), PluginFormats.shared(), parts::hold);
         this.settings = new StoredSettings(info.id(), host.savedSettings(), host.settingsFile(), host.settingsSaver(),
                 thread);
         this.messages = PluginMessages.load(provider.type().getModule(), Locale.getDefault());
@@ -217,6 +221,11 @@ final class RunningPlugin implements PluginContext {
     @Override
     public PluginParsing parsing() {
         return parsing;
+    }
+
+    @Override
+    public Exports exports() {
+        return exports;
     }
 
     /** The open scripts as this plugin sees them; told of opening and closing by the host. */
