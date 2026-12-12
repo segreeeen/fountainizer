@@ -45,6 +45,10 @@ import java.nio.file.Files;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.util.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -131,6 +135,10 @@ public final class Workspace {
     public void start() {
         backups.start();
         plugins.useSourceOpener(this::openSource);
+        plugins.useRestarter(this::restartAfterHang);
+        rememberForHangs.setCycleCount(Animation.INDEFINITE);
+        rememberForHangs.play();
+        rememberForHang();
         plugins.start();
     }
 
@@ -161,6 +169,76 @@ public final class Workspace {
         Platform.exit();
     }
 
+    // ---- When a plugin hangs ----
+
+    /**
+     * What was open, kept every few seconds for when a plugin keeps the JavaFX thread busy: then the open windows
+     * and tabs cannot be asked.
+     *
+     * @param session the windows and tabs
+     * @param scripts the open scripts with what was saved of them
+     */
+    private record ForHang(Session session, List<OpenScript> scripts) {
+    }
+
+    /** An open script, with its backup key, file and saved text when it was kept. */
+    private record OpenScript(ScriptDocument document, String key, Path file, String savedText) {
+    }
+
+    private volatile ForHang forHang;
+    private final Timeline rememberForHangs = new Timeline(new KeyFrame(Duration.seconds(5),
+            event -> rememberForHang()));
+
+    private void rememberForHang() {
+        forHang = new ForHang(session(), documents().stream().map(document -> new OpenScript(document,
+                document.backupKey(), document.file().orElse(null), document.savedText())).toList());
+    }
+
+    /**
+     * A plugin keeps the JavaFX thread busy and the user wants to start again without it: writes the backups of the
+     * open scripts from the text their editors published last, which needs no JavaFX thread, and the session as it
+     * was kept, lets the next start restore it without asking, starts the editor again and ends this one. Called on
+     * a thread of its own.
+     */
+    private void restartAfterHang(boolean withoutDevelopmentPlugin) {
+        ForHang kept = forHang;
+        if (kept != null) {
+            backups.writeNow(kept.scripts().stream()
+                    .map(script -> new Backups.Emergency(script.key(), script.document().editor().snapshot().text(),
+                            script.file()))
+                    .filter(script -> script.file() == null || !script.text().equals(textAsSaved(kept, script)))
+                    .toList());
+            try {
+                kept.session().save(EditorHome.session());
+                Files.writeString(restoreOnce(), "");
+            } catch (IOException | UncheckedIOException e) {
+                LOG.log(System.Logger.Level.ERROR, "The session could not be kept for the restart", e);
+            }
+        }
+        startAgainNow(withoutDevelopmentPlugin);
+        Thread halt = new Thread(() -> {
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            Runtime.getRuntime().halt(0); // if ending normally waits for the hanging JavaFX thread
+        }, "fountainizer-halt");
+        halt.setDaemon(true);
+        halt.start();
+        System.exit(0);
+    }
+
+    private static String textAsSaved(ForHang kept, Backups.Emergency script) {
+        return kept.scripts().stream().filter(open -> open.key().equals(script.key())).findFirst()
+                .map(OpenScript::savedText).orElse("");
+    }
+
+    /** A file whose presence lets the next start restore the session without asking: once, after a hang. */
+    private static Path restoreOnce() {
+        return EditorHome.session().resolveSibling("session.restore-once");
+    }
+
     /** Quits the application and starts it again, such as for changed plugins. */
     private void restart() {
         startAgain = true;
@@ -172,6 +250,11 @@ public final class Workspace {
      * backups. Nothing if the command it was started with is not known.
      */
     private static void startAgainNow() {
+        startAgainNow(false);
+    }
+
+    /** The same; without the plugin under development if {@code withoutDevelopmentPlugin}. */
+    private static void startAgainNow(boolean withoutDevelopmentPlugin) {
         ProcessHandle.Info started = ProcessHandle.current().info();
         if (started.command().isEmpty() || started.arguments().isEmpty()) {
             LOG.log(System.Logger.Level.WARNING, "The editor cannot start again: its command is not known");
@@ -179,7 +262,10 @@ public final class Workspace {
         }
         List<String> command = new ArrayList<>();
         command.add(started.command().get());
-        command.addAll(List.of(started.arguments().get()));
+        String development = "-D" + PluginHost.DEVELOPMENT_PROPERTY + "=";
+        List.of(started.arguments().get()).stream()
+                .filter(argument -> !(withoutDevelopmentPlugin && argument.startsWith(development)))
+                .forEach(command::add);
         try {
             new ProcessBuilder(command).inheritIO().start();
         } catch (IOException e) {
@@ -197,7 +283,13 @@ public final class Workspace {
      */
     public boolean restoreLastSession(EditorWindow first) {
         Optional<Session> last = Session.load(EditorHome.session()).filter(session -> session.tabCount() > 0);
-        if (last.isEmpty() || !wantsRestore(last.get())) {
+        boolean afterHang = Files.exists(restoreOnce());
+        try {
+            Files.deleteIfExists(restoreOnce());
+        } catch (IOException e) {
+            LOG.log(System.Logger.Level.WARNING, "The mark for restoring after a hang could not be removed", e);
+        }
+        if (last.isEmpty() || !(afterHang || wantsRestore(last.get()))) {
             return false;
         }
         restore(last.get(), first);

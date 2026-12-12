@@ -8,6 +8,8 @@ import at.hsol.fountainizer.plugin.action.ActionContext;
 import at.hsol.fountainizer.plugin.component.Button;
 import at.hsol.fountainizer.plugin.component.Canvas;
 import at.hsol.fountainizer.plugin.component.Web;
+import at.hsol.fountainizer.plugin.fx.FxSlot;
+import at.hsol.fountainizer.plugin.internal.Slotted;
 import at.hsol.fountainizer.plugin.component.Checkbox;
 import at.hsol.fountainizer.plugin.component.Choice;
 import at.hsol.fountainizer.plugin.component.ChoiceField;
@@ -126,6 +128,8 @@ final class ComponentNodes {
      * secret typed in; shared with the content of a {@link Dynamic}. Null where inputs are used at once.
      */
     private final List<Runnable> commits;
+    /** Where the components stand, such as the name of their pane, for the user; empty if not known. */
+    private String place = "";
 
     /** For a part of {@code window} whose inputs are used at once; dispose it when the part goes away. */
     ComponentNodes(RunningPlugin plugin, EditorWindow window) {
@@ -145,6 +149,12 @@ final class ComponentNodes {
         this.window = window;
         this.scope = scope;
         this.commits = commits;
+    }
+
+    /** Names where the components stand, such as the name of their pane; returns these nodes. */
+    ComponentNodes in(String place) {
+        this.place = Objects.requireNonNull(place);
+        return this;
     }
 
     /** OK: what was held back is used now. Call on the JavaFX thread. */
@@ -223,6 +233,7 @@ final class ComponentNodes {
             case Table<?> table -> table(table);
             case Canvas canvas -> canvas(canvas);
             case Web web -> web(web);
+            case Slotted slotted -> slot(slotted);
             case Dynamic dynamic -> dynamic(dynamic);
         };
     }
@@ -905,9 +916,20 @@ final class ComponentNodes {
             return note(Messages.get(MessageKey.PLUGIN_WEB_NO_NETWORK, plugin.info().name()));
         }
         PluginPages.serve(plugin.info().id(), plugin::file, network);
-        WebNode node = styled(new WebNode(plugin.info().id(), web, plugin.thread(), this::askToOpen), "web");
+        WebNode node = styled(new WebNode(plugin.info().id(), plugin.info().name(), place, web, plugin.thread(),
+                this::askToOpen), "web");
         scope.closeWith(() -> javafx.application.Platform.runLater(node::close));
         return node;
+    }
+
+    /** A slot of the plugin with its own JavaFX content. */
+    @SuppressWarnings("unchecked")
+    private Node slot(Slotted slotted) {
+        PluginSlot slot = styled(new PluginSlot(plugin.info().id(), plugin.info().name(), plugin::failed, place,
+                (value, show) -> follow((Value<Object>) value, show)), "slot");
+        scope.closeWith(() -> javafx.application.Platform.runLater(slot::dispose));
+        slot.build((java.util.function.Consumer<FxSlot>) slotted.build());
+        return slot;
     }
 
     /** A note in the place of a part the plugin may not show. */
@@ -932,7 +954,7 @@ final class ComponentNodes {
                 holder.getChildren().clear();
                 return;
             }
-            current[0] = new ComponentNodes(plugin, window, scope.part(), commits);
+            current[0] = new ComponentNodes(plugin, window, scope.part(), commits).in(place);
             holder.getChildren().setAll(current[0].build(content));
         });
         return holder;

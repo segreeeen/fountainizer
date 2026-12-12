@@ -85,7 +85,7 @@ class WebNodeTest {
         BlockingQueue<String> got = new LinkedBlockingQueue<>();
         Web web = Web.builder("web/page.html").onMessage(got::add).build();
         web.post("early"); // nobody shows the page yet: lost
-        WebNode node = fx(() -> new WebNode(PLUGIN, web, Runnable::run, uri -> { }));
+        WebNode node = fx(() -> new WebNode(PLUGIN, "Web-Test", "Seite", web, Runnable::run, uri -> { }));
         web.post("while loading");
         assertEquals("ready", got.poll(10, TimeUnit.SECONDS));
         assertEquals("echo:while loading", got.poll(10, TimeUnit.SECONDS));
@@ -113,7 +113,7 @@ class WebNodeTest {
             return null;
         });
         Web web = Web.builder("web/page.html").build();
-        WebNode node = fx(() -> new WebNode(PLUGIN, web, Runnable::run, uri -> { }));
+        WebNode node = fx(() -> new WebNode(PLUGIN, "Web-Test", "Seite", web, Runnable::run, uri -> { }));
         waitFor(node::isLoaded);
         String accent = "getComputedStyle(document.documentElement).getPropertyValue('--fz-editor-background').trim()";
         assertEquals(Palette.hex(palettes.getFirst().color(PaletteRole.EDITOR_BACKGROUND)), script(node, accent),
@@ -146,7 +146,7 @@ class WebNodeTest {
                 "web/other.html", "<html><body>other</body></html>"));
         List<URI> offered = new CopyOnWriteArrayList<>();
         Web web = Web.builder("web/page.html").build();
-        WebNode node = fx(() -> new WebNode(PLUGIN, web, Runnable::run, offered::add));
+        WebNode node = fx(() -> new WebNode(PLUGIN, "Web-Test", "Seite", web, Runnable::run, offered::add));
         waitFor(node::isLoaded);
         script(node, "document.getElementById('out').click()");
         waitFor(() -> !offered.isEmpty());
@@ -175,7 +175,7 @@ class WebNodeTest {
         BlockingQueue<String> got = new LinkedBlockingQueue<>();
         Web web = Web.html("<p>hi</p><script>fountainizer.post(document.querySelector('p').textContent)</script>")
                 .onMessage(got::add).build();
-        WebNode node = fx(() -> new WebNode(PLUGIN, web, Runnable::run, uri -> { }));
+        WebNode node = fx(() -> new WebNode(PLUGIN, "Web-Test", "Seite", web, Runnable::run, uri -> { }));
         assertEquals("hi", got.poll(10, TimeUnit.SECONDS));
         fx(() -> {
             node.close();

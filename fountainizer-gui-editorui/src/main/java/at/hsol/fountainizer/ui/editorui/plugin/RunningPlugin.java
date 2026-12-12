@@ -182,6 +182,14 @@ final class RunningPlugin implements PluginContext {
         return actions.section();
     }
 
+    /** The modules of the plugin's layer, to tell its code on a stack. */
+    HangCulprit.PluginModules modules() {
+        Module own = provider.type().getModule();
+        Set<String> names = own.getLayer() == null ? Set.of(own.getName())
+                : own.getLayer().modules().stream().map(Module::getName).collect(java.util.stream.Collectors.toSet());
+        return new HangCulprit.PluginModules(info.id(), info.name(), own.getName(), names);
+    }
+
     /** The permissions the plugin has. */
     Set<String> granted() {
         return granted;

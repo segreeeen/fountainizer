@@ -8,6 +8,7 @@ import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.concurrent.Worker;
+import javafx.event.EventDispatcher;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.scene.web.WebEngine;
@@ -16,7 +17,10 @@ import javafx.scene.web.WebView;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -33,7 +37,11 @@ final class WebNode extends StackPane {
 
     private final WebView view = new WebView();
     private final WebEngine engine = view.getEngine();
+    /** The pages shown now, each as what runs while its JavaScript runs. */
+    private static final Map<WebNode, FxActivity.Activity> OPEN = new ConcurrentHashMap<>();
+
     private final String pluginId;
+    private final FxActivity.Activity activity;
     private final Consumer<URI> openElsewhere;
     /** Where the page is loaded from. */
     private final String home;
@@ -51,11 +59,15 @@ final class WebNode extends StackPane {
 
     /**
      * @param pluginId      the plugin whose page it is; its files are served by {@link PluginPages}
+     * @param pluginName    the plugin's name, for the user
+     * @param place         where the page stands, such as the name of its pane; empty if not known
      * @param pluginThread  where the plugin gets the messages of the page
      * @param openElsewhere opens an address the page may not go to itself, after asking the user
      */
-    WebNode(String pluginId, Web web, Executor pluginThread, Consumer<URI> openElsewhere) {
+    WebNode(String pluginId, String pluginName, String place, Web web, Executor pluginThread,
+            Consumer<URI> openElsewhere) {
         this.pluginId = pluginId;
+        this.activity = new FxActivity.Activity(pluginId, pluginName, FxActivity.Kind.WEB, place);
         this.openElsewhere = openElsewhere;
         Font font = Font.getDefault();
         PluginPages.usePalette(Theme.palette(), font.getFamily(), font.getSize());
@@ -83,6 +95,16 @@ final class WebNode extends StackPane {
         setPrefHeight(PREFERRED_HEIGHT);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         getChildren().add(view);
+        EventDispatcher dispatcher = getEventDispatcher();
+        setEventDispatcher((event, tail) -> {
+            FxActivity.Activity before = FxActivity.enter(activity); // the page's JavaScript may run now
+            try {
+                return dispatcher.dispatchEvent(event, tail);
+            } finally {
+                FxActivity.leave(before);
+            }
+        });
+        OPEN.put(this, activity);
 
         engine.setPromptHandler(prompt -> {
             if (PluginPages.POST.equals(prompt.getMessage())) {
@@ -138,8 +160,18 @@ final class WebNode extends StackPane {
     }
 
     private void send(String text) {
-        engine.executeScript("window.__fountainizerReceive&&window.__fountainizerReceive("
-                + PluginPages.jsString(text) + ")");
+        FxActivity.Activity before = FxActivity.enter(activity);
+        try {
+            engine.executeScript("window.__fountainizerReceive&&window.__fountainizerReceive("
+                    + PluginPages.jsString(text) + ")");
+        } finally {
+            FxActivity.leave(before);
+        }
+    }
+
+    /** The pages shown now, each as what runs while its JavaScript runs. Any thread. */
+    static Set<FxActivity.Activity> open() {
+        return Set.copyOf(OPEN.values());
     }
 
     /** Gives the page the colors of the palette now, and every page served later. */
@@ -195,6 +227,7 @@ final class WebNode extends StackPane {
             return;
         }
         closed = true;
+        OPEN.remove(this);
         listening.close();
         waiting.clear();
         engine.load(null);
