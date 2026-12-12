@@ -346,7 +346,8 @@ public final class EditorWindow {
         }
         int selectedIndex = selected().map(used::indexOf).filter(index -> index >= 0).orElse(0);
         List<Session.Tab> sessionTabs = used.stream()
-                .map(document -> new Session.Tab(document.backupKey(), document.file().orElse(null)))
+                .map(document -> new Session.Tab(document.backupKey(), document.file().orElse(null),
+                        document.sourceReference().orElse(null)))
                 .toList();
         return Optional.of(new Session.Window(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight(),
                 stage.isMaximized(), selectedIndex, sessionTabs, dock.layout()));

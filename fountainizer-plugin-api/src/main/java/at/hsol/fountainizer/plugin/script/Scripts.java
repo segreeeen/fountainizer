@@ -6,6 +6,7 @@ import at.hsol.fountainizer.plugin.Value;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /** The open scripts. */
@@ -31,6 +32,20 @@ public interface Scripts {
      * script is open or before it is parsed; it changes when the tab changes and when the script is parsed again.
      */
     Value<Optional<ParserResult>> selectedParserResult();
+
+    /**
+     * Opens a script that does not come from a file, in a new tab of the window in front; see
+     * {@link DocumentSource}. If its script is open already, its tab comes to the front instead. Its text is loaded
+     * without anything to undo.
+     */
+    CompletableFuture<ScriptHandle> open(DocumentSource source);
+
+    /**
+     * Asks {@code restorer} for the sources of the plugin's scripts that the editor restored from the last session,
+     * at once for those open now, until the registration is closed or the plugin stops. A script it opens again
+     * gets the text of the source, if that differs from the text of its last backup.
+     */
+    Registration restoreWith(SourceRestorer restorer);
 
     /** {@code listener} gets every script opened from now on. */
     Registration onOpened(Consumer<ScriptHandle> listener);

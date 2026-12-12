@@ -123,8 +123,8 @@ final class RunningPlugin implements PluginContext {
         thread.stop(millis);
     }
 
-    /** What the plugin threw, other than when it starts: shown, but the plugin goes on. */
-    private void failed(Throwable e) {
+    /** What the plugin threw, other than when it starts: shown, but the plugin goes on. Any thread. */
+    void failed(Throwable e) {
         LOG.log(System.Logger.Level.ERROR, "The plugin " + info.id() + " had an error", e);
         long now = System.currentTimeMillis();
         if (now - lastNotice > NOTICE_PAUSE_MILLIS) {
@@ -176,6 +176,10 @@ final class RunningPlugin implements PluginContext {
     /** The section of the plugin's commands among the shortcuts. */
     Command.Section section() {
         return actions.section();
+    }
+
+    PluginHost host() {
+        return host;
     }
 
     EditorSources sources() {

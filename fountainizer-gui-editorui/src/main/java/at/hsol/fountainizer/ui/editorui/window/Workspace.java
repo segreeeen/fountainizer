@@ -20,6 +20,7 @@ import at.hsol.fountainizer.ui.editorui.plugin.PluginHost;
 import at.hsol.fountainizer.ui.editorui.plugin.PluginsTab;
 import at.hsol.fountainizer.ui.editorui.print.ScriptPropertiesDialog;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
+import at.hsol.fountainizer.ui.editorui.script.ScriptSource;
 import at.hsol.fountainizer.ui.editorui.settings.EditorHome;
 import at.hsol.fountainizer.ui.editorui.settings.EditorSettings;
 import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
@@ -129,6 +130,7 @@ public final class Workspace {
     /** Starts the backups and the plugins; call once, when the first window is there. */
     public void start() {
         backups.start();
+        plugins.useSourceOpener(this::openSource);
         plugins.start();
     }
 
@@ -424,6 +426,9 @@ public final class Workspace {
                                           Consumer<Consumer<Backups.RestoredTab>> read) {
         ScriptDocument document = newDocument();
         document.restoring(tab.backupKey());
+        if (tab.source() != null) {
+            document.restoringSource(tab.source()); // its plugin may open the source again once it runs
+        }
         window.addReplacingUnused(document);
         read.accept(restored -> {
             if (restored.text() == null) {
@@ -582,7 +587,60 @@ public final class Workspace {
     }
 
     void save(EditorWindow window, ScriptDocument document) {
+        Optional<ScriptSource> source = document.source();
+        if (source.isPresent()) {
+            saveAtSource(window, document, source.get());
+            return;
+        }
         document.file().ifPresentOrElse(file -> write(window, document, file), () -> saveAs(window, document));
+    }
+
+    /** Lets the source of the script save it; if it does not, asks for a file for a copy. */
+    private void saveAtSource(EditorWindow window, ScriptDocument document, ScriptSource source) {
+        document.namePluginsUsed(plugins.runningPlugins());
+        String text = document.text();
+        CompletableFuture<ScriptSource.SaveResult> saving;
+        try {
+            saving = source.save().apply(text);
+        } catch (RuntimeException e) {
+            saving = CompletableFuture.failedFuture(e);
+        }
+        saving.thenAcceptAsync(result -> {
+                    if (result == ScriptSource.SaveResult.SAVED) {
+                        document.savedAtSource(text);
+                    } else {
+                        saveAs(window, document);
+                    }
+                }, Platform::runLater)
+                .exceptionallyAsync(error -> {
+                    showError(window, MessageKey.ERROR_SAVE_AT_SOURCE, source.title(), error);
+                    return null;
+                }, Platform::runLater);
+    }
+
+    /** The one of {@code documents} that is the open script of the source {@code reference}, if any. */
+    static Optional<ScriptDocument> withSource(List<ScriptDocument> documents, ScriptSource.Reference reference) {
+        return documents.stream()
+                .filter(document -> document.source().map(ScriptSource::reference).filter(reference::equals)
+                        .isPresent())
+                .findFirst();
+    }
+
+    /**
+     * Opens the script of {@code source} in {@code window}, starting with {@code text}; if it is open already, brings
+     * its tab to the front instead.
+     */
+    public ScriptDocument openSource(EditorWindow window, ScriptSource source, String text) {
+        Optional<ScriptDocument> open = withSource(documents(), source.reference());
+        if (open.isPresent()) {
+            show(open.get());
+            return open.get();
+        }
+        ScriptDocument document = newDocument();
+        document.openSource(source, text);
+        window.addReplacingUnused(document);
+        show(document);
+        return document;
     }
 
     void saveAs(EditorWindow window, ScriptDocument document) {
@@ -598,6 +656,15 @@ public final class Workspace {
     private void write(EditorWindow window, ScriptDocument document, Path file) {
         document.namePluginsUsed(plugins.runningPlugins());
         String text = document.text();
+        if (document.source().isPresent()) { // an independent copy: the tab stays the script of the source
+            CompletableFuture.runAsync(() -> ScriptFiles.write(file, text))
+                    .thenRunAsync(() -> remember(file), Platform::runLater)
+                    .exceptionallyAsync(error -> {
+                        showError(window, MessageKey.ERROR_SAVE, file, error);
+                        return null;
+                    }, Platform::runLater);
+            return;
+        }
         CompletableFuture.runAsync(() -> ScriptFiles.write(file, text))
                 .thenRunAsync(() -> {
                     String oldKey = document.backupKey();
@@ -738,7 +805,7 @@ public final class Workspace {
         });
     }
 
-    private static void showError(EditorWindow window, MessageKey messageKey, Path file, Throwable error) {
+    private static void showError(EditorWindow window, MessageKey messageKey, Object file, Throwable error) {
         Throwable cause = error.getCause() != null ? error.getCause() : error;
         Alert alert = new Alert(Alert.AlertType.ERROR, Messages.get(messageKey, file, cause.getMessage()));
         alert.initOwner(window.stage());

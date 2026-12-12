@@ -5,6 +5,7 @@ import at.hsol.fountainizer.ui.editorui.common.MessageKey;
 import at.hsol.fountainizer.ui.editorui.common.Messages;
 import at.hsol.fountainizer.ui.editorui.script.PluginPresence;
 import at.hsol.fountainizer.ui.editorui.script.ScriptDocument;
+import at.hsol.fountainizer.ui.editorui.script.ScriptSource;
 import at.hsol.fountainizer.ui.editorui.settings.EditorHome;
 import at.hsol.fountainizer.ui.editorui.settings.SettingsFile;
 import at.hsol.fountainizer.ui.editorui.window.EditorWindow;
@@ -62,6 +63,8 @@ public final class PluginHost {
     private final List<RunningPlugin> running = new ArrayList<>();
     /** The open scripts, in the order they were opened; on the JavaFX thread. */
     private final List<ScriptDocument> openDocuments = new ArrayList<>();
+    /** How plugins open the scripts of their sources; null until the workspace gives it. */
+    private SourceOpener sourceOpener;
     private final PluginLoader loader;
     /** The settings as read at the start, for the plugins. */
     private Properties savedSettings = new Properties();
@@ -342,6 +345,25 @@ public final class PluginHost {
     /** {@code window} came to the front. */
     public void frontChanged(EditorWindow window) {
         sources.frontChanged(window);
+    }
+
+    /** Opens the script of a source in a window; given by the workspace. */
+    @FunctionalInterface
+    public interface SourceOpener {
+        ScriptDocument open(EditorWindow window, ScriptSource source, String text);
+    }
+
+    /** From now on plugins open the scripts of their sources with {@code opener}. */
+    public void useSourceOpener(SourceOpener opener) {
+        this.sourceOpener = opener;
+    }
+
+    /** Opens the script of {@code source} in the window in front; none without a window. On the JavaFX thread. */
+    Optional<ScriptDocument> openSource(ScriptSource source, String text) {
+        if (sourceOpener == null) {
+            return Optional.empty();
+        }
+        return sources.frontWindow().map(window -> sourceOpener.open(window, source, text));
     }
 
     public void documentAdded(ScriptDocument document) {

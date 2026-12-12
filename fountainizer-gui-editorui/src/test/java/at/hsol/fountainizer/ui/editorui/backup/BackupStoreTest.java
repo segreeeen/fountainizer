@@ -41,6 +41,9 @@ class BackupStoreTest {
     void onlyOurKeysAreKeys() {
         assertTrue(BackupStore.isKey(BackupStore.keyFor(Path.of("/a/b.fountain"))));
         assertTrue(BackupStore.isKey(BackupStore.newUnnamedKey()));
+        assertTrue(BackupStore.isKey(BackupStore.keyFor("at.share", "room/../42")));
+        assertEquals(BackupStore.keyFor("at.share", "42"), BackupStore.keyFor("at.share", "42"));
+        assertNotEquals(BackupStore.keyFor("at.share", "42"), BackupStore.keyFor("at.other", "42"));
         assertFalse(BackupStore.isKey("../../etc"));
         assertFalse(BackupStore.isKey("f-123"));
     }

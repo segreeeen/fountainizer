@@ -14,6 +14,7 @@ public enum MessageKey {
     PREVIEW_PDF("preview.pdf"),
     WINDOW_TITLE_EMPTY("window.title.empty"),
     ERROR_SAVE("error.save"),
+    ERROR_SAVE_AT_SOURCE("error.saveAtSource"),
     MENU_FILE("menu.file"),
     MENU_FILE_NEW("menu.file.new"),
     MENU_FILE_OPEN("menu.file.open"),
