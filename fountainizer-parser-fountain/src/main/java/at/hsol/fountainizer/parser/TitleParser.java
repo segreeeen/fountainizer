@@ -1,9 +1,11 @@
 package at.hsol.fountainizer.parser;
 
+import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.core.api.parser.extension.TitlePageField;
 import at.hsol.fountainizer.core.api.types.LineType;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -56,10 +58,38 @@ public class TitleParser extends Pass<ParserObject> {
     );
 
     /**
+     * The order of the printed built-in keys within their place, whatever the order in the script: the credit
+     * before the author and the source, contact, notes and copyright at the bottom left. Keys of the same rank
+     * keep the order of the script. Keys of extensions come after these ({@link #CUSTOM_RANKS}).
+     */
+    private static final Map<String, Integer> RANKS = Map.ofEntries(
+            Map.entry("title", 0),
+            Map.entry("credit", 0),
+            Map.entry("author", 1),
+            Map.entry("authors", 1),
+            Map.entry("source", 2),
+            Map.entry("contact", 0),
+            Map.entry("notes", 1),
+            Map.entry("copyright", 2),
+            Map.entry("draft date", 0),
+            Map.entry("date", 0));
+    /** Where the keys of extensions start in the order of their place: after every built-in key. */
+    private static final int CUSTOM_RANKS = 100;
+
+    /**
      * The keys of the title page of extensions, by their key as the parser compares keys; not
      * those a built-in key has, and of two extensions with the same key only the first by id.
      */
     private final Map<String, TitlePageField> customKeys = new HashMap<>();
+    /**
+     * The rank of each key of {@link #customKeys} within its place: by the id of its extension, and within an
+     * extension in the order it gives its keys.
+     */
+    private final Map<String, Integer> customRanks = new HashMap<>();
+
+    /** A printed line of the title page, waiting to be put in the order of its place. */
+    private record Printed(LineType place, int rank, Line line) {
+    }
 
     /** Parses the title page as Fountain has it, without extensions. */
     public TitleParser() {
@@ -71,7 +101,11 @@ public class TitleParser extends Pass<ParserObject> {
         extensions.stream().sorted(Comparator.comparing(ParserExtension::id))
                 .flatMap(extension -> extension.titlePageFields().stream())
                 .filter(field -> !KEYS.containsKey(field.normalizedKey()))
-                .forEach(field -> customKeys.putIfAbsent(field.normalizedKey(), field));
+                .forEach(field -> {
+                    if (customKeys.putIfAbsent(field.normalizedKey(), field) == null) {
+                        customRanks.put(field.normalizedKey(), CUSTOM_RANKS + customRanks.size());
+                    }
+                });
     }
 
     @Override
@@ -91,7 +125,9 @@ public class TitleParser extends Pass<ParserObject> {
         int titleLines = 0;
         LineType currentType = null; // where values of the current key go; null = not printed
         TitlePageField currentCustom = null; // the key of an extension the current key is, if it is one
+        int currentRank = 0; // where the current key goes in the order of its place
         Map<LineType, Integer> entries = new EnumMap<>(LineType.class); // keys so far, per place
+        List<Printed> printed = new ArrayList<>();
         ParserLine line = start;
 
         // Comment-only lines neither end the title page nor become part of it.
@@ -106,8 +142,10 @@ public class TitleParser extends Pass<ParserObject> {
 
             Matcher m = KEY_VALUE.matcher(text);
             if (m.matches()) {
-                currentCustom = customKeys.get(normalize(m.group(1)));
+                String key = normalize(m.group(1));
+                currentCustom = customKeys.get(key);
                 currentType = currentCustom != null ? typeOf(currentCustom.place()) : typeOfKey(m.group(1));
+                currentRank = currentCustom != null ? customRanks.get(key) : RANKS.getOrDefault(key, CUSTOM_RANKS);
                 value = m.group(2).trim();
                 if (currentType != null) {
                     entries.merge(currentType, 1, Integer::sum);
@@ -122,7 +160,7 @@ public class TitleParser extends Pass<ParserObject> {
                 line.setLineTypeNumber(entries.get(currentType));
             }
             if (currentType != null && !value.isEmpty()) {
-                content.addTitlePageLine(currentType, line);
+                printed.add(new Printed(currentType, currentRank, line));
             }
             if (currentCustom != null && !value.isEmpty()) {
                 content.addCustomTitlePageLine(currentCustom.key(), line);
@@ -130,6 +168,10 @@ public class TitleParser extends Pass<ParserObject> {
 
             line = line.getNext();
         }
+
+        // each place in its fixed order; the sort is stable, so the lines of a key stay together and in their order
+        printed.stream().sorted(Comparator.comparingInt(Printed::rank))
+                .forEach(entry -> content.addTitlePageLine(entry.place(), entry.line()));
 
         // The body starts after the title page and the empty line that ends it.
         boolean emptyLineFollows = line != null;

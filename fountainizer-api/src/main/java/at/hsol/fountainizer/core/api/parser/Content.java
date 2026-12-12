@@ -35,6 +35,13 @@ public interface Content extends Iterable<Line> {
         return !paramLine.hasNext() || paramLine.getNext().emptyText();
     }
 
+    /**
+     * The printed lines of the title page, by where they are printed. Within a place they come in the order they
+     * are printed: by their key, in an order that does not depend on the script (in the middle the credit, the
+     * author and the source; at the bottom left contact, notes and copyright; keys of extensions after the
+     * built-in ones), and keys of the same rank in the order of the script. The lines of one key stay together and
+     * share their line type number.
+     */
     Map<LineType, List<Line>> getTitlepageLines();
 
     /**

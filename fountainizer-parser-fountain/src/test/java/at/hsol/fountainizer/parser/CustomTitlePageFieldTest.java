@@ -77,4 +77,17 @@ class CustomTitlePageFieldTest {
         assertNull(r.content().getTitlepageLines().get(LineType.TITLEPAGE_LEFT));
         assertEquals(List.of("Anna"), texts(r.content().getCustomTitlePageFields().get("NARRATOR")));
     }
+
+    @Test
+    void keysOfExtensionsComeAfterTheBuiltInOnesInTheOrderTheExtensionsGiveThem() {
+        ParserExtension cast = ParserExtension.builder("cast")
+                .titlePageField("Speaker", Place.LEFT)
+                .titlePageField("Music", Place.LEFT)
+                .build();
+        ParserResult r = parse("Title: The Door\nMusic: Carla\nNarrator: Anna\nSpeaker: Bert\nContact: Felix\n\n"
+                + "Anna waits.", RADIO, cast);
+        // the extension "cast" before "radio" by id; within "cast" the speaker before the music
+        assertEquals(List.of("Felix", "Bert", "Carla", "Anna"),
+                texts(r.content().getTitlepageLines().get(LineType.TITLEPAGE_LEFT)));
+    }
 }
