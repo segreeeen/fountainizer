@@ -2,6 +2,7 @@ package at.hsol.fountainizer.plugin.component;
 
 import at.hsol.fountainizer.plugin.Value;
 import at.hsol.fountainizer.plugin.internal.Shaped;
+import at.hsol.fountainizer.plugin.internal.Slotted;
 import at.hsol.fountainizer.plugin.ui.Icon;
 
 /**
@@ -24,7 +25,7 @@ public sealed interface Component
         Text, Icon, Dot, Image, Level, Progress, Separator, Link,
         Button, Toggle, Checkbox, TextField, TextArea, NumberField, Slider, ChoiceField, FileField, FolderField,
         SecretField, Form,
-        ItemList, Table, Dynamic, Shaped {
+        ItemList, Table, Canvas, Web, Dynamic, Shaped, Slotted {
 
     /**
      * This component, taking the space that is left in a {@link Column} (its height), a {@link Row} or a

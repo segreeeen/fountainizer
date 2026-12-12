@@ -210,6 +210,31 @@ public final class Backups {
                 }, Platform::runLater);
     }
 
+    /**
+     * A script's text to back up while the JavaFX thread hangs.
+     *
+     * @param key  the script's backup key
+     * @param text its text as the editor published it last
+     * @param file its file, if it has one
+     */
+    public record Emergency(String key, String text, Path file) {
+    }
+
+    /**
+     * Writes {@code scripts} as their current backups and waits until they are written, at most a few seconds; for
+     * when the JavaFX thread hangs and the editor starts again. Any thread but the JavaFX thread.
+     */
+    public void writeNow(List<Emergency> scripts) {
+        try {
+            CompletableFuture.runAsync(() -> scripts.forEach(script -> store.writeCurrent(script.key(), script.text(),
+                    script.file())), writer).get(CLOSE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            LOG.log(System.Logger.Level.ERROR, "The backups could not be written before the restart", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     /** Backs up what changed and waits until everything is written; the application is closing. */
     public void close() {
         timer.stop();

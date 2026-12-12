@@ -6,6 +6,10 @@ import at.hsol.fountainizer.plugin.Variable;
 import at.hsol.fountainizer.plugin.action.Action;
 import at.hsol.fountainizer.plugin.action.ActionContext;
 import at.hsol.fountainizer.plugin.component.Button;
+import at.hsol.fountainizer.plugin.component.Canvas;
+import at.hsol.fountainizer.plugin.component.Web;
+import at.hsol.fountainizer.plugin.fx.FxSlot;
+import at.hsol.fountainizer.plugin.internal.Slotted;
 import at.hsol.fountainizer.plugin.component.Checkbox;
 import at.hsol.fountainizer.plugin.component.Choice;
 import at.hsol.fountainizer.plugin.component.ChoiceField;
@@ -90,6 +94,7 @@ import javafx.util.StringConverter;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -123,6 +128,8 @@ final class ComponentNodes {
      * secret typed in; shared with the content of a {@link Dynamic}. Null where inputs are used at once.
      */
     private final List<Runnable> commits;
+    /** Where the components stand, such as the name of their pane, for the user; empty if not known. */
+    private String place = "";
 
     /** For a part of {@code window} whose inputs are used at once; dispose it when the part goes away. */
     ComponentNodes(RunningPlugin plugin, EditorWindow window) {
@@ -142,6 +149,12 @@ final class ComponentNodes {
         this.window = window;
         this.scope = scope;
         this.commits = commits;
+    }
+
+    /** Names where the components stand, such as the name of their pane; returns these nodes. */
+    ComponentNodes in(String place) {
+        this.place = Objects.requireNonNull(place);
+        return this;
     }
 
     /** OK: what was held back is used now. Call on the JavaFX thread. */
@@ -218,6 +231,9 @@ final class ComponentNodes {
             case Form form -> form(form);
             case ItemList list -> itemList(list);
             case Table<?> table -> table(table);
+            case Canvas canvas -> canvas(canvas);
+            case Web web -> web(web);
+            case Slotted slotted -> slot(slotted);
             case Dynamic dynamic -> dynamic(dynamic);
         };
     }
@@ -447,15 +463,20 @@ final class ComponentNodes {
         Hyperlink hyperlink = styled(new Hyperlink(link.text()), "link");
         hyperlink.setOnAction(event -> {
             hyperlink.setVisited(false);
-            boolean open = Question.of(window.stage(), Messages.get(MessageKey.PLUGIN_LINK_HEADER),
-                            Messages.get(MessageKey.PLUGIN_LINK_TEXT, plugin.info().name(), link.address()))
-                    .yes(Messages.get(MessageKey.PLUGIN_LINK_OPEN))
-                    .ask();
-            if (open) {
-                window.showAddress(link.address());
-            }
+            askToOpen(link.address());
         });
         return hyperlink;
+    }
+
+    /** Asks the user whether to open {@code address} of the plugin in the browser, and opens it if so. */
+    private void askToOpen(URI address) {
+        boolean open = Question.of(window.stage(), Messages.get(MessageKey.PLUGIN_LINK_HEADER),
+                        Messages.get(MessageKey.PLUGIN_LINK_TEXT, plugin.info().name(), address))
+                .yes(Messages.get(MessageKey.PLUGIN_LINK_OPEN))
+                .ask();
+        if (open) {
+            window.showAddress(address);
+        }
     }
 
     // ---- Entering ----
@@ -876,6 +897,50 @@ final class ComponentNodes {
     // ---- Changing structure ----
 
     /** Builds the content anew with a fresh instance whenever it changes; the old one is disposed. */
+    private Node canvas(Canvas canvas) {
+        CanvasNode node = styled(new CanvasNode(plugin.thread(), canvas.onMouse(), canvas.onKey()), "canvas");
+        follow(canvas.drawing(), node::show);
+        return node;
+    }
+
+    /**
+     * A web page of the plugin; in its place a note if the plugin may not show web pages, or pages from the net.
+     */
+    private Node web(Web web) {
+        Set<String> granted = plugin.granted();
+        if (!granted.contains(Permissions.WEB)) {
+            return note(Messages.get(MessageKey.PLUGIN_WEB_NOT_ALLOWED, plugin.info().name()));
+        }
+        boolean network = granted.contains(Permissions.NETWORK);
+        if (web.kind() == Web.Kind.URL && !network) {
+            return note(Messages.get(MessageKey.PLUGIN_WEB_NO_NETWORK, plugin.info().name()));
+        }
+        PluginPages.serve(plugin.info().id(), plugin::file, network);
+        WebNode node = styled(new WebNode(plugin.info().id(), plugin.info().name(), place, web, plugin.thread(),
+                this::askToOpen), "web");
+        scope.closeWith(() -> javafx.application.Platform.runLater(node::close));
+        return node;
+    }
+
+    /** A slot of the plugin with its own JavaFX content. */
+    @SuppressWarnings("unchecked")
+    private Node slot(Slotted slotted) {
+        PluginSlot slot = styled(new PluginSlot(plugin.info().id(), plugin.info().name(), plugin::failed, place,
+                (value, show) -> follow((Value<Object>) value, show)), "slot");
+        scope.closeWith(() -> javafx.application.Platform.runLater(slot::dispose));
+        slot.build((java.util.function.Consumer<FxSlot>) slotted.build());
+        return slot;
+    }
+
+    /** A note in the place of a part the plugin may not show. */
+    private Node note(String text) {
+        Label label = styled(new Label(text), "text");
+        label.getStyleClass().add(STYLE_PREFIX + "text-warning");
+        label.setWrapText(true);
+        label.setMinHeight(Region.USE_PREF_SIZE);
+        return label;
+    }
+
     private Node dynamic(Dynamic dynamic) {
         StackPane holder = styled(new StackPane(), "dynamic");
         holder.setAlignment(Pos.TOP_LEFT);
@@ -889,7 +954,7 @@ final class ComponentNodes {
                 holder.getChildren().clear();
                 return;
             }
-            current[0] = new ComponentNodes(plugin, window, scope.part(), commits);
+            current[0] = new ComponentNodes(plugin, window, scope.part(), commits).in(place);
             holder.getChildren().setAll(current[0].build(content));
         });
         return holder;

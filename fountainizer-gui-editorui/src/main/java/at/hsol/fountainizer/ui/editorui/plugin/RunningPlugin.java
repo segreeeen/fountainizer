@@ -29,6 +29,8 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
+import java.util.Set;
+import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.concurrent.Executor;
 
@@ -44,6 +46,7 @@ final class RunningPlugin implements PluginContext {
     private static final long NOTICE_PAUSE_MILLIS = 30_000;
 
     private final PluginInfo info;
+    private final Set<String> granted;
     private final Path folder;
     private final ServiceLoader.Provider<Plugin> provider;
     private final Origin origin;
@@ -68,6 +71,7 @@ final class RunningPlugin implements PluginContext {
 
     RunningPlugin(PluginLoader.Loaded loaded, PluginHost host) {
         this.info = loaded.info();
+        this.granted = loaded.granted();
         this.folder = loaded.folder();
         this.provider = loaded.plugin();
         this.origin = Origin.plugin(info.id());
@@ -176,6 +180,43 @@ final class RunningPlugin implements PluginContext {
     /** The section of the plugin's commands among the shortcuts. */
     Command.Section section() {
         return actions.section();
+    }
+
+    /** The modules of the plugin's layer, to tell its code on a stack. */
+    HangCulprit.PluginModules modules() {
+        Module own = provider.type().getModule();
+        Set<String> names = own.getLayer() == null ? Set.of(own.getName())
+                : own.getLayer().modules().stream().map(Module::getName).collect(java.util.stream.Collectors.toSet());
+        return new HangCulprit.PluginModules(info.id(), info.name(), own.getName(), names);
+    }
+
+    /** The permissions the plugin has. */
+    Set<String> granted() {
+        return granted;
+    }
+
+    /**
+     * The bytes of the file {@code path} in the plugin's JAR, if it has one; any file, also one in a package of the
+     * plugin, but not a folder.
+     */
+    Optional<byte[]> file(String path) {
+        Module module = provider.type().getModule();
+        Optional<java.lang.module.ResolvedModule> resolved = Optional.ofNullable(module.getLayer())
+                .flatMap(layer -> layer.configuration().findModule(module.getName()));
+        if (resolved.isEmpty() || path.endsWith("/")) {
+            return Optional.empty();
+        }
+        try (java.lang.module.ModuleReader reader = resolved.get().reference().open()) {
+            Optional<java.io.InputStream> in = reader.open(path);
+            if (in.isEmpty()) {
+                return Optional.empty();
+            }
+            try (java.io.InputStream stream = in.get()) {
+                return Optional.of(stream.readAllBytes());
+            }
+        } catch (java.io.IOException e) {
+            return Optional.empty();
+        }
     }
 
     PluginHost host() {

@@ -141,7 +141,7 @@ final class PluginUi implements Ui {
             throw new IllegalArgumentException("The plugin has a pane " + view.id() + " already");
         }
         PaneEntry entry = new PaneEntry(paneId, window -> {
-            ComponentNodes nodes = new ComponentNodes(plugin, window);
+            ComponentNodes nodes = new ComponentNodes(plugin, window).in(view.name());
             DockablePane pane = new DockablePane(paneId, view.name(), nodes.build(view.component()), List.of());
             pane.onRemoved(nodes::dispose);
             return pane;
@@ -193,7 +193,7 @@ final class PluginUi implements Ui {
         Supplier<Node> icon = view.icon().<Supplier<Node>>map(symbol -> () -> ComponentNodes.draw(symbol))
                 .orElse(Icon.PLUGIN::node);
         DetailsView shown = new DetailsView(viewId, view.name(), icon, pane -> {
-            ComponentNodes nodes = new ComponentNodes(plugin, pane.window());
+            ComponentNodes nodes = new ComponentNodes(plugin, pane.window()).in(view.name());
             Node content = nodes.build(view.component());
             return new DetailsContent() {
                 @Override
@@ -218,7 +218,7 @@ final class PluginUi implements Ui {
     public Registration addSettingsTab(String name, Component content) {
         Objects.requireNonNull(content);
         SettingsTab tab = new SettingsTab(Objects.requireNonNull(name), window -> {
-            ComponentNodes nodes = ComponentNodes.holdingBack(plugin, window);
+            ComponentNodes nodes = ComponentNodes.holdingBack(plugin, window).in(name);
             Node node = nodes.build(content);
             ScrollPane scroll = new ScrollPane(node);
             scroll.setFitToWidth(true);
@@ -276,7 +276,7 @@ final class PluginUi implements Ui {
         Objects.requireNonNull(title);
         Objects.requireNonNull(content);
         return ask(false, window -> {
-            ComponentNodes nodes = ComponentNodes.holdingBack(plugin, window);
+            ComponentNodes nodes = ComponentNodes.holdingBack(plugin, window).in(title);
             try {
                 Dialog<ButtonType> dialog = new Dialog<>();
                 dialog.initOwner(window.stage());

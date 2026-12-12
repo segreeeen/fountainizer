@@ -15,8 +15,11 @@ module fountainizer.gui.editorui {
     requires fountainizer.printer.pdf;
     requires fountainizer.printer.html;
     requires fountainizer.plugin.api;
+    requires fountainizer.plugin.api.fx; // the slots of plugins with the permission javafx
 
     uses at.hsol.fountainizer.plugin.Plugin; // the plugins, each found in a module layer of its own
+    provides java.net.spi.URLStreamHandlerProvider
+            with at.hsol.fountainizer.ui.editorui.plugin.PluginPageProvider; // the web pages of plugins
 
     exports at.hsol.fountainizer.ui.editorui to javafx.graphics;
 }

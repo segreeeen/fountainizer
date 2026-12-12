@@ -34,10 +34,10 @@ record PluginCommand(String id, String label, Section section, Optional<KeyCombi
         return new KeyCodeCombination(code(shortcut.key()), modifiers.toArray(KeyCombination.Modifier[]::new));
     }
 
-    private static KeyCode code(Key key) {
+    static KeyCode code(Key key) {
         return switch (key) {
             case DIGIT_0, DIGIT_1, DIGIT_2, DIGIT_3, DIGIT_4, DIGIT_5, DIGIT_6, DIGIT_7, DIGIT_8, DIGIT_9 ->
-                    KeyCode.valueOf(key.name());
+                    KeyCode.valueOf("DIGIT" + key.name().substring("DIGIT_".length())); // JavaFX: DIGIT0
             case ENTER -> KeyCode.ENTER;
             case ESCAPE -> KeyCode.ESCAPE;
             case SPACE -> KeyCode.SPACE;

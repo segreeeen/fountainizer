@@ -1,0 +1,35 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+group = 'at.hsol'
+version = '1.0.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    api project(':fountainizer-plugin-api')
+}
+
+// The editor brings JavaFX: plugins compile against it, but it is no dependency they pack or publish
+javafx {
+    version = "27.0.1.1"
+    modules = ['javafx.controls']
+    configuration = 'compileOnly'
+}
+
+java {
+    withSourcesJar() // so that plugin authors see the documentation in their IDE
+}
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            from components.java
+        }
+    }
+}

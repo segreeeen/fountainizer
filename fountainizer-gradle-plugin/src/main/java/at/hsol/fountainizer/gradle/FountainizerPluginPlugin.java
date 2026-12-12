@@ -61,10 +61,26 @@ public class FountainizerPluginPlugin implements Plugin<Project> {
             configuration.extendsFrom(declared);
             configuration.exclude(Map.of("group", "at.hsol", "module", "fountainizer-api"));
             configuration.exclude(Map.of("group", "at.hsol", "module", "fountainizer-plugin-api"));
+            configuration.exclude(Map.of("group", "at.hsol", "module", "fountainizer-plugin-api-fx"));
+            configuration.exclude(Map.of("group", "org.openjfx"));
         });
         String api = "at.hsol:fountainizer-plugin-api:" + Versions.artifacts();
         project.getDependencies().add(JavaPlugin.COMPILE_ONLY_CONFIGURATION_NAME, api);
         project.getDependencies().add(JavaPlugin.TEST_IMPLEMENTATION_CONFIGURATION_NAME, api);
+        // With the permission "javafx", the slots for JavaFX and JavaFX itself, as the editor brings them
+        for (String name : List.of(JavaPlugin.COMPILE_ONLY_CONFIGURATION_NAME,
+                JavaPlugin.TEST_IMPLEMENTATION_CONFIGURATION_NAME)) {
+            project.getConfigurations().getByName(name).withDependencies(dependencies -> {
+                if (plugin.getPermissions().get().contains("javafx")) {
+                    dependencies.add(project.getDependencies().create(
+                            "at.hsol:fountainizer-plugin-api-fx:" + Versions.artifacts()));
+                    for (String module : List.of("base", "graphics", "controls")) {
+                        dependencies.add(project.getDependencies().create("org.openjfx:javafx-" + module + ":"
+                                + Versions.javafx() + ":" + Versions.javafxPlatform()));
+                    }
+                }
+            });
+        }
 
         TaskProvider<WritePluginProperties> properties = writeProperties(project, plugin);
         project.getExtensions().getByType(SourceSetContainer.class).getByName("main").getResources()

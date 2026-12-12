@@ -23,6 +23,25 @@ final class Versions {
         return VERSIONS.getProperty("api");
     }
 
+    /** The version of JavaFX the editor brings, such as {@code 27.0.1.1}. */
+    static String javafx() {
+        return VERSIONS.getProperty("javafx");
+    }
+
+    /** The classifier of the JavaFX libraries for this computer, such as {@code linux} or {@code mac-aarch64}. */
+    static String javafxPlatform() {
+        String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+        String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
+        boolean arm = arch.equals("aarch64") || arch.equals("arm64");
+        if (os.contains("win")) {
+            return "win";
+        }
+        if (os.contains("mac")) {
+            return arm ? "mac-aarch64" : "mac";
+        }
+        return arm ? "linux-aarch64" : "linux";
+    }
+
     private static Properties load() {
         Properties properties = new Properties();
         try (InputStream in = Versions.class.getResourceAsStream("versions.properties")) {

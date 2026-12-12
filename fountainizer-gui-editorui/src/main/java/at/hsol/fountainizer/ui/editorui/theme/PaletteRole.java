@@ -65,7 +65,7 @@ public enum PaletteRole {
     }
 
     /** The name in palette files: {@code LINE_NUMBER_TEXT} is {@code line-number-text}. */
-    String key() {
+    public String key() {
         return name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 

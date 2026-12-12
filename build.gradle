@@ -65,10 +65,10 @@ project(':fountainizer-printer-pdf') {
     apply plugin: 'java-library'
 }
 
-// ./gradlew publishToMavenLocal publishes what plugin authors need (plugin spec, 4.2): the plugin API,
+// ./gradlew publishToMavenLocal publishes what plugin authors need: the plugin API, its slots for JavaFX,
 // fountainizer-api and the editor from the projects here, and the Gradle plugin from its own build
 tasks.register('publishToMavenLocal') {
     group = 'publishing'
-    description = 'Publishes the plugin API, fountainizer-api, the editor and the Gradle plugin to Maven Local'
+    description = 'Publishes the plugin API, its slots for JavaFX, fountainizer-api, the editor and the Gradle plugin to Maven Local'
     dependsOn gradle.includedBuild('fountainizer-gradle-plugin').task(':publishToMavenLocal')
 }

@@ -49,6 +49,16 @@ public final class PluginHost {
      * {@code runFountainizer} of the Gradle plugin sets it.
      */
     public static final String DEVELOPMENT_PROPERTY = "fountainizer.devPlugin";
+    /** How long the JavaFX thread may be busy in code of a plugin before the plugin is named. */
+    private static final java.time.Duration HANG_THRESHOLD = java.time.Duration.ofSeconds(2);
+    /** How often the watchdog asks the JavaFX thread. */
+    private static final java.time.Duration HANG_INTERVAL = java.time.Duration.ofMillis(250);
+    /** After how long the user is asked again, after choosing to wait. */
+    private static final java.time.Duration HANG_ASK_AGAIN = java.time.Duration.ofSeconds(10);
+    /** How long switching off a hung plugin waits for the settings to be written. */
+    private static final long SAVE_WAIT_SECONDS = 5;
+    /** The end of the key of the note why a plugin that hung is off: {@code plugins.<id>.hungNotice}. */
+    private static final String HUNG_NOTICE = ".hungNotice";
     /** How long the editor waits for each plugin to stop when it closes. */
     private static final long STOP_MILLIS = 1000;
 
@@ -65,6 +75,12 @@ public final class PluginHost {
     private final List<ScriptDocument> openDocuments = new ArrayList<>();
     /** How plugins open the scripts of their sources; null until the workspace gives it. */
     private SourceOpener sourceOpener;
+    /** How the editor starts again after a plugin hung; null until the workspace gives it. */
+    private Restarter restarter;
+    /** Watches the JavaFX thread once the plugins are started; null before. */
+    private FxWatchdog watchdog;
+    /** The modules of the running plugins, for the watchdog's thread. */
+    private volatile List<HangCulprit.PluginModules> pluginModules = List.of();
     private final PluginLoader loader;
     /** The settings as read at the start, for the plugins. */
     private Properties savedSettings = new Properties();
@@ -152,6 +168,120 @@ public final class PluginHost {
         running.forEach(RunningPlugin::start);
         pluginsStarted = true;
         openDocuments.forEach(ScriptDocument::pluginsChanged);
+        pluginModules = running.stream().map(RunningPlugin::modules).toList();
+        catchErrorsOnFxThread();
+        watchHangs();
+        showWhyHungPluginsAreOff();
+    }
+
+    // ---- Plugins on the JavaFX thread ----
+
+    /** How the workspace starts the editor again after a plugin hung. */
+    @FunctionalInterface
+    public interface Restarter {
+
+        /**
+         * Writes the backups and the session, starts the editor again and ends this one; called on a thread of its
+         * own while the JavaFX thread hangs.
+         *
+         * @param withoutDevelopmentPlugin whether to start again without the plugin under development
+         */
+        void restart(boolean withoutDevelopmentPlugin);
+    }
+
+    /** Lets the workspace start the editor again when a plugin hung. */
+    public void useRestarter(Restarter restarter) {
+        this.restarter = restarter;
+    }
+
+    /**
+     * An exception that code of a plugin throws on the JavaFX thread outside the editor's own calls, such as in a
+     * task the plugin gave to {@code Platform.runLater}, is shown as the plugin's error; others go on as before.
+     */
+    private void catchErrorsOnFxThread() {
+        Thread fx = Thread.currentThread();
+        Thread.UncaughtExceptionHandler before = fx.getUncaughtExceptionHandler();
+        fx.setUncaughtExceptionHandler((thread, error) -> pluginOf(error).ifPresentOrElse(
+                plugin -> plugin.failed(error), () -> before.uncaughtException(thread, error)));
+    }
+
+    /** The plugin whose code threw {@code error}, or its cause. */
+    private Optional<RunningPlugin> pluginOf(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+            Optional<String> id = HangCulprit.byStack(List.of(cause.getStackTrace()), pluginModules)
+                    .map(HangCulprit.PluginModules::id);
+            if (id.isPresent()) {
+                return running.stream().filter(plugin -> plugin.info().id().equals(id.get())).findFirst();
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Starts the watchdog of the JavaFX thread; call on the JavaFX thread. */
+    private void watchHangs() {
+        if (running.isEmpty()) {
+            return;
+        }
+        Thread fx = Thread.currentThread();
+        FxWatchdog[] made = new FxWatchdog[1];
+        HangWindow window = new HangWindow(this::restartWithout, () -> made[0].waitAgain(),
+                (culprit, busy) -> Platform.runLater(() -> showNotice(Notices.Level.WARNING,
+                        HangWindow.freedNotice(culprit, busy))));
+        made[0] = new FxWatchdog(Platform::runLater,
+                () -> HangCulprit.find(fx.getStackTrace(), FxActivity.current(), pluginModules, WebNode.open()),
+                window, HANG_THRESHOLD, HANG_INTERVAL, HANG_ASK_AGAIN);
+        watchdog = made[0];
+        watchdog.start();
+    }
+
+    /**
+     * Switches off the plugins of {@code culprit} for the next start, with a note why, and starts the editor again.
+     * Called on a thread of its own while the JavaFX thread hangs.
+     */
+    private void restartWithout(HangCulprit culprit) {
+        Optional<String> development = developmentFolder().flatMap(PluginLoader::jarIn).flatMap(PluginHost::readInfo)
+                .map(PluginInfo::id);
+        Map<String, String> entries = new java.util.HashMap<>();
+        String what = HangWindow.inShort(culprit);
+        boolean withoutDevelopment = false;
+        for (Map.Entry<String, String> plugin : culprit.plugins().entrySet()) {
+            String id = plugin.getKey();
+            if (development.filter(id::equals).isPresent()) {
+                withoutDevelopment = true; // always on while it is developed: it is left out of the next start
+                entries.put(hungNoticeKey(id), Messages.get(MessageKey.HANG_SWITCHED_OFF_DEVELOPMENT,
+                        plugin.getValue(), what));
+            } else {
+                entries.put(enabledKey(id), "false");
+                entries.put(hungNoticeKey(id), Messages.get(MessageKey.HANG_SWITCHED_OFF, plugin.getValue(), what));
+            }
+        }
+        try {
+            java.util.concurrent.CompletableFuture.runAsync(() -> SettingsFile.update(settingsFile, entries),
+                    settingsSaver).get(SAVE_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            LOG.log(System.Logger.Level.ERROR, "The hung plugins could not be switched off", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (restarter != null) {
+            restarter.restart(withoutDevelopment);
+        }
+    }
+
+    /** Shows why plugins are off that hung before the last restart, once. */
+    private void showWhyHungPluginsAreOff() {
+        List<String> keys = savedSettings.stringPropertyNames().stream()
+                .filter(key -> key.startsWith("plugins.") && key.endsWith(HUNG_NOTICE)).sorted().toList();
+        if (keys.isEmpty()) {
+            return;
+        }
+        keys.forEach(key -> showNotice(Notices.Level.WARNING, savedSettings.getProperty(key)));
+        keys.forEach(management::remove);
+        settingsSaver.execute(() -> SettingsFile.removeIf(settingsFile, keys::contains));
+    }
+
+    private static String hungNoticeKey(String id) {
+        return "plugins." + id + HUNG_NOTICE;
     }
 
     /**
@@ -179,6 +309,9 @@ public final class PluginHost {
 
     /** Stops the plugins; the editor is closing. */
     public void stop() {
+        if (watchdog != null) {
+            watchdog.stop();
+        }
         running.forEach(plugin -> plugin.stop(STOP_MILLIS));
         background.shutdownNow();
     }
