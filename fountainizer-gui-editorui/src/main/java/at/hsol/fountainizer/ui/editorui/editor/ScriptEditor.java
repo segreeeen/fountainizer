@@ -101,6 +101,7 @@ public final class ScriptEditor {
     private static final int STYLED_AROUND = 100;
 
     private final ScriptArea codeArea = new ScriptArea();
+    private final CurrentLine currentLine = new CurrentLine(codeArea);
     /** Undo and redo, in place of the history of RichTextFX. */
     private final UndoHistory undoHistory = new UndoHistory(this::applyAs, codeArea::getText,
             System::nanoTime);
@@ -274,9 +275,6 @@ public final class ScriptEditor {
         // a margin for the take numbers makes the lines narrower: the layout is fitted again
         takeNumbers.marginWidthProperty().addListener((observable, oldWidth, width) -> updateLayoutStylesheet());
         codeArea.setWrapText(true);
-        // The line of the cursor is drawn by RichTextFX like a selection. A paragraph
-        // style would rebuild the line on every click into another line, and a drag started there would get lost.
-        codeArea.setLineHighlighterOn(true);
         showCurrentLine(Theme.palette());
         Theme.paletteProperty().addListener(new WeakChangeListener<>(paletteSwitch));
         codeArea.widthProperty().addListener((observable, oldWidth, newWidth) -> sizeChanged(oldWidth.doubleValue()));
@@ -615,7 +613,7 @@ public final class ScriptEditor {
     }
 
     private void showCurrentLine(Palette palette) {
-        codeArea.setLineHighlighterFill(palette.color(PaletteRole.CURRENT_LINE));
+        currentLine.setFill(palette.color(PaletteRole.CURRENT_LINE));
     }
 
     /** After scrolling: the lines now on screen get their styles, once the editor has been laid out. */
