@@ -235,6 +235,11 @@ final class PluginUi implements Ui {
                 }
 
                 @Override
+                public boolean changed() {
+                    return nodes.changed();
+                }
+
+                @Override
                 public void dispose() {
                     nodes.dispose();
                 }

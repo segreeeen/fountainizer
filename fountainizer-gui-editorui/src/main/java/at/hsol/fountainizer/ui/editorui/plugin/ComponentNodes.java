@@ -165,6 +165,11 @@ final class ComponentNodes {
         }
     }
 
+    /** Whether {@link #commit()} would change a setting: something held back differs from the setting. */
+    boolean changed() {
+        return scope.changed();
+    }
+
     /**
      * Builds {@code component}. If that fails, such as for a picture that cannot be read, a short error text stands
      * in its place and the plugin's error is shown; the window goes on.

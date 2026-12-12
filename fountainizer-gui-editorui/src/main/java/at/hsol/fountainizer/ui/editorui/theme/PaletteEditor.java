@@ -122,6 +122,15 @@ public final class PaletteEditor {
         return new Changes(saved, Set.copyOf(deleted), chooser.getValue());
     }
 
+    /**
+     * The changes are used now: from here on, {@link #changes()} gives only what changes after this, and the palette
+     * chosen.
+     */
+    public void applied() {
+        changed.clear();
+        deleted.clear();
+    }
+
     // ---- Changing palettes ----
 
     private void change(PaletteRole role, Color color) {
