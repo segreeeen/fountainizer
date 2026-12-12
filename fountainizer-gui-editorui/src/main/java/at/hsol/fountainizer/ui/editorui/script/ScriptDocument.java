@@ -7,7 +7,7 @@ import at.hsol.fountainizer.core.api.parser.ParserResult;
 import at.hsol.fountainizer.plugin.internal.Scope;
 import at.hsol.fountainizer.core.api.parser.StylizedTextPart;
 import at.hsol.fountainizer.core.api.types.CharacterDetails;
-import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
+import at.hsol.fountainizer.core.api.types.FountainizerBlock;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.ui.editorui.backup.BackupStore;
 import at.hsol.fountainizer.ui.editorui.common.Icon;
@@ -27,6 +27,7 @@ import at.hsol.fountainizer.ui.editorui.text.CharacterRenaming;
 import at.hsol.fountainizer.ui.editorui.text.LineTypes;
 import at.hsol.fountainizer.ui.editorui.text.PlaceholderName;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
+import at.hsol.fountainizer.ui.editorui.text.TitlePage;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -83,10 +84,16 @@ public final class ScriptDocument {
     private final ReadOnlyStringWrapper name = new ReadOnlyStringWrapper();
 
     /**
-     * What is noted about the characters, by {@link CharacterDetailsBlock#key}. It is not in the
-     * editor: the block is taken from the end of the text when it comes in and added again when it goes out.
+     * What is noted about the characters, by {@link FountainizerBlock#key}. It is not in the editor: the block at the
+     * end is taken from the text when it comes in and added again when it goes out.
      */
     private final Map<String, CharacterDetails> characterDetails = new LinkedHashMap<>();
+    /**
+     * The entries of the block at the end, by their key as written: the options of the script
+     * ({@link ScriptOptions#entries()}) and those this version does not know, which are kept. Not in the editor
+     * either.
+     */
+    private final Map<String, String> blockEntries = new LinkedHashMap<>();
     /** Null while the script was never saved, and for a script of a source. */
     private Path file;
     /** The source of a plugin the script comes from; null for others. */
@@ -164,34 +171,79 @@ public final class ScriptDocument {
         return Optional.ofNullable(file);
     }
 
-    /** The text of the script as it goes into the file: the editor's text with the block of characters. */
+    /** The text of the script as it goes into the file: the editor's text with the block at its end. */
     public String text() {
-        return CharacterDetailsBlock.join(view.text(), characterDetails.values());
+        return FountainizerBlock.join(view.text(), blockEntries, characterDetails.values());
     }
 
-    /** The text as the editor shows it, without the block of characters. */
+    /** The text as the editor shows it, without the block at its end. */
     public String editorText() {
         return view.text();
     }
 
-    /** Takes the block of characters from the end of {@code text}; the rest is for the editor. */
-    private String takeCharacterDetails(String text) {
-        CharacterDetailsBlock.Split split = CharacterDetailsBlock.split(text);
+    /**
+     * Takes the block from the end of {@code text}; the rest is for the editor. Options on the title page, as older
+     * versions wrote them, move into the block: the editor does not show them any more.
+     */
+    private String takeBlock(String text) {
+        FountainizerBlock.Split split = FountainizerBlock.split(text);
         characterDetails.clear();
         characterDetails.putAll(split.details());
-        view.useCharacterDetails(List.copyOf(characterDetails.values()));
-        return split.script();
+        blockEntries.clear();
+        blockEntries.putAll(split.entries());
+        String script = split.script();
+        if (!ScriptOptions.inBlock(blockEntries)) {
+            TitlePage page = TitlePage.of(script);
+            Optional<TitlePage.TextEdit> without = page.editTo(page.with("", ScriptOptions.KEY), script);
+            if (without.isPresent()) {
+                putOptions(ScriptOptions.of(page));
+                TitlePage.TextEdit edit = without.get();
+                script = script.substring(0, edit.start()) + edit.replacement() + script.substring(edit.end());
+            }
+        }
+        view.useBlock(blockEntries, List.copyOf(characterDetails.values()));
+        return script;
+    }
+
+    /** The options of the script, from the block at its end. */
+    public ScriptOptions options() {
+        return ScriptOptions.of(blockEntries);
+    }
+
+    /**
+     * Gives the script these options, in the block at its end; the script counts as changed if they differ. Not a
+     * change of the text, so undo does not take it back.
+     */
+    private void useOptions(ScriptOptions options) {
+        if (options.equals(options())) {
+            return;
+        }
+        putOptions(options);
+        blockChanged();
+    }
+
+    /** Puts the entries of {@code options} first in the block, those this version does not know after them. */
+    private void putOptions(ScriptOptions options) {
+        Map<String, String> others = new LinkedHashMap<>(blockEntries);
+        others.keySet().removeIf(key -> ScriptOptions.inBlock(Map.of(key, "")));
+        blockEntries.clear();
+        options.entries().forEach((key, value) -> {
+            if (!value.isEmpty()) {
+                blockEntries.put(key, value);
+            }
+        });
+        blockEntries.putAll(others);
     }
 
     /** What is noted about the character {@code name}; empty details if nothing. */
     public CharacterDetails characterDetails(String name) {
-        CharacterDetails details = characterDetails.get(CharacterDetailsBlock.key(name));
+        CharacterDetails details = characterDetails.get(FountainizerBlock.key(name));
         return details != null ? details : CharacterDetails.empty(name);
     }
 
     /** Notes {@code details} for its character; the script counts as changed. */
     public void noteCharacterDetails(CharacterDetails details) {
-        String key = CharacterDetailsBlock.key(details.name());
+        String key = FountainizerBlock.key(details.name());
         if (details.equals(characterDetails.get(key)) || details.isEmpty() && !characterDetails.containsKey(key)) {
             return;
         }
@@ -200,7 +252,7 @@ public final class ScriptDocument {
         } else {
             characterDetails.put(key, details);
         }
-        characterDetailsChanged();
+        blockChanged();
     }
 
     /**
@@ -210,9 +262,9 @@ public final class ScriptDocument {
     private static Map<String, CharacterDetails> movedDetails(Map<String, CharacterDetails> details, String from,
                                                              String to) {
         Map<String, CharacterDetails> moved = new LinkedHashMap<>(details);
-        CharacterDetails taken = moved.remove(CharacterDetailsBlock.key(from));
+        CharacterDetails taken = moved.remove(FountainizerBlock.key(from));
         if (taken != null) {
-            String key = CharacterDetailsBlock.key(to);
+            String key = FountainizerBlock.key(to);
             CharacterDetails existing = moved.get(key);
             moved.put(key, existing == null ? taken.withName(to) : existing.mergedWith(taken));
         }
@@ -223,36 +275,40 @@ public final class ScriptDocument {
 
     /**
      * Gives the characters {@code names} the name {@code to} in the character lines of the script, as one change
-     * that can be undone, and moves their details to it: renaming one or merging several into one.
-     * Undoing the change also gives back the details as they were; doing it again moves them again. The
-     * running text keeps the names.
+     * that can be undone, and moves their details to it: renaming one or merging several into one. The character
+     * the options highlight is renamed too. Undoing the change also gives back the details and the options as they
+     * were; doing it again moves them again. The running text keeps the names.
      */
     public void renameCharacters(List<String> names, String to) {
         Set<String> keys = new HashSet<>();
-        names.forEach(name -> keys.add(CharacterDetailsBlock.key(name)));
+        names.forEach(name -> keys.add(FountainizerBlock.key(name)));
         Map<String, CharacterDetails> before = new LinkedHashMap<>(characterDetails);
         Map<String, CharacterDetails> after = before;
         for (String name : names) { // each step builds on the details before
             after = movedDetails(after, name, to);
         }
         Map<String, CharacterDetails> moved = after;
+        ScriptOptions optionsBefore = options();
+        ScriptOptions optionsAfter = keys.contains(FountainizerBlock.key(optionsBefore.highlight()))
+                ? optionsBefore.withHighlight(to) : optionsBefore;
         view.editor().edit(CharacterRenaming.edits(editorText(), lineTypes(), keys, to),
-                new UndoHook(() -> useDetails(before), () -> useDetails(moved)));
-        useDetails(moved);
+                new UndoHook(() -> useDetails(before, optionsBefore), () -> useDetails(moved, optionsAfter)));
+        useDetails(moved, optionsAfter);
     }
 
-    /** Puts these details in place of those noted; the script counts as changed if they differ. */
-    private void useDetails(Map<String, CharacterDetails> details) {
-        if (details.equals(characterDetails)) {
-            return;
+    /** Puts these details and options in place of those noted; the script counts as changed if they differ. */
+    private void useDetails(Map<String, CharacterDetails> details, ScriptOptions options) {
+        if (!details.equals(characterDetails)) {
+            characterDetails.clear();
+            characterDetails.putAll(details);
+            blockChanged();
         }
-        characterDetails.clear();
-        characterDetails.putAll(details);
-        characterDetailsChanged();
+        useOptions(options);
     }
 
-    private void characterDetailsChanged() {
-        view.useCharacterDetails(List.copyOf(characterDetails.values()));
+    /** What the block at the end holds has changed: the script is parsed again and counts as changed. */
+    private void blockChanged() {
+        view.useBlock(blockEntries, List.copyOf(characterDetails.values()));
         editsSinceBackup++;
         editsSinceVersion++;
         updateName();
@@ -290,31 +346,31 @@ public final class ScriptDocument {
 
     /** Replaces the text, e.g. by a version from the backups; can be undone. */
     public void replaceText(String text) {
-        view.replaceText(takeCharacterDetails(text));
+        view.replaceText(takeBlock(text));
     }
 
     /**
-     * Gives the script these title page and options, as one change that can be undone. A new script
-     * starts with them: undo cannot take them away, and the cursor goes to the end, below the title page.
+     * Gives the script this title page, as one change that can be undone, and these options, which undo does not take
+     * back. A new script starts with them: undo cannot take them away, and the cursor goes to the end, below the
+     * title page.
      */
     public void apply(ScriptProperties properties, boolean newScript) {
         properties.editOf(editorText()).ifPresent(edit -> view.replace(edit, newScript));
+        useOptions(properties.options().withPlugins(options().plugins()));
     }
 
     /**
-     * Makes the options of the script name the plugins whose parser extensions it uses, as part of saving: no step of
-     * its own to undo. A plugin that is running is named if the text uses it, and only then; the names of the other
-     * plugins stay, as without them it is not known whether the text uses them.
+     * Makes the block at the end of the script name the plugins whose parser extensions it uses, as part of saving. A
+     * plugin that is running is named if the text uses it, and only then; the names of the other plugins stay, as
+     * without them it is not known whether the text uses them.
      *
      * @param running the ids of the plugins that are running
      */
     public void namePluginsUsed(Set<String> running) {
-        String text = editorText();
-        ScriptOptions options = ScriptOptions.of(text);
+        ScriptOptions options = options();
         ParserResult parsed = Parsers.create(PreviewDocument.previewOptions(options)).parse(text());
-        Set<String> plugins = pluginsToName(options.plugins(), running,
-                ParserExtensions.shared().usedPlugins(parsed));
-        ScriptProperties.pluginsEditOf(text, plugins).ifPresent(view::replaceWhenSaving);
+        useOptions(options.withPlugins(pluginsToName(options.plugins(), running,
+                ParserExtensions.shared().usedPlugins(parsed))));
     }
 
     /**
@@ -340,7 +396,7 @@ public final class ScriptDocument {
 
     /** The title page and options the script has now. */
     public ScriptProperties properties() {
-        return ScriptProperties.of(editorText());
+        return ScriptProperties.of(text());
     }
 
     /** Where it was exported last ({@link Exporter}), so the next export goes there too. */
@@ -405,7 +461,7 @@ public final class ScriptDocument {
         if (source != null) {
             return;
         }
-        view.setText(takeCharacterDetails(text));
+        view.setText(takeBlock(text));
         editsSinceBackup = 0; // the backup has this text
         editsSinceVersion = 0;
         updateName();
@@ -414,9 +470,9 @@ public final class ScriptDocument {
     /** Shows the text of a file that was just read. */
     public void load(Path file, String text) {
         this.file = file;
-        this.savedText = text;
         this.backupKey = BackupStore.keyFor(file);
-        view.setText(takeCharacterDetails(text));
+        view.setText(takeBlock(text));
+        this.savedText = text(); // as the editor writes it: an older form of the block alone is no change
         editsSinceBackup = 0; // loading is no edit: the file has this text
         editsSinceVersion = 0;
         updateName();
@@ -427,8 +483,8 @@ public final class ScriptDocument {
         this.source = source;
         this.sourceReference = source.reference();
         this.backupKey = BackupStore.keyFor(source.pluginId(), source.key());
-        this.savedText = text;
-        view.setText(takeCharacterDetails(text));
+        view.setText(takeBlock(text));
+        this.savedText = text(); // as the editor writes it: an older form of the block alone is no change
         editsSinceBackup = 1; // backed up soon, so it is found again even if it is never changed
         editsSinceVersion = 0;
         showSourceMark();
@@ -447,11 +503,11 @@ public final class ScriptDocument {
     public void sourceReopened(ScriptSource source, String text) {
         this.source = source;
         this.sourceReference = source.reference();
-        this.savedText = text;
         if (!text.equals(text())) {
-            view.setText(takeCharacterDetails(text));
+            view.setText(takeBlock(text));
             editsSinceBackup++;
         }
+        this.savedText = text(); // as the editor writes it: an older form of the block alone is no change
         showSourceMark();
         updateName();
     }

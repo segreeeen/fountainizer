@@ -1,7 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.details;
 
 import at.hsol.fountainizer.core.api.types.CharacterDetails;
-import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
+import at.hsol.fountainizer.core.api.types.FountainizerBlock;
 import at.hsol.fountainizer.ui.editorui.common.DialogParts;
 import at.hsol.fountainizer.ui.editorui.common.Icon;
 import at.hsol.fountainizer.ui.editorui.common.MessageKey;
@@ -99,7 +99,7 @@ public final class CharactersView implements DetailsContent {
     private Consumer<ScriptOutline.CharacterSort> sortChosen = chosen -> { };
     /** The character whose takes were gone through last, and which of them it is at; null for none. */
     private Step stepping;
-    /** The characters opened, by their names (as {@link CharacterDetailsBlock#key}). */
+    /** The characters opened, by their names (as {@link FountainizerBlock#key}). */
     private final OpenEntries<String> open = new OpenEntries<>(list::refresh);
     /** The characters that are probably typos, by {@link ScriptOutline.Character#key()}. */
     private Map<String, CharacterTypos.Typo> typos = Map.of();
@@ -202,7 +202,7 @@ public final class CharactersView implements DetailsContent {
     void selectAndOpen(String key) {
         if (document != null) {
             document.outlineProperty().get().characters().stream().filter(c -> c.key().equals(key)).findFirst()
-                    .ifPresent(character -> open.open(CharacterDetailsBlock.key(character.name())));
+                    .ifPresent(character -> open.open(FountainizerBlock.key(character.name())));
         }
         select(key);
         list.refresh();
@@ -264,7 +264,7 @@ public final class CharactersView implements DetailsContent {
         }
         return document.outlineProperty().get().characters().stream()
                 .filter(c -> c != character
-                        && CharacterDetailsBlock.key(c.name()).equals(CharacterDetailsBlock.key(name)))
+                        && FountainizerBlock.key(c.name()).equals(FountainizerBlock.key(name)))
                 .findFirst()
                 .map(other -> {
                     boolean merging = askMergeInto(other);
@@ -274,7 +274,7 @@ public final class CharactersView implements DetailsContent {
                     return merging;
                 })
                 .orElseGet(() -> {
-                    open.rename(CharacterDetailsBlock.key(character.name()), CharacterDetailsBlock.key(name));
+                    open.rename(FountainizerBlock.key(character.name()), FountainizerBlock.key(name));
                     document.renameCharacters(List.of(character.name()), name);
                     return true;
                 });
@@ -325,7 +325,7 @@ public final class CharactersView implements DetailsContent {
 
     /** The character lines of {@code others} get the name of {@code target}; their details go into its. */
     private void merge(List<ScriptOutline.Character> others, ScriptOutline.Character target) {
-        others.forEach(other -> open.close(CharacterDetailsBlock.key(other.name())));
+        others.forEach(other -> open.close(FountainizerBlock.key(other.name())));
         document.renameCharacters(others.stream().map(ScriptOutline.Character::name).toList(), target.name());
         select(target.key());
     }
@@ -362,7 +362,7 @@ public final class CharactersView implements DetailsContent {
     private final class CharacterEntry implements DetailsList.Entry<ScriptOutline.Character> {
 
         private final Label arrow = open.arrow("character-arrow",
-                () -> Optional.ofNullable(this.character).map(shown -> CharacterDetailsBlock.key(shown.name())));
+                () -> Optional.ofNullable(this.character).map(shown -> FountainizerBlock.key(shown.name())));
         private final Label name = new Label();
         private final Label takes = new Label();
         private final Label step = new Label();
@@ -564,7 +564,7 @@ public final class CharactersView implements DetailsContent {
                 step.setText(Messages.get(MessageKey.CHARACTERS_STEP, stepping.take() + 1, shown.takeLines().size()));
                 box.getChildren().add(step);
             }
-            String key = CharacterDetailsBlock.key(shown.name());
+            String key = FountainizerBlock.key(shown.name());
             open.show(arrow, key);
             boolean opened = document != null && open.isOpen(key);
             if (opened) {

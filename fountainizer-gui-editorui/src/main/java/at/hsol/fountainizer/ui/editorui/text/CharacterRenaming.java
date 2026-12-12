@@ -1,6 +1,6 @@
 package at.hsol.fountainizer.ui.editorui.text;
 
-import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
+import at.hsol.fountainizer.core.api.types.FountainizerBlock;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
 
@@ -16,13 +16,10 @@ import java.util.regex.Pattern;
  * Where a character's name stands in a script, to rename it or to merge characters into one:
  * only in character lines, never in the running text. Found are the name over a dialogue ("ROBERT", "@McCLANE",
  * "ROBERT (V.O.)", "BOB^"), every name of a group ("ROBERT + ALICE"), the full name of a line with short names
- * ("ROBERT = ROB", not the short names) and the character to highlight in the options of the script
- * ("Fountainizer: highlight ROBERT").
+ * ("ROBERT = ROB", not the short names). The character to highlight in the options of the script is not in the
+ * text; the document renames it there.
  */
 public final class CharacterRenaming {
-
-    private static final Pattern OPTIONS_LINE = Pattern.compile("(?i)^\\s*" + ScriptOptions.KEY + ":(.*)$");
-    private static final Pattern HIGHLIGHT = Pattern.compile("(?i)(?:^|,)\\s*highlight\\s+([^,]*?)\\s*(?=,|$)");
 
     private CharacterRenaming() {
     }
@@ -43,9 +40,6 @@ public final class CharacterRenaming {
 
     /** The edit that gives the name at {@code place} the name {@code to}, with an {@code @} if it needs one. */
     private static Edit edit(Place place, String to, boolean needsAt) {
-        if (!place.characterLine()) {
-            return new Edit(place.start(), place.end(), to);
-        }
         if (needsAt) {
             return new Edit(place.start(), place.end(), place.at() >= 0 ? to : "@" + to);
         }
@@ -58,33 +52,24 @@ public final class CharacterRenaming {
                 || name.codePoints().noneMatch(Character::isLetter);
     }
 
-    /**
-     * Where a name stands: in a character line ({@code at} the position of an {@code @} before it, -1 for none), or
-     * in the options of the title page.
-     */
-    record Place(int start, int end, boolean characterLine, int at) {
+    /** Where a name stands in a character line; {@code at} the position of an {@code @} before it, -1 for none. */
+    record Place(int start, int end, int at) {
     }
 
     /**
-     * The places in {@code text} where one of {@code names} (as {@link CharacterDetailsBlock#key}) stands as a
+     * The places in {@code text} where one of {@code names} (as {@link FountainizerBlock#key}) stands as a
      * character, in their order; {@code lineTypes} by line, from 0.
      */
     static List<Place> places(String text, Map<Integer, LineType> lineTypes, Set<String> names) {
         List<Place> places = new ArrayList<>();
         int lineStart = 0;
         int line = 0;
-        boolean titlePage = true; // the title page is the first block, up to the first empty line
         while (lineStart <= text.length()) { // positions in the text
             int lineEnd = text.indexOf('\n', lineStart);
             if (lineEnd < 0) {
                 lineEnd = text.length();
             }
             String content = text.substring(lineStart, lineEnd);
-            if (content.isBlank()) {
-                titlePage = false;
-            } else if (titlePage) {
-                highlighted(content, lineStart, names, places);
-            }
             if (lineTypes.get(line) == LineType.CHARACTER) {
                 characterLine(content, lineStart, names, places);
             }
@@ -131,24 +116,9 @@ public final class CharacterRenaming {
         while (end > start && Character.isWhitespace(content.charAt(end - 1))) { // positions in the text
             end--;
         }
-        if (end > start && names.contains(CharacterDetailsBlock.key(content.substring(start, end)))) {
-            places.add(new Place(offset + start, offset + end, true, at));
+        if (end > start && names.contains(FountainizerBlock.key(content.substring(start, end)))) {
+            places.add(new Place(offset + start, offset + end, at));
         }
-    }
-
-    /** The character in "highlight NAME" of the options line of the title page. */
-    private static void highlighted(String content, int offset, Set<String> names, List<Place> places) {
-        Matcher line = OPTIONS_LINE.matcher(content);
-        if (!line.matches()) {
-            return;
-        }
-        HIGHLIGHT.matcher(line.group(1)).results()
-                .filter(highlight -> names.contains(CharacterDetailsBlock.key(highlight.group(1))))
-                .map(highlight -> {
-                    int start = offset + line.start(1) + highlight.start(1);
-                    return new Place(start, start + highlight.group(1).length(), false, -1);
-                })
-                .forEach(places::add);
     }
 
     /**

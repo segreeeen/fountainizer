@@ -2,24 +2,31 @@ package at.hsol.fountainizer.ui.editorui.print;
 
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.types.CharacterPageDetail;
+import at.hsol.fountainizer.core.api.types.FountainizerBlock;
 import at.hsol.fountainizer.ui.editorui.text.TitlePage;
 import at.hsol.fountainizer.ui.editorui.theme.Theme;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * What the print of one script contains: preview and export follow it. Kept in the script itself, as
- * the title page entry {@code Fountainizer:} with what differs from the defaults, e.g.
- * {@code Fountainizer: no character page, characters by takes, highlight KÖNIG}. Without the entry, or for words it
- * does not know, the defaults hold. The entry also names the plugins whose parser extensions the script uses, as
- * {@code plugins at.example.sounds at.example.music}: the ids apart by spaces, as commas part the options.
+ * What the print of one script contains: preview and export follow it. Kept in the script itself, in the block at its
+ * end ({@link FountainizerBlock}), as the entry {@code Options:} with what differs from the defaults, e.g.
+ * {@code Options: no character page, characters by takes, highlight KÖNIG}, and the entry {@code Plugins:} with the
+ * ids of the plugins whose parser extensions the script uses, apart by spaces. Without the entries, or for words they
+ * do not know, the defaults hold.
+ * <p>
+ * Older versions kept all of it on the title page, as {@code Fountainizer: no character page, plugins at.example.sounds};
+ * a script without these entries in its block is read from there.
  *
  * @param titlePage     print the title page
  * @param characterPage print the character index
@@ -34,8 +41,12 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
                      boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails,
                      Set<String> plugins) {
 
-    /** The key of the entry on the title page. */
+    /** The key of the entry on the title page that older versions wrote. */
     public static final String KEY = "Fountainizer";
+    /** The key of the entry with the options in the block at the end. */
+    public static final String OPTIONS = "Options";
+    /** The key of the entry with the plugins in the block at the end. */
+    public static final String PLUGINS_ENTRY = "Plugins";
     public static final ScriptOptions DEFAULTS =
             new ScriptOptions(true, true, Options.SortMode.BY_NAME, true, true, "");
     /** "characters without gender" …: a detail not printed on the character page; all are, unless so. */
@@ -80,20 +91,60 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
                 plugins);
     }
 
+    /** These options highlighting the character {@code name}; empty for none. */
+    public ScriptOptions withHighlight(String name) {
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, name, characterDetails,
+                plugins);
+    }
+
     /** These options naming {@code newPlugins} as the plugins the script uses. */
     public ScriptOptions withPlugins(Set<String> newPlugins) {
         return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight,
                 characterDetails, newPlugins);
     }
 
-    /** The options of a script: those on its title page, else the defaults. */
+    /**
+     * The options of a script: those in the block at its end; without them those on its title page, as older
+     * versions wrote them; else the defaults.
+     */
     public static ScriptOptions of(String text) {
-        return of(TitlePage.of(text));
+        FountainizerBlock.Split split = FountainizerBlock.split(text);
+        return inBlock(split.entries()) ? of(split.entries()) : of(TitlePage.of(split.script()));
     }
 
-    /** The options on a title page; the defaults if it has none. */
+    /** The options on a title page, as older versions wrote them; the defaults if it has none. */
     public static ScriptOptions of(TitlePage page) {
         return page.value(KEY).map(ScriptOptions::parse).orElse(DEFAULTS);
+    }
+
+    /** The options in the entries of the block at the end of a script; the defaults for those it does not have. */
+    public static ScriptOptions of(Map<String, String> entries) {
+        ScriptOptions options = parse(value(entries, OPTIONS));
+        Set<String> plugins = Stream.of(value(entries, PLUGINS_ENTRY).split("\\s+"))
+                .filter(id -> !id.isEmpty()).collect(Collectors.toSet());
+        return options.withPlugins(plugins);
+    }
+
+    /** Whether the entries of a block have options or plugins, as a script has them from now on. */
+    public static boolean inBlock(Map<String, String> entries) {
+        return entries.keySet().stream()
+                .anyMatch(key -> key.equalsIgnoreCase(OPTIONS) || key.equalsIgnoreCase(PLUGINS_ENTRY));
+    }
+
+    private static String value(Map<String, String> entries, String key) {
+        return entries.entrySet().stream().filter(entry -> entry.getKey().equalsIgnoreCase(key))
+                .map(Map.Entry::getValue).findFirst().orElse("");
+    }
+
+    /**
+     * The entries of the block that hold these options: {@code Options:} with what differs from the defaults and
+     * {@code Plugins:}, each empty if there is nothing to say.
+     */
+    public Map<String, String> entries() {
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put(OPTIONS, withPlugins(Set.of()).format());
+        entries.put(PLUGINS_ENTRY, String.join(" ", plugins));
+        return entries;
     }
 
     /** The value of the entry; null or empty: the defaults. */

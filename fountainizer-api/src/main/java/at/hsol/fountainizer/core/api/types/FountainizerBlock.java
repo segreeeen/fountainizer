@@ -10,11 +10,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The block at the end of a script with what is noted about its characters: a boneyard, so Fountain does not print
+ * The block at the end of a script with what only Fountainizer needs: entries such as the options of the print and
+ * the plugins the script uses, and what is noted about its characters. It is a boneyard, so Fountain does not print
  * it and other programs keep it.
  *
  * <pre>
- * /* Fountainizer: Characters
+ * /* Fountainizer
+ * Options: no character page, characters by takes
+ * Plugins: at.example.sounds
+ *
+ * Characters:
  *
  * EDWARD
  * Gender: male
@@ -26,13 +31,16 @@ import java.util.regex.Pattern;
  * </pre>
  * <p>
  * The entries are written as on the title page ({@code Key: value}; a value of several lines starts on the next line,
- * every line indented by three spaces), characters an empty line apart. The block counts only at the very end of the
- * script; elsewhere it is an ordinary boneyard.
+ * every line indented by three spaces), characters an empty line apart. Entries this class does not know are kept as
+ * they are. The block counts only at the very end of the script; elsewhere it is an ordinary boneyard. A block that
+ * starts with {@code Fountainizer: Characters} holds only characters, as older versions wrote it.
  */
-public final class CharacterDetailsBlock {
+public final class FountainizerBlock {
 
     /** The first line of the block, after {@code /*}. */
-    public static final String HEADER = "Fountainizer: Characters";
+    public static final String HEADER = "Fountainizer";
+    /** The line before the characters, after the entries. */
+    private static final String CHARACTERS = "Characters:";
 
     private static final String GENDER = "Gender";
     private static final String TRAITS = "Traits";
@@ -42,40 +50,84 @@ public final class CharacterDetailsBlock {
     private static final Pattern NOT_TYPO_OF_LINE = Pattern.compile(
             Pattern.quote(NOT_TYPO_OF) + ":[ \t]*(.*)", Pattern.CASE_INSENSITIVE);
     private static final String INDENT = "   ";
-    /** The block and nothing but white space after it, at the end of the text. */
-    private static final Pattern AT_END = Pattern.compile(
-            "(?:\\r?\\n)*/\\*[ \\t]*" + Pattern.quote(HEADER) + "[ \\t]*\\r?\\n((?:(?!\\*/)[\\s\\S])*)\\*/\\s*\\z");
+    /** The block and nothing but white space after it, at the end of the text; group 1: only characters. */
+    private static final Pattern AT_END = Pattern.compile("(?:\\r?\\n)*/\\*[ \\t]*" + Pattern.quote(HEADER)
+            + "([ \\t]*:[ \\t]*Characters)?[ \\t]*\\r?\\n((?:(?!\\*/)[\\s\\S])*)\\*/\\s*\\z");
     private static final Pattern KEY = Pattern.compile("([A-Za-z]+):[ \\t]*(.*)");
+    /** An entry before the characters: its key may have several words. */
+    private static final Pattern ENTRY = Pattern.compile("([A-Za-z][A-Za-z ]*?)[ \\t]*:[ \\t]*(.*)");
 
-    private CharacterDetailsBlock() {
+    private FountainizerBlock() {
     }
 
     /**
-     * A script split into its text and the details of its characters.
+     * A script split into its text and what its block holds.
      *
      * @param script  the text without the block (and without the empty lines before it)
+     * @param entries the entries before the characters, by their key as written, in the order of the block
      * @param details by the name of the character, upper case, in the order of the block
      */
-    public record Split(String script, Map<String, CharacterDetails> details) {
+    public record Split(String script, Map<String, String> entries, Map<String, CharacterDetails> details) {
     }
 
-    /** Takes the block from the end of {@code text}; without one, the text stays as it is and there are no details. */
+    /**
+     * Takes the block from the end of {@code text}; without one, the text stays as it is and there are no entries
+     * and no details.
+     */
     public static Split split(String text) {
         Matcher matcher = AT_END.matcher(text);
         if (!matcher.find()) {
-            return new Split(text, Map.of());
+            return new Split(text, Map.of(), Map.of());
         }
-        return new Split(text.substring(0, matcher.start()), read(matcher.group(1)));
+        String script = text.substring(0, matcher.start());
+        if (matcher.group(1) != null) {
+            return new Split(script, Map.of(), read(matcher.group(2)));
+        }
+        List<String> lines = matcher.group(2).lines().toList();
+        int characters = 0;
+        while (characters < lines.size() && !lines.get(characters).strip().equalsIgnoreCase(CHARACTERS)) {
+            characters++;
+        }
+        Map<String, String> entries = readEntries(lines.subList(0, characters));
+        String rest = characters < lines.size()
+                ? String.join("\n", lines.subList(characters + 1, lines.size())) : "";
+        return new Split(script, entries, read(rest));
     }
 
-    /** {@code script} with the block of {@code details} at its end; without details (or only empty ones) as it is. */
-    public static String join(String script, Collection<CharacterDetails> details) {
-        String block = write(details);
+    /**
+     * {@code script} with the block of {@code entries} and {@code details} at its end; as it is if there are no
+     * entries and no details (or only empty ones). Entries with an empty value are left out.
+     */
+    public static String join(String script, Map<String, String> entries, Collection<CharacterDetails> details) {
+        String block = write(entries, details);
         if (block.isEmpty()) {
             return script;
         }
         String end = script.isEmpty() || script.endsWith("\n") ? "\n" : "\n\n";
         return script + end + block;
+    }
+
+    /** The entries before the characters, each with the indented lines after it. */
+    private static Map<String, String> readEntries(List<String> lines) {
+        Map<String, String> entries = new LinkedHashMap<>();
+        int i = 0;
+        while (i < lines.size()) {
+            Matcher entry = ENTRY.matcher(lines.get(i));
+            i++;
+            if (!entry.matches()) {
+                continue; // an empty line, or one that is no entry
+            }
+            StringBuilder value = new StringBuilder(entry.group(2).strip());
+            while (i < lines.size() && isIndented(lines.get(i))) {
+                if (!value.isEmpty()) {
+                    value.append('\n');
+                }
+                value.append(lines.get(i).strip());
+                i++;
+            }
+            entries.put(entry.group(1), value.toString());
+        }
+        return entries;
     }
 
     /** The key under which {@code name} is kept: upper case, trimmed. */
@@ -140,8 +192,29 @@ public final class CharacterDetailsBlock {
         return line.startsWith(INDENT) || line.startsWith("\t");
     }
 
-    /** The block of {@code details}, ending with a line break; empty if all are empty. */
-    public static String write(Collection<CharacterDetails> details) {
+    /**
+     * The block of {@code entries} and {@code details}, ending with a line break; empty if there are no entries with
+     * a value and all details are empty.
+     */
+    public static String write(Map<String, String> entries, Collection<CharacterDetails> details) {
+        StringBuilder head = new StringBuilder();
+        entries.forEach((key, value) -> appendValue(head, key, value, false));
+        String characters = writeCharacters(details);
+        if (head.isEmpty() && characters.isEmpty()) {
+            return "";
+        }
+        StringBuilder block = new StringBuilder("/* ").append(HEADER).append('\n').append(head);
+        if (!characters.isEmpty()) {
+            if (!head.isEmpty()) {
+                block.append('\n');
+            }
+            block.append(CHARACTERS).append('\n').append(characters);
+        }
+        return block.append("*/\n").toString();
+    }
+
+    /** The characters with their details, each after an empty line; empty if all are empty. */
+    private static String writeCharacters(Collection<CharacterDetails> details) {
         StringBuilder block = new StringBuilder();
         for (CharacterDetails character : details) {
             if (character.isEmpty()) {
@@ -154,10 +227,7 @@ public final class CharacterDetailsBlock {
             appendValue(block, NOT_TYPO_OF, String.join(", ", character.notTypoOf()), false);
             character.other().forEach(line -> block.append(line).append('\n'));
         }
-        if (block.isEmpty()) {
-            return "";
-        }
-        return "/* " + HEADER + "\n" + block + "*/\n";
+        return block.toString();
     }
 
     private static void appendValue(StringBuilder block, String key, String value, boolean onLinesBelow) {
