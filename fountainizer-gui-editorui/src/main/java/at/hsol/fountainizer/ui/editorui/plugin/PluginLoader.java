@@ -63,9 +63,11 @@ final class PluginLoader {
     /**
      * A plugin that can be started.
      *
-     * @param plugin makes the plugin; to be called on the plugin's thread
+     * @param plugin  makes the plugin; to be called on the plugin's thread
+     * @param granted the permissions the plugin has
      */
-    record Loaded(Path folder, PluginInfo info, ServiceLoader.Provider<Plugin> plugin) implements Result {
+    record Loaded(Path folder, PluginInfo info, ServiceLoader.Provider<Plugin> plugin, Set<String> granted)
+            implements Result {
     }
 
     /** A plugin the user switched off. */
@@ -284,7 +286,7 @@ final class PluginLoader {
         return ServiceLoader.load(layer, Plugin.class).stream()
                 .filter(provider -> provider.type().getModule().getLayer() == layer)
                 .findFirst()
-                .<Result>map(provider -> new Loaded(folder, info, provider))
+                .<Result>map(provider -> new Loaded(folder, info, provider, Set.copyOf(granted)))
                 .orElseGet(() -> new Rejected(folder, Optional.of(info),
                         Messages.get(MessageKey.PLUGIN_NO_PROVIDER)));
     }

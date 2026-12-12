@@ -99,7 +99,7 @@ public record Palette(String id, String name, boolean builtIn, String template, 
         return base().deriveColor(0, 1, hover ? 0.68 : 0.78, 1);
     }
 
-    boolean isDark() {
+    public boolean isDark() {
         return color(PaletteRole.WINDOW_BACKGROUND).getBrightness() < DARK_BELOW;
     }
 

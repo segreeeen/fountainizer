@@ -380,6 +380,8 @@ public enum MessageKey {
     PLUGIN_LINK_TEXT("plugin.link.text"),
     PLUGIN_LINK_OPEN("plugin.link.open"),
     PLUGIN_LIST_EMPTY("plugin.list.empty"),
+    PLUGIN_WEB_NOT_ALLOWED("plugin.web.notAllowed"),
+    PLUGIN_WEB_NO_NETWORK("plugin.web.noNetwork"),
     PLUGIN_CHOOSE("plugin.choose"),
     PLUGIN_SECRET_KEPT("plugin.secret.kept"),
     PLUGIN_SECRET_NONE("plugin.secret.none"),

@@ -24,7 +24,7 @@ public sealed interface Component
         Text, Icon, Dot, Image, Level, Progress, Separator, Link,
         Button, Toggle, Checkbox, TextField, TextArea, NumberField, Slider, ChoiceField, FileField, FolderField,
         SecretField, Form,
-        ItemList, Table, Canvas, Dynamic, Shaped {
+        ItemList, Table, Canvas, Web, Dynamic, Shaped {
 
     /**
      * This component, taking the space that is left in a {@link Column} (its height), a {@link Row} or a

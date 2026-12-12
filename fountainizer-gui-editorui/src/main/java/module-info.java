@@ -17,6 +17,8 @@ module fountainizer.gui.editorui {
     requires fountainizer.plugin.api;
 
     uses at.hsol.fountainizer.plugin.Plugin; // the plugins, each found in a module layer of its own
+    provides java.net.spi.URLStreamHandlerProvider
+            with at.hsol.fountainizer.ui.editorui.plugin.PluginPageProvider; // the web pages of plugins
 
     exports at.hsol.fountainizer.ui.editorui to javafx.graphics;
 }

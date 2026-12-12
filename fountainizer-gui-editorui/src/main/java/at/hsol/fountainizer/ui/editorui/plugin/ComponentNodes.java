@@ -7,6 +7,7 @@ import at.hsol.fountainizer.plugin.action.Action;
 import at.hsol.fountainizer.plugin.action.ActionContext;
 import at.hsol.fountainizer.plugin.component.Button;
 import at.hsol.fountainizer.plugin.component.Canvas;
+import at.hsol.fountainizer.plugin.component.Web;
 import at.hsol.fountainizer.plugin.component.Checkbox;
 import at.hsol.fountainizer.plugin.component.Choice;
 import at.hsol.fountainizer.plugin.component.ChoiceField;
@@ -91,6 +92,7 @@ import javafx.util.StringConverter;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -220,6 +222,7 @@ final class ComponentNodes {
             case ItemList list -> itemList(list);
             case Table<?> table -> table(table);
             case Canvas canvas -> canvas(canvas);
+            case Web web -> web(web);
             case Dynamic dynamic -> dynamic(dynamic);
         };
     }
@@ -449,15 +452,20 @@ final class ComponentNodes {
         Hyperlink hyperlink = styled(new Hyperlink(link.text()), "link");
         hyperlink.setOnAction(event -> {
             hyperlink.setVisited(false);
-            boolean open = Question.of(window.stage(), Messages.get(MessageKey.PLUGIN_LINK_HEADER),
-                            Messages.get(MessageKey.PLUGIN_LINK_TEXT, plugin.info().name(), link.address()))
-                    .yes(Messages.get(MessageKey.PLUGIN_LINK_OPEN))
-                    .ask();
-            if (open) {
-                window.showAddress(link.address());
-            }
+            askToOpen(link.address());
         });
         return hyperlink;
+    }
+
+    /** Asks the user whether to open {@code address} of the plugin in the browser, and opens it if so. */
+    private void askToOpen(URI address) {
+        boolean open = Question.of(window.stage(), Messages.get(MessageKey.PLUGIN_LINK_HEADER),
+                        Messages.get(MessageKey.PLUGIN_LINK_TEXT, plugin.info().name(), address))
+                .yes(Messages.get(MessageKey.PLUGIN_LINK_OPEN))
+                .ask();
+        if (open) {
+            window.showAddress(address);
+        }
     }
 
     // ---- Entering ----
@@ -882,6 +890,33 @@ final class ComponentNodes {
         CanvasNode node = styled(new CanvasNode(plugin.thread(), canvas.onMouse(), canvas.onKey()), "canvas");
         follow(canvas.drawing(), node::show);
         return node;
+    }
+
+    /**
+     * A web page of the plugin; in its place a note if the plugin may not show web pages, or pages from the net.
+     */
+    private Node web(Web web) {
+        Set<String> granted = plugin.granted();
+        if (!granted.contains(Permissions.WEB)) {
+            return note(Messages.get(MessageKey.PLUGIN_WEB_NOT_ALLOWED, plugin.info().name()));
+        }
+        boolean network = granted.contains(Permissions.NETWORK);
+        if (web.kind() == Web.Kind.URL && !network) {
+            return note(Messages.get(MessageKey.PLUGIN_WEB_NO_NETWORK, plugin.info().name()));
+        }
+        PluginPages.serve(plugin.info().id(), plugin::file, network);
+        WebNode node = styled(new WebNode(plugin.info().id(), web, plugin.thread(), this::askToOpen), "web");
+        scope.closeWith(() -> javafx.application.Platform.runLater(node::close));
+        return node;
+    }
+
+    /** A note in the place of a part the plugin may not show. */
+    private Node note(String text) {
+        Label label = styled(new Label(text), "text");
+        label.getStyleClass().add(STYLE_PREFIX + "text-warning");
+        label.setWrapText(true);
+        label.setMinHeight(Region.USE_PREF_SIZE);
+        return label;
     }
 
     private Node dynamic(Dynamic dynamic) {
