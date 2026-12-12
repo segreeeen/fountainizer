@@ -52,6 +52,15 @@ class ShortcutsTest {
     }
 
     @Test
+    void shortcutsAreEqualWithTheSameShortcutForEachCommand() {
+        assertEquals(Shortcuts.defaults(), Shortcuts.defaults());
+        assertEquals(Shortcuts.defaults().hashCode(), Shortcuts.defaults().hashCode());
+        Shortcuts changed = Shortcuts.defaults().with(EditorAction.PAGE_BREAK, keys("Shortcut+Enter"));
+        assertFalse(changed.equals(Shortcuts.defaults()));
+        assertEquals(Shortcuts.defaults(), changed.withDefault(EditorAction.PAGE_BREAK));
+    }
+
+    @Test
     void changesAndDefaults() {
         Shortcuts changed = Shortcuts.defaults()
                 .with(EditorAction.PAGE_BREAK, keys("Shortcut+Enter"))

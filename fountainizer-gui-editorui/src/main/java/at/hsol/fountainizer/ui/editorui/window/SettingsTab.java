@@ -19,8 +19,11 @@ public record SettingsTab(String name, Function<EditorWindow, Page> make) {
 
         Node node();
 
-        /** OK: what was entered on the page is used. */
+        /** OK or Apply: what was entered on the page is used. */
         void commit();
+
+        /** Whether something entered on the page differs from what is used, so that {@link #commit()} changes it. */
+        boolean changed();
 
         /** The settings are closed, with OK or not: what follows values stops. */
         void dispose();

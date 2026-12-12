@@ -154,6 +154,22 @@ public final class Scope {
         });
     }
 
+    /**
+     * Whether a setting has a value in this draft that differs from the value it has now, so that {@link #commit()}
+     * would change it; never for a scope that is no draft.
+     */
+    public boolean changed() {
+        if (drafts == null) {
+            return false;
+        }
+        Map<VariableImpl<?>, Live<?>> held;
+        synchronized (drafts) {
+            held = Map.copyOf(drafts);
+        }
+        return held.entrySet().stream().anyMatch(entry -> !Objects.equals(entry.getKey().get(),
+                entry.getValue().value()));
+    }
+
     @SuppressWarnings("unchecked")
     private <T> Live<T> draftOf(VariableImpl<T> variable) {
         synchronized (drafts) { // shared with the parts of the draft

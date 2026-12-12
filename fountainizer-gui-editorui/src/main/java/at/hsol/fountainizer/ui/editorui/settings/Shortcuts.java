@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -49,6 +50,17 @@ public final class Shortcuts {
     private Shortcuts(List<Command> commands, Map<String, KeyCombination> shortcuts) {
         this.commands = commands;
         this.shortcuts = shortcuts;
+    }
+
+    /** Equal if they have the same commands, each with the same shortcut. */
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof Shortcuts that && commands.equals(that.commands) && shortcuts.equals(that.shortcuts);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(commands, shortcuts);
     }
 
     /** The editor's own commands, each with its default shortcut. */

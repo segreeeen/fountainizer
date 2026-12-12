@@ -405,7 +405,7 @@ public final class Workspace {
 
     // ---- Settings ----
 
-    /** Shows the settings; what is changed there applies at once. */
+    /** Shows the settings; what is entered there is used at OK or Apply. */
     void showSettings(EditorWindow window) {
         PluginsTab pluginsTab = new PluginsTab(plugins);
         List<SettingsTab> tabs = extensions.settingsTabs().items();
@@ -414,13 +414,15 @@ public final class Workspace {
         for (int i = 0; i < tabs.size(); i++) {
             pluginTabs.add(new Tab(tabs.get(i).name(), pages.get(i).node()));
         }
+        Consumer<SettingsDialog.Result> use = result -> { // OK and Apply
+            useSettings(result);
+            pages.forEach(SettingsTab.Page::commit);
+        };
         try {
             SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current(),
-                            Theme.pageSetupProperty().get(), pluginTabs, pluginsTab.node())
-                    .ifPresent(result -> {
-                        useSettings(result);
-                        pages.forEach(SettingsTab.Page::commit);
-                    });
+                            Theme.pageSetupProperty().get(), pluginTabs, pluginsTab.node(), use,
+                            () -> pages.stream().anyMatch(SettingsTab.Page::changed))
+                    .ifPresent(use);
         } finally {
             pages.forEach(SettingsTab.Page::dispose);
         }

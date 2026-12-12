@@ -56,6 +56,7 @@ public enum MessageKey {
     UNSAVED_DISCARD_KEPT("unsaved.discard.kept"),
     MENU_FILE_SETTINGS("menu.file.settings"),
     SETTINGS_TITLE("settings.title"),
+    SETTINGS_APPLY("settings.apply"),
     SETTINGS_BACKUPS("settings.backups"),
     SETTINGS_AUTOSAVE("settings.autosave"),
     SETTINGS_EDITS_PER_VERSION("settings.editsPerVersion"),

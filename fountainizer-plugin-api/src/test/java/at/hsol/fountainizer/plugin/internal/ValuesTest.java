@@ -241,6 +241,22 @@ class ValuesTest {
     }
 
     @Test
+    void aDraftKnowsWhetherItWouldChangeASetting() {
+        Variable<Integer> count = Values.setting(plugin, 3);
+        Scope draft = first.draft();
+        assertFalse(draft.changed());
+        draft.set(count, 7);
+        assertTrue(draft.changed());
+        draft.set(count, 3);
+        assertFalse(draft.changed(), "back to the value it has");
+
+        draft.set(count, 7);
+        draft.commit();
+        assertFalse(draft.changed(), "committed, the draft and the setting agree");
+        assertFalse(first.changed(), "no draft");
+    }
+
+    @Test
     void aDraftThatIsNotCommittedChangesNothing() {
         Variable<Integer> count = Values.setting(plugin, 3);
         Scope draft = first.draft();

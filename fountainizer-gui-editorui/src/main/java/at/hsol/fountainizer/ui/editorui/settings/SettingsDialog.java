@@ -10,14 +10,23 @@ import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
 import at.hsol.fountainizer.ui.editorui.settings.ShortcutEditor;
 import at.hsol.fountainizer.ui.editorui.settings.Shortcuts;
 import at.hsol.fountainizer.ui.editorui.theme.Palette;
-import at.hsol.fountainizer.ui.editorui.theme.Theme;
 import at.hsol.fountainizer.ui.editorui.theme.PaletteEditor;
+import at.hsol.fountainizer.ui.editorui.theme.Theme;
+
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
+import javafx.event.ActionEvent;
+import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
@@ -30,6 +39,8 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -43,12 +54,17 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 import static at.hsol.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
  * The settings of the editor, on tabs: "General" with backups and what happens at the start,
  * "Colors" with the palette, "Page", "Shortcuts" and "Plugins".
+ * <p>
+ * OK uses what was entered and closes the settings; Apply uses it and leaves them open, and is enabled only while
+ * something differs from what was used last. Cancel then discards only what was entered since.
  */
 public final class SettingsDialog {
 
@@ -69,6 +85,13 @@ public final class SettingsDialog {
     private static final double FOLDER_FIELD_WIDTH = 360;
 
     private final Dialog<Result> dialog = new Dialog<>();
+    /** Uses what was entered, for Apply: the same as for OK. */
+    private final Consumer<Result> apply;
+    /** Whether something entered on the tabs of the plugins differs from what is used. */
+    private final BooleanSupplier pluginsChanged;
+    /** What was used last: as the settings opened, or at the last Apply. */
+    private Result used;
+    private final BooleanProperty changed = new SimpleBooleanProperty();
     private final PaletteEditor paletteEditor;
     private final ShortcutEditor shortcutEditor;
     private final PageEditor pageEditor;
@@ -87,7 +110,10 @@ public final class SettingsDialog {
             new ChoiceBox<>(FXCollections.observableArrayList(EditorSettings.RestoreSession.values()));
 
     private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette,
-                           Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs, Node plugins) {
+                           Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs, Node plugins,
+                           Consumer<Result> apply, BooleanSupplier pluginsChanged) {
+        this.apply = apply;
+        this.pluginsChanged = pluginsChanged;
         paletteEditor = new PaletteEditor(customPalettes, palette);
         shortcutEditor = new ShortcutEditor(shortcuts);
         pageEditor = new PageEditor(page, ParserExtensions.shared());
@@ -134,14 +160,53 @@ public final class SettingsDialog {
         tabs.getTabs().add(new Tab(Messages.get(MessageKey.SETTINGS_TAB_PLUGINS), plugins));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         dialog.getDialogPane().setContent(tabs);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-        Node ok = dialog.getDialogPane().lookupButton(ButtonType.OK);
-        ok.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> folder(backupDirectory.getText()).isEmpty(), backupDirectory.textProperty()));
+        ButtonType applyType = new ButtonType(Messages.get(MessageKey.SETTINGS_APPLY), ButtonBar.ButtonData.APPLY);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL, applyType);
+        BooleanBinding noFolder = Bindings.createBooleanBinding(
+                () -> folder(backupDirectory.getText()).isEmpty(), backupDirectory.textProperty());
+        dialog.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(noFolder);
+        Node applyButton = dialog.getDialogPane().lookupButton(applyType);
+        applyButton.disableProperty().bind(noFolder.or(changed.not()));
+        applyButton.addEventFilter(ActionEvent.ACTION, event -> {
+            event.consume(); // the button would close the settings
+            applyNow();
+        });
+        // after each input in the settings, also in the lists that open from them: whether something differs now
+        for (EventType<? extends Event> input : List.of(KeyEvent.KEY_RELEASED, MouseEvent.MOUSE_RELEASED,
+                ActionEvent.ACTION)) {
+            dialog.getDialogPane().addEventFilter(input, event -> Platform.runLater(this::checkChanged));
+        }
         Theme.openAtContentSize(dialog);
-        dialog.setResultConverter(button -> button == ButtonType.OK
-                ? new Result(settings(), paletteEditor.changes(), shortcutEditor.shortcuts(), pageEditor.pageSetup())
-                : null);
+        dialog.setResultConverter(button -> button == ButtonType.OK ? result() : null);
+        used = result();
+    }
+
+    /** What is entered now. */
+    private Result result() {
+        return new Result(settings(), paletteEditor.changes(), shortcutEditor.shortcuts(), pageEditor.pageSetup());
+    }
+
+    /** Apply: uses what is entered; from here on, that is what Cancel goes back to. */
+    private void applyNow() {
+        apply.accept(result());
+        paletteEditor.applied();
+        used = result();
+        checkChanged();
+    }
+
+    /** Enables Apply while something entered differs from what was used last. */
+    private void checkChanged() {
+        if (folder(backupDirectory.getText()).isEmpty()) {
+            changed.set(true); // Apply stays disabled for the folder, and the rest is not known
+            return;
+        }
+        Result now = result();
+        changed.set(!now.settings().equals(used.settings())
+                || !now.palettes().saved().isEmpty() || !now.palettes().deleted().isEmpty()
+                || !now.palettes().selected().equals(used.palettes().selected())
+                || !now.shortcuts().equals(used.shortcuts())
+                || !now.page().equals(used.page())
+                || pluginsChanged.getAsBoolean());
     }
 
     /**
@@ -153,12 +218,14 @@ public final class SettingsDialog {
      * @param page           the page setup in use
      * @param pluginTabs     the tabs that plugins add, before the tab of the plugins
      * @param plugins        the tab of the plugins: what is done there is done at once
+     * @param apply          uses what was entered, at Apply; OK gives it as the result instead
+     * @param pluginsChanged whether something entered on {@code pluginTabs} differs from what is used
      */
     public static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
                                  Palette palette, Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs,
-                                 Node plugins) {
+                                 Node plugins, Consumer<Result> apply, BooleanSupplier pluginsChanged) {
         SettingsDialog settings = new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page,
-                pluginTabs, plugins);
+                pluginTabs, plugins, apply, pluginsChanged);
         try {
             return settings.dialog.showAndWait();
         } finally {
