@@ -8,11 +8,15 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The block with the details of the characters at the end of a script. */
-class CharacterDetailsBlockTest {
+/** The block at the end of a script with what only Fountainizer needs. */
+class FountainizerBlockTest {
 
     private static final String BLOCK = """
-            /* Fountainizer: Characters
+            /* Fountainizer
+            Options: no character page, highlight EDWARD
+            Plugins: at.example.sounds
+
+            Characters:
 
             EDWARD
             Gender: male
@@ -30,9 +34,11 @@ class CharacterDetailsBlockTest {
 
     @Test
     void readsTheBlockAtTheEnd() {
-        CharacterDetailsBlock.Split split = CharacterDetailsBlock.split("INT. HOUSE - DAY\n\n" + BLOCK + "\n");
+        FountainizerBlock.Split split = FountainizerBlock.split("INT. HOUSE - DAY\n\n" + BLOCK + "\n");
 
         assertEquals("INT. HOUSE - DAY", split.script());
+        assertEquals(Map.of("Options", "no character page, highlight EDWARD", "Plugins", "at.example.sounds"),
+                split.entries());
         assertEquals(List.of("EDWARD", "SANDRA"), List.copyOf(split.details().keySet()));
         CharacterDetails edward = split.details().get("EDWARD");
         assertEquals("male", edward.gender());
@@ -43,16 +49,16 @@ class CharacterDetailsBlockTest {
 
     @Test
     void writesWhatItReads() {
-        Map<String, CharacterDetails> details = CharacterDetailsBlock.split(BLOCK).details();
+        FountainizerBlock.Split split = FountainizerBlock.split(BLOCK);
 
-        assertEquals(BLOCK, CharacterDetailsBlock.write(details.values()));
+        assertEquals(BLOCK, FountainizerBlock.write(split.entries(), split.details().values()));
     }
 
     @Test
     void onlyAtTheVeryEnd() {
         String text = BLOCK + "\nINT. HOUSE - DAY\n";
 
-        CharacterDetailsBlock.Split split = CharacterDetailsBlock.split(text);
+        FountainizerBlock.Split split = FountainizerBlock.split(text);
 
         assertEquals(text, split.script());
         assertTrue(split.details().isEmpty());
@@ -62,19 +68,23 @@ class CharacterDetailsBlockTest {
     void joinsScriptAndBlock() {
         CharacterDetails edward = CharacterDetails.empty("EDWARD").withGender("male");
 
-        assertEquals("FADE IN:\n\n/* Fountainizer: Characters\n\nEDWARD\nGender: male\n*/\n",
-                CharacterDetailsBlock.join("FADE IN:", List.of(edward)));
-        assertEquals("FADE IN:", CharacterDetailsBlock.join("FADE IN:", List.of(CharacterDetails.empty("ED"))),
-                "no block without details");
+        assertEquals("FADE IN:\n\n/* Fountainizer\nCharacters:\n\nEDWARD\nGender: male\n*/\n",
+                FountainizerBlock.join("FADE IN:", Map.of(), List.of(edward)));
+        assertEquals("FADE IN:\n\n/* Fountainizer\nPlugins: at.example.sounds\n*/\n",
+                FountainizerBlock.join("FADE IN:", Map.of("Plugins", "at.example.sounds", "Options", ""), List.of()),
+                "only entries, an empty one left out");
+        assertEquals("FADE IN:", FountainizerBlock.join("FADE IN:", Map.of("Options", ""),
+                List.of(CharacterDetails.empty("ED"))), "no block without entries and details");
     }
 
     @Test
     void anEndOfCommentInAValueDoesNotEndTheBlock() {
         CharacterDetails edward = CharacterDetails.empty("EDWARD").withTraits("a */ b");
 
-        String block = CharacterDetailsBlock.write(List.of(edward));
+        String block = FountainizerBlock.write(Map.of("Options", "x */ y"), List.of(edward));
 
-        assertEquals("a * / b", CharacterDetailsBlock.split(block).details().get("EDWARD").traits());
+        assertEquals("a * / b", FountainizerBlock.split(block).details().get("EDWARD").traits());
+        assertEquals("x * / y", FountainizerBlock.split(block).entries().get("Options"));
     }
 
     @Test
@@ -102,19 +112,20 @@ class CharacterDetailsBlockTest {
                 */
                 """;
 
-        CharacterDetails marie = CharacterDetailsBlock.split(block).details().get("MARIE");
+        CharacterDetails marie = FountainizerBlock.split(block).details().get("MARIE");
 
         assertEquals(List.of("MARIA", "MARIO"), marie.notTypoOf());
         assertEquals(List.of(), marie.other(), "not an unknown line");
-        assertEquals(block, CharacterDetailsBlock.write(List.of(marie)));
+        assertEquals(block.replace("Fountainizer: Characters\n", "Fountainizer\nCharacters:\n"),
+                FountainizerBlock.write(Map.of(), List.of(marie)), "written in the new form");
     }
 
     @Test
     void aCharacterWithOnlyNamesItIsNotATypoOfIsWritten() {
         CharacterDetails marie = CharacterDetails.empty("MARIE").withNotTypoOf(List.of("MARIA"));
 
-        assertEquals("/* Fountainizer: Characters\n\nMARIE\nNot a typo of: MARIA\n*/\n",
-                CharacterDetailsBlock.write(List.of(marie)));
+        assertEquals("/* Fountainizer\nCharacters:\n\nMARIE\nNot a typo of: MARIA\n*/\n",
+                FountainizerBlock.write(Map.of(), List.of(marie)));
     }
 
     @Test
@@ -141,5 +152,40 @@ class CharacterDetailsBlockTest {
         assertEquals(List.of("MARIEKE", "MARIO"), marie.withNotTypoOfRenamed("maria", "MARIEKE").notTypoOf());
         assertEquals(List.of("MARIO"), marie.withNotTypoOfRenamed("MARIA", "MARIE").notTypoOf(),
                 "a name that then means the character itself is left out");
+    }
+
+    @Test
+    void readsTheBlockOfOlderVersionsWithOnlyCharacters() {
+        FountainizerBlock.Split split = FountainizerBlock.split("""
+                FADE IN:
+
+                /* Fountainizer: Characters
+
+                EDWARD
+                Gender: male
+                */
+                """);
+
+        assertEquals("FADE IN:", split.script());
+        assertEquals(Map.of(), split.entries());
+        assertEquals("male", split.details().get("EDWARD").gender());
+    }
+
+    @Test
+    void keepsEntriesItDoesNotKnowWithTheirLines() {
+        String block = """
+                /* Fountainizer
+                Options: no title page
+                Later Thing:
+                   one
+                   two
+                */
+                """;
+
+        FountainizerBlock.Split split = FountainizerBlock.split(block);
+
+        assertEquals("one\ntwo", split.entries().get("Later Thing"));
+        assertEquals(Map.of(), split.details());
+        assertEquals(block, FountainizerBlock.write(split.entries(), List.of()));
     }
 }

@@ -70,7 +70,7 @@ final class PluginParsing implements Parsing {
         return id.equals(pluginId) || id.startsWith(pluginId + ".");
     }
 
-    /** Parsed with the options the script itself names on its title page, as the editor parses it. */
+    /** Parsed with the options the text names in the block at its end ({@link ScriptOptions#of(String)}). */
     @Override
     public ParserResult parse(String text) {
         return parse(text, PreviewDocument.previewOptions(ScriptOptions.of(text)));

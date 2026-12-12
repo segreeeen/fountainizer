@@ -79,21 +79,13 @@ class ScriptPropertiesTest {
     }
 
     @Test
-    void optionsAreTheLastEntryWithWhatDiffersFromTheDefaults() {
+    void optionsAreNotWrittenOnTheTitlePageAndTheEntryOfOlderVersionsGoes() {
         ScriptOptions options = new ScriptOptions(true, false, Options.SortMode.BY_TAKE_COUNT, true, false, "KÖNIG");
-        String changed = apply(ScriptProperties.of(URTEIL).withOptions(options), URTEIL);
-        assertTrue(changed.contains("\tÖsterreich\nFountainizer: no character page, characters by takes, "
-                + "no page numbers, highlight KÖNIG\n\nINT. SAAL"), changed);
-        assertEquals(options, ScriptOptions.of(changed));
+        assertEquals(Optional.empty(), ScriptProperties.of(URTEIL).withOptions(options).editOf(URTEIL));
 
-        // a new entry comes before the options
-        Map<ScriptProperties.Field, String> values = new EnumMap<>(ScriptProperties.of(changed).titlePage());
-        values.put(ScriptProperties.Field.COPYRIGHT, "2026");
-        String again = apply(new ScriptProperties(values, options), changed);
-        assertTrue(again.contains("Copyright: 2026\nFountainizer: no character page"), again);
-
-        // back to the defaults: the line goes
-        assertEquals(URTEIL, apply(ScriptProperties.of(changed).withOptions(ScriptOptions.DEFAULTS), changed));
+        String old = URTEIL.replace("\n\nINT. SAAL", "\nFountainizer: no title page\n\nINT. SAAL");
+        assertEquals(ScriptOptions.parse("no title page"), ScriptProperties.of(old).options(), "read from there");
+        assertEquals(URTEIL, apply(ScriptProperties.of(old), old));
     }
 
     @Test
@@ -109,8 +101,9 @@ class ScriptPropertiesTest {
     @Test
     void aScriptWithoutTitlePageGetsOneOnTop() {
         String text = "INT. HAUS - TAG\n\nBOB\nHallo.";
-        ScriptProperties properties = new ScriptProperties(Map.of(), ScriptOptions.parse("no take numbers"));
-        assertEquals("Fountainizer: no take numbers\n\n" + text, apply(properties, text));
+        ScriptProperties properties = new ScriptProperties(values(ScriptProperties.Field.TITLE, "Haus"),
+                ScriptOptions.parse("no take numbers"));
+        assertEquals("Title: Haus\n\n" + text, apply(properties, text));
     }
 
     @Test
@@ -123,9 +116,11 @@ class ScriptPropertiesTest {
     void aByteOrderMarkStaysFirst() {
         String text = "\uFEFF" + URTEIL;
         assertEquals("**Das Urteil**", ScriptProperties.of(text).value(ScriptProperties.Field.TITLE));
-        String changed = apply(ScriptProperties.of(text).withOptions(ScriptOptions.parse("no title page")), text);
+        Map<ScriptProperties.Field, String> values = new EnumMap<>(ScriptProperties.of(text).titlePage());
+        values.put(ScriptProperties.Field.COPYRIGHT, "2026");
+        String changed = apply(new ScriptProperties(values, ScriptOptions.DEFAULTS), text);
         assertTrue(changed.startsWith("\uFEFFTitle: **Das Urteil**\n"), changed);
-        assertTrue(changed.contains("Österreich\nFountainizer: no title page\n\nINT."), changed);
+        assertTrue(changed.contains("Österreich\nCopyright: 2026\n\nINT."), changed);
 
         String noTitlePage = "\uFEFFINT. HAUS - TAG";
         assertEquals("\uFEFFTitle: Neu\n\nINT. HAUS - TAG", apply(new ScriptProperties(
@@ -175,11 +170,10 @@ class ScriptPropertiesTest {
     }
 
     @Test
-    void writesOnlyChangedKeysOfParserExtensionsBeforeTheOptions() {
+    void writesOnlyChangedKeysOfParserExtensions() {
         String text = """
                 Title: Radio
                 NARRATOR: Anna
-                Fountainizer: highlight=JIM
 
                 INT. STUDIO - DAY""";
         ScriptProperties read = ScriptProperties.of(text, RADIO_KEYS);
@@ -189,7 +183,6 @@ class ScriptPropertiesTest {
                 Title: Radio
                 NARRATOR: Anna
                 Studio: Funkhaus
-                Fountainizer: highlight=JIM
 
                 INT. STUDIO - DAY""", apply(changed, text), "the unchanged entry keeps its key as written");
     }
@@ -232,26 +225,22 @@ class ScriptPropertiesTest {
     }
 
     @Test
-    void theDialogLeavesThePluginsAsTheTextHasThem() {
-        String text = "Title: Radio\nFountainizer: plugins at.example.sounds\n\nINT. STUDIO - DAY";
-        ScriptProperties fromDialog = ScriptProperties.of(text).withOptions(ScriptOptions.parse("no take numbers"));
-        assertEquals("Title: Radio\nFountainizer: no take numbers, plugins at.example.sounds\n\nINT. STUDIO - DAY",
-                apply(fromDialog, text));
-        assertEquals(Optional.empty(), ScriptProperties.of(text).withOptions(ScriptOptions.DEFAULTS).editOf(text),
-                "options without plugins do not take them away");
+    void theOptionsAreReadFromTheBlockAtTheEndElseFromTheTitlePage() {
+        String block = "\n\n/* Fountainizer\nOptions: no take numbers, highlight JIM\nPlugins: at.b at.a\n*/\n";
+        String text = "Title: Radio\nFountainizer: no title page\n\nINT. STUDIO - DAY" + block;
+        ScriptOptions options = ScriptOptions.of(text);
+        assertEquals(ScriptOptions.parse("no take numbers, highlight JIM, plugins at.a at.b"), options,
+                "the block, not the title page");
+        assertEquals(Map.of("Options", "no take numbers, highlight JIM", "Plugins", "at.a at.b"), options.entries());
+        assertEquals(options, ScriptOptions.of(options.entries()));
+        assertEquals(ScriptOptions.parse("no title page"), ScriptOptions.of(text.replace(block, "")),
+                "without them in the block: the title page, as older versions wrote it");
+        assertEquals(Map.of("Options", "", "Plugins", ""), ScriptOptions.DEFAULTS.entries());
     }
 
     @Test
-    void savingNamesThePluginsInTheOptions() {
-        String text = "Title: Radio\n\nINT. STUDIO - DAY";
-        String named = ScriptProperties.pluginsEditOf(text, java.util.Set.of("at.example.sounds"))
-                .map(edit -> edit.applyTo(text)).orElseThrow();
-        assertEquals("Title: Radio\nFountainizer: plugins at.example.sounds\n\nINT. STUDIO - DAY", named);
-        assertEquals(Optional.empty(), ScriptProperties.pluginsEditOf(named, java.util.Set.of("at.example.sounds")));
-        assertEquals(text, ScriptProperties.pluginsEditOf(named, java.util.Set.of())
-                .map(edit -> edit.applyTo(named)).orElseThrow(), "without plugins and other options no entry");
-        String withoutTitlePage = "INT. STUDIO - DAY";
-        assertEquals("Fountainizer: plugins at.a\n\nINT. STUDIO - DAY", ScriptProperties.pluginsEditOf(
-                withoutTitlePage, java.util.Set.of("at.a")).map(edit -> edit.applyTo(withoutTitlePage)).orElseThrow());
+    void thePluginsAreFoundEvenIfTheTitlePageStartsWithAKeyOfAMissingPlugin() {
+        String text = "Sprecher: Anna\n\nINT. STUDIO - DAY\n\n/* Fountainizer\nPlugins: at.example.sounds\n*/\n";
+        assertEquals(java.util.Set.of("at.example.sounds"), ScriptOptions.of(text).plugins());
     }
 }

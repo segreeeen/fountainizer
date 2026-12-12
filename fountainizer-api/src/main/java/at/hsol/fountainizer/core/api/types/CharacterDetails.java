@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * What the writer noted about a character, kept in the script in a block at its end ({@link CharacterDetailsBlock}).
+ * What the writer noted about a character, kept in the script in a block at its end ({@link FountainizerBlock}).
  *
  * @param name       the name as it stands over the dialogues, without extension ("EDWARD")
  * @param gender     as written: {@code male}, {@code female}, {@code diverse}, {@code unknown} or own words; empty if
@@ -65,8 +65,8 @@ public record CharacterDetails(String name, String gender, String traits, String
 
     /** Whether {@code otherName} is one this name is not a typo of, without regard to case. */
     public boolean isNotTypoOf(String otherName) {
-        String key = CharacterDetailsBlock.key(otherName);
-        return notTypoOf.stream().anyMatch(n -> CharacterDetailsBlock.key(n).equals(key));
+        String key = FountainizerBlock.key(otherName);
+        return notTypoOf.stream().anyMatch(n -> FountainizerBlock.key(n).equals(key));
     }
 
     /**
@@ -74,9 +74,9 @@ public record CharacterDetails(String name, String gender, String traits, String
      * then means this character itself, or one already there, is left out.
      */
     public CharacterDetails withNotTypoOfRenamed(String oldName, String newName) {
-        String oldKey = CharacterDetailsBlock.key(oldName);
+        String oldKey = FountainizerBlock.key(oldName);
         List<String> renamed = notTypoOf.stream()
-                .map(n -> CharacterDetailsBlock.key(n).equals(oldKey) ? newName : n)
+                .map(n -> FountainizerBlock.key(n).equals(oldKey) ? newName : n)
                 .toList();
         return withNotTypoOf(renamed);
     }
@@ -100,11 +100,11 @@ public record CharacterDetails(String name, String gender, String traits, String
     /** {@code given} stripped, without empty ones, duplicates (regardless of case) and the own name. */
     private static List<String> names(String name, List<String> given) {
         java.util.Set<String> seen = new java.util.HashSet<>();
-        seen.add(CharacterDetailsBlock.key(name));
+        seen.add(FountainizerBlock.key(name));
         List<String> result = new java.util.ArrayList<>();
         for (String n : given) {
             String stripped = n == null ? "" : n.strip();
-            if (!stripped.isEmpty() && seen.add(CharacterDetailsBlock.key(stripped))) {
+            if (!stripped.isEmpty() && seen.add(FountainizerBlock.key(stripped))) {
                 result.add(stripped);
             }
         }

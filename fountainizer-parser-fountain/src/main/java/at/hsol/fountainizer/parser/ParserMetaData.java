@@ -1,7 +1,7 @@
 package at.hsol.fountainizer.parser;
 
 import at.hsol.fountainizer.core.api.types.CharacterDetails;
-import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
+import at.hsol.fountainizer.core.api.types.FountainizerBlock;
 import at.hsol.fountainizer.core.api.Options;
 import at.hsol.fountainizer.core.api.parser.MetaData;
 import at.hsol.fountainizer.core.api.types.LineType;
@@ -167,9 +167,9 @@ class ParserMetaData implements MetaData {
             return;
         }
         for (CharacterDescription character : charRegister.values()) {
-            CharacterDetails noted = details.get(CharacterDetailsBlock.key(character.getDisplayName()));
+            CharacterDetails noted = details.get(FountainizerBlock.key(character.getDisplayName()));
             if (noted == null) {
-                noted = details.get(CharacterDetailsBlock.key(character.getName()));
+                noted = details.get(FountainizerBlock.key(character.getName()));
             }
             if (noted != null) {
                 character.setDetails(noted);

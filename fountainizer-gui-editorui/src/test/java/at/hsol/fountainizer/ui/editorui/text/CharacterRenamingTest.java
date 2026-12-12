@@ -21,13 +21,13 @@ class CharacterRenamingTest {
 
     @Test
     void namesInCharacterLinesOnly() {
-        String text = "Fountainizer: highlight Robert\n\nROBERT (V.O.)\nRobert is here.\n\n@Robert + ALICE^\nHi.\n\n"
+        String text = "ROBERT (V.O.)\nRobert is here.\n\n@Robert + ALICE^\nHi.\n\n"
                 + "ROBERT = ROB\nYes.\n\nROB\nNo.\n";
-        Map<Integer, LineType> types = Map.of(2, LineType.CHARACTER, 3, LineType.DIALOGUE, 5, LineType.CHARACTER,
-                6, LineType.DIALOGUE, 8, LineType.CHARACTER, 9, LineType.DIALOGUE, 11, LineType.CHARACTER);
+        Map<Integer, LineType> types = Map.of(0, LineType.CHARACTER, 1, LineType.DIALOGUE, 3, LineType.CHARACTER,
+                4, LineType.DIALOGUE, 6, LineType.CHARACTER, 7, LineType.DIALOGUE, 9, LineType.CHARACTER);
 
-        assertEquals(List.of("Robert", "ROBERT", "Robert", "ROBERT"), found(text, types, "ROBERT"),
-                "options, with extension, in a group, the full name of short names; not the dialogue, not ROB");
+        assertEquals(List.of("ROBERT", "Robert", "ROBERT"), found(text, types, "ROBERT"),
+                "with extension, in a group, the full name of short names; not the dialogue, not ROB");
         assertEquals(List.of("ALICE"), found(text, types, "ALICE"), "the dual dialogue mark is not part of it");
     }
 
@@ -40,13 +40,13 @@ class CharacterRenamingTest {
 
     @Test
     void aNameWithSmallLettersGetsAnAtInCharacterLines() {
-        String text = "Fountainizer: highlight ROBERT\n\nROBERT\nHi.\n\n@ROBERT\nHo.\n";
-        Map<Integer, LineType> types = Map.of(2, LineType.CHARACTER, 5, LineType.CHARACTER);
+        String text = "ROBERT\nHi.\n\n@ROBERT\nHo.\n";
+        Map<Integer, LineType> types = Map.of(0, LineType.CHARACTER, 3, LineType.CHARACTER);
 
         List<String> replacements = CharacterRenaming.edits(text, types, Set.of("ROBERT"), "McRob").stream()
                 .map(CharacterRenaming.Edit::replacement).toList();
 
-        assertEquals(List.of("McRob", "@McRob", "McRob"), replacements, "not in the options, not twice");
+        assertEquals(List.of("@McRob", "McRob"), replacements, "not twice");
     }
 
     @Test

@@ -1,7 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.text;
 
 import at.hsol.fountainizer.core.api.types.CharacterDetails;
-import at.hsol.fountainizer.core.api.types.CharacterDetailsBlock;
+import at.hsol.fountainizer.core.api.types.FountainizerBlock;
 import at.hsol.fountainizer.ui.editorui.text.ScriptOutline;
 import org.apache.commons.text.similarity.DamerauLevenshteinDistance;
 
@@ -107,7 +107,7 @@ public final class CharacterTypos {
     /** The name as compared: without {@code @}, upper case. */
     static String compared(String name) {
         String stripped = name.strip();
-        return CharacterDetailsBlock.key(stripped.startsWith("@") ? stripped.substring(1) : stripped);
+        return FountainizerBlock.key(stripped.startsWith("@") ? stripped.substring(1) : stripped);
     }
 
     private static String digits(String name) {
