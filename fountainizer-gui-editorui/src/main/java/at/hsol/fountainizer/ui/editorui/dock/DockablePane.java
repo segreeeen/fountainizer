@@ -12,7 +12,9 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
@@ -24,11 +26,15 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 
 /**
@@ -59,8 +65,14 @@ public final class DockablePane {
     private Function<DockLayout.Placement, Node> tabs;
     private final MenuButton sideChoice = new MenuButton();
     private final Map<DockLayout.Side, RadioMenuItem> sideItems = new EnumMap<>(DockLayout.Side.class);
+    /** In the list of sides: one place back (up or left) or on (down or right) among the panes at the side. */
+    private final SeparatorMenuItem moveSeparator = new SeparatorMenuItem();
+    private final MenuItem moveBack = new MenuItem();
+    private final MenuItem moveOn = new MenuItem();
     private final Button floatButton = new Button();
     private final Button hideButton = new Button(null, Icon.CROSS.node());
+    /** The sides the pane may be docked at. */
+    private Set<DockLayout.Side> sides = EnumSet.allOf(DockLayout.Side.class);
     /** Runs when the pane is taken away for good ({@link DockArea#remove}). */
     private Runnable onRemoved = () -> { };
 
@@ -82,6 +94,7 @@ public final class DockablePane {
             sideItems.put(side, item);
             sideChoice.getItems().add(item);
         });
+        sideChoice.getItems().addAll(moveSeparator, moveBack, moveOn);
         sideChoice.setFocusTraversable(false);
         floatButton.setFocusTraversable(false);
         hideButton.setFocusTraversable(false);
@@ -115,6 +128,24 @@ public final class DockablePane {
     public DockablePane withTabs(Function<DockLayout.Placement, Node> tabs) {
         this.tabs = tabs;
         return this;
+    }
+
+    /**
+     * Lets the pane be docked only at {@code allowed}, at least one side; the list of sides shows only those. All
+     * sides if this is not called. Call it before the pane is added to its {@link DockArea}.
+     */
+    public DockablePane withSides(Set<DockLayout.Side> allowed) {
+        if (allowed.isEmpty()) {
+            throw new IllegalArgumentException("A pane needs at least one side to be docked at");
+        }
+        sides = EnumSet.copyOf(allowed);
+        sideItems.forEach((side, item) -> item.setVisible(sides.contains(side)));
+        return this;
+    }
+
+    /** The sides the pane may be docked at. */
+    Set<DockLayout.Side> sides() {
+        return sides;
     }
 
     public void setTitle(String text) {
@@ -152,11 +183,20 @@ public final class DockablePane {
     }
 
     /**
-     * What the header does: {@code dockAt} with the side chosen in the list, {@code toggleFloating} for the button
-     * that lets it float or docks it again, {@code hide} for the one that hides it.
+     * What the header does: {@code dockAt} with the side chosen in the list, {@code move} with -1 or 1 for the
+     * entries that move it one place back or on at its side, which are enabled when {@code canMove} says so as the
+     * list opens, {@code toggleFloating} for the button that lets it float or docks it again, {@code hide} for the
+     * one that hides it.
      */
-    void onActions(Consumer<DockLayout.Side> dockAt, Runnable toggleFloating, Runnable hide) {
+    void onActions(Consumer<DockLayout.Side> dockAt, IntConsumer move, IntPredicate canMove, Runnable toggleFloating,
+                   Runnable hide) {
         sideItems.forEach((side, item) -> item.setOnAction(event -> dockAt.accept(side)));
+        moveBack.setOnAction(event -> move.accept(-1));
+        moveOn.setOnAction(event -> move.accept(1));
+        sideChoice.setOnShowing(event -> {
+            moveBack.setDisable(!canMove.test(-1));
+            moveOn.setDisable(!canMove.test(1));
+        });
         floatButton.setOnAction(event -> toggleFloating.run());
         hideButton.setOnAction(event -> hide.run());
     }
@@ -190,6 +230,13 @@ public final class DockablePane {
             node.setCenter(placement.collapsedDocked() ? null : body);
         }
         sideItems.forEach((side, item) -> item.setSelected(!placement.floating() && side == placement.side()));
+        // up and down at the left and the right, where the panes are stacked; left and right at the top and the bottom
+        boolean across = placement.side().horizontal();
+        moveBack.setText(Messages.get(across ? MessageKey.DOCK_MOVE_LEFT : MessageKey.DOCK_MOVE_UP));
+        moveOn.setText(Messages.get(across ? MessageKey.DOCK_MOVE_RIGHT : MessageKey.DOCK_MOVE_DOWN));
+        moveSeparator.setVisible(!floating);
+        moveBack.setVisible(!floating);
+        moveOn.setVisible(!floating);
         sideChoice.setGraphic((placement.floating() ? Icon.FLOATING : Icon.docked(placement.side())).node());
         MessageKey where = placement.floating() ? MessageKey.DOCK_FLOATING : placement.side().messageKey();
         sideChoice.setTooltip(new Tooltip(Messages.get(MessageKey.DOCK_SIDE_TIP) + ": " + Messages.get(where)));

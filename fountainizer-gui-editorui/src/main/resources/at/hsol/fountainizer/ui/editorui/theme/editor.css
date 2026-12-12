@@ -286,6 +286,12 @@
     -fx-opacity: 0.25;
 }
 
+/* where a dragged pane lands among the panes at a side: a line between them */
+.dock-drop-marker.between {
+    -fx-opacity: 1;
+    -fx-background-radius: 3px;
+}
+
 /* the bar with the tabs of the script details (ScriptDetailsPane; spec, 4.20) */
 .view-tabs {
     -fx-background-color: -fx-outer-border, -fx-body-color;

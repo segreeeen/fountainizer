@@ -14,7 +14,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -110,10 +112,14 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
             return this == TOP || this == BOTTOM;
         }
 
-        /** The side nearest to a point given in parts (0 to 1) of the width and the height. */
-        static Side nearest(double partX, double partY) {
+        /**
+         * Of the sides {@code allowed}, the one nearest to a point given in parts (0 to 1) of the width and the
+         * height; none if no side is allowed.
+         */
+        static Optional<Side> nearest(double partX, double partY, Set<Side> allowed) {
             Map<Side, Double> distance = Map.of(LEFT, partX, RIGHT, 1 - partX, TOP, partY, BOTTOM, 1 - partY);
-            return distance.entrySet().stream().min(Map.Entry.comparingByValue()).orElseThrow().getKey();
+            return distance.entrySet().stream().filter(side -> allowed.contains(side.getKey()))
+                    .min(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
         }
     }
 
@@ -286,6 +292,47 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
             changed.put(name, name.equals(pane) ? placed.floating(false).shown(true) : placed);
         }
         return new DockLayout(changed, sizes, characterSort, bars);
+    }
+
+    /**
+     * With the docked {@code pane} one place further along its side ({@code step} 1: down or right) or back
+     * ({@code step} -1: up or left), past the next pane that {@code counts}: in a window, only the panes it shows,
+     * and those that are drawn alike (open or collapsed to their bars), so that each move can be seen. Nothing if
+     * there is no such pane in that direction, or {@code pane} floats.
+     */
+    Optional<DockLayout> moved(String pane, int step, Predicate<String> counts) {
+        Placement placement = placement(pane);
+        if (placement.floating() || !placement.shown()) {
+            return Optional.empty();
+        }
+        List<String> others = new ArrayList<>(docked(placement.side()));
+        int from = others.indexOf(pane);
+        if (from < 0) {
+            return Optional.empty();
+        }
+        others.remove(from);
+        int at = from; // the place in others the pane is at now
+        int neighbor = step < 0 ? at - 1 : at;
+        while (neighbor >= 0 && neighbor < others.size() && !counts.test(others.get(neighbor))) {
+            neighbor += step < 0 ? -1 : 1;
+        }
+        if (neighbor < 0 || neighbor >= others.size()) {
+            return Optional.empty();
+        }
+        return Optional.of(dockedAt(pane, placement.side(), step < 0 ? neighbor : neighbor + 1));
+    }
+
+    /**
+     * With {@code pane} at one of the sides {@code allowed}, the first of them after the panes there, if its side is
+     * not allowed; shown or hidden, floating or not, as it was.
+     */
+    DockLayout within(String pane, Set<Side> allowed) {
+        Placement placement = placement(pane);
+        if (allowed.isEmpty() || allowed.contains(placement.side())) {
+            return this;
+        }
+        Side side = Stream.of(Side.values()).filter(allowed::contains).findFirst().orElseThrow();
+        return with(pane, placement.at(side, docked(side).size()));
     }
 
     /** With {@code pane} docked and shown again at the side it was at last, after the panes there. */
