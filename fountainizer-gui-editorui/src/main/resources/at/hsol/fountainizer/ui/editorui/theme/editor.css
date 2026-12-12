@@ -292,6 +292,12 @@
     -fx-background-radius: 3px;
 }
 
+/* where a block of lines dragged with Strg+Umschalt lands: a line between two blocks */
+.block-drop-marker {
+    -fx-background-color: -fe-accent;
+    -fx-background-radius: 2px;
+}
+
 /* the bar with the tabs of the script details (ScriptDetailsPane; spec, 4.20) */
 .view-tabs {
     -fx-background-color: -fx-outer-border, -fx-body-color;

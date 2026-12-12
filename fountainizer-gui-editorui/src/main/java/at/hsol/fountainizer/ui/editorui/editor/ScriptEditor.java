@@ -317,6 +317,7 @@ public final class ScriptEditor {
         node.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> keepLinesBelowCursor = false); // also the scroll bar
         node.addEventFilter(ScrollEvent.SCROLL, event -> keepLinesBelowCursor = false);
         node.addEventFilter(ScrollEvent.SCROLL, this::zoomWithWheel);
+        new BlockDrag(codeArea, layer, this::lineTypes, edit -> apply(edit, true));
         codeArea.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> keepLinesLater());
         codeArea.sceneProperty().addListener((observable, oldScene, scene) -> {
             if (oldScene != null) {
@@ -1346,6 +1347,11 @@ public final class ScriptEditor {
             case SHOW_IN_DETAILS -> showInDetails.accept(codeArea.getCurrentParagraph(), codeArea.getCaretColumn());
             default -> throw new IllegalArgumentException("Not an action of the editor: " + action);
         }
+    }
+
+    /** The types of the lines as the script is parsed now; none before a parse is at hand. */
+    private Map<Integer, LineType> lineTypes() {
+        return parsedScript == null ? Map.of() : LineTypes.of(parsedScript.get().content());
     }
 
     /** Makes the edit (nothing for null); {@code ownStep}: not merged with what is typed before or after. */
