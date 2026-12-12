@@ -61,6 +61,19 @@ class PalettesTest {
     }
 
     @Test
+    void theHintInATextFieldIsReadableAndLighterThanTypedTextInEveryBuiltInPalette() {
+        for (Palette palette : Palettes.builtIn()) {
+            Color field = palette.color(PaletteRole.EDITOR_BACKGROUND);
+            Color hint = palette.promptText();
+            double typed = Math.max(Palette.contrast(palette.lightText(), field),
+                    Palette.contrast(palette.darkText(), field));
+            assertTrue(Palette.contrast(hint, field) >= 4.5, palette.id());
+            assertTrue(Palette.contrast(hint, field) < typed, palette.id() + ": lighter than typed text");
+            assertTrue(palette.css().contains("-fx-prompt-text-fill: " + Palette.hex(hint)), palette.id());
+        }
+    }
+
+    @Test
     void stylesheetHasEveryRoleAndTheControlColors() {
         String css = Palettes.builtIn("nord").orElseThrow().css();
         for (PaletteRole role : PaletteRole.values()) {

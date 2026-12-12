@@ -41,6 +41,12 @@ public record Palette(String id, String name, boolean builtIn, String template, 
     private static final Color DARK_MID_TEXT = Color.web("#333333");
     /** WCAG contrast of normal text that reads without effort. */
     private static final double READABLE_CONTRAST = 4.5;
+    /**
+     * The hint in an empty text field: as far from the field's color towards its text as it takes to read it
+     * without effort, starting from this share, so that it stays lighter than what is typed.
+     */
+    private static final double PROMPT_SHARE = 0.4;
+    private static final double PROMPT_SHARE_STEP = 0.05;
     /** Around the pages of the previews: a little darker than the window. */
     private static final double PREVIEW_BRIGHTNESS = 0.85;
 
@@ -160,7 +166,10 @@ public record Palette(String id, String name, boolean builtIn, String template, 
                 .append("    -fx-selection-bar-text: ").append(hex(textOnAccent())).append(";\n")
                 .append("}\n")
                 // the default button (OK) has the accent color: its text is chosen for it, not by brightness
-                .append(".button:default {\n    -fx-text-fill: ").append(hex(textOnAccent())).append(";\n}\n");
+                .append(".button:default {\n    -fx-text-fill: ").append(hex(textOnAccent())).append(";\n}\n")
+                // Modena derives the hint from the field's color alone, which hardly stands out on it; focused, the
+                // hint stays hidden as Modena has it
+                .append(".text-input {\n    -fx-prompt-text-fill: ").append(hex(promptText())).append(";\n}\n");
         appendScrollBars(css, window, text, accent);
         return css.toString();
     }
@@ -192,6 +201,22 @@ public record Palette(String id, String name, boolean builtIn, String template, 
         Color accent = color(PaletteRole.ACCENT);
         Color best = moreContrast(accent, color(PaletteRole.UI_TEXT), color(PaletteRole.EDITOR_BACKGROUND));
         return contrast(best, accent) >= READABLE_CONTRAST ? best : moreContrast(accent, Color.BLACK, Color.WHITE);
+    }
+
+    /**
+     * The hint in an empty text field, such as "Search": between the field's color and its text, the first mix of
+     * them that reads without effort, or the text itself if none does.
+     */
+    Color promptText() {
+        Color field = color(PaletteRole.EDITOR_BACKGROUND);
+        Color typed = moreContrast(field, lightText(), darkText());
+        for (double share = PROMPT_SHARE; share < 1; share += PROMPT_SHARE_STEP) {
+            Color mixed = field.interpolate(typed, share);
+            if (contrast(mixed, field) >= READABLE_CONTRAST) {
+                return mixed;
+            }
+        }
+        return typed;
     }
 
     private static Color moreContrast(Color background, Color one, Color other) {
