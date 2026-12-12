@@ -265,16 +265,16 @@ class UndoBehaviourTest {
 
     @Test
     void movingALineIsAStepOfItsOwn() throws Exception {
-        load("Eins\nZwei\n");
+        load("Eins\n\nZwei\n");
         cursorTo(0);
         type("x");
         fx(() -> editor.run(EditorAction.MOVE_DOWN));
         String moved = text();
-        assertEquals("Zwei\nxEins\n", moved);
+        assertEquals("Zwei\n\nxEins\n", moved);
         undo();
-        assertEquals("xEins\nZwei\n", text());
+        assertEquals("xEins\n\nZwei\n", text());
         undo();
-        assertEquals("Eins\nZwei\n", text());
+        assertEquals("Eins\n\nZwei\n", text());
         redo();
         redo();
         assertEquals(moved, text());

@@ -8,11 +8,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.regex.Pattern;
 
 /**
- * Edits by keys that work on lines: Enter starts a new element, Strg+Umschalt+Pfeil moves lines or a
- * take. Each gives one {@link ScriptEdits.Edit} (one step for undo), or null if there is nothing to do.
+ * Edits that work on lines: Enter starts a new element, Strg+Umschalt+Pfeil moves lines or a block, and a block
+ * dragged with Strg+Umschalt goes elsewhere. Each gives one {@link ScriptEdits.Edit} (one step for undo), or nothing
+ * if there is nothing to do. A block is a run of lines without an empty line, such as an action of several lines or
+ * a character with its dialogue.
  */
 public final class LineEdits {
 
@@ -86,10 +89,15 @@ public final class LineEdits {
         return line > 0 && !lines.get(line - 1).isBlank() && content.startsWith("(") && content.endsWith(")");
     }
 
+    /** The lines {@code first} to {@code last} of a block, from 0. */
+    public record Block(int first, int last) {
+    }
+
     /**
-     * Moves what the cursor is in one up or down: in a character line its take (the character line and what follows
-     * up to the next empty line), past the block before or after it; else the lines of the selection, past one line.
-     * The selection goes along.
+     * Moves what the cursor is in one up or down: without a selection the block it is in, past the block before or
+     * after it, so that the empty lines between them stay between; with a selection, in an empty line and on the
+     * title page the lines of the selection or the cursor, past one line. A block does not go ahead of the title
+     * page. The selection goes along.
      */
     public static Optional<ScriptEdits.Edit> move(String text, int start, int end, boolean up,
                                                   Map<Integer, LineType> types) {
@@ -100,11 +108,10 @@ public final class LineEdits {
         if (last > first && end == starts.get(last)) {
             last--; // a selection up to the start of a line does not take that line
         }
-        boolean take = first == last && (types.get(first) == LineType.CHARACTER || looksLikeCharacter(lines, first));
-        if (take) {
-            while (last + 1 < lines.size() && !lines.get(last + 1).isBlank()) { // positions in the lines
-                last++;
-            }
+        boolean block = start == end && !lines.get(first).isBlank() && !isTitlePage(types, first);
+        if (block) {
+            first = blockStart(lines, first);
+            last = blockEnd(lines, last);
         }
         int from;
         int to;
@@ -113,7 +120,7 @@ public final class LineEdits {
         int newStart; // where the moved lines start in the replacement
         if (up) {
             int other = first - 1;
-            if (take) {
+            if (block) {
                 while (other >= 0 && lines.get(other).isBlank()) { // positions in the lines
                     other--;
                 }
@@ -121,9 +128,9 @@ public final class LineEdits {
             if (other < 0) {
                 return Optional.empty();
             }
-            int otherStart = other;
-            while (take && otherStart > 0 && !lines.get(otherStart - 1).isBlank()) { // positions in the lines
-                otherStart--;
+            int otherStart = block ? blockStart(lines, other) : other;
+            if (block && isTitlePage(types, otherStart)) {
+                return Optional.empty();
             }
             from = otherStart;
             to = last;
@@ -132,20 +139,11 @@ public final class LineEdits {
             replacement.addAll(lines.subList(other + 1, first)); // the empty lines between stay between
             replacement.addAll(lines.subList(otherStart, other + 1));
         } else {
-            int other = last + 1;
-            if (take) {
-                while (other < lines.size() && lines.get(other).isBlank()) { // positions in the lines
-                    other++;
-                }
-            }
+            int other = block ? nextBlock(lines, last) : last + 1;
             if (other >= lines.size()) {
                 return Optional.empty();
             }
-            int otherEnd = other;
-            // positions in the lines
-            while (take && otherEnd + 1 < lines.size() && !lines.get(otherEnd + 1).isBlank()) {
-                otherEnd++;
-            }
+            int otherEnd = block ? blockEnd(lines, other) : other;
             from = first;
             to = otherEnd;
             replacement.addAll(lines.subList(other, otherEnd + 1));
@@ -159,6 +157,120 @@ public final class LineEdits {
         int shift = fromOffset + String.join("\n", replacement.subList(0, newStart)).length()
                 + (newStart > 0 ? 1 : 0) - starts.get(first);
         return Optional.of(new ScriptEdits.Edit(fromOffset, toOffset, joined, start + shift, end + shift));
+    }
+
+    /** The block {@code line} is in; nothing for an empty line and on the title page, which stays where it is. */
+    public static Optional<Block> blockAt(String text, int line, Map<Integer, LineType> types) {
+        List<String> lines = lines(text);
+        if (line < 0 || line >= lines.size() || lines.get(line).isBlank() || isTitlePage(types, line)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Block(blockStart(lines, line), blockEnd(lines, line)));
+    }
+
+    /**
+     * Where {@code dragged} goes when it is dropped over the line {@code over}: before the block there if over its
+     * upper half, else after it; over an empty line before the next block, never ahead of the title page. Gives the
+     * line the block then starts at now, the number of lines for after the last block, and nothing where the drop
+     * would change nothing.
+     */
+    public static OptionalInt dropLine(String text, Block dragged, int over, boolean upperHalf,
+                                       Map<Integer, LineType> types) {
+        List<String> lines = lines(text);
+        int line = Math.clamp(over, 0, lines.size() - 1);
+        int target;
+        if (lines.get(line).isBlank()) {
+            target = nextBlock(lines, line);
+        } else {
+            int first = blockStart(lines, line);
+            int last = blockEnd(lines, line);
+            double position = line - first + (upperHalf ? 0.25 : 0.75);
+            boolean before = !isTitlePage(types, first) && position < (last - first + 1) / 2.0;
+            target = before ? first : nextBlock(lines, last);
+        }
+        if (target == dragged.first() || target == nextBlock(lines, dragged.last())) {
+            return OptionalInt.empty(); // where it is already
+        }
+        return OptionalInt.of(target);
+    }
+
+    /**
+     * Moves {@code block} so that it starts at {@code target} (a line {@link #dropLine} gives), with an empty line
+     * between it and its new neighbors; the empty lines it leaves go with it. The cursor goes to its start.
+     */
+    public static ScriptEdits.Edit moveTo(String text, Block block, int target) {
+        List<String> lines = new ArrayList<>(lines(text));
+        boolean atEnd = target >= lines.size(); // after the last block
+        List<String> moved = new ArrayList<>(lines.subList(block.first(), block.last() + 1));
+        int next = nextBlock(lines, block.last());
+        int removeFrom = block.first();
+        int removeTo = next; // exclusive: the block and the empty lines after it
+        if (next >= lines.size()) { // the last block: the empty lines before it, those at the end stay
+            while (removeFrom > 0 && lines.get(removeFrom - 1).isBlank()) { // positions in the lines
+                removeFrom--;
+            }
+            removeTo = block.last() + 1;
+        }
+        lines.subList(removeFrom, removeTo).clear();
+        int at = target > block.last() ? target - (removeTo - removeFrom) : target;
+        int movedStart;
+        if (!atEnd) {
+            movedStart = at;
+            moved.add("");
+            lines.addAll(at, moved);
+        } else {
+            int end = lines.size();
+            while (end > 0 && lines.get(end - 1).isBlank()) { // positions in the lines
+                end--;
+            }
+            moved.addFirst("");
+            lines.addAll(end, moved);
+            movedStart = end + 1;
+        }
+        String changed = String.join("\n", lines);
+        int caret = starts(lines).get(movedStart);
+        int prefix = 0;
+        int limit = Math.min(text.length(), changed.length());
+        while (prefix < limit && text.charAt(prefix) == changed.charAt(prefix)) { // positions in the text
+            prefix++;
+        }
+        int suffix = 0;
+        while (suffix < limit - prefix
+                && text.charAt(text.length() - 1 - suffix) == changed.charAt(changed.length() - 1 - suffix)) {
+            suffix++;
+        }
+        return new ScriptEdits.Edit(prefix, text.length() - suffix,
+                changed.substring(prefix, changed.length() - suffix), caret, caret);
+    }
+
+    private static boolean isTitlePage(Map<Integer, LineType> types, int line) {
+        LineType type = types.get(line);
+        return type != null && type.name().startsWith("TITLEPAGE");
+    }
+
+    private static int blockStart(List<String> lines, int line) {
+        int first = line;
+        while (first > 0 && !lines.get(first - 1).isBlank()) { // positions in the lines
+            first--;
+        }
+        return first;
+    }
+
+    private static int blockEnd(List<String> lines, int line) {
+        int last = line;
+        while (last + 1 < lines.size() && !lines.get(last + 1).isBlank()) { // positions in the lines
+            last++;
+        }
+        return last;
+    }
+
+    /** The first line of the block after the line {@code line}, or the number of lines if none follows. */
+    private static int nextBlock(List<String> lines, int line) {
+        int next = line + 1;
+        while (next < lines.size() && lines.get(next).isBlank()) { // positions in the lines
+            next++;
+        }
+        return next;
     }
 
     private static List<String> lines(String text) {
