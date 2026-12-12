@@ -3,7 +3,6 @@ package at.hsol.fountainizer.ui.editorui.editor;
 import at.hsol.fountainizer.core.api.parser.Line;
 import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.types.LineType;
-import at.hsol.fountainizer.core.api.types.PageLayout;
 
 import java.util.List;
 import java.util.Optional;
@@ -56,17 +55,5 @@ final class CustomTypeStyles {
             css.append("}\n");
         }
         return css.toString();
-    }
-
-    /**
-     * The spacing of the lines of {@code type} in the print, the same as {@link PageLayout#spacing(Line)} gives for
-     * them: the spacing the layout has for the type, else the default of the type, else the spacing of action.
-     */
-    static PageLayout.Spacing spacing(PageLayout layout, CustomLineType type) {
-        PageLayout.Spacing changed = layout.customSpacings().get(type.id());
-        if (changed != null) {
-            return changed;
-        }
-        return type.spacing().orElseGet(() -> layout.spacing(LineType.ACTION));
     }
 }

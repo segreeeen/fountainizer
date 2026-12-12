@@ -10,6 +10,7 @@ import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.core.api.types.PageLayout;
 import at.hsol.fountainizer.parser.FountainParserFactory;
 import at.hsol.fountainizer.printer.pdf.PdfLayout;
+import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -66,10 +67,10 @@ class CustomTypeStylesTest {
     @Test
     void theLayoutOfATypeIsThatOfThePrint() {
         PageLayout layout = PageLayout.standard();
-        assertEquals(INDENTED, CustomTypeStyles.spacing(layout, SOUND));
-        assertEquals(layout.spacing(LineType.ACTION), CustomTypeStyles.spacing(layout, NOTE));
+        assertEquals(INDENTED, PageSetup.spacing(layout, SOUND));
+        assertEquals(layout.spacing(LineType.ACTION), PageSetup.spacing(layout, NOTE));
         PageLayout.Spacing changed = new PageLayout.Spacing(30, 0, 0, 0, PageLayout.Alignment.RIGHT);
-        assertEquals(changed, CustomTypeStyles.spacing(layout.withCustomSpacing("radio.sound", changed), SOUND));
+        assertEquals(changed, PageSetup.spacing(layout.withCustomSpacing("radio.sound", changed), SOUND));
 
         double character = 9;
         double scale = character / PdfLayout.CHARACTER_WIDTH;

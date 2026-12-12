@@ -1,5 +1,7 @@
 package at.hsol.fountainizer.ui.editorui.settings;
 
+import at.hsol.fountainizer.core.api.parser.Line;
+import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.core.api.types.PageLayout;
 import at.hsol.fountainizer.ui.editorui.settings.SettingsFile;
@@ -7,16 +9,25 @@ import at.hsol.fountainizer.ui.editorui.settings.SettingsFile;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * The page layout of all scripts: a template on a paper, or own values. Kept in
  * {@code ~/.fountainizer/settings.properties}: {@code page.paper}, {@code page.template} ({@code custom} for own
  * values) and every value in mm ({@code page.margin.top}, {@code page.dialogue.left}, {@code page.dialogue.align}
  * …). Missing or unreadable entries have the values of the template, Fountainizer on US Letter by default.
+ * <p>
+ * The types of lines of parser extensions have their own entries, {@code page.custom.<id of the type>.left} and so on,
+ * only for a type whose spacing the user changed. They count with a template as well as with own values, stay when
+ * the template or the paper changes, and are kept for types whose plugin is not active, so they are there again when
+ * it is.
  *
  * @param template the template the values are from; null if the user changed them (own values)
  * @param layout   the layout used for preview, export and the editor
@@ -30,6 +41,8 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
     private static final String PAPER = PREFIX + "paper";
     private static final String TEMPLATE = PREFIX + "template";
     private static final String CUSTOM = "custom";
+    private static final String CUSTOM_PREFIX = PREFIX + "custom.";
+    private static final List<String> SPACING_FIELDS = List.of("left", "right", "before", "after", "align");
 
     public PageSetup {
         Objects.requireNonNull(layout);
@@ -44,9 +57,37 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
         return new PageSetup(template, PageLayout.of(template, paper));
     }
 
-    /** On other paper: a template is laid out for it anew, own values stay. */
+    /**
+     * On other paper: a template is laid out for it anew, own values stay. The spacings of types of parser
+     * extensions stay in both cases.
+     */
     PageSetup withPaper(PageLayout.Paper paper) {
-        return template == null ? new PageSetup(null, layout.withPaper(paper)) : of(template, paper);
+        return template == null ? new PageSetup(null, layout.withPaper(paper))
+                : of(template, paper).withCustomSpacings(layout.customSpacings());
+    }
+
+    /** The values of {@code newTemplate} on the same paper; the spacings of types of parser extensions stay. */
+    PageSetup withTemplate(PageLayout.Template newTemplate) {
+        return of(newTemplate, layout.paper()).withCustomSpacings(layout.customSpacings());
+    }
+
+    /**
+     * The same setup with {@code spacing} for the type of a parser extension with the id {@code typeId}; null takes
+     * the user's spacing of the type away, so its default counts again. The template stays.
+     */
+    PageSetup withCustomSpacing(String typeId, PageLayout.Spacing spacing) {
+        Map<String, PageLayout.Spacing> changed = new TreeMap<>(layout.customSpacings());
+        if (spacing == null) {
+            changed.remove(typeId);
+        } else {
+            changed.put(typeId, spacing);
+        }
+        return withCustomSpacings(changed);
+    }
+
+    private PageSetup withCustomSpacings(Map<String, PageLayout.Spacing> customSpacings) {
+        return new PageSetup(template, new PageLayout(layout.paper(), layout.margins(), layout.spacings(),
+                customSpacings));
     }
 
     // ---- Settings file ----
@@ -62,6 +103,11 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
     }
 
     static PageSetup fromProperties(Properties properties) {
+        PageSetup setup = withoutCustomTypes(properties);
+        return setup.withCustomSpacings(customSpacings(properties, setup.layout().spacing(LineType.ACTION)));
+    }
+
+    private static PageSetup withoutCustomTypes(Properties properties) {
         PageLayout.Paper paper = choice(properties.getProperty(PAPER), PageLayout.Paper.class,
                 PageLayout.Paper.LETTER);
         String templateName = properties.getProperty(TEMPLATE, "").strip();
@@ -86,9 +132,43 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
         return new PageSetup(null, layout);
     }
 
-    /** Writes the page setup to {@code file}; other entries there stay as they are. */
+    /**
+     * The spacings of types of parser extensions in {@code properties}, by the ids of the types. A value that is
+     * missing or unreadable is that of {@code fallback}, the spacing of action.
+     */
+    private static Map<String, PageLayout.Spacing> customSpacings(Properties properties, PageLayout.Spacing fallback) {
+        Set<String> typeIds = new TreeSet<>();
+        for (String key : properties.stringPropertyNames()) {
+            if (!key.startsWith(CUSTOM_PREFIX)) {
+                continue;
+            }
+            for (String field : SPACING_FIELDS) {
+                String suffix = "." + field;
+                if (key.endsWith(suffix) && key.length() > CUSTOM_PREFIX.length() + suffix.length()) {
+                    typeIds.add(key.substring(CUSTOM_PREFIX.length(), key.length() - suffix.length()));
+                }
+            }
+        }
+        Map<String, PageLayout.Spacing> spacings = new TreeMap<>();
+        for (String typeId : typeIds) {
+            String key = "custom." + typeId + ".";
+            spacings.put(typeId, new PageLayout.Spacing(
+                    points(properties, key + "left", fallback.left()),
+                    points(properties, key + "right", fallback.right()),
+                    points(properties, key + "before", fallback.before()),
+                    points(properties, key + "after", fallback.after()),
+                    choice(properties.getProperty(PREFIX + key + "align"), PageLayout.Alignment.class,
+                            fallback.alignment())));
+        }
+        return spacings;
+    }
+
+    /**
+     * Writes the page setup to {@code file} in a single write: the entries of types of parser extensions that are no
+     * longer in it are removed, all other entries there stay as they are.
+     */
     public void save(Path file) {
-        SettingsFile.update(file, entries());
+        SettingsFile.replace(file, key -> key.startsWith(CUSTOM_PREFIX), entries());
     }
 
     Map<String, String> entries() {
@@ -109,7 +189,27 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
             entries.put(key + "after", mm(s.after()));
             entries.put(key + "align", s.alignment().name().toLowerCase(Locale.ROOT));
         });
+        layout.customSpacings().forEach((typeId, s) -> {
+            String key = CUSTOM_PREFIX + typeId + ".";
+            entries.put(key + "left", mm(s.left()));
+            entries.put(key + "right", mm(s.right()));
+            entries.put(key + "before", mm(s.before()));
+            entries.put(key + "after", mm(s.after()));
+            entries.put(key + "align", s.alignment().name().toLowerCase(Locale.ROOT));
+        });
         return entries;
+    }
+
+    /**
+     * The spacing of the lines of {@code type} in the print, the same as {@link PageLayout#spacing(Line)} gives for
+     * them: the spacing the layout has for the type, else the default of the type, else the spacing of action.
+     */
+    public static PageLayout.Spacing spacing(PageLayout layout, CustomLineType type) {
+        PageLayout.Spacing changed = layout.customSpacings().get(type.id());
+        if (changed != null) {
+            return changed;
+        }
+        return type.spacing().orElseGet(() -> layout.spacing(LineType.ACTION));
     }
 
     /** {@code HEADING} is {@code heading}; in keys and messages. */

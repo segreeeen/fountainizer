@@ -6,6 +6,7 @@ import at.hsol.fountainizer.core.api.parser.extension.CustomLineType;
 import at.hsol.fountainizer.core.api.types.LineType;
 import at.hsol.fountainizer.core.api.types.PageLayout;
 import at.hsol.fountainizer.printer.pdf.PdfLayout;
+import at.hsol.fountainizer.ui.editorui.settings.PageSetup;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -92,7 +93,7 @@ public final class ScriptLayout {
             appendRules(css, styleClassOf(type), layout.spacing(type), space, scale, beyondColumn, endSpace);
         }
         for (CustomLineType type : customTypes) {
-            appendRules(css, CustomTypeStyles.layoutClass(type), CustomTypeStyles.spacing(layout, type), 0, scale,
+            appendRules(css, CustomTypeStyles.layoutClass(type), PageSetup.spacing(layout, type), 0, scale,
                     beyondColumn, endSpace);
         }
         if (endSpace >= 0) {
