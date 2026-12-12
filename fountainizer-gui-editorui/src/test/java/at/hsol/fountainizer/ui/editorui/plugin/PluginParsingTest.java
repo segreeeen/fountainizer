@@ -25,7 +25,8 @@ class PluginParsingTest {
 
     private final ParserExtensions extensions = ParserExtensions.shared();
     /** The plugin "radio", whose extensions are taken away at once when it closes them. */
-    private final PluginParsing parsing = new PluginParsing("radio", extensions, added -> added::close, e -> { });
+    private final PluginParsing parsing = new PluginParsing("radio", extensions,
+            new PluginMarkers(Runnable::run, e -> { }), added -> added::close, e -> { });
 
     private static ParserExtension sounds(String id) {
         CustomLineType sound = CustomLineType.builder(id + ".sound", "Sound").build();

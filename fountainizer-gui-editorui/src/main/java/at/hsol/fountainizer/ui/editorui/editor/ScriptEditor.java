@@ -33,6 +33,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyEvent;
@@ -47,6 +48,7 @@ import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.event.MouseOverTextEvent;
 import org.fxmisc.richtext.model.PlainTextChange;
 import org.fxmisc.richtext.util.UndoUtils;
 import org.fxmisc.richtext.model.TwoDimensional.Bias;
@@ -55,6 +57,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -90,6 +93,10 @@ public final class ScriptEditor {
     private static final Duration MEASURE_DELAY = Duration.millis(100);
     /** How long the size must stay the same before the layout is fitted to it. */
     private static final Duration SIZE_SETTLE = Duration.millis(150);
+    /** How long the mouse rests on a mark before what it says is shown. */
+    private static final java.time.Duration MARK_TOOLTIP_DELAY = java.time.Duration.ofMillis(500);
+    /** How far below the mouse what a mark says is shown, so the mouse does not cover it. */
+    private static final double MARK_TOOLTIP_OFFSET = 16;
     /** Lines above and below the screen that get their paragraph styles too, so scrolling a little shows them. */
     private static final int STYLED_AROUND = 100;
 
@@ -119,6 +126,14 @@ public final class ScriptEditor {
     private final LinkHover linkHover = new LinkHover(codeArea, this::showHighlightingAgain);
     /** The highlighting last shown, without the places found ({@link #showMatches}). */
     private List<StyledSpan> highlighting = List.of();
+    /** The sets of marks drawn over the highlighting, under the places found; see {@link #addMarks()}. */
+    private final List<TextMarks> markSets = new ArrayList<>();
+    /** The stylesheet of the styles of the marks shown, if any. */
+    private String marksStylesheet;
+    /** Shows what the marks under the mouse say. */
+    private final Tooltip markTooltip = new Tooltip();
+    /** Whether the lines under and behind the text are drawn anew after the next layout. */
+    private boolean redrawPlanned;
     /** The places found by the search, marked over the highlighting; the current one, or -1. */
     private List<TextSearch.Match> matches = List.of();
     private int currentMatch = -1;
@@ -241,7 +256,10 @@ public final class ScriptEditor {
     /** Held here like {@link #layoutSwitch}: another page layout indents the lines differently. */
     private final ChangeListener<PageSetup> pageSwitch = (observable, oldSetup, setup) -> updateLayoutStylesheet();
     /** Held here like {@link #layoutSwitch}: the line of the cursor in the color of the palette. */
-    private final ChangeListener<Palette> paletteSwitch = (observable, oldPalette, palette) -> showCurrentLine(palette);
+    private final ChangeListener<Palette> paletteSwitch = (observable, oldPalette, palette) -> {
+        showCurrentLine(palette);
+        updateMarksStylesheet(); // backgrounds are drawn see-through, from the colors of the palette
+    };
     /** Held here like {@link #layoutSwitch}: everything grows with the text. */
     private final ChangeListener<Number> zoomSwitch = (observable, oldZoom, zoom) -> zoomed();
     /** Scrolled with the shortcut key down, not yet a notch of the wheel. */
@@ -270,6 +288,10 @@ public final class ScriptEditor {
         Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
         Theme.editorZoomProperty().addListener(new WeakChangeListener<>(zoomSwitch));
         updateLayoutStylesheet(); // the size of the text, before the editor is shown
+        codeArea.setMouseOverTextDelay(MARK_TOOLTIP_DELAY);
+        codeArea.addEventHandler(MouseOverTextEvent.MOUSE_OVER_TEXT_BEGIN,
+                event -> showMarkTooltip(event.getCharacterIndex(), event.getScreenPosition()));
+        codeArea.addEventHandler(MouseOverTextEvent.MOUSE_OVER_TEXT_END, event -> markTooltip.hide());
 
         codeArea.heightProperty().addListener((observable, oldHeight, height) -> {
             endSpace.set(Math.max(0, height.doubleValue() - lineHeight()));
@@ -721,6 +743,7 @@ public final class ScriptEditor {
         history.add(step);
         anchors.removeIf(TextAnchor::isReleased);
         anchors.forEach(anchor -> anchor.move(step));
+        redrawLinesAndBackgrounds();
         undoHistory.changed(step);
         if (provisional != null) {
             provisional.textChanged(step.origin());
@@ -980,6 +1003,8 @@ public final class ScriptEditor {
             provisional.cancel();
         }
         List.copyOf(otherCursors).forEach(OtherCursor::close);
+        List.copyOf(markSets).forEach(TextMarks::close);
+        markTooltip.hide();
         closed = true;
         anchors.forEach(TextAnchor::release);
         anchors.clear();
@@ -1384,11 +1409,47 @@ public final class ScriptEditor {
         List<Integer> lineLengths = codeArea.getParagraphs().stream().map(paragraph -> paragraph.length()).toList();
         StyleSpanLines.byLine(shown, lineLengths).ifPresentOrElse(this::showByLine,
                 () -> codeArea.setStyleSpans(0, StyleSpanLines.toStyleSpans(shown)));
+        redrawLinesAndBackgrounds();
     }
 
-    /** The highlighting with the places found and the link under the mouse marked over it. */
+    /**
+     * Lays out the lines on screen once more right after the next layout, before the frame is drawn, while marks or
+     * places found are shown. RichTextFX draws the lines under the text and the backgrounds of a line only when it
+     * lays the line out, and a line whose text or styles just changed gets its styles only after that: without a
+     * second layout, its marks would show only once the line is laid out for another reason, such as the cursor
+     * leaving it. Doing it before the frame is drawn keeps the marks from flickering while the user types.
+     */
+    private void redrawLinesAndBackgrounds() {
+        javafx.scene.Scene scene = codeArea.getScene();
+        if (redrawPlanned || scene == null
+                || (matches.isEmpty() && markSets.stream().allMatch(set -> set.placed().isEmpty()))) {
+            return;
+        }
+        redrawPlanned = true;
+        scene.addPostLayoutPulseListener(new Runnable() {
+            @Override
+            public void run() {
+                scene.removePostLayoutPulseListener(this);
+                redrawPlanned = false;
+                codeArea.lookupAll(".paragraph-text").forEach(line -> {
+                    if (line instanceof javafx.scene.Parent parent) {
+                        parent.applyCss();
+                        parent.requestLayout();
+                        parent.layout();
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * The highlighting with the marks, the places found and the link under the mouse over it. A place found hides the
+     * background of a mark, so it can be seen.
+     */
     private List<StyledSpan> withMarks(List<StyledSpan> spans) {
-        List<StyledSpan> found = matches.isEmpty() ? spans : TextSearch.marked(spans, matches, currentMatch);
+        List<StyledSpan> marked = SpanOverlay.over(spans, markRanges());
+        List<StyledSpan> found = matches.isEmpty() ? marked
+                : withoutMarkBackgrounds(TextSearch.marked(marked, matches, currentMatch));
         return linkHover.link().filter(link -> link.end() <= codeArea.getLength())
                 .map(link -> TextSearch.marked(found, List.of(link), -1, "link-hover", "link-hover"))
                 .orElse(found);
@@ -1402,6 +1463,95 @@ public final class ScriptEditor {
                 codeArea.setStyleSpans(line, 0, StyleSpanLines.toStyleSpans(wanted));
             }
         }
+    }
+
+    /** Where the marks are now, with their style classes; those without text are left out. */
+    private List<SpanOverlay.Range> markRanges() {
+        List<SpanOverlay.Range> ranges = new ArrayList<>();
+        int length = codeArea.getLength();
+        for (TextMarks set : markSets) {
+            for (TextMarks.Placed mark : set.placed()) {
+                int from = mark.from().position();
+                int to = Math.min(mark.to().position(), length);
+                if (from < to) {
+                    ranges.add(new SpanOverlay.Range(from, to, List.of(mark.style().styleClass())));
+                }
+            }
+        }
+        return ranges;
+    }
+
+    private static List<StyledSpan> withoutMarkBackgrounds(List<StyledSpan> spans) {
+        return spans.stream().map(span -> !span.styles().contains("find-match") ? span
+                : new StyledSpan(span.length(), span.styles().stream()
+                        .filter(style -> !style.startsWith(TextMarkStyle.BACKGROUND_CLASS)).toList())).toList();
+    }
+
+    /**
+     * A new set of marks in the text, shown until it is closed or the editor is closed.
+     *
+     * @throws IllegalStateException if the editor is closed
+     */
+    public TextMarks addMarks() {
+        if (closed) {
+            throw new IllegalStateException("The script is closed");
+        }
+        TextMarks set = new TextMarks(this);
+        markSets.add(set);
+        return set;
+    }
+
+    /** The sets of marks shown in the text. */
+    public List<TextMarks> markSets() {
+        return List.copyOf(markSets);
+    }
+
+    /** The marks of a set changed: they are drawn anew. */
+    void marksChanged() {
+        updateMarksStylesheet();
+        showHighlightingAgain();
+    }
+
+    void marksClosed(TextMarks set) {
+        markSets.remove(set);
+        marksChanged();
+    }
+
+    /** A rule for each style of the marks shown, in a stylesheet of its own. */
+    private void updateMarksStylesheet() {
+        Set<TextMarkStyle> styles = new HashSet<>();
+        markSets.forEach(set -> set.placed().forEach(mark -> styles.add(mark.style())));
+        String css = TextMarkStyles.css(styles, Theme.palette());
+        String stylesheet = css.isEmpty() ? null : "data:text/css;base64,"
+                + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
+        if (Objects.equals(stylesheet, marksStylesheet)) {
+            return;
+        }
+        if (marksStylesheet != null) {
+            codeArea.getStylesheets().remove(marksStylesheet);
+        }
+        if (stylesheet != null) {
+            codeArea.getStylesheets().add(stylesheet);
+        }
+        marksStylesheet = stylesheet;
+    }
+
+    /** Shows what the marks at {@code index} of the text say, one below the other, if any says something. */
+    private void showMarkTooltip(int index, javafx.geometry.Point2D screen) {
+        List<String> texts = new ArrayList<>();
+        for (TextMarks set : markSets) {
+            for (TextMarks.Placed mark : set.placed()) {
+                if (mark.from().position() <= index && index < mark.to().position()) {
+                    mark.tooltip().filter(text -> !texts.contains(text)).ifPresent(texts::add);
+                }
+            }
+        }
+        if (texts.isEmpty()) {
+            markTooltip.hide();
+            return;
+        }
+        markTooltip.setText(String.join("\n", texts));
+        markTooltip.show(codeArea, screen.getX(), screen.getY() + MARK_TOOLTIP_OFFSET);
     }
 
     /** The highlighting last shown, with the places found and the link as they are now. */

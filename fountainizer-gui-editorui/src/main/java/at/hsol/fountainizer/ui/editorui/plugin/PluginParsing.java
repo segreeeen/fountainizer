@@ -6,6 +6,7 @@ import at.hsol.fountainizer.core.api.parser.extension.ParserExtension;
 import at.hsol.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.hsol.fountainizer.plugin.Registration;
 import at.hsol.fountainizer.plugin.component.Color;
+import at.hsol.fountainizer.plugin.parsing.Marker;
 import at.hsol.fountainizer.plugin.parsing.Parsing;
 import at.hsol.fountainizer.ui.editorui.preview.PreviewDocument;
 import at.hsol.fountainizer.ui.editorui.print.ScriptOptions;
@@ -25,21 +26,24 @@ final class PluginParsing implements Parsing {
 
     private final String pluginId;
     private final ParserExtensions extensions;
+    private final PluginMarkers markers;
     private final Function<at.hsol.fountainizer.ui.editorui.extension.Registration, Registration> hold;
     private final Consumer<ParserExtensionException> failed;
 
     /**
      * @param pluginId   the id of the plugin; the ids of its extensions start with it
      * @param extensions the editor's set of parser extensions
+     * @param markers    the plugin's markers
      * @param hold       keeps an extension that is added with the plugin's other parts, and gives the plugin what takes
      *                   it away
      * @param failed     told when one of the plugin's extensions throws while parsing and is switched off
      */
-    PluginParsing(String pluginId, ParserExtensions extensions,
+    PluginParsing(String pluginId, ParserExtensions extensions, PluginMarkers markers,
                   Function<at.hsol.fountainizer.ui.editorui.extension.Registration, Registration> hold,
                   Consumer<ParserExtensionException> failed) {
         this.pluginId = pluginId;
         this.extensions = extensions;
+        this.markers = markers;
         this.hold = hold;
         this.failed = failed;
     }
@@ -55,6 +59,11 @@ final class PluginParsing implements Parsing {
         colors.forEach((id, color) -> css.put(Objects.requireNonNull(id),
                 PluginScript.css(Objects.requireNonNull(color))));
         return hold.apply(extensions.add(pluginId, extension, css, failed));
+    }
+
+    @Override
+    public Registration addMarker(Marker marker) {
+        return hold.apply(markers.add(Objects.requireNonNull(marker)));
     }
 
     private boolean belongsToPlugin(String id) {

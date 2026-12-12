@@ -47,6 +47,16 @@ public interface Parsing {
      */
     Registration addExtension(ParserExtension extension, Map<String, Color> colors);
 
+    /**
+     * Adds {@code marker}, which draws notes into the text of every open script, until the registration is closed or
+     * the plugin stops. It runs after each time a script is parsed; see {@link Marker}. Its marks lie over the
+     * highlighting, and the places the search finds lie over them.
+     * <p>
+     * If it throws or gives a mark that goes beyond the end of the text, the editor switches it off until it starts
+     * again, takes away its marks and tells the user.
+     */
+    Registration addMarker(Marker marker);
+
     /** {@code text} parsed with the editor's options and every active parser extension. */
     ParserResult parse(String text);
 

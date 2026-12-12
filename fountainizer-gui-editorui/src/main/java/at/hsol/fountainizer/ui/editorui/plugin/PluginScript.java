@@ -9,6 +9,10 @@ import at.hsol.fountainizer.plugin.script.ChangeOrigin;
 import at.hsol.fountainizer.plugin.script.ChangeSet;
 import at.hsol.fountainizer.plugin.script.Composition;
 import at.hsol.fountainizer.plugin.script.Gravity;
+import at.hsol.fountainizer.plugin.script.ManualMark;
+import at.hsol.fountainizer.plugin.script.Mark;
+import at.hsol.fountainizer.plugin.script.ManualMark;
+import at.hsol.fountainizer.plugin.script.Mark;
 import at.hsol.fountainizer.plugin.script.OtherCursor;
 import at.hsol.fountainizer.plugin.script.ScriptHandle;
 import at.hsol.fountainizer.plugin.script.Selection;
@@ -16,6 +20,8 @@ import at.hsol.fountainizer.plugin.script.Snapshot;
 import at.hsol.fountainizer.plugin.script.TextEdit;
 import at.hsol.fountainizer.ui.editorui.editor.ProvisionalText;
 import at.hsol.fountainizer.ui.editorui.editor.ScriptEditor;
+import at.hsol.fountainizer.ui.editorui.editor.TextMark;
+import at.hsol.fountainizer.ui.editorui.editor.TextMarks;
 import at.hsol.fountainizer.ui.editorui.editor.Splice;
 import at.hsol.fountainizer.ui.editorui.editor.TextAnchor;
 import at.hsol.fountainizer.ui.editorui.editor.TextSnapshot;
@@ -404,6 +410,60 @@ final class PluginScript implements ScriptHandle {
         return onFx(() -> {
             throw new IllegalStateException("The script is closed");
         }, () -> new PluginCursor(editor.addCursor(version, position, name, css(color))));
+    }
+
+    @Override
+    public CompletableFuture<ManualMark> addMark(long version, Mark mark) {
+        Objects.requireNonNull(mark);
+        TextMark shown = PluginMarkers.textMark(mark);
+        return onFx(() -> {
+            throw new IllegalStateException("The script is closed");
+        }, () -> {
+            TextMarks marks = editor.addMarks();
+            try {
+                marks.show(version, List.of(shown));
+            } catch (RuntimeException e) {
+                marks.close();
+                throw e;
+            }
+            return new PluginManualMark(marks);
+        });
+    }
+
+    /** A mark set by hand, as a plugin sees it. */
+    private static final class PluginManualMark implements ManualMark {
+
+        private final TextMarks marks;
+        private final TextMarks.Placed placed;
+        private volatile boolean removed;
+
+        PluginManualMark(TextMarks marks) {
+            this.marks = marks;
+            this.placed = marks.placed().getFirst();
+        }
+
+        @Override
+        public int from() {
+            return placed.from().position();
+        }
+
+        @Override
+        public int to() {
+            return Math.max(placed.from().position(), placed.to().position());
+        }
+
+        @Override
+        public void remove() {
+            if (!removed) {
+                removed = true;
+                Platform.runLater(marks::close);
+            }
+        }
+
+        @Override
+        public boolean isRemoved() {
+            return removed || marks.isClosed();
+        }
     }
 
     /** {@code color} for CSS: a color of the palette by its name there, so it follows the palette. */

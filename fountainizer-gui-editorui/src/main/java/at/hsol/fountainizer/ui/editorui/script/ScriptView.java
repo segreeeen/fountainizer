@@ -82,6 +82,9 @@ public final class ScriptView {
 
     /** The newest parsed version of the text, for the preview after the typing pause. */
     private ScriptProcessor.ProcessedScript latest;
+    /** The text {@link #latest} was made of, and its version in the editor. */
+    private String latestText;
+    private long latestVersion;
     /** The text to parse next; null while there is none. Only the newest counts. */
     private final AtomicReference<String> waiting = new AtomicReference<>();
     private final List<Runnable> parsedListeners = new ArrayList<>();
@@ -128,6 +131,8 @@ public final class ScriptView {
         pdfPreviewDelay.setOnFinished(event -> updatePdfPreview());
         Theme.pageSetupProperty().addListener(new WeakChangeListener<>(pageSwitch));
         latest = processor.process(editor.getText()); // the empty text: there is always a parse
+        latestText = editor.getText();
+        latestVersion = editor.version();
         show(editor.getText());
         useCustomLooks();
         extensionsWatch = ParserExtensions.shared().onChange(() -> Platform.runLater(this::extensionsChanged));
@@ -196,6 +201,11 @@ public final class ScriptView {
     /** The current text, parsed. */
     ParserResult parsed() {
         return latest.parsed();
+    }
+
+    /** The latest parse with the text it was made of. */
+    ParsedScript parsedScript() {
+        return new ParsedScript(latestText, latestVersion, latest.parsed());
     }
 
     /** {@code listener} runs after every change of the text; {@link #parsed()} may still be the one before. */
@@ -285,6 +295,8 @@ public final class ScriptView {
             return;
         }
         latest = processed;
+        latestText = text;
+        latestVersion = editor.version(); // the text is the editor's, so this is its version
         editor.showHighlighting(processed.highlighting());
         editor.showLayout(layout);
         editor.showTakeNumbers(takes);

@@ -53,6 +53,7 @@ final class RunningPlugin implements PluginContext {
     private final PluginUi ui;
     private final PluginScripts scripts;
     private final PluginParsing parsing;
+    private final PluginMarkers markers;
     private final StoredSettings settings;
     private final ResourceBundle messages;
     private final StoredSecrets secrets;
@@ -80,7 +81,9 @@ final class RunningPlugin implements PluginContext {
         this.ui = new PluginUi(this);
         this.scripts = new PluginScripts(this,
                 Values.scoped(thread, Scope.GLOBAL, host.sources()::selectedParserResult));
-        this.parsing = new PluginParsing(info.id(), ParserExtensions.shared(), parts::hold, this::extensionFailed);
+        this.markers = new PluginMarkers(thread, this::markerFailed);
+        this.parsing = new PluginParsing(info.id(), ParserExtensions.shared(), markers, parts::hold,
+                this::extensionFailed);
         this.settings = new StoredSettings(info.id(), host.savedSettings(), host.settingsFile(), host.settingsSaver(),
                 thread);
         this.messages = PluginMessages.load(provider.type().getModule(), Locale.getDefault());
@@ -131,6 +134,12 @@ final class RunningPlugin implements PluginContext {
         LOG.log(System.Logger.Level.ERROR, "A parser extension of the plugin " + info.id() + " failed", e);
         Throwable cause = e.getCause() != null ? e.getCause() : e;
         showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_PARSER_FAILED, info.name(), text(cause)));
+    }
+
+    /** One of the plugin's markers threw or gave wrong marks; the editor switched it off. Any thread. */
+    private void markerFailed(Throwable e) {
+        LOG.log(System.Logger.Level.ERROR, "A marker of the plugin " + info.id() + " failed", e);
+        showNotice(Notices.Level.ERROR, Messages.get(MessageKey.PLUGIN_MARKER_FAILED, info.name(), text(e)));
     }
 
     private static String text(Throwable e) {
@@ -213,6 +222,11 @@ final class RunningPlugin implements PluginContext {
     /** The open scripts as this plugin sees them; told of opening and closing by the host. */
     PluginScripts pluginScripts() {
         return scripts;
+    }
+
+    /** The plugin's markers; told on the JavaFX thread which scripts are open. */
+    PluginMarkers markers() {
+        return markers;
     }
 
     @Override

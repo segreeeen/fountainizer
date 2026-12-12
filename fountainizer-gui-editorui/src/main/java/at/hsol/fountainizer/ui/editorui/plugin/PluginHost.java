@@ -142,7 +142,10 @@ public final class PluginHost {
                 }
             }
         }
-        running.forEach(plugin -> openDocuments.forEach(document -> plugin.pluginScripts().opened(document, false)));
+        running.forEach(plugin -> openDocuments.forEach(document -> {
+            plugin.pluginScripts().opened(document, false);
+            plugin.markers().opened(document);
+        }));
         running.forEach(RunningPlugin::start);
         pluginsStarted = true;
         openDocuments.forEach(ScriptDocument::pluginsChanged);
@@ -345,13 +348,19 @@ public final class PluginHost {
         sources.documentAdded(document);
         openDocuments.add(document);
         document.usePluginPresence(this::presence);
-        running.forEach(plugin -> plugin.pluginScripts().opened(document, true));
+        running.forEach(plugin -> {
+            plugin.pluginScripts().opened(document, true);
+            plugin.markers().opened(document);
+        });
     }
 
     public void documentClosed(ScriptDocument document) {
         sources.documentClosed(document);
         openDocuments.remove(document);
-        running.forEach(plugin -> plugin.pluginScripts().closed(document));
+        running.forEach(plugin -> {
+            plugin.pluginScripts().closed(document);
+            plugin.markers().closed(document);
+        });
     }
 
     // ---- For the plugins ----

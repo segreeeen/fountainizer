@@ -486,6 +486,11 @@ public final class ScriptDocument {
         return view.parsed();
     }
 
+    /** The latest parse with the text it was made of and the version of that text; on the JavaFX thread. */
+    public ParsedScript parsedScript() {
+        return view.parsedScript();
+    }
+
     private void updateName() {
         String text = text();
         name.set(file != null ? file.getFileName().toString() : placeholderName(view.parsed(), text));
