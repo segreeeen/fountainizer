@@ -1,0 +1,17 @@
+// The Gradle plugin for Fountainizer plugins, the plugin API and the editor come from Maven Local. In the Fountainizer
+// repository, "./gradlew publishToMavenLocal" puts them there; a plugin outside the repository does the same.
+pluginManagement {
+    repositories {
+        mavenLocal()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenLocal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'sounds'

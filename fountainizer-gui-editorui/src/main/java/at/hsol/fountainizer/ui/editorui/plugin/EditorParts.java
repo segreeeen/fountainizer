@@ -5,6 +5,7 @@ import javafx.application.Platform;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
@@ -46,21 +47,36 @@ final class EditorParts {
     /**
      * Holds a part that is added already, so that it is taken away with the others. If they are taken away already,
      * the part goes at once. Call from any thread.
+     * <p>
+     * Such a part is added on the plugin's thread, to a register that may be changed from any thread. The plugin's
+     * registration takes it away at once on the thread that closes it, in the same way: a plugin can replace a part
+     * by closing it and adding one with the same id right after. The part is closed only once, whoever closes it.
      *
      * @return for the plugin: takes the part away again
      */
     at.hsol.fountainizer.plugin.Registration hold(Registration added) {
+        Registration once = closingOnce(added);
         Platform.runLater(() -> {
             if (removed) {
-                added.close();
+                once.close();
             } else {
-                held.add(added);
+                held.add(once);
             }
         });
-        return () -> Platform.runLater(() -> {
-            held.remove(added);
-            added.close();
-        });
+        return () -> {
+            once.close();
+            Platform.runLater(() -> held.remove(once));
+        };
+    }
+
+    /** {@code registration}, closed at the first call only. */
+    private static Registration closingOnce(Registration registration) {
+        AtomicBoolean closed = new AtomicBoolean();
+        return () -> {
+            if (closed.compareAndSet(false, true)) {
+                registration.close();
+            }
+        };
     }
 
     /** Takes everything away, and keeps what is still to be added from being added. Call on the JavaFX thread. */

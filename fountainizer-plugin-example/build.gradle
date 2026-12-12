@@ -1,0 +1,24 @@
+plugins {
+    // Compiles against the plugin API, checks the JAR as the editor will and runs the editor with the plugin
+    id 'at.hsol.fountainizer.plugin' version '1.0.0-SNAPSHOT'
+}
+
+version = '1.0.0'
+
+// What the editor shows in its plugin management, and what the plugin may do. This plugin only reads and marks
+// the script and adds to the editor's interface, so it needs no permissions.
+fountainizerPlugin {
+    id = 'at.example.sounds'
+    name = 'Geräusche'
+    author = 'Fountainizer'
+    description = 'Geräusche und Musik für Hörspiele'
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.8.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.8.1'
+}
+
+test {
+    useJUnitPlatform()
+}
