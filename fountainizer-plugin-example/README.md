@@ -28,6 +28,6 @@ Install the JAR in the editor under Settings → Plugins → “Installieren …
 
 ## Writing your own
 
-The guide for plugin authors, in German, explains this plugin step by step: `docs/plugins/ANLEITUNG.md` in the
-Fountainizer repository. The Javadoc of the plugin API describes every class; each package starts with an
+The guide for plugin authors explains this plugin step by step: `docs/plugins/GUIDE.md` in the Fountainizer
+repository. The Javadoc of the plugin API describes every class; each package starts with an
 introduction and an example.
