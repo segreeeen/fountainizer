@@ -89,9 +89,9 @@ plugins {
 }
 ```
 
-`./gradlew build` builds the plugin, `./gradlew runFountainizer` starts the editor with it. The guide for plugin
-authors ([docs/plugins/ANLEITUNG.md](docs/plugins/ANLEITUNG.md), in German) walks through a first plugin step by
-step; [fountainizer-plugin-example](fountainizer-plugin-example) is a complete plugin to copy from.
+`./gradlew build` builds the plugin, `./gradlew runFountainizer` starts the editor with it. The
+[guide for plugin authors](docs/plugins/GUIDE.md) walks through a first plugin step by step;
+[fountainizer-plugin-example](fountainizer-plugin-example) is a complete plugin to copy from.
 
 ## Building from source
 
