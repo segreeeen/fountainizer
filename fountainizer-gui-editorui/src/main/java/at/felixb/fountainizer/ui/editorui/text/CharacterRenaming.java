@@ -29,21 +29,81 @@ public final class CharacterRenaming {
     }
 
     /**
-     * The changes that give the characters {@code names} the name {@code to}, in their order. In character lines a
-     * name with a small letter (or without any letter) gets an {@code @}, as Fountain needs it to see a character
-     * there; a name in capitals loses it, it does not need one.
+     * The changes that give the characters {@code names} the name {@code to}, in their order.
+     * <p>
+     * Fountain sees a character line without {@code @} only if everything before an extension is in capitals, and an
+     * {@code @} counts only at the start of the line. So whether a line needs one is decided for the whole line as it
+     * is after renaming, with every other name in it ("ALICE + McCLANE", "ROBERT = Rob"): a line that needs one gets
+     * it at its start, a line that no longer needs one loses it. An {@code @} in front of a renamed name further in
+     * the line goes away, as Fountain would read it as part of the name.
      */
     public static List<Edit> edits(String text, Map<Integer, LineType> lineTypes, Set<String> names, String to) {
-        boolean needsAt = needsAt(to);
-        return places(text, lineTypes, names).stream().map(place -> edit(place, to, needsAt)).toList();
+        List<Edit> edits = new ArrayList<>();
+        forEachCharacterLine(text, lineTypes, (content, offset) -> {
+            List<Place> places = new ArrayList<>();
+            characterLine(content, offset, names, places);
+            if (!places.isEmpty()) {
+                edits.addAll(lineEdits(content, offset, places, to));
+            }
+        });
+        return edits;
     }
 
-    /** The edit that gives the name at {@code place} the name {@code to}, with an {@code @} if it needs one. */
-    private static Edit edit(Place place, String to, boolean needsAt) {
-        if (needsAt) {
-            return new Edit(place.start(), place.end(), place.at() >= 0 ? to : "@" + to);
+    /** The changes of one character line that gives the names at {@code places} the name {@code to}. */
+    private static List<Edit> lineEdits(String content, int offset, List<Place> places, String to) {
+        int nameStart = firstNonWhitespace(content);
+        int leadingAt = nameStart < content.length() && content.charAt(nameStart) == '@' ? offset + nameStart : -1;
+
+        // each name with the @ in front of it, unless that is the @ of the line
+        List<Edit> names = places.stream()
+                .map(place -> new Edit(place.at() >= 0 && place.at() != leadingAt ? place.at() : place.start(),
+                        place.end(), to))
+                .toList();
+        StringBuilder renamed = new StringBuilder(content);
+        for (int i = names.size() - 1; i >= 0; i--) { // from the end: the places before keep their positions
+            renamed.replace(names.get(i).start() - offset, names.get(i).end() - offset, to);
         }
-        return new Edit(place.at() >= 0 ? place.at() : place.start(), place.end(), to);
+        if (leadingAt >= 0) {
+            renamed.deleteCharAt(leadingAt - offset);
+        }
+        boolean needsAt = lineNeedsAt(renamed.toString());
+
+        List<Edit> edits = new ArrayList<>(names);
+        Edit first = names.get(0);
+        if (needsAt && leadingAt < 0) {
+            int at = offset + nameStart;
+            if (first.start() == at) { // one change where both meet, so that they keep their order
+                edits.set(0, new Edit(first.start(), first.end(), "@" + to));
+            } else {
+                edits.add(0, new Edit(at, at, "@"));
+            }
+        } else if (!needsAt && leadingAt >= 0) {
+            if (content.substring(leadingAt + 1 - offset, first.start() - offset).isBlank()) {
+                edits.set(0, new Edit(leadingAt, first.end(), to)); // "@ McCLANE" becomes "JOHN"
+            } else {
+                edits.add(0, new Edit(leadingAt, leadingAt + 1, ""));
+            }
+        }
+        return edits;
+    }
+
+    /**
+     * Whether a character line (without an {@code @} at its start) needs one to be seen as a character line: when
+     * what stands before an extension has a small letter or no letter at all. An extension may be in small letters
+     * ("ANNA (cont'd)").
+     */
+    static boolean lineNeedsAt(String line) {
+        int extension = line.indexOf('(');
+        String names = (extension < 0 ? line : line.substring(0, extension)).strip();
+        return names.isEmpty() || needsAt(names);
+    }
+
+    private static int firstNonWhitespace(String content) {
+        int index = 0;
+        while (index < content.length() && Character.isWhitespace(content.charAt(index))) { // positions in the line
+            index++;
+        }
+        return index;
     }
 
     /** Whether a character of that name needs an {@code @} to be seen as one: with a small letter or no letter. */
@@ -62,6 +122,17 @@ public final class CharacterRenaming {
      */
     static List<Place> places(String text, Map<Integer, LineType> lineTypes, Set<String> names) {
         List<Place> places = new ArrayList<>();
+        forEachCharacterLine(text, lineTypes, (content, offset) -> characterLine(content, offset, names, places));
+        return places;
+    }
+
+    /** What is done with a character line: its text and the position of its start in the whole text. */
+    private interface LineAction {
+        void accept(String content, int offset);
+    }
+
+    /** Hands every character line of {@code text} to {@code action}, in their order. */
+    private static void forEachCharacterLine(String text, Map<Integer, LineType> lineTypes, LineAction action) {
         int lineStart = 0;
         int line = 0;
         while (lineStart <= text.length()) { // positions in the text
@@ -69,14 +140,12 @@ public final class CharacterRenaming {
             if (lineEnd < 0) {
                 lineEnd = text.length();
             }
-            String content = text.substring(lineStart, lineEnd);
             if (lineTypes.get(line) == LineType.CHARACTER) {
-                characterLine(content, lineStart, names, places);
+                action.accept(text.substring(lineStart, lineEnd), lineStart);
             }
             lineStart = lineEnd + 1;
             line++;
         }
-        return places;
     }
 
     /**
