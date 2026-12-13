@@ -117,9 +117,10 @@ Das Gradle-Plugin
 Wer das Gradle-Plugin nicht will, baut die JAR mit jedem anderen Werkzeug; das Format oben ist alles, was zählt.
 
 Das Gradle-Plugin liegt im Repository als eigener, eingebundener Build `fountainizer-gradle-plugin`. Plugin-API,
-`fountainizer-api`, der Editor und das Gradle-Plugin werden vorerst nur **lokal** veröffentlicht
-(`./gradlew publishToMavenLocal`); Autoren klonen das Repository, veröffentlichen lokal und tragen `mavenLocal()` in
-ihre `settings.gradle` ein. Maven Central kann später dazukommen, ohne dass sich an Plugins etwas ändert.
+`fountainizer-api`, der Editor und das Gradle-Plugin liegen im Maven-Repository
+`https://nx.felixb.at/repository/fountainizer/`, das jeder ohne Anmeldung lesen kann; Autoren tragen es in ihre
+`settings.gradle` ein. `./gradlew publishToMavenLocal` veröffentlicht sie lokal, etwa um ein Plugin gegen eine
+geänderte API zu bauen. Maven Central kann später dazukommen, ohne dass sich an Plugins etwas ändert.
 
 ### 4.3 Die Verwaltung
 

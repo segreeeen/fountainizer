@@ -11,13 +11,9 @@ A plugin for the Fountainizer editor and a template for your own: sounds and mus
 
 ## Build
 
-The Gradle plugin, the plugin API and the editor come from Maven Local. In the Fountainizer repository:
-
-```
-./gradlew publishToMavenLocal
-```
-
-Then, in this folder:
+The Gradle plugin, the plugin API and the editor come from the Fountainizer repository
+(`https://nx.felixb.at/repository/fountainizer/`), or from Maven Local after `./gradlew publishToMavenLocal` in the
+Fountainizer repository. In this folder:
 
 ```
 gradle build            # build/libs/sounds-1.0.0.jar, checked as the editor will
