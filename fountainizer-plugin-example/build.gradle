@@ -1,17 +1,18 @@
 plugins {
     // Compiles against the plugin API, checks the JAR as the editor will and runs the editor with the plugin
-    id 'at.hsol.fountainizer.plugin' version '1.0.0-SNAPSHOT'
+    id 'at.felixb.fountainizer.plugin' version '1.0.0-SNAPSHOT'
 }
 
 version = '1.0.0'
 
-// What the editor shows in its plugin management, and what the plugin may do. This plugin only reads and marks
-// the script and adds to the editor's interface, so it needs no permissions.
+// What the editor shows in its plugin management, and what the plugin may do. Besides reading and marking the
+// script and adding to the editor's interface, it inserts lines of sound into the text, so it asks for "edit".
 fountainizerPlugin {
     id = 'at.example.sounds'
     name = 'Geräusche'
     author = 'Fountainizer'
     description = 'Geräusche und Musik für Hörspiele'
+    permissions = ['edit']
 }
 
 dependencies {

@@ -1,13 +1,13 @@
 package at.example.sounds;
 
-import at.hsol.fountainizer.core.api.parser.Line;
-import at.hsol.fountainizer.core.api.parser.ParserResult;
-import at.hsol.fountainizer.core.api.types.LineType;
-import at.hsol.fountainizer.plugin.PluginContext;
-import at.hsol.fountainizer.plugin.Value;
-import at.hsol.fountainizer.plugin.component.Item;
-import at.hsol.fountainizer.plugin.component.ItemList;
-import at.hsol.fountainizer.plugin.ui.View;
+import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.plugin.PluginContext;
+import at.felixb.fountainizer.plugin.Value;
+import at.felixb.fountainizer.plugin.component.Item;
+import at.felixb.fountainizer.plugin.component.ItemList;
+import at.felixb.fountainizer.plugin.ui.View;
 
 import java.text.MessageFormat;
 import java.util.ArrayList;
@@ -56,7 +56,7 @@ final class SoundList {
                         .withDetail(MessageFormat.format(messages.getString("item.detail"), kind, scene))
                         .withColor(SoundLines.COLORS.get(SoundLines.isSound(line)
                                 ? SoundLines.SOUND.id() : SoundLines.MUSIC.id()))
-                        .jumpTo(line.getLineNr()));
+                        .withLine(line.getLineNr()));
             }
         }
         return items;

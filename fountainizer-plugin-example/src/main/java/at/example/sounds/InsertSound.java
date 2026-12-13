@@ -1,14 +1,14 @@
 package at.example.sounds;
 
-import at.hsol.fountainizer.plugin.PluginContext;
-import at.hsol.fountainizer.plugin.action.Action;
-import at.hsol.fountainizer.plugin.action.Key;
-import at.hsol.fountainizer.plugin.action.Modifier;
-import at.hsol.fountainizer.plugin.action.Place;
-import at.hsol.fountainizer.plugin.action.Shortcut;
-import at.hsol.fountainizer.plugin.script.ScriptHandle;
-import at.hsol.fountainizer.plugin.script.Snapshot;
-import at.hsol.fountainizer.plugin.script.TextEdit;
+import at.felixb.fountainizer.plugin.PluginContext;
+import at.felixb.fountainizer.plugin.action.Action;
+import at.felixb.fountainizer.plugin.action.Key;
+import at.felixb.fountainizer.plugin.action.Modifier;
+import at.felixb.fountainizer.plugin.action.Place;
+import at.felixb.fountainizer.plugin.action.Shortcut;
+import at.felixb.fountainizer.plugin.script.ScriptHandle;
+import at.felixb.fountainizer.plugin.script.Snapshot;
+import at.felixb.fountainizer.plugin.script.TextEdit;
 
 import java.util.List;
 import java.util.function.Supplier;

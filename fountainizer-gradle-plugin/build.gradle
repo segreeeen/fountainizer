@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 
-group = 'at.hsol'
+group = 'at.felixb'
 version = '1.0.0-SNAPSHOT' // the same as the plugin API and the editor it brings to plugins
 
 repositories {
@@ -24,8 +24,8 @@ tasks.withType(JavaCompile).configureEach {
 gradlePlugin {
     plugins {
         fountainizerPlugin {
-            id = 'at.hsol.fountainizer.plugin'
-            implementationClass = 'at.hsol.fountainizer.gradle.FountainizerPluginPlugin'
+            id = 'at.felixb.fountainizer.plugin'
+            implementationClass = 'at.felixb.fountainizer.gradle.FountainizerPluginPlugin'
             displayName = 'Fountainizer plugin'
             description = 'Builds, checks and runs plugins for the Fountainizer editor'
         }
@@ -49,4 +49,20 @@ dependencies {
 
 test {
     useJUnitPlatform()
+}
+
+// Uploaded to the Nexus with the rest of Fountainizer, in the same way as the root build does it: the address and the
+// account come from ~/.gradle/gradle.properties (nexusUrl, nexusUsername, nexusPassword)
+def nexusUrl = providers.gradleProperty('nexusUrl')
+if (nexusUrl.isPresent()) {
+    publishing {
+        repositories {
+            maven {
+                name = 'nexus'
+                def kind = project.version.toString().endsWith('-SNAPSHOT') ? 'snapshots' : 'releases'
+                url = uri("${nexusUrl.get().replaceAll('/+$', '')}/repository/fountainizer-$kind/")
+                credentials(PasswordCredentials)
+            }
+        }
+    }
 }

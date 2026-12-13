@@ -9,5 +9,5 @@ module fountainizer.gui.simplegui {
     requires fountainizer.printer.pdf;
     requires fountainizer.printer.html;
 
-    exports at.hsol.fountainizer.ui.simplegui to javafx.graphics;
+    exports at.felixb.fountainizer.ui.simplegui to javafx.graphics;
 }

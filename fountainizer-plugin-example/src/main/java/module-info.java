@@ -5,5 +5,5 @@
 module at.example.sounds {
     requires fountainizer.plugin.api; // brings fountainizer.api, with the parser's types, along
 
-    provides at.hsol.fountainizer.plugin.Plugin with at.example.sounds.SoundsPlugin;
+    provides at.felixb.fountainizer.plugin.Plugin with at.example.sounds.SoundsPlugin;
 }

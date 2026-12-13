@@ -4,7 +4,7 @@ plugins {
 
 apply plugin: 'java'
 
-group = 'at.hsol'
+group = 'at.felixb'
 version = '1.0-SNAPSHOT'
 
 // Every module is built with and for Java 25.
@@ -29,6 +29,32 @@ dependencies {
 
 test {
     useJUnitPlatform()
+}
+
+// "./gradlew publish" uploads every published module to the Nexus: versions ending in -SNAPSHOT to the snapshot
+// repository, the others to the release repository. The address and the account come from ~/.gradle/gradle.properties
+// (nexusUrl, nexusUsername, nexusPassword), never from the repository. Without nexusUrl there is nowhere to upload.
+def nexusUrl = providers.gradleProperty('nexusUrl')
+allprojects {
+    plugins.withId('maven-publish') {
+        if (nexusUrl.isPresent()) {
+            publishing {
+                repositories {
+                    maven {
+                        name = 'nexus'
+                        credentials(PasswordCredentials)
+                    }
+                }
+            }
+            // A module sets its version in its own build script, which runs after this block, so the target
+            // repository is chosen once that script has run.
+            afterEvaluate {
+                def kind = project.version.toString().endsWith('-SNAPSHOT') ? 'snapshots' : 'releases'
+                publishing.repositories.nexus.url =
+                        uri("${nexusUrl.get().replaceAll('/+$', '')}/repository/fountainizer-$kind/")
+            }
+        }
+    }
 }
 
 // Apply common plugins and configurations to all subprojects
@@ -71,6 +97,13 @@ tasks.register('publishToMavenLocal') {
     group = 'publishing'
     description = 'Publishes the plugin API, its slots for JavaFX, fountainizer-api, the editor and the Gradle plugin to Maven Local'
     dependsOn gradle.includedBuild('fountainizer-gradle-plugin').task(':publishToMavenLocal')
+}
+
+// ./gradlew publish uploads the same to the Nexus, the Gradle plugin from its own build
+tasks.register('publish') {
+    group = 'publishing'
+    description = 'Uploads the plugin API, its slots for JavaFX, fountainizer-api, the editor and the Gradle plugin to the Nexus'
+    dependsOn gradle.includedBuild('fountainizer-gradle-plugin').task(':publish')
 }
 
 // The example plugin: built in its own folder with the Gradle plugin from Maven Local, exactly like a plugin outside
