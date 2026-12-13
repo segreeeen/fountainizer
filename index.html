@@ -92,6 +92,23 @@ Look behind the jam.</pre>
 <p class="note">The installer, the AppImage and the apps bring their own Java. Older versions:
 <a href="https://nx.felixb.at/service/rest/repository/browse/fountainizer/at/felixb/fountainizer-editor/">all files</a>.</p>
 
+<h3 id="packages">Linux package sources</h3>
+<p>For Fedora, Debian, Ubuntu and related systems, Fountainizer also comes as a package. Once set up, new versions
+come with the other system updates. The packages bring their own Java and are signed with the
+<a href="fountainizer.asc">key of the project</a>
+(<code>7CD2 B5A2 A273 1E07 FC53 4F14 7C00 21CB 77EC B55E</code>).</p>
+<p><strong>Fedora, RHEL and related:</strong></p>
+<pre><code>sudo dnf config-manager addrepo --from-repofile=https://segreeeen.github.io/fountainizer/fountainizer.repo
+sudo dnf install fountainizer-editor</code></pre>
+<p><strong>Debian, Ubuntu and related:</strong></p>
+<pre><code>sudo install -d /etc/apt/keyrings
+curl -fsSL https://segreeeen.github.io/fountainizer/fountainizer.asc | sudo tee /etc/apt/keyrings/fountainizer.asc &gt;/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/fountainizer.asc] https://nx.felixb.at/repository/fountainizer-apt/ stable main" \
+  | sudo tee /etc/apt/sources.list.d/fountainizer.list
+sudo apt update &amp;&amp; sudo apt install fountainizer-editor</code></pre>
+<p class="note">The packages by themselves, without updates through the package manager:
+<a href="https://nx.felixb.at/service/rest/v1/search/assets/download?name=fountainizer-editor&amp;sort=version&amp;repository=fountainizer-yum">.rpm</a> · <a href="https://nx.felixb.at/service/rest/v1/search/assets/download?name=fountainizer-editor&amp;sort=version&amp;repository=fountainizer-apt">.deb</a>.</p>
+
 <h3 id="snapshot">Development version</h3>
 <p>The newest state of development. It has not been tested as much as a release; keep a copy of your
 scripts.</p>

@@ -1,0 +1,6 @@
+[fountainizer]
+name=Fountainizer
+baseurl=https://nx.felixb.at/repository/fountainizer-yum/
+enabled=1
+gpgcheck=1
+gpgkey=https://segreeeen.github.io/fountainizer/fountainizer.asc
