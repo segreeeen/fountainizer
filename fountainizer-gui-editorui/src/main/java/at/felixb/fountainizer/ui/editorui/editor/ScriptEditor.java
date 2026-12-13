@@ -156,6 +156,12 @@ public final class ScriptEditor {
     private final List<OtherCursor> otherCursors = new ArrayList<>();
     /** The layout class of every line ({@link ScriptLayout}), from the latest parse. */
     private List<String> lineClasses = List.of();
+    /**
+     * Layout classes for the lines around the cursor that the parse cannot know yet, by line: a character and the
+     * line of dialogue being written below it. The parser makes a line in capitals a character only once dialogue
+     * follows; without these classes both lines would move when the first letter of the dialogue is typed.
+     */
+    private Map<Integer, String> writing = Map.of();
     /** Whether styling the lines brought on screen by scrolling is already planned. */
     private boolean stylingScrolled;
     /** The types of the active parser extensions, with their colors; in the stylesheet of the layout. */
@@ -298,6 +304,8 @@ public final class ScriptEditor {
             sizeChanged(oldHeight.doubleValue());
         });
         codeArea.plainTextChanges().subscribe(change -> keepEndSpaceOnLastLine());
+        codeArea.plainTextChanges().subscribe(change -> showWriting());
+        codeArea.currentParagraphProperty().addListener((observable, oldLine, line) -> showWriting());
         codeArea.multiPlainChanges().subscribe(this::changed);
         codeArea.caretPositionProperty().addListener((observable, oldPosition, position) -> publishSnapshot());
         codeArea.selectionProperty().addListener((observable, oldSelection, selection) -> {
@@ -348,8 +356,9 @@ public final class ScriptEditor {
 
     /** The paragraph style of a line: its layout class, and the space below the text for the last line. */
     private List<String> stylesOf(int line, int last) {
-        String layoutClass = Theme.screenplayLayoutProperty().get() && line < lineClasses.size()
-                ? lineClasses.get(line) : null;
+        String layoutClass = !Theme.screenplayLayoutProperty().get() ? null
+                : writing.containsKey(line) ? writing.get(line)
+                : line < lineClasses.size() ? lineClasses.get(line) : null;
         List<String> styles = new ArrayList<>(2);
         if (layoutClass != null) {
             styles.add(layoutClass);
@@ -358,6 +367,59 @@ public final class ScriptEditor {
             styles.add(ScriptLayout.END);
         }
         return styles;
+    }
+
+    /**
+     * Gives the character and the line of dialogue being written at the cursor their layout ({@link #writing}), and
+     * the lines that had it before their own again.
+     */
+    private void showWriting() {
+        Map<Integer, String> before = writing;
+        writing = writingClasses();
+        if (before.equals(writing)) {
+            return;
+        }
+        Set<Integer> changed = new HashSet<>(before.keySet());
+        changed.addAll(writing.keySet());
+        int last = codeArea.getParagraphs().size() - 1;
+        for (int line : changed) {
+            if (line <= last) {
+                List<String> styles = stylesOf(line, last);
+                if (!codeArea.getParagraph(line).getParagraphStyle().equals(styles)) {
+                    codeArea.setParagraphStyle(line, styles);
+                }
+            }
+        }
+    }
+
+    /**
+     * The layout of the lines being written at the cursor: the cursor's line is dialogue if the line above it is a
+     * character or a parenthetical, or is action that looks like a character the parse does not know as one yet;
+     * that one is then a character. A line starting with "(" stays a parenthetical. Nothing without the screenplay
+     * layout.
+     */
+    private Map<Integer, String> writingClasses() {
+        int line = codeArea.getCurrentParagraph();
+        if (!Theme.screenplayLayoutProperty().get() || line == 0 || line >= codeArea.getParagraphs().size()) {
+            return Map.of();
+        }
+        if (codeArea.getParagraph(line).getText().strip().startsWith("(")) {
+            return Map.of();
+        }
+        String character = ScriptLayout.styleClassOf(LineType.CHARACTER);
+        String dialogue = ScriptLayout.styleClassOf(LineType.DIALOGUE);
+        String parsedAbove = line - 1 < lineClasses.size() ? lineClasses.get(line - 1) : null;
+        if (character.equals(parsedAbove) || ScriptLayout.styleClassOf(LineType.PARENTHETICAL).equals(parsedAbove)) {
+            return Map.of(line, dialogue);
+        }
+        String above = codeArea.getParagraph(line - 1).getText();
+        String twoAbove = line >= 2 ? codeArea.getParagraph(line - 2).getText() : null;
+        // only action: sections, notes and the title page in capitals are no character
+        if (ScriptLayout.styleClassOf(LineType.ACTION).equals(parsedAbove)
+                && LineEdits.looksLikeCharacter(twoAbove, above)) {
+            return Map.of(line - 1, character, line, dialogue);
+        }
+        return Map.of();
     }
 
     /**
@@ -640,6 +702,7 @@ public final class ScriptEditor {
      */
     public void showLayout(List<String> classes) {
         lineClasses = classes;
+        writing = writingClasses();
         int digits = String.valueOf(classes.size()).length();
         if (digits != lineNumberDigits) {
             lineNumberDigits = digits;
@@ -1447,8 +1510,13 @@ public final class ScriptEditor {
         switch (action) {
             case NEW_ELEMENT, NEW_LINE -> {
                 Map<Integer, LineType> types = LineTypes.of(script.get().content());
-                apply(LineEdits.enter(codeArea.getText(), codeArea.getSelection().getStart(),
-                        codeArea.getSelection().getEnd(), types, action == EditorAction.NEW_LINE), false);
+                ScriptEdits.Edit edit = LineEdits.enter(codeArea.getText(), codeArea.getSelection().getStart(),
+                        codeArea.getSelection().getEnd(), types, action == EditorAction.NEW_LINE);
+                apply(edit, false);
+                if (action == EditorAction.NEW_ELEMENT && atNewParagraph() && nameCompletion != null
+                        && Theme.suggestCharactersProperty().get()) {
+                    Platform.runLater(nameCompletion::openForNextCharacter); // once the cursor is in the new line
+                }
             }
             case MOVE_UP, MOVE_DOWN -> {
                 Map<Integer, LineType> types = LineTypes.of(script.get().content());
@@ -1461,6 +1529,17 @@ public final class ScriptEditor {
             case SHOW_IN_DETAILS -> showInDetails.accept(codeArea.getCurrentParagraph(), codeArea.getCaretColumn());
             default -> throw new IllegalArgumentException("Not an action of the editor: " + action);
         }
+    }
+
+    /**
+     * Whether the cursor is in an empty line below an empty line, with nothing selected: where a new paragraph, a
+     * character among others, begins.
+     */
+    private boolean atNewParagraph() {
+        int line = codeArea.getCurrentParagraph();
+        return line > 0 && codeArea.getSelection().getLength() == 0
+                && codeArea.getParagraph(line).getText().isBlank()
+                && codeArea.getParagraph(line - 1).getText().isBlank();
     }
 
     /** The types of the lines as the script is parsed now; none before a parse is at hand. */

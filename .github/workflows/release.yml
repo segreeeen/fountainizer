@@ -1,7 +1,7 @@
 # Releases the version a tag names: a tag v1.0.2 on a commit whose modules all have version 1.0.2. Builds and tests
-# everything, waits for the approval of a reviewer of the environment nexus-releases, uploads the release, builds the
-# rpm and the deb, signs the rpm and uploads both to the package sources, and then builds the website anew, for its
-# page of changes.
+# everything, waits for the approval of a reviewer of the environment nexus-releases and uploads the release; then,
+# approved once more, builds the rpm and the deb, signs the rpm and uploads both to the package sources; and then
+# builds the website anew, for its page of changes.
 name: Release
 
 on:
@@ -64,7 +64,26 @@ jobs:
           ORG_GRADLE_PROJECT_nexusUrl: https://nx.felixb.at
           ORG_GRADLE_PROJECT_nexusUsername: ${{ secrets.NEXUS_USERNAME }}
           ORG_GRADLE_PROJECT_nexusPassword: ${{ secrets.NEXUS_PASSWORD }}
-      - run: sudo apt-get install -y rpm
+
+  # a job of its own: if it fails, "Re-run failed jobs" repeats it without the release above, which cannot be
+  # uploaded twice
+  packages:
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: nexus-releases
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: build/tools
+          key: desktop-tools-${{ hashFiles('gradle/desktop-export.gradle') }}
+      - run: sudo apt-get update && sudo apt-get install -y rpm
       - name: Build the Linux packages
         run: ./gradlew :fountainizer-gui-editorui:exportRpm :fountainizer-gui-editorui:exportDeb
       - name: Sign the rpm and check the signature
@@ -96,18 +115,22 @@ jobs:
           files=fountainizer-gui-editorui/build/export/files
           yum="https://nx.felixb.at/repository/fountainizer-yum/fountainizer-editor-$version-1.x86_64.rpm"
           apt="https://nx.felixb.at/repository/fountainizer-apt/pool/f/fountainizer-editor/fountainizer-editor_$version-1_amd64.deb"
-          # a version that is there already stays as it is
-          for there in "$yum" "$apt"; do
-            if [ "$(curl -s -o /dev/null -w '%{http_code}' "$there")" = 200 ]; then
-              echo "::error::$there exists already; nothing is uploaded"; exit 1
-            fi
-          done
-          curl -fsS -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" --upload-file "$files/Fountainizer-Editor-$version-linux-x86_64.rpm" "$yum"
-          curl -fsS -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" -H "Content-Type: multipart/form-data" \
-            --data-binary "@$files/Fountainizer-Editor-$version-linux-amd64.deb" https://nx.felixb.at/repository/fountainizer-apt/
+          # a package that is there already stays as it is: a job run again uploads only what is missing
+          there() { [ "$(curl -s -o /dev/null -w '%{http_code}' "$1")" = 200 ]; }
+          if there "$yum"; then
+            echo "::notice::$yum is there already"
+          else
+            curl -fsS -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" --upload-file "$files/Fountainizer-Editor-$version-linux-x86_64.rpm" "$yum"
+          fi
+          if there "$apt"; then
+            echo "::notice::$apt is there already"
+          else
+            curl -fsS -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" -H "Content-Type: multipart/form-data" \
+              --data-binary "@$files/Fountainizer-Editor-$version-linux-amd64.deb" https://nx.felixb.at/repository/fountainizer-apt/
+          fi
 
   website:
-    needs: upload
+    needs: packages
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

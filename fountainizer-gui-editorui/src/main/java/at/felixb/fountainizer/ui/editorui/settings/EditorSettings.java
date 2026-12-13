@@ -25,20 +25,24 @@ import java.util.Properties;
  * @param linesBelowCursor how many lines the editor keeps free below the cursor; 0: none
  * @param askPropertiesOnNew whether a new script starts with the dialog of the script properties
  * @param scrollTogether  whether editor and HTML preview scroll together
+ * @param suggestCharacters whether the editor opens the list of the characters in a new paragraph
  * @param lookForUpdates  whether the editor looks for newer versions of itself
  * @param offerSnapshots  whether it offers snapshots too, not only releases
  */
 public record EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersion, Duration keepVersions,
                       RestoreSession restoreSession, boolean screenplayLayout, int linesBelowCursor,
-                      boolean askPropertiesOnNew, boolean scrollTogether, boolean lookForUpdates,
-                      boolean offerSnapshots) {
+                      boolean askPropertiesOnNew, boolean scrollTogether, boolean suggestCharacters,
+                      boolean lookForUpdates, boolean offerSnapshots) {
 
-    /** Editor and preview scroll together, and newer releases are offered, as by default. */
+    /**
+     * Editor and preview scroll together, characters are suggested in new paragraphs, and newer releases are offered,
+     * as by default.
+     */
     EditorSettings(Path backupDirectory, boolean autosave, int editsPerVersion, Duration keepVersions,
                    RestoreSession restoreSession, boolean screenplayLayout, int linesBelowCursor,
                    boolean askPropertiesOnNew) {
         this(backupDirectory, autosave, editsPerVersion, keepVersions, restoreSession, screenplayLayout,
-                linesBelowCursor, askPropertiesOnNew, true, true, false);
+                linesBelowCursor, askPropertiesOnNew, true, true, true, false);
     }
 
     /** Whether the last session is restored at the start. */
@@ -75,6 +79,7 @@ public record EditorSettings(Path backupDirectory, boolean autosave, int editsPe
     private static final String LINES_BELOW_CURSOR = "editor.linesBelowCursor";
     private static final String ASK_PROPERTIES_ON_NEW = "editor.askPropertiesOnNew";
     private static final String SCROLL_TOGETHER = "editor.scrollWithPreview";
+    private static final String SUGGEST_CHARACTERS = "editor.suggestCharacters";
     private static final String LOOK_FOR_UPDATES = "update.look";
     private static final String OFFER_SNAPSHOTS = "update.snapshots";
 
@@ -106,6 +111,8 @@ public record EditorSettings(Path backupDirectory, boolean autosave, int editsPe
                         Boolean.toString(defaults.askPropertiesOnNew()))),
                 Boolean.parseBoolean(properties.getProperty(SCROLL_TOGETHER,
                         Boolean.toString(defaults.scrollTogether()))),
+                Boolean.parseBoolean(properties.getProperty(SUGGEST_CHARACTERS,
+                        Boolean.toString(defaults.suggestCharacters()))),
                 Boolean.parseBoolean(properties.getProperty(LOOK_FOR_UPDATES,
                         Boolean.toString(defaults.lookForUpdates()))),
                 Boolean.parseBoolean(properties.getProperty(OFFER_SNAPSHOTS,
@@ -114,7 +121,8 @@ public record EditorSettings(Path backupDirectory, boolean autosave, int editsPe
 
     public EditorSettings withRestoreSession(RestoreSession answer) {
         return new EditorSettings(backupDirectory, autosave, editsPerVersion, keepVersions, answer,
-                screenplayLayout, linesBelowCursor, askPropertiesOnNew, scrollTogether, lookForUpdates, offerSnapshots);
+                screenplayLayout, linesBelowCursor, askPropertiesOnNew, scrollTogether, suggestCharacters,
+                lookForUpdates, offerSnapshots);
     }
 
     /** Writes the settings to {@code file}; other entries there stay as they are. */
@@ -125,6 +133,7 @@ public record EditorSettings(Path backupDirectory, boolean autosave, int editsPe
                 Map.entry(LINES_BELOW_CURSOR, Integer.toString(linesBelowCursor)),
                 Map.entry(ASK_PROPERTIES_ON_NEW, Boolean.toString(askPropertiesOnNew)),
                 Map.entry(SCROLL_TOGETHER, Boolean.toString(scrollTogether)),
+                Map.entry(SUGGEST_CHARACTERS, Boolean.toString(suggestCharacters)),
                 Map.entry(BACKUP_DIRECTORY, backupDirectory.toString()),
                 Map.entry(AUTOSAVE, Boolean.toString(autosave)),
                 Map.entry(EDITS_PER_VERSION, Integer.toString(editsPerVersion)),

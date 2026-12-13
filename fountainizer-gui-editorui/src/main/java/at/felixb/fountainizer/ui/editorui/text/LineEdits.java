@@ -47,7 +47,8 @@ public final class LineEdits {
             return true;
         }
         LineType type = types.get(line);
-        return type == LineType.CHARACTER || type == LineType.PARENTHETICAL
+        // action goes on in the next line as often as a new element begins: one break, the next Enter makes it two
+        return type == LineType.CHARACTER || type == LineType.PARENTHETICAL || type == LineType.ACTION
                 || looksLikeCharacter(lines, line) || looksLikeParenthetical(lines, line);
     }
 
@@ -62,6 +63,15 @@ public final class LineEdits {
             }
         }
         return true;
+    }
+
+    /**
+     * Whether {@code line} is a character that is being written: after an empty line (or {@code above} null at the
+     * start of the text), "@Name" or a line in capitals that is no scene heading and no transition. The parser
+     * makes it a character only once a line of dialogue follows it.
+     */
+    public static boolean looksLikeCharacter(String above, String line) {
+        return looksLikeCharacter(above == null ? List.of(line) : List.of(above, line), above == null ? 0 : 1);
     }
 
     /**
