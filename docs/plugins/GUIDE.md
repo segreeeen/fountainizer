@@ -78,7 +78,7 @@ rootProject.name = 'words'
 
 ```groovy
 plugins {
-    id 'at.felixb.fountainizer.plugin' version '1.0.0'
+    id 'at.felixb.fountainizer.plugin' version '1.0.1'
 }
 
 version = '1.0.0'

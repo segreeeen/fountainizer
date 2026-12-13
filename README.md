@@ -88,7 +88,7 @@ dependencyResolutionManagement {
 
 // build.gradle
 plugins {
-    id 'at.felixb.fountainizer.plugin' version '1.0.0'
+    id 'at.felixb.fountainizer.plugin' version '1.0.1'
 }
 ```
 
