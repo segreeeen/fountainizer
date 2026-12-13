@@ -14,6 +14,12 @@ The download links on the start pages name the latest release of the editor, whi
 of the public repository group when the site is built: after a release, build the site again. In home.*.html,
 {download} stands for the folder of that release and {version} for its version.
 
+The development version is the snapshot published last, if its version is higher than the release; otherwise the part
+of the page between <!--snapshot--> and <!--/snapshot--> is left out. Its files carry the time they were published in
+their names, so the site must be built again after every snapshot that it should offer. In that part,
+{snapshot:CLASSIFIER.EXTENSION} stands for the link to a file, {snapshot-version} and {snapshot-date} for the
+snapshot's version and the day it was published.
+
 The Markdown reader knows what the guide uses: headings, paragraphs, lists (also with code inside), tables, fenced
 code, and inline code, bold, italics and links. Nothing else is needed, so nothing else has to be installed.
 """
@@ -247,15 +253,71 @@ def latest_release():
     return release
 
 
+def metadata(path):
+    """The Maven metadata of the editor (path "") or of one of its versions, from the repository group."""
+    with urllib.request.urlopen(f"{EDITOR}/{path}maven-metadata.xml", timeout=30) as response:
+        return ET.parse(response)
+
+
+def version_key(version):
+    """Sorts versions by their numbers: 1.10.0 after 1.9.0."""
+    return [int(part) if part.isdigit() else 0 for part in version.removesuffix("-SNAPSHOT").split(".")]
+
+
+def latest_snapshot(release):
+    """
+    The snapshot published last if its version is higher than the release: its version, the day it was published
+    and the links to its files by "classifier.extension". None if there is none.
+    """
+    versions = [v.text for v in metadata("").iterfind("versioning/versions/version")]
+    snapshots = {v: metadata(v + "/") for v in versions if v.endswith("-SNAPSHOT")}
+    if not snapshots:
+        return None
+    # the one published last, which need not have the highest number (1.0.1-SNAPSHOT after 1.1.0-SNAPSHOT)
+    # (the time of the files, not lastUpdated: the repository group gives every version the same lastUpdated)
+    version, tree = max(snapshots.items(), key=lambda item: item[1].findtext("versioning/snapshot/timestamp") or "")
+    if version_key(version) <= version_key(release):
+        return None
+    files = {}
+    for entry in tree.iterfind("versioning/snapshotVersions/snapshotVersion"):
+        classifier = entry.findtext("classifier")
+        if classifier:
+            extension = entry.findtext("extension")
+            files[f"{classifier}.{extension}"] = (
+                f"{EDITOR}/{version}/fountainizer-editor-{entry.findtext('value')}-{classifier}.{extension}")
+    updated = tree.findtext("versioning/snapshot/timestamp") or ""
+    return version, (updated[0:4], updated[4:6], updated[6:8]), files
+
+
+def with_snapshot(home, snapshot, lang):
+    """The start page with the development version filled in, or without it if there is none."""
+    if snapshot is None:
+        return re.sub(r"\n?<!--snapshot-->.*?<!--/snapshot-->\n?", "\n", home, flags=re.S)
+    version, date, files = snapshot
+
+    def link(match):
+        if match.group(1) not in files:
+            sys.exit(f"The snapshot {version} has no file {match.group(1)}.")
+        return files[match.group(1)]
+
+    home = re.sub(r"\{snapshot:([^}]+)\}", link, home)
+    year, month, day = date
+    day_text = f"{int(day)}. {int(month)}. {year}" if lang == "de" else f"{year}-{month}-{day}"
+    home = home.replace("{snapshot-version}", version).replace("{snapshot-date}", day_text)
+    return home.replace("<!--snapshot-->\n", "").replace("<!--/snapshot-->\n", "")
+
+
 def main(args):
     if args[:1] == ["--guide"]:
         shutil.copyfile(args[1], TOOLS / "plugins.en.md")
     version = latest_release()
-    print("latest release:", version)
+    snapshot = latest_snapshot(version)
+    print("latest release:", version, "| development version:", snapshot[0] if snapshot else "none newer")
     for lang in ("en", "de"):
         prefix = "de/" if lang == "de" else ""
         home = (TOOLS / f"home.{lang}.html").read_text(encoding="utf-8")
         home = home.replace("{download}", f"{EDITOR}/{version}").replace("{version}", version)
+        home = with_snapshot(home, snapshot, lang)
         write(prefix + "index.html", page(lang, "home", home))
         write(prefix + "plugins/index.html", page(lang, "plugins", manual(lang)))
 
