@@ -1,0 +1,79 @@
+# Uploads a snapshot of master to the repository every night, if master has commits newer than the last snapshot of
+# its version, and the tests pass. Can also be started by hand. Uploads only versions that end in -SNAPSHOT; releases
+# go through the release workflow.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # 3:00 in Vienna in winter, 4:00 in summer
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Upload even without new commits
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-upload
+  cancel-in-progress: false
+
+jobs:
+  due:
+    runs-on: ubuntu-latest
+    outputs:
+      due: ${{ steps.compare.outputs.due }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - id: compare
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          version=$(sed -n "s/^version = '\([^']*\)'.*/\1/p" fountainizer-gui-editorui/build.gradle)
+          case "$version" in
+            *-SNAPSHOT) ;;
+            *) echo "::error::master has version $version, not a snapshot: nothing is uploaded"; exit 1 ;;
+          esac
+          # the time of the last snapshot of this version, in UTC: 20261213.175346; empty if there is none yet
+          published=$(curl -fsS "https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/$version/maven-metadata.xml" \
+            | sed -n 's:.*<timestamp>\(.*\)</timestamp>.*:\1:p' || true)
+          committed=$(TZ=UTC git log -1 --date=format-local:%Y%m%d.%H%M%S --format=%cd)
+          echo "version $version, last snapshot ${published:-none}, last commit $committed"
+          if [ "$FORCE" = "true" ] || [ -z "$published" ] || [ "$committed" \> "$published" ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "due=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  upload:
+    needs: due
+    if: needs.due.outputs.due == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: nexus-snapshots
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      # the JDKs and jmods the desktop downloads are linked with, and appimagetool
+      - uses: actions/cache@v4
+        with:
+          path: build/tools
+          key: desktop-tools-${{ hashFiles('gradle/desktop-export.gradle') }}
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: xvfb-run --auto-servernum ./gradlew check
+      - run: ./gradlew publish
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1 # appimagetool runs without FUSE
+          ORG_GRADLE_PROJECT_nexusUrl: https://nx.felixb.at
+          ORG_GRADLE_PROJECT_nexusUsername: ${{ secrets.NEXUS_USERNAME }}
+          ORG_GRADLE_PROJECT_nexusPassword: ${{ secrets.NEXUS_PASSWORD }}
