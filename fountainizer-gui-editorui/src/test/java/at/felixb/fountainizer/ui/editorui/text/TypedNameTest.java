@@ -56,4 +56,29 @@ class TypedNameTest {
         assertEquals(Optional.empty(), at("ANNA (V.O"));
         assertEquals(Optional.empty(), at("ROBERT = RO"));
     }
+
+    @Test
+    void completedNameReplacesWhatIsTyped() {
+        assertEquals("ANNA", at("AN").orElseThrow().complete("AN", "ANNA"));
+        assertEquals("ALICE + BOB", at("ALICE + B").orElseThrow().complete("ALICE + B", "BOB"));
+    }
+
+    @Test
+    void nameInMixedCaseGetsAnAtSign() {
+        assertEquals("@McCLANE", at("").orElseThrow().complete("", "McCLANE"));
+        assertEquals("@McCLANE", at("MC").orElseThrow().complete("MC", "McCLANE"));
+        assertEquals("@ALICE + McCLANE", at("ALICE + M").orElseThrow().complete("ALICE + M", "McCLANE"));
+    }
+
+    @Test
+    void noSecondAtSign() {
+        assertEquals("@McCLANE", at("@Mc").orElseThrow().complete("@Mc", "McCLANE"));
+        assertEquals("@ALICE + McCLANE", at("@ALICE + ").orElseThrow().complete("@ALICE + ", "McCLANE"));
+    }
+
+    @Test
+    void nameWithoutLettersGetsAnAtSign() {
+        assertEquals("@42", at("").orElseThrow().complete("", "42"));
+        assertEquals("R2-D2", at("R").orElseThrow().complete("R", "R2-D2"));
+    }
 }

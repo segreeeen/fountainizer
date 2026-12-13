@@ -197,17 +197,21 @@ public final class NameCompletion {
         popup.hide();
     }
 
-    /** Replaces what is typed of the name by the whole name; the cursor goes to its end. */
+    /**
+     * Replaces what is typed of the name by the whole name; the cursor goes to its end. A name that needs {@code @}
+     * (McCLANE) gets it at the start of the line, in the same change, so that one undo takes back both.
+     */
     private void take(TypedName typed, String name) {
         if (!area.isEditable()) {
             popup.hide();
             return; // the script can only be read
         }
         int lineStart = area.getAbsolutePosition(area.getCurrentParagraph(), 0);
-        int from = lineStart + typed.start();
         int to = area.getCaretPosition();
-        nameTaken = !area.getText(from, to).equals(name); // an unchanged text calls no listener
-        area.replaceText(from, to, name);
+        String before = area.getText(lineStart, to);
+        String completed = typed.complete(before, name);
+        nameTaken = !before.equals(completed); // an unchanged text calls no listener
+        area.replaceText(lineStart, to, completed);
         popup.hide();
     }
 
