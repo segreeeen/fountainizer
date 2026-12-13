@@ -71,15 +71,17 @@ ext.desktopApp = [
         javafxModules : ['base', 'graphics', 'controls', 'media', 'web'],
         runtimeModules: 'java.se,jdk.unsupported,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.crypto.cryptoki,' +
                 'jdk.jfr,jdk.net,jdk.httpserver,jdk.accessibility,jdk.jsobject,jdk.xml.dom',
-        icon          : rootProject.file('fountainizer-gui-simplegui/src/main/resources/at/felixb/fountainizer/ui/simplegui/icon.png'),
+        icon          : 'src/main/resources/at/felixb/fountainizer/ui/editorui/icon.png',
         exportDir     : layout.buildDirectory.dir('export/files').get().asFile,
+        // settings, backups, plugins and web data next to the portable version instead of in ~/.fountainizer
+        portableOptions: ['-Dfountainizer.home="{data}"'],
 ]
 apply from: rootProject.file('gradle/desktop-export.gradle')
 
 // The editor as a whole, with all its libraries, for runFountainizer in the Gradle plugin for plugins:
 // ./gradlew publishToMavenLocal. The upload to the Nexus (./gradlew publish) adds the executables, one per classifier
-// (linux-x86_64, windows-x64, mac-arm64, mac-x64, each also as -minimal). Maven Local does without them, as building
-// them takes minutes and the example plugin needs only the zip.
+// (linux-x86_64, windows-x64-setup, windows-x64-portable, mac-arm64, mac-x64, and each platform as -minimal). Maven
+// Local does without them, as building them takes minutes and the example plugin needs only the zip.
 def publishExecutables = gradle.startParameter.taskNames.any { it ==~ /(.*:)?publish/ }
 publishing {
     publications {

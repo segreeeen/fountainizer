@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.plugin;
 import at.felixb.fountainizer.plugin.Registration;
 import at.felixb.fountainizer.plugin.component.Web;
 import at.felixb.fountainizer.plugin.internal.WebAccess;
+import at.felixb.fountainizer.ui.editorui.settings.EditorHome;
 import at.felixb.fountainizer.ui.editorui.theme.Palette;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 import javafx.application.Platform;
@@ -68,6 +69,7 @@ final class WebNode extends StackPane {
     WebNode(String pluginId, String pluginName, String place, Web web, Executor pluginThread,
             Consumer<URI> openElsewhere) {
         this.pluginId = pluginId;
+        engine.setUserDataDirectory(EditorHome.webData().toFile());
         this.activity = new FxActivity.Activity(pluginId, pluginName, FxActivity.Kind.WEB, place);
         this.openElsewhere = openElsewhere;
         Font font = Font.getDefault();

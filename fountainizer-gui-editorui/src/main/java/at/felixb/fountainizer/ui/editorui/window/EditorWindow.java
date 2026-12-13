@@ -1,6 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.window;
 
 import at.felixb.fountainizer.plugin.internal.Scope;
+import at.felixb.fountainizer.ui.editorui.AppIcon;
 import at.felixb.fountainizer.ui.editorui.backup.Session;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
@@ -57,6 +58,7 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.HeaderDragType;
 import javafx.scene.layout.Pane;
@@ -430,7 +432,7 @@ public final class EditorWindow {
     }
 
     /**
-     * The title bar of the window, drawn by the editor: the menus at the left, the title in the middle,
+     * The title bar of the window, drawn by the editor: the icon and the menus at the left, the title in the middle,
      * the buttons of the system (minimize, maximize, close) at the right. Dragged at its free space and the title.
      */
     private HeaderBar header(MenuBar menus) {
@@ -438,7 +440,10 @@ public final class EditorWindow {
         title.textProperty().bind(stage.titleProperty());
         title.getStyleClass().add("window-title");
         HeaderBar.setDragType(title, HeaderDragType.DRAGGABLE_SUBTREE); // with its text, under the mouse
-        HeaderBar header = new HeaderBar(menus, title, null);
+        HBox left = new HBox(AppIcon.titleBarIcon(), menus);
+        left.setAlignment(Pos.CENTER_LEFT);
+        left.getStyleClass().add("window-header-left");
+        HeaderBar header = new HeaderBar(left, title, null);
         header.getStyleClass().add("window-header");
         Theme.colorSystemButtons(stage);
         return header;

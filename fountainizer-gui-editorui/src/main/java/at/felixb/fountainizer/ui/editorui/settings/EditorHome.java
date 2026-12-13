@@ -45,6 +45,14 @@ public final class EditorHome {
         return directory().resolve("palettes");
     }
 
+    /**
+     * Where the web pages that the editor shows, the HTML preview and the pages of plugins, keep their data, such as
+     * what a page stores in the browser. Without it, WebView would keep the data in a folder of the operating system.
+     */
+    public static Path webData() {
+        return directory().resolve("web-data");
+    }
+
     public static Path session() {
         return directory().resolve("session.properties");
     }

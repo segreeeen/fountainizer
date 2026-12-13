@@ -2,7 +2,7 @@
 // Shared by the desktop apps. A project sets ext.desktopApp before it applies this script:
 //   name            name of the app as the desktop shows it, e.g. 'Fountainizer'
 //   fileName        start of every file name, e.g. 'Fountainizer'
-//   id              lower-case name for the start script, the desktop file, the icon and the Windows cache folder
+//   id              lower-case name for the start script, the desktop file, the icon and the Windows uninstall entry
 //   bundleId        macOS bundle identifier
 //   comment         one-line description for the Linux desktop file
 //   mainModule      module with the main class
@@ -12,20 +12,25 @@
 //   runtimeModules  modules of the Java runtime that the standalone versions bring
 //   icon            PNG file of the icon
 //   exportDir       folder the finished files are written to
+//   portableOptions optional: Java options for the portable Windows version that move the app's own files next to
+//                   it; {data} stands for the folder data\ beside the app. Only an app that gives them gets a portable
+//                   version: without them it would write its files into the user's folders after all.
 //
-// ./gradlew <project>:export writes eight files into exportDir:
+// ./gradlew <project>:export writes these files into exportDir:
 //   standalone, with their own Java runtime:
 //     <fileName>-<version>-linux-x86_64.AppImage       single file
-//     <fileName>-<version>-windows-x64.exe             single file; unpacks itself to %LOCALAPPDATA%\warp on first start
+//     <fileName>-<version>-windows-x64-setup.exe       installer, for the current user, without administrator rights
+//     <fileName>-<version>-windows-x64-portable.zip    the same files to unpack anywhere, started with a .bat; keeps
+//                                                      its files in data\ beside it (only with portableOptions)
 //     <fileName>-<version>-mac-arm64.zip               the app for Apple Silicon
 //     <fileName>-<version>-mac-x64.zip                 the app for Intel Macs
 //   minimal, for a Java 25 that is installed on the computer (JAVA_HOME, else java on the PATH):
 //     <fileName>-<version>-<platform>-minimal.zip      start scripts in bin/, the app and its libraries in lib/
 // JavaFX contains native code, so even the minimal versions exist once per platform.
 // The runtimes are built on this machine with the jlink of an Eclipse Temurin JDK for Linux from the jmods of the
-// same Temurin release for every platform (all downloaded once to build/tools in the root project), and the Windows
-// exe is packed with warp-packer (https://github.com/kirbylink/warp, downloaded once to the same folder). None of it
-// is signed.
+// same Temurin release for every platform (all downloaded once to build/tools in the root project). The Windows
+// installer is built with NSIS: makensis must be on the PATH (Fedora: dnf install mingw32-nsis). The installer and the
+// files of the app are not signed; the Java runtime brings the signatures of Temurin.
 //
 // ./gradlew <project>:appImage [-PappImageJdk=/path/to/jdk] builds only the AppImage, into build/appimage. The JDK
 // used for jlink is -PappImageJdk, else the downloaded Temurin JDK with the Linux jmods. A JDK without jmods (Fedora)
@@ -70,7 +75,9 @@ def platforms = [
 /** The downloaded Temurin JDK for Linux, whose jlink builds the runtimes of every platform. */
 def linuxJdk = toolsDir.map { it.dir('jdk/linux-x64') }
 /** The downloaded jmods of a platform: jlink takes a runtime's modules, native code included, from them. */
-def jmods = { String platform -> toolsDir.get().dir("jmods/${platforms[platform].os}-${platforms[platform].arch}").asFile }
+def jmods = { String platform ->
+    toolsDir.get().dir("jmods/${platforms[platform].os}-${platforms[platform].arch}").asFile
+}
 
 def download = { String url, File target ->
     target.parentFile.mkdirs()
@@ -195,39 +202,215 @@ def zipFolder = { File parent, String folder, File output ->
     run(['zip', '-q', '-r', '-y', output.path, folder], parent)
 }
 
-def warpPacker = toolsDir.map { it.file('warp-packer') }
+/**
+ * Windows icon file with the sizes Windows shows: 16, 24, 32 and 48 px as bitmaps, 256 px as PNG. Windows and NSIS
+ * read bitmaps in every size; PNG is only allowed at 256 px.
+ */
+def writeIco = { File target ->
+    def sizes = [16, 24, 32, 48, 256]
+    def images = sizes.collect { size ->
+        if (size == 256) {
+            return scaledIcon(size)
+        }
+        def png = ImageIO.read(new ByteArrayInputStream(scaledIcon(size)))
+        // a bitmap in an icon: header with double height (image and mask), pixels bottom-up as BGRA, then the mask
+        int maskRow = ((size + 31).intdiv(32)) * 4
+        def dib = java.nio.ByteBuffer.allocate(40 + size * size * 4 + maskRow * size)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        dib.putInt(40).putInt(size).putInt(size * 2).putShort((short) 1).putShort((short) 32).putInt(0)
+                .putInt(size * size * 4 + maskRow * size).putInt(0).putInt(0).putInt(0).putInt(0)
+        for (int y = size - 1; y >= 0; y--) {
+            for (int x = 0; x < size; x++) {
+                int argb = png.getRGB(x, y)
+                dib.put((byte) argb).put((byte) (argb >> 8)).put((byte) (argb >> 16)).put((byte) (argb >>> 24))
+            }
+        }
+        // the mask stays zero: the alpha channel above already says which pixels are transparent
+        dib.array()
+    }
+    def header = java.nio.ByteBuffer.allocate(6 + 16 * sizes.size()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    header.putShort((short) 0).putShort((short) 1).putShort((short) sizes.size())
+    int offset = 6 + 16 * sizes.size()
+    sizes.eachWithIndex { size, i ->
+        header.put((byte) (size == 256 ? 0 : size)).put((byte) (size == 256 ? 0 : size)).put((byte) 0).put((byte) 0)
+                .putShort((short) 1).putShort((short) 32).putInt(images[i].length).putInt(offset)
+        offset += images[i].length
+    }
+    target.withOutputStream { out ->
+        out.write(header.array())
+        images.each { out.write(it) }
+    }
+}
 
-// ---- standalone: Windows -------------------------------------------------------------------------------------------
+// ---- standalone: Windows installer ---------------------------------------------------------------------------------
+
+/** The version as Windows wants it in the file properties: four numbers, e.g. 1.0.0.0 for 1.0.0-SNAPSHOT. */
+def windowsVersion = { ->
+    def numbers = (appVersion =~ /\d+/).findAll().take(4)
+    (numbers + ['0'] * (4 - numbers.size())).join('.')
+}
+
+def windowsDir = layout.buildDirectory.dir('export/windows')
+
+tasks.register('windowsFiles') {
+    group = 'distribution'
+    description = 'Assembles the files of the app for Windows: Java runtime, libraries, icon.'
+    dependsOn 'jar', ':downloadJdk', ':downloadJmodsWindowsX64'
+    def files = windowsDir.map { it.dir('files') }
+    inputs.files(appLibs)
+    inputs.file(app.icon)
+    inputs.property('modules', app.runtimeModules)
+    outputs.dir(files)
+    doLast {
+        def target = files.get().asFile
+        project.delete target
+        linkRuntime('windowsX64', new File(target, 'runtime'))
+        copyLibs('windowsX64', new File(target, 'lib'))
+        writeIco(new File(target, "${app.id}.ico"))
+    }
+}
+
+def portableApp = app.portableOptions != null
+
+if (portableApp) tasks.register('exportWindowsPortable') {
+    group = 'distribution'
+    description = 'Builds the portable zip for Windows (own Java runtime, nothing to install).'
+    dependsOn 'windowsFiles'
+    def output = new File(exportDir, "${app.fileName}-${appVersion}-windows-x64-portable.zip")
+    inputs.dir(windowsDir.map { it.dir('files') })
+    outputs.file(output)
+    doLast {
+        def dir = windowsDir.get().dir('portable').asFile
+        def folder = "${app.fileName}-${appVersion}"
+        project.delete dir
+        project.copy { from windowsDir.get().dir('files'); into new File(dir, folder) }
+        // start: the console window of the script closes at once, javaw of the bundled runtime keeps running.
+        // What the app would write to the user's folders goes to data\ next to it: the native libraries that JavaFX
+        // unpacks, temporary files, and whatever the app's own portableOptions move there. Java keeps no
+        // performance data of the process (hsperfdata) in the temporary folder of the user either.
+        def portable = ['-XX:-UsePerfData', '-Djava.io.tmpdir="%~dp0data\\temp"',
+                        '-Djavafx.cachedir="%~dp0data\\javafx"'] +
+                app.portableOptions.collect { it.replace('{data}', '%~dp0data') }
+        new File(dir, "${folder}/${app.name}.bat").text = [
+                '@echo off',
+                // Java does not create the folder for temporary files itself
+                'if not exist "%~dp0data\\temp" mkdir "%~dp0data\\temp"',
+                "start \"\" \"%~dp0runtime\\bin\\javaw.exe\" ${javaOptions.join(' ')} ${portable.join(' ')} " +
+                        "--module-path \"%~dp0lib\" --module ${launchModule} %*",
+                ''].join('\r\n')
+        zipFolder(dir, folder, output)
+    }
+}
 
 tasks.register('exportWindows') {
     group = 'distribution'
-    description = 'Builds the Windows exe (single file, own Java runtime).'
-    dependsOn 'jar', ':downloadJdk', ':downloadJmodsWindowsX64'
-    def output = new File(exportDir, "${app.fileName}-${appVersion}-windows-x64.exe")
-    inputs.files(appLibs)
+    description = 'Builds the Windows installer (own Java runtime; needs makensis on the PATH).'
+    dependsOn 'windowsFiles'
+    def output = new File(exportDir, "${app.fileName}-${appVersion}-windows-x64-setup.exe")
+    inputs.dir(windowsDir.map { it.dir('files') })
     outputs.file(output)
-    doLast {
-        def dir = layout.buildDirectory.dir('export/windows').get().asFile
-        linkRuntime('windowsX64', new File(dir, 'runtime'))
-        copyLibs('windowsX64', new File(dir, 'lib'))
-        // javaw: no console window; the packer's --hidden keeps the runner's console hidden as well
-        new File(dir, "${app.fileName}.cmd").text = [
-                '@echo off',
-                "\"%~dp0runtime\\bin\\javaw.exe\" ${javaOptions.join(' ')} --module-path \"%~dp0lib\" " +
-                        "--module ${launchModule} %*",
-                ''].join('\r\n')
-
-        def packer = warpPacker.get().asFile
-        if (!packer.exists()) {
-            logger.lifecycle("Downloading warp-packer to ${packer}")
-            download('https://github.com/kirbylink/warp/releases/latest/download/linux-x64.warp-packer', packer)
-            packer.setExecutable(true)
+    doFirst {
+        def onPath = System.getenv('PATH').split(File.pathSeparator).any { new File(it, 'makensis').canExecute() }
+        if (!onPath) {
+            throw new GradleException('makensis (NSIS) is not on the PATH. On Fedora: sudo dnf install mingw32-nsis')
         }
+    }
+    doLast {
+        def dir = windowsDir.get().asFile
+
+        // The shortcuts start javaw of the bundled runtime directly: no window of a console, and no program of its
+        // own that Windows would have to trust.
+        def arguments = "${javaOptions.join(' ')} --module-path \"\$INSTDIR\\lib\" --module ${launchModule}"
+        def uninstallKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${app.id}"
+        def script = new File(dir, 'installer.nsi')
+        script.setText("""Unicode true
+ManifestDPIAware true
+SetCompressor /SOLID lzma
+RequestExecutionLevel user
+
+!include "MUI2.nsh"
+
+Name "${app.name}"
+OutFile "${output.path}"
+InstallDir "\$LOCALAPPDATA\\Programs\\${app.name}"
+InstallDirRegKey HKCU "${uninstallKey}" "InstallLocation"
+BrandingText "${app.name} ${appVersion}"
+
+VIProductVersion "${windowsVersion()}"
+VIFileVersion "${windowsVersion()}"
+VIAddVersionKey /LANG=0 "ProductName" "${app.name}"
+VIAddVersionKey /LANG=0 "ProductVersion" "${appVersion}"
+VIAddVersionKey /LANG=0 "FileVersion" "${appVersion}"
+VIAddVersionKey /LANG=0 "FileDescription" "${app.name} Setup"
+VIAddVersionKey /LANG=0 "LegalCopyright" "GNU General Public License, version 2"
+
+!define MUI_ICON "files\\${app.id}.ico"
+!define MUI_UNICON "files\\${app.id}.ico"
+!define MUI_ABORTWARNING
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION StartApp
+!define MUI_FINISHPAGE_SHOWREADME
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "\$(DesktopShortcut)"
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+!define MUI_FINISHPAGE_SHOWREADME_FUNCTION DesktopShortcut
+
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+
+!insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "English"
+LangString DesktopShortcut \${LANG_GERMAN} "Verknüpfung auf dem Desktop anlegen"
+LangString DesktopShortcut \${LANG_ENGLISH} "Create a shortcut on the desktop"
+
+!define TARGET "\$INSTDIR\\runtime\\bin\\javaw.exe"
+!define ARGUMENTS '${arguments}'
+!define ICON "\$INSTDIR\\${app.id}.ico"
+
+Section
+    ; files of an older version are removed first: two versions of a library on the module path keep Java from starting
+    RMDir /r "\$INSTDIR\\lib"
+    RMDir /r "\$INSTDIR\\runtime"
+    SetOutPath "\$INSTDIR"
+    File /r "files\\*"
+    WriteUninstaller "\$INSTDIR\\uninstall.exe"
+    CreateShortcut "\$SMPROGRAMS\\${app.name}.lnk" "\${TARGET}" '\${ARGUMENTS}' "\${ICON}"
+
+    WriteRegStr HKCU "${uninstallKey}" "DisplayName" "${app.name}"
+    WriteRegStr HKCU "${uninstallKey}" "DisplayVersion" "${appVersion}"
+    WriteRegStr HKCU "${uninstallKey}" "DisplayIcon" "\$INSTDIR\\${app.id}.ico"
+    WriteRegStr HKCU "${uninstallKey}" "InstallLocation" "\$INSTDIR"
+    WriteRegStr HKCU "${uninstallKey}" "UninstallString" '"\$INSTDIR\\uninstall.exe"'
+    WriteRegStr HKCU "${uninstallKey}" "QuietUninstallString" '"\$INSTDIR\\uninstall.exe" /S'
+    WriteRegDWORD HKCU "${uninstallKey}" "NoModify" 1
+    WriteRegDWORD HKCU "${uninstallKey}" "NoRepair" 1
+SectionEnd
+
+Function StartApp
+    ExecShell "" "\$SMPROGRAMS\\${app.name}.lnk"
+FunctionEnd
+
+Function DesktopShortcut
+    CreateShortcut "\$DESKTOP\\${app.name}.lnk" "\${TARGET}" '\${ARGUMENTS}' "\${ICON}"
+FunctionEnd
+
+Section "Uninstall"
+    Delete "\$SMPROGRAMS\\${app.name}.lnk"
+    Delete "\$DESKTOP\\${app.name}.lnk"
+    ; only what the installer put there: the folder may have been chosen by hand and hold other files
+    RMDir /r "\$INSTDIR\\lib"
+    RMDir /r "\$INSTDIR\\runtime"
+    Delete "\$INSTDIR\\${app.id}.ico"
+    Delete "\$INSTDIR\\uninstall.exe"
+    RMDir "\$INSTDIR"
+    DeleteRegKey HKCU "${uninstallKey}"
+SectionEnd
+""", 'UTF-8')
         exportDir.mkdirs()
         project.delete output
-        // --unique-id: a new build unpacks again instead of using an older version from the cache
-        run([packer.path, 'pack', '--arch', 'windows-x64', '--hidden', '--unique-id', '--prefix', app.id,
-             '--input-dir', dir.path, '--exec', "${app.fileName}.cmd", '--output', output.path])
+        run(['makensis', '-V2', '-INPUTCHARSET', 'UTF8', script.path], dir)
     }
 }
 
@@ -404,8 +587,8 @@ tasks.register('appImage') {
         def tool = onPath ?: appImageTool.get().asFile
         if (!tool.exists()) {
             logger.lifecycle("Downloading appimagetool to ${tool}")
-            download('https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage',
-                    tool)
+            download('https://github.com/AppImage/appimagetool/releases/download/continuous/' +
+                    'appimagetool-x86_64.AppImage', tool)
             tool.setExecutable(true)
         }
         execOperations.exec {
@@ -487,14 +670,18 @@ tasks.register('export') {
     group = 'distribution'
     description = 'Builds the standalone versions and the minimal zips for Linux, Windows and macOS.'
     dependsOn 'exportLinux', 'exportWindows', 'exportMacArm64', 'exportMacX64', 'exportMinimal'
+    if (portableApp) dependsOn 'exportWindowsPortable'
 }
 
 /** The finished files per classifier, for projects that publish them. */
 ext.desktopExports = platforms.collectEntries { platform, p ->
-    def standalone = [linuxX64: 'exportLinux', windowsX64: 'exportWindows'][platform] ?: "export${platform.capitalize()}"
+    def standalone = [linuxX64: 'exportLinux', windowsX64: 'exportWindows'][platform] ?:
+            "export${platform.capitalize()}"
     def extension = [linuxX64: 'AppImage', windowsX64: 'exe'][platform] ?: 'zip'
-    [(p.label): [task: standalone, extension: extension,
-                 file: new File(exportDir, "${app.fileName}-${appVersion}-${p.label}.${extension}")],
+    def classifier = platform == 'windowsX64' ? "${p.label}-setup".toString() : p.label
+    [(classifier): [task: standalone, extension: extension,
+                 file: new File(exportDir, "${app.fileName}-${appVersion}-${classifier}.${extension}")],
      ("${p.label}-minimal".toString()): [task: "export${platform.capitalize()}Minimal", extension: 'zip',
                  file: new File(exportDir, "${app.fileName}-${appVersion}-${p.label}-minimal.zip")]]
-}
+} + (portableApp ? ['windows-x64-portable': [task: 'exportWindowsPortable', extension: 'zip',
+        file: new File(exportDir, "${app.fileName}-${appVersion}-windows-x64-portable.zip")]] : [:])

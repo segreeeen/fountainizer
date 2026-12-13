@@ -434,6 +434,10 @@
     -fx-background-insets: 0, 0 0 1 0;
 }
 
+.window-header-left {
+    -fx-padding: 0 0 0 8;
+}
+
 .window-header .menu-bar {
     -fx-background-color: transparent;
     -fx-padding: 0 0 0 4;

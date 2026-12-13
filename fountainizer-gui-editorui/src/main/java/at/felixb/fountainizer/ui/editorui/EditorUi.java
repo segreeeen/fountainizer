@@ -25,6 +25,7 @@ public class EditorUi extends Application {
     @Override
     public void start(Stage stage) {
         EditorFonts.load();
+        AppIcon.install();
         workspace = new Workspace(getHostServices()::showDocument);
         EditorWindow window = workspace.firstWindow(stage);
         if (!workspace.restoreLastSession(window)) {

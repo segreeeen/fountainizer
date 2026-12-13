@@ -1,6 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.preview;
 
 import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
+import at.felixb.fountainizer.ui.editorui.settings.EditorHome;
 import at.felixb.fountainizer.ui.editorui.theme.Palette;
 import at.felixb.fountainizer.ui.editorui.theme.PaletteRole;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
@@ -67,6 +68,7 @@ public final class HtmlPreview {
     };
 
     public HtmlPreview() {
+        engine.setUserDataDirectory(EditorHome.webData().toFile());
         webView.setContextMenuEnabled(false);
         listenToTheUser();
         Theme.paletteProperty().addListener(new WeakChangeListener<>(paletteListener));
