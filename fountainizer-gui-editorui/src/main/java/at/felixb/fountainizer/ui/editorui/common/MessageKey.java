@@ -471,7 +471,26 @@ public enum MessageKey {
     PERMISSION_MICROPHONE("permission.microphone"),
     PERMISSION_FILES("permission.files"),
     PERMISSION_EDIT("permission.edit"),
-    PERMISSION_UNKNOWN("permission.unknown");
+    PERMISSION_UNKNOWN("permission.unknown"),
+    UPDATE_TITLE("update.title"),
+    UPDATE_HEADER("update.header"),
+    UPDATE_HEADER_SNAPSHOT("update.header.snapshot"),
+    UPDATE_TEXT("update.text"),
+    UPDATE_DOWNLOAD("update.download"),
+    UPDATE_LATER("update.later"),
+    UPDATE_SKIP("update.skip"),
+    SETTINGS_UPDATES("settings.updates"),
+    SETTINGS_UPDATES_CHECK("settings.updates.check"),
+    SETTINGS_UPDATES_CHECK_NOTE("settings.updates.check.note"),
+    SETTINGS_UPDATES_SNAPSHOTS("settings.updates.snapshots"),
+    SETTINGS_UPDATES_SNAPSHOTS_NOTE("settings.updates.snapshots.note"),
+    SETTINGS_UPDATES_CHECK_NOW("settings.updates.checkNow"),
+    SETTINGS_UPDATES_ASKING("settings.updates.asking"),
+    SETTINGS_UPDATES_FOUND("settings.updates.found"),
+    SETTINGS_UPDATES_UP_TO_DATE("settings.updates.upToDate"),
+    SETTINGS_UPDATES_FAILED("settings.updates.failed"),
+    SETTINGS_UPDATES_RUNNING("settings.updates.running"),
+    SETTINGS_UPDATES_NOT_DOWNLOADED("settings.updates.notDownloaded");
 
     private final String key;
 

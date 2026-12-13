@@ -41,6 +41,18 @@ test {
     useJUnitPlatform()
 }
 
+// The editor reads its version from the manifest, to tell whether a newer one is out. A snapshot also gets the time
+// it was built, as all snapshots of a version have the same number; so its jar is built anew every time.
+jar {
+    manifest {
+        attributes('Implementation-Title': 'Fountainizer Editor', 'Implementation-Version': project.version)
+        if (project.version.toString().endsWith('-SNAPSHOT')) {
+            def built = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+            attributes('Fountainizer-Built': built.toString())
+        }
+    }
+}
+
 // With "gradle checkExample", the test task installs the example plugin in the editor and tests it there
 // (ExamplePluginTest), and only that. The plugin is built in its own folder first, like a plugin outside the
 // repository. Other runs leave the test out. The standard test task is used, as only it runs on the module path.
@@ -75,6 +87,8 @@ ext.desktopApp = [
         exportDir     : layout.buildDirectory.dir('export/files').get().asFile,
         // settings, backups, plugins and web data next to the portable version instead of in ~/.fountainizer
         portableOptions: ['-Dfountainizer.home="{data}"'],
+        // tells the editor which download it is, so it offers the same kind when a newer version is out
+        installProperty: 'fountainizer.install',
 ]
 apply from: rootProject.file('gradle/desktop-export.gradle')
 

@@ -15,6 +15,8 @@
 //   portableOptions optional: Java options for the portable Windows version that move the app's own files next to
 //                   it; {data} stands for the folder data\ beside the app. Only an app that gives them gets a portable
 //                   version: without them it would write its files into the user's folders after all.
+//   installProperty optional: name of a system property that every start script sets to the download it belongs to:
+//                   setup, portable, appimage, mac or minimal
 //
 // ./gradlew <project>:export writes these files into exportDir:
 //   standalone, with their own Java runtime:
@@ -51,6 +53,10 @@ def launchModule = "${app.mainModule}/${app.mainClass}"
 def nativeAccess = '--enable-native-access=' +
         app.javafxModules.findAll { it in ['graphics', 'media', 'web'] }.collect { "javafx.$it" }.join(',')
 def javaOptions = [nativeAccess, '--sun-misc-unsafe-memory-access=allow']
+// the Java option that names the download of a start script, if the app wants it: installed('setup')
+def installed = { String kind -> app.installProperty ? "-D${app.installProperty}=${kind}" : '' }
+// the Java options of a start script of that download, separated by spaces
+def optionsOf = { String kind -> (javaOptions + [installed(kind)]).findAll { it }.join(' ') }
 
 interface DesktopExportServices {
     @Inject
@@ -295,7 +301,7 @@ if (portableApp) tasks.register('exportWindowsPortable') {
                 '@echo off',
                 // Java does not create the folder for temporary files itself
                 'if not exist "%~dp0data\\temp" mkdir "%~dp0data\\temp"',
-                "start \"\" \"%~dp0runtime\\bin\\javaw.exe\" ${javaOptions.join(' ')} ${portable.join(' ')} " +
+                "start \"\" \"%~dp0runtime\\bin\\javaw.exe\" ${optionsOf('portable')} ${portable.join(' ')} " +
                         "--module-path \"%~dp0lib\" --module ${launchModule} %*",
                 ''].join('\r\n')
         zipFolder(dir, folder, output)
@@ -320,7 +326,7 @@ tasks.register('exportWindows') {
 
         // The shortcuts start javaw of the bundled runtime directly: no window of a console, and no program of its
         // own that Windows would have to trust.
-        def arguments = "${javaOptions.join(' ')} --module-path \"\$INSTDIR\\lib\" --module ${launchModule}"
+        def arguments = "${optionsOf('setup')} --module-path \"\$INSTDIR\\lib\" --module ${launchModule}"
         def uninstallKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${app.id}"
         def script = new File(dir, 'installer.nsi')
         script.setText("""Unicode true
@@ -438,7 +444,7 @@ SectionEnd
 # Starts ${app.name} with the Java runtime inside the app.
 CONTENTS="\$(cd "\$(dirname "\$0")/.." && pwd)"
 exec "\$CONTENTS/runtime/bin/java" -Xdock:name="${app.name}" -Xdock:icon="\$CONTENTS/Resources/${app.id}.icns" \\
-    ${javaOptions.join(' ')} --module-path "\$CONTENTS/lib" --module ${launchModule} "\$@"
+    ${optionsOf('mac')} --module-path "\$CONTENTS/lib" --module ${launchModule} "\$@"
 """
             launcher.setExecutable(true, false)
 
@@ -528,7 +534,7 @@ tasks.register('appImageDir') {
         def options = javaOptions.findAll { option ->
             !(option.startsWith('--sun-misc-unsafe-memory-access') && javaMajor < 23) &&
                     !(option.startsWith('--enable-native-access') && javaMajor < 22)
-        }
+        } + [installed('appimage')].findAll { it }
         // Desktop integration: GNOME and others take the name and icon of a window from a .desktop file whose
         // StartupWMClass matches the window class (JavaFX uses the main class name). The one inside the AppImage
         // is not visible to them, so the start script installs it for the current user, pointing to the AppImage.
@@ -640,7 +646,7 @@ platforms.each { platform, p ->
                         '@echo off',
                         'set "JAVAW=javaw"',
                         'if defined JAVA_HOME set "JAVAW=%JAVA_HOME%\\bin\\javaw.exe"',
-                        "start \"\" \"%JAVAW%\" ${javaOptions.join(' ')} --module-path \"%~dp0..\\lib\" " +
+                        "start \"\" \"%JAVAW%\" ${optionsOf('minimal')} --module-path \"%~dp0..\\lib\" " +
                                 "--module ${launchModule} %*",
                         ''].join('\r\n')
             } else {
@@ -651,7 +657,7 @@ platforms.each { platform, p ->
 HERE="\$(cd "\$(dirname "\$0")" && pwd)"
 JAVA=java
 [ -n "\$JAVA_HOME" ] && JAVA="\$JAVA_HOME/bin/java"
-exec "\$JAVA" ${dock}${javaOptions.join(' ')} --module-path "\$HERE/../lib" --module ${launchModule} "\$@"
+exec "\$JAVA" ${dock}${optionsOf('minimal')} --module-path "\$HERE/../lib" --module ${launchModule} "\$@"
 """
                 script.setExecutable(true, false)
             }
