@@ -107,6 +107,8 @@ public final class ScriptEditor {
             System::nanoTime);
     /** The version of the text: each step of changes counts one up. */
     private long version;
+    /** The changes being tried out ({@link #tryOut}); null while none are. */
+    private Trial trial;
     /** Where the next changes come from; {@link ChangeOrigin#TYPED} unless set for a while ({@link #changing}). */
     private ChangeOrigin origin = ChangeOrigin.TYPED;
     /** The plugin the next changes come from, if {@link #origin} is one of a plugin. */
@@ -466,6 +468,7 @@ public final class ScriptEditor {
         @Override
         public void undo() {
             if (isEditable()) {
+                takeBackTrial(); // the steps fit the text without the changes tried out
                 undoHistory.undo();
             }
         }
@@ -473,6 +476,7 @@ public final class ScriptEditor {
         @Override
         public void redo() {
             if (isEditable()) {
+                takeBackTrial();
                 undoHistory.redo();
             }
         }
@@ -743,6 +747,9 @@ public final class ScriptEditor {
         anchors.removeIf(TextAnchor::isReleased);
         anchors.forEach(anchor -> anchor.move(step));
         redrawLinesAndBackgrounds();
+        if (trial != null) {
+            trial.changed(step); // before the history: changes that stay must be known to it first
+        }
         undoHistory.changed(step);
         if (provisional != null) {
             provisional.textChanged(step.origin());
@@ -1109,6 +1116,113 @@ public final class ScriptEditor {
             change.replaceText(places.get(i).start(), places.get(i).end(), replacement);
         }
         change.commit();
+    }
+
+    /**
+     * Starts trying out changes ({@link Trial}), after taking back those tried out before. Empty if the script may
+     * not be changed.
+     *
+     * @param interrupted runs on the JavaFX thread, after the event at hand, when something else changes the text while
+     *                    the trial runs, or the editor takes the changes back itself (undo, redo, another trial)
+     */
+    public Optional<Trial> tryOut(Runnable interrupted) {
+        if (!isEditable()) {
+            return Optional.empty();
+        }
+        takeBackTrial();
+        trial = new Trial(Objects.requireNonNull(interrupted));
+        return Optional.of(trial);
+    }
+
+    /** Takes back the changes tried out, for undo, redo or another trial; whoever tried them out is told. */
+    private void takeBackTrial() {
+        Trial ending = trial;
+        if (ending != null) {
+            ending.takeBack();
+            Platform.runLater(ending.interrupted);
+        }
+    }
+
+    /**
+     * Changes tried out, such as a character renamed while its new name is typed. They are in the text like any
+     * other change, but they are no step to undo: {@link #takeBack()} takes them back as a whole, and what is to
+     * stay is then made as a change of its own. Undo and redo take them back first.
+     * <p>
+     * If something else changes the text while they are there (a plugin, changes from elsewhere), the trial is
+     * interrupted: it takes no more changes, the history moves its steps through those tried out, and taking them
+     * back moves them through what came since.
+     */
+    public final class Trial {
+
+        /** Every change tried out, in the order they were made. */
+        private final List<TextChange> made = new ArrayList<>();
+        private final Runnable interrupted;
+        /** The version of the text after the last change tried out. */
+        private long madeOn = version;
+        private boolean wasInterrupted;
+
+        private Trial(Runnable interrupted) {
+            this.interrupted = interrupted;
+            history.hold(this, madeOn);
+        }
+
+        /** Whether it takes changes: neither taken back nor interrupted. */
+        public boolean isRunning() {
+            return trial == this && !wasInterrupted;
+        }
+
+        /** Makes {@code edits} (in the order of the text, not overlapping); nothing if it no longer runs. */
+        public void change(List<CharacterRenaming.Edit> edits) {
+            if (!isRunning() || edits.isEmpty()) {
+                return;
+            }
+            changing(ChangeOrigin.TRIAL, Optional.empty(), () -> {
+                var change = codeArea.createMultiChange(edits.size());
+                for (int i = edits.size() - 1; i >= 0; i--) { // from the end: the places before keep their positions
+                    change.replaceText(edits.get(i).start(), edits.get(i).end(), edits.get(i).replacement());
+                }
+                change.commit();
+            });
+        }
+
+        /** Takes back every change tried out and ends the trial; nothing if it has ended. */
+        public void takeBack() {
+            if (trial != this) {
+                return;
+            }
+            trial = null;
+            List<Splice> back = new ArrayList<>(made.size());
+            for (int i = made.size() - 1; i >= 0; i--) { // the last first
+                back.add(Splice.of(made.get(i).inverse()));
+            }
+            try {
+                if (back.isEmpty()) {
+                    return;
+                }
+                if (wasInterrupted) {
+                    applyRemote(madeOn, back, Optional.empty());
+                } else {
+                    changing(ChangeOrigin.TRIAL, Optional.empty(), () -> make(back));
+                }
+            } catch (IllegalArgumentException replaced) {
+                // the whole text was replaced meanwhile (a file opened again): nothing of the trial is left
+            } finally {
+                history.release(this);
+            }
+        }
+
+        /** A step of changes was made in the text while the trial is there. */
+        private void changed(ChangeSet step) {
+            if (step.origin() == ChangeOrigin.TRIAL) {
+                made.addAll(step.changes());
+                madeOn = step.version();
+                history.hold(this, madeOn);
+            } else if (!wasInterrupted) {
+                wasInterrupted = true;
+                undoHistory.keptAsFromElsewhere(made);
+                Platform.runLater(interrupted);
+            }
+        }
     }
 
     /**

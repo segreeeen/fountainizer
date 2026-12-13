@@ -18,5 +18,10 @@ public enum ChangeOrigin {
      * What the editor writes into the script when it is saved, such as the plugins it uses: part of saving, so no
      * step of its own to undo; the steps before it stay.
      */
-    SAVE
+    SAVE,
+    /**
+     * Changes tried out, such as a character renamed while its new name is typed: no step to undo, and taken back as
+     * a whole before they count ({@link ScriptEditor.Trial}).
+     */
+    TRIAL
 }

@@ -950,14 +950,31 @@ darauf **klappt die Figur auf** (▾); darunter stehen Eingabefelder:
   nicht gedruckt und bleibt gültiges Fountain. **Im Editor ist der Block nicht zu sehen:** Beim Öffnen nimmt der
   Editor ihn aus dem Text und hält die Angaben selbst; beim Speichern (auch in Sicherungen und Versionen, 4.7) und
   für Vorschau und Druck hängt er ihn wieder an. Die Angaben bearbeitet man nur hier.
-- Eine Änderung wird übernommen, wenn man das Feld verlässt oder (einzeilig) Enter drückt; das Skript gilt dann als
-  geändert. Escape stellt den Wert vor der Änderung wieder her. Strg+Z im Text macht Änderungen der Angaben nicht
-  rückgängig, sie stehen ja nicht im Text.
+- Eine Änderung (außer beim Namen, unten) wird übernommen, wenn man das Feld verlässt oder (einzeilig) Enter drückt;
+  das Skript gilt dann als geändert. Escape stellt den Wert vor der Änderung wieder her. Strg+Z im Text macht
+  Änderungen der Angaben nicht rückgängig, sie stehen ja nicht im Text.
 - Ein leeres Feld steht nicht im Block. Ist alles leer, verschwindet die Figur aus dem Block, ist er leer, der Block.
 - Der **Filter** (4.27) findet Figuren auch nach ihren Eigenschaften.
 
-**Umbenennen:** Ein neuer Name im Feld „Name“ (bei Enter oder beim Verlassen) wird im ganzen Skript übernommen, als
-ein Schritt zum Rückgängigmachen:
+**Umbenennen:** Der Name ist **gesperrt**: Das Feld ist grau, daneben steht ein geschlossenes Schloss.
+
+- Ein Klick auf das Schloss **entsperrt** ihn: Das Schloss geht auf, der Cursor steht im Feld, der Name ist markiert.
+  Jeder getippte Name steht **sofort im ganzen Skript**: in den Figurenzeilen unten, im Editor, in der Vorschau und
+  bei den Takes. Die Liste der Figuren bleibt dabei, wie sie ist, damit das Feld bei seiner Figur bleibt.
+- Geändert werden dabei genau die Zeilen dieser Figur, wie sie beim Entsperren waren: Heißt ein Name unterwegs wie
+  eine andere Figur (BOB auf dem Weg von JIM zu BOBBY), bleiben deren Zeilen, wie sie sind. Ist das Feld leer, bleibt
+  im Skript der letzte Name stehen.
+- **Schloss zu oder Enter** übernimmt den Namen, als ein Schritt zum Rückgängigmachen (unten). Das Feld wird wieder
+  grau.
+- **Esc oder ein Klick woanders** (im Editor, in der Liste, in einem anderen Bereich) stellt alles wieder her, wie es
+  vor dem Entsperren war, im Skript und im Feld, und sperrt den Namen. Ein Wechsel in ein anderes Fenster oder
+  Programm zählt nicht als Klick woanders. Ebenso, wenn sich der Text unterwegs anders ändert (ein Plugin, Rückgängig
+  über das Menü).
+- Solange der Name entsperrt ist, ist nichts davon ein Schritt zum Rückgängigmachen; ist er wiederhergestellt, ist auch
+  der Verlauf wie vorher, Wiederholen eingeschlossen.
+- Kann das Skript nur gelesen werden, lässt sich das Schloss nicht öffnen.
+
+Übernommen wird der neue Name im ganzen Skript, als ein Schritt zum Rückgängigmachen:
 
 - Geändert werden nur **Figurenzeilen**: der Name über jedem Dialog dieser Figur, mit Zusatz („ROBERT (V.O.)“ wird
   „BOB (V.O.)“), in Gruppen („ROBERT + ALICE“), mit `@` oder `^` (Doppeldialog), und der volle Name in Zeilen mit

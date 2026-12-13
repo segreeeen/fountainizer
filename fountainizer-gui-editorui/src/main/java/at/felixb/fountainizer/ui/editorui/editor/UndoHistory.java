@@ -26,6 +26,9 @@ import java.util.function.Supplier;
  * the text as it is now; for the steps below them, the changes are kept with the step above and moved on to them
  * when they come to the top.
  * <p>
+ * Changes tried out ({@link ChangeOrigin#TRIAL}) are left out altogether: the editor takes them back before anything
+ * else changes the text, so the steps fit the text again.
+ * <p>
  * The editor tells it of every step of changes ({@link #changed}); it forgets everything when the whole text is
  * replaced ({@link ChangeOrigin#LOAD}). Used on the JavaFX thread only.
  */
@@ -90,7 +93,18 @@ final class UndoHistory {
                 forget();
             }
             case REMOTE, SAVE -> moveThrough(step.changes()); // not the user's: no pause ends with it
+            case TRIAL -> {
+                // taken back before anything else changes the text, or handed over as changes from elsewhere
+            }
         }
+    }
+
+    /**
+     * Changes tried out ({@link ChangeOrigin#TRIAL}) stay in the text after all, because something else changed it
+     * meanwhile: the steps are moved through them as through changes from elsewhere.
+     */
+    void keptAsFromElsewhere(List<TextChange> changes) {
+        moveThrough(changes);
     }
 
     /** Whether the last change came less than the pause ago; from now on, this change is the last. */

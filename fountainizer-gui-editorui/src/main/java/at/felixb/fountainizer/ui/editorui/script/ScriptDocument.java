@@ -24,6 +24,7 @@ import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.print.ScriptProperties;
 import at.felixb.fountainizer.ui.editorui.settings.EditorAction;
 import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
+import at.felixb.fountainizer.ui.editorui.text.LineDiff;
 import at.felixb.fountainizer.ui.editorui.text.LineTypes;
 import at.felixb.fountainizer.ui.editorui.text.PlaceholderName;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
@@ -610,9 +611,80 @@ public final class ScriptDocument {
         return view.editor();
     }
 
-    /** Line types by line, from the newest parse (it may be of the text before the last change). */
+    /**
+     * Line types by line, from the newest parse (it may be of the text before the last change). Right after a live
+     * renaming is taken back, those of the text it began with, which is the text again.
+     */
     public Map<Integer, LineType> lineTypes() {
+        if (takenBack != null && takenBack.version() == view.editor().version()) {
+            return takenBack.types();
+        }
         return LineTypes.of(view.parsed().content());
+    }
+
+    /** The line types of the text a live renaming gave back, and the version of the text then. */
+    private record TakenBack(Map<Integer, LineType> types, long version) {
+    }
+
+    /** What the last live renaming taken back gave back; null for none. */
+    private TakenBack takenBack;
+
+    /**
+     * Starts renaming the character {@code name} while its new name is typed ({@link LiveRename}). Empty if the
+     * script may not be changed.
+     *
+     * @param interrupted runs when something else changes the text meanwhile; the renaming is over then
+     */
+    public Optional<LiveRename> renameLive(String name, Runnable interrupted) {
+        Map<Integer, LineType> types = lineTypes();
+        String text = editorText();
+        return view.editor().tryOut(interrupted)
+                .map(trial -> new LiveRename(trial, text, types, Set.of(FountainizerBlock.key(name))));
+    }
+
+    /**
+     * A character renamed while its new name is typed: each name {@link #show shown} goes into its character lines
+     * at once, so the editor, the preview and the takes show it. It is worked out from the text as it was when the
+     * renaming began, so the lines stay those of this character, even if a name typed on the way is that of another.
+     * <p>
+     * Nothing of it is a step to undo. {@link #takeBack()} gives the text back as it was; the new name is then given
+     * with {@link #renameCharacters}, as one step with the details and the options.
+     */
+    public final class LiveRename {
+
+        private final ScriptEditor.Trial trial;
+        private final String text;
+        private final Map<Integer, LineType> types;
+        private final Set<String> keys;
+
+        private LiveRename(ScriptEditor.Trial trial, String text, Map<Integer, LineType> types, Set<String> keys) {
+            this.trial = trial;
+            this.text = text;
+            this.types = types;
+            this.keys = keys;
+        }
+
+        /** Whether names can still be shown: neither taken back nor interrupted. */
+        public boolean isRunning() {
+            return trial.isRunning();
+        }
+
+        /** Shows {@code name} (as {@link CharacterRenaming#cleaned}, not empty) in the character lines. */
+        public void show(String name) {
+            if (isRunning()) {
+                String renamed = CharacterRenaming.applied(text, CharacterRenaming.edits(text, types, keys, name));
+                trial.change(LineDiff.edits(editorText(), renamed));
+            }
+        }
+
+        /** Gives the text back as it was when the renaming began, and ends it. */
+        public void takeBack() {
+            boolean wasRunning = trial.isRunning();
+            trial.takeBack();
+            if (wasRunning) {
+                takenBack = new TakenBack(types, view.editor().version());
+            }
+        }
     }
 
     /**

@@ -49,6 +49,15 @@ public final class CharacterRenaming {
         return edits;
     }
 
+    /** {@code text} with {@code edits} made (in the order of the text, not overlapping). */
+    public static String applied(String text, List<Edit> edits) {
+        StringBuilder changed = new StringBuilder(text);
+        for (int i = edits.size() - 1; i >= 0; i--) { // from the end: the places before keep their positions
+            changed.replace(edits.get(i).start(), edits.get(i).end(), edits.get(i).replacement());
+        }
+        return changed.toString();
+    }
+
     /** The changes of one character line that gives the names at {@code places} the name {@code to}. */
     private static List<Edit> lineEdits(String content, int offset, List<Place> places, String to) {
         int nameStart = firstNonWhitespace(content);
