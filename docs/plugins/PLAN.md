@@ -192,7 +192,7 @@ prüfen das Ergebnis im Editor. Es ist so kommentiert, dass ein Autor es als Vor
 **Fertig, wenn:** Jede Zeile in 10.1 und 10.2 ist abgedeckt, die Anleitung ist da, die API trägt die Version 1.0.
 
 **Abgeschlossen** am 13. 12. 2026: Version 1.0.0 von API, Plugin-API, Editor und Gradle-Plugin liegt im Nexus,
-`pluginApiBaseline=1.0.0` ist gesetzt, weiter geht es mit 1.1.0-SNAPSHOT. Damit sind alle Phasen fertig.
+`pluginApiBaseline=1.0.0` ist gesetzt, weiter geht es mit 1.0.1-SNAPSHOT. Damit sind alle Phasen fertig.
 
 ## 4. Danach
 
