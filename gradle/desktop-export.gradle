@@ -16,7 +16,9 @@
 //                   it; {data} stands for the folder data\ beside the app. Only an app that gives them gets a portable
 //                   version: without them it would write its files into the user's folders after all.
 //   installProperty optional: name of a system property that every start script sets to the download it belongs to:
-//                   setup, portable, appimage, mac or minimal
+//                   setup, portable, appimage, mac, minimal, rpm or deb
+//   fileType        optional: the type of the app's files for the Linux packages, as
+//                   [mime: 'text/x-fountain', comment: 'Fountain screenplay', patterns: ['*.fountain']]
 //
 // ./gradlew <project>:export writes these files into exportDir:
 //   standalone, with their own Java runtime:
@@ -618,6 +620,182 @@ tasks.register('exportLinux') {
             rename { output.name }
         }
         output.setExecutable(true, false)
+    }
+}
+
+// ---- Linux packages: rpm and deb, with the runtime of the AppImage ---------------------------------------------------
+// ./gradlew <project>:exportRpm and :exportDeb write <fileName>-<version>-linux-x86_64.rpm and -linux-amd64.deb into
+// exportDir. They install the app to /opt/<id>, a start script to /usr/bin/<id>, the desktop file, the icon and, with
+// fileType, the type of the app's files. exportRpm needs rpmbuild; exportDeb only tar and ar. Neither belongs to
+// export: the packages are meant for package sources that hold releases only.
+
+/** The package version: rpm and deb do not allow "-" in it, and "~" sorts a snapshot before its release. */
+def packageVersion = appVersion.replace('-', '~')
+
+/**
+ * The system libraries the native code of the runtime and of JavaFX needs, by package format. The media plugins for
+ * the FFmpeg of the system are left out: JavaFX picks one that fits, if any, and plays without them otherwise.
+ */
+def packageRequires = [
+        rpm: ['libgtk-3.so.0()(64bit)', 'libXtst.so.6()(64bit)', 'libXxf86vm.so.1()(64bit)', 'libGL.so.1()(64bit)',
+              'libasound.so.2()(64bit)', 'libfontconfig.so.1()(64bit)', 'libfreetype.so.6()(64bit)'],
+        deb: ['libgtk-3-0t64 | libgtk-3-0', 'libxtst6', 'libxxf86vm1', 'libgl1', 'libasound2t64 | libasound2',
+              'libfontconfig1', 'libfreetype6'],
+]
+
+/** Fills root with what a package installs; the start script tells the app it was installed as kind. */
+def packageRoot = { File root, String kind ->
+    project.delete root
+    def home = new File(root, "opt/${app.id}")
+    project.copy { from appDir.map { it.dir('usr/runtime') }; into new File(home, 'runtime') }
+    project.copy { from appDir.map { it.dir('usr/lib') }; into new File(home, 'lib') }
+    def launcher = new File(root, "usr/bin/${app.id}")
+    launcher.parentFile.mkdirs()
+    launcher.text = """#!/bin/sh
+# Starts ${app.name} with the Java runtime of its package.
+exec /opt/${app.id}/runtime/bin/java ${optionsOf(kind)} \\
+    --module-path /opt/${app.id}/lib --module ${launchModule} "\$@"
+"""
+    launcher.setExecutable(true, false)
+    def mime = app.fileType ? "MimeType=${app.fileType.mime};\n" : ''
+    def desktop = new File(root, "usr/share/applications/${app.id}.desktop")
+    desktop.parentFile.mkdirs()
+    desktop.text = """[Desktop Entry]
+Type=Application
+Name=${app.name}
+Comment=${app.comment}
+Exec=${app.id} %f
+Icon=${app.id}
+Categories=Office;
+Terminal=false
+StartupWMClass=${app.mainClass}
+${mime}"""
+    [64, 128, 256, 512].each { size ->
+        def icon = new File(root, "usr/share/icons/hicolor/${size}x${size}/apps/${app.id}.png")
+        icon.parentFile.mkdirs()
+        icon.bytes = scaledIcon(size)
+    }
+    if (app.fileType) {
+        def types = new File(root, "usr/share/mime/packages/${app.id}.xml")
+        types.parentFile.mkdirs()
+        types.text = """<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="${app.fileType.mime}">
+    <comment>${app.fileType.comment}</comment>
+    <sub-class-of type="text/plain"/>
+${app.fileType.patterns.collect { "    <glob pattern=\"${it}\"/>" }.join('\n')}
+  </mime-type>
+</mime-info>
+"""
+    }
+}
+
+/** What the system does after installing or removing a package: the menu, the icons and the file types anew. */
+def packageScript = '''#!/bin/sh
+command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true
+command -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true
+'''
+
+tasks.register('exportRpm') {
+    group = 'distribution'
+    description = 'Builds the rpm for Linux x86_64 (own Java runtime; needs rpmbuild).'
+    dependsOn 'appImageDir'
+    def output = new File(exportDir, "${app.fileName}-${appVersion}-linux-x86_64.rpm")
+    inputs.dir(appDir)
+    outputs.file(output)
+    doLast {
+        def top = layout.buildDirectory.dir('linux-packages/rpm').get().asFile
+        project.delete top
+        def root = new File(top, 'root')
+        packageRoot(root, 'rpm')
+        def spec = new File(top, "${app.id}.spec")
+        // scriptlets without the #! line: rpm runs them with /bin/sh
+        def scriptlet = packageScript.readLines().drop(1).join('\n')
+        spec.text = """Name: ${app.id}
+Version: ${packageVersion}
+Release: 1
+Summary: ${app.comment}
+License: GPL-2.0-only
+URL: https://segreeeen.github.io/fountainizer/
+BuildArch: x86_64
+AutoReqProv: no
+${packageRequires.rpm.collect { "Requires: ${it}" }.join('\n')}
+
+# the runtime comes finished from jlink: nothing is stripped, compressed or checked again
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+%global __brp_check_rpaths %{nil}
+%global _build_id_links none
+%global source_date_epoch_from_changelog 0
+
+%description
+${app.name}: ${app.comment}. Brings its own Java runtime.
+
+%install
+cp -a ${root.path}/. %{buildroot}/
+
+%post
+${scriptlet}
+
+%postun
+${scriptlet}
+
+%files
+/opt/${app.id}
+/usr/bin/${app.id}
+/usr/share/applications/${app.id}.desktop
+/usr/share/icons/hicolor/*/apps/${app.id}.png
+${app.fileType ? "/usr/share/mime/packages/${app.id}.xml" : ''}
+"""
+        run(['rpmbuild', '-bb', '--quiet', '--define', "_topdir ${top}/build", spec.path])
+        exportDir.mkdirs()
+        def built = fileTree("${top}/build/RPMS").matching { include '**/*.rpm' }.singleFile
+        project.copy { from built; into exportDir; rename { output.name } }
+    }
+}
+
+tasks.register('exportDeb') {
+    group = 'distribution'
+    description = 'Builds the deb for Linux amd64 (own Java runtime; needs tar and ar).'
+    dependsOn 'appImageDir'
+    def output = new File(exportDir, "${app.fileName}-${appVersion}-linux-amd64.deb")
+    inputs.dir(appDir)
+    outputs.file(output)
+    doLast {
+        def top = layout.buildDirectory.dir('linux-packages/deb').get().asFile
+        project.delete top
+        def root = new File(top, 'root')
+        packageRoot(root, 'deb')
+        def control = new File(top, 'control')
+        control.mkdirs()
+        long kibibytes = fileTree(root).files.sum { it.length() } / 1024
+        new File(control, 'control').text = """Package: ${app.id}
+Version: ${packageVersion}-1
+Architecture: amd64
+Maintainer: Felix Batusic
+Installed-Size: ${kibibytes}
+Depends: ${packageRequires.deb.join(', ')}
+Section: editors
+Priority: optional
+Homepage: https://segreeeen.github.io/fountainizer/
+Description: ${app.comment}
+ ${app.name}. Brings its own Java runtime.
+"""
+        ['postinst', 'postrm'].each { name ->
+            def script = new File(control, name)
+            script.text = packageScript
+            script.setExecutable(true, false)
+        }
+        new File(top, 'debian-binary').text = '2.0\n'
+        // owned by root, whoever builds it
+        def tar = ['tar', '--owner=0', '--group=0', '--numeric-owner', '--sort=name', '-czf']
+        run(tar + [new File(top, 'control.tar.gz').path, '-C', control.path, '.'])
+        run(tar + [new File(top, 'data.tar.gz').path, '-C', root.path, '.'])
+        exportDir.mkdirs()
+        project.delete output
+        // the order of the members is part of the format
+        run(['ar', 'rc', output.path, 'debian-binary', 'control.tar.gz', 'data.tar.gz'], top)
     }
 }
 

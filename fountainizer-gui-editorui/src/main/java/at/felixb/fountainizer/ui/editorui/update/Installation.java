@@ -16,7 +16,8 @@ import java.util.jar.Manifest;
  * Only an editor whose start script says which download it is looks for newer versions; one started from the build
  * (while developing the editor or a plugin) does not.
  *
- * @param kind    the download: {@code setup}, {@code portable}, {@code appimage}, {@code mac} or {@code minimal}
+ * @param kind    the download: {@code setup}, {@code portable}, {@code appimage}, {@code mac} or {@code minimal}; or
+ *                the Linux package, {@code rpm} or {@code deb}, which the package manager updates
  * @param version the version of the editor
  * @param built   when the editor was built; null if not known
  * @param os      the operating system, as {@code os.name} gives it
@@ -68,6 +69,20 @@ public record Installation(String kind, Version version, Instant built, String o
                         + "&maven.classifier=" + file.classifier() + "&maven.extension=" + file.extension()))
                 .orElse(WEBSITE.resolve((language.getLanguage().equals("de") ? "de/" : "")
                         + (snapshot ? "#snapshot" : "#download")));
+    }
+
+    /** Whether the package manager of the system installed the editor, and updates it. */
+    public boolean fromPackage() {
+        return kind.equals("rpm") || kind.equals("deb");
+    }
+
+    /** The command that updates the editor, if the package manager installed it. */
+    public Optional<String> upgradeCommand() {
+        return Optional.ofNullable(switch (kind) {
+            case "rpm" -> "sudo dnf upgrade fountainizer-editor";
+            case "deb" -> "sudo apt update && sudo apt install --only-upgrade fountainizer-editor";
+            default -> null;
+        });
     }
 
     /** The classifier and extension of the download of this kind, for this system. */

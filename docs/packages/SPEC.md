@@ -13,7 +13,8 @@ Das AppImage und das Minimal-ZIP bleiben wie sie sind.
   oder das ZIP.
 - **Nur x86_64** (rpm: `x86_64`, deb: `amd64`), wie das AppImage.
 - Name des Pakets in beiden Fällen: **`fountainizer-editor`**.
-- Version: die des Releases (`1.0.2`); rpm mit Release `1` (`1.0.2-1`), deb mit Revision `1` (`1.0.2-1`).
+- Version: die des Releases (`1.0.2`); rpm mit Release `1` (`1.0.2-1`), deb mit Revision `1` (`1.0.2-1`). Ein
+  Snapshot, lokal gebaut, bekommt `~` statt `-` (`1.0.2~SNAPSHOT`), so dass er vor seinem Release einsortiert wird.
 
 ## 2. Inhalt der Pakete
 
@@ -26,11 +27,24 @@ JavaFX Web). Sie hängen damit nicht vom Java der Distribution ab.
 | `/opt/fountainizer-editor/lib/` | der Editor und seine Bibliotheken |
 | `/usr/bin/fountainizer-editor` | Startskript: startet die Laufzeit mit dem Modulpfad `lib`, mit denselben Java-Optionen wie die anderen Starter und `-Dfountainizer.install=rpm` bzw. `deb` |
 | `/usr/share/applications/fountainizer-editor.desktop` | Eintrag im Anwendungsmenü, mit `StartupWMClass` wie beim AppImage, `Categories=Office;`, öffnet `.fountain`-Dateien |
-| `/usr/share/icons/hicolor/512x512/apps/fountainizer-editor.png` | das Icon |
+| `/usr/share/icons/hicolor/<größe>/apps/fountainizer-editor.png` | das Icon in 64, 128, 256 und 512 px |
+| `/usr/share/mime/packages/fountainizer-editor.xml` | der Dateityp `text/x-fountain` für `*.fountain` |
 
-**Abhängigkeiten:** nur die Systembibliotheken, die JavaFX braucht (GTK 3, X11-Erweiterungen, ALSA, Schriften). Die
-genaue Liste ergibt sich beim Bauen aus dem, was die nativen Bibliotheken von JavaFX verlangen; sie steht in der
-Paketbeschreibung (rpm: `Requires`, deb: `Depends`).
+Nach dem Installieren und Entfernen frischen die Pakete Menü, Icons und Dateitypen des Systems auf.
+
+**Abhängigkeiten:** nur die Systembibliotheken, die der native Code von Java und JavaFX verlangt:
+
+| | rpm (`Requires`, als Bibliothek, gilt für Fedora, RHEL, openSUSE) | deb (`Depends`) |
+|---|---|---|
+| GTK 3 | `libgtk-3.so.0()(64bit)` | `libgtk-3-0t64 \| libgtk-3-0` |
+| X11 | `libXtst.so.6()(64bit)`, `libXxf86vm.so.1()(64bit)` | `libxtst6`, `libxxf86vm1` |
+| OpenGL | `libGL.so.1()(64bit)` | `libgl1` |
+| Ton | `libasound.so.2()(64bit)` | `libasound2t64 \| libasound2` |
+| Schriften | `libfontconfig.so.1()(64bit)`, `libfreetype.so.6()(64bit)` | `libfontconfig1`, `libfreetype6` |
+
+Die Plugins von JavaFX Media für das FFmpeg des Systems sind keine Abhängigkeit: JavaFX nimmt eines, das passt, und
+spielt sonst ohne. rpm sucht keine weiteren Abhängigkeiten selbst (`AutoReqProv: no`), sonst hielte es die
+Bibliotheken der mitgebrachten Laufzeit für fremde.
 
 Einstellungen, Backups und Plugins liegen wie immer in `~/.fountainizer`; das Paket schreibt nichts außerhalb seiner
 eigenen Pfade. Ein Update oder Entfernen des Pakets lässt sie unberührt.
@@ -49,8 +63,8 @@ Ein eigener **GPG-Schlüssel für die Paketquellen** (nur dafür, nicht für and
 
 | Repository | Format | Einstellungen |
 |---|---|---|
-| `fountainizer-rpm` | Yum (hosted) | Repodata depth 0, Deploy policy: kein Überschreiben |
-| `fountainizer-deb` | Apt (hosted) | Distribution `stable`, der GPG-Schlüssel samt Passphrase |
+| `fountainizer-yum` | Yum (hosted) | Repodata depth 0, Deploy policy: kein Überschreiben |
+| `fountainizer-apt` | Apt (hosted) | Distribution `stable`, der GPG-Schlüssel samt Passphrase |
 
 Beide sind **anonym lesbar**. Schreiben darf nur der Benutzer, mit dem Releases hochgeladen werden.
 
@@ -63,7 +77,7 @@ Die Website hat unter Download einen Abschnitt „Linux-Paketquellen“ mit den 
 ```
 [fountainizer]
 name=Fountainizer
-baseurl=https://nx.felixb.at/repository/fountainizer-rpm/
+baseurl=https://nx.felixb.at/repository/fountainizer-yum/
 enabled=1
 gpgcheck=1
 gpgkey=https://segreeeen.github.io/fountainizer/fountainizer.asc
@@ -79,7 +93,7 @@ sudo dnf install fountainizer-editor
 ```
 sudo install -d /etc/apt/keyrings
 curl -fsSL https://segreeeen.github.io/fountainizer/fountainizer.asc | sudo tee /etc/apt/keyrings/fountainizer.asc >/dev/null
-echo "deb [signed-by=/etc/apt/keyrings/fountainizer.asc] https://nx.felixb.at/repository/fountainizer-deb/ stable main" | sudo tee /etc/apt/sources.list.d/fountainizer.list
+echo "deb [signed-by=/etc/apt/keyrings/fountainizer.asc] https://nx.felixb.at/repository/fountainizer-apt/ stable main" | sudo tee /etc/apt/sources.list.d/fountainizer.list
 sudo apt update && sudo apt install fountainizer-editor
 ```
 
@@ -89,12 +103,15 @@ Die einzelnen Pakete lassen sich auch direkt herunterladen und mit `sudo dnf ins
 ## 6. Bauen und hochladen mit GitHub Actions
 
 - **Gradle:** zwei neue Aufgaben, `exportRpm` und `exportDeb`, die aus derselben Laufzeit und denselben
-  Bibliotheken wie das AppImage die Pakete bauen (`rpmbuild` bzw. `dpkg-deb`). Sie gehören nicht zu `export` und nicht
+  Bibliotheken wie das AppImage die Pakete bauen: das rpm mit `rpmbuild`, das deb mit `tar` und `ar` (ein deb ist ein
+  ar-Archiv aus `debian-binary`, `control.tar.gz` und `data.tar.gz`), so dass es auch auf Fedora ohne dpkg entsteht. Sie gehören nicht zu `export` und nicht
   zu `publish`: Snapshots bekommen keine Pakete.
 - **Release-Workflow:** Im Job `upload` (Environment `nexus-releases`, mit deiner Freigabe) zusätzlich:
-  1. `rpm` installieren, den GPG-Schlüssel aus dem Secret importieren.
-  2. `./gradlew exportRpm exportDeb`, das rpm mit `rpmsign` signieren.
-  3. Das rpm in `fountainizer-rpm` laden (HTTP PUT), das deb in `fountainizer-deb` (HTTP POST). Gibt es die Version
+  1. `rpm` installieren (bringt `rpmbuild` und `rpmsign`).
+  2. `./gradlew exportRpm exportDeb`.
+  3. Den GPG-Schlüssel aus dem Secret in einen eigenen, danach gelöschten GnuPG-Ordner importieren, das rpm mit
+     `rpmsign` signieren und die Signatur mit dem öffentlichen Schlüssel gleich prüfen.
+  4. Das rpm in `fountainizer-yum` laden (HTTP PUT), das deb in `fountainizer-apt` (HTTP POST). Gibt es die Version
      dort schon, bricht der Job ab, ohne etwas zu ersetzen.
 - **Nightly** und **Check** ändern sich nicht.
 
@@ -104,10 +121,12 @@ Die Starter der Pakete geben `-Dfountainizer.install=rpm` bzw. `deb` mit. Für d
 auf eine neue Version (Editor-Spec, Abschnitt „Hinweis auf eine neue Version“):
 
 - Der Dialog sagt statt „Lade die neue Version herunter…“: „Aktualisiere über die Paketverwaltung, mit den übrigen
-  Updates oder mit `sudo dnf upgrade fountainizer-editor` (bzw. `sudo apt update && sudo apt upgrade`).“ Knöpfe:
-  **OK** (fragt beim nächsten Start wieder) und **Diese Version überspringen**; kein „Herunterladen“.
+  Updates oder mit diesem Befehl:“, darunter der Befehl in einem Feld zum Kopieren:
+  `sudo dnf upgrade fountainizer-editor` bzw. `sudo apt update && sudo apt install --only-upgrade fountainizer-editor`.
+  Knöpfe: **Später** (fragt beim nächsten Start wieder) und **Diese Version überspringen**; kein „Herunterladen“.
 - **Entwicklungsversionen** gibt es für diese Arten nicht: Das Häkchen in den Einstellungen ist ausgegraut, mit dem
-  Hinweis „Entwicklungsversionen gibt es als AppImage auf der Website“.
+  Hinweis „Dieser Editor ist als Paket installiert, das nur Releases bekommt. Entwicklungsversionen gibt es auf der
+  Website, als AppImage.“
 - „Jetzt suchen“ in den Einstellungen sagt dasselbe wie der Dialog, ohne Knopf „Herunterladen“.
 
 ## 8. Website

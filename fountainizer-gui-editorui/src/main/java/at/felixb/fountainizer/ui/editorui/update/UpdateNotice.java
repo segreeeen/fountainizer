@@ -13,6 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
@@ -154,11 +155,18 @@ public final class UpdateNotice {
         alert.setHeaderText(offer.snapshot()
                 ? Messages.get(MessageKey.UPDATE_HEADER_SNAPSHOT, offer.version().text(), Date.from(offer.published()))
                 : Messages.get(MessageKey.UPDATE_HEADER, offer.version().text()));
-        alert.setContentText(Messages.get(MessageKey.UPDATE_TEXT, running.version().text()));
         ButtonType download = new ButtonType(Messages.get(MessageKey.UPDATE_DOWNLOAD), ButtonBar.ButtonData.OK_DONE);
         ButtonType later = new ButtonType(Messages.get(MessageKey.UPDATE_LATER), ButtonBar.ButtonData.CANCEL_CLOSE);
         ButtonType skip = new ButtonType(Messages.get(MessageKey.UPDATE_SKIP), ButtonBar.ButtonData.LEFT);
-        alert.getButtonTypes().setAll(download, later, skip);
+        Optional<String> command = running.upgradeCommand();
+        if (command.isPresent()) {
+            // the package manager updates it: the command to copy instead of a download
+            alert.getDialogPane().setContent(upgradeHint(running, command.get()));
+            alert.getButtonTypes().setAll(later, skip);
+        } else {
+            alert.setContentText(Messages.get(MessageKey.UPDATE_TEXT, running.version().text()));
+            alert.getButtonTypes().setAll(download, later, skip);
+        }
         Theme.openAtContentSize(alert);
         Optional<ButtonType> answer = alert.showAndWait();
         if (answer.filter(download::equals).isPresent()) {
@@ -166,6 +174,21 @@ public final class UpdateNotice {
         } else if (answer.filter(skip::equals).isPresent()) {
             asker.execute(() -> SettingsFile.update(settingsFile, Map.of(SKIPPED, offer.name())));
         }
+    }
+
+    /** What to do for a newer version that the package manager installs, with the command to copy. */
+    private static Node upgradeHint(Installation running, String command) {
+        Label text = new Label(Messages.get(MessageKey.UPDATE_TEXT_PACKAGE, running.version().text()));
+        text.setWrapText(true);
+        TextField copy = new TextField(command);
+        copy.setEditable(false);
+        copy.setPrefColumnCount(command.length());
+        return new VBox(DialogParts.SMALL_GAP, text, copy);
+    }
+
+    /** Whether snapshots can be offered at all: not to an editor from a Linux package. */
+    public boolean offersSnapshots() {
+        return installation.map(running -> !running.fromPackage()).orElse(true);
     }
 
     /**
@@ -194,10 +217,13 @@ public final class UpdateNotice {
                 answer.setText(found.isEmpty() ? Messages.get(MessageKey.SETTINGS_UPDATES_FAILED)
                         : offer.map(newer -> Messages.get(MessageKey.SETTINGS_UPDATES_FOUND, newer.version().text()))
                         .orElse(Messages.get(MessageKey.SETTINGS_UPDATES_UP_TO_DATE, running.version().text())));
-                offer.ifPresent(newer -> {
-                    download.setOnAction(click -> browse.accept(newer.download()));
-                    download.setVisible(true);
-                });
+                offer.ifPresent(newer -> running.upgradeCommand().ifPresentOrElse(
+                        command -> answer.setText(Messages.get(MessageKey.SETTINGS_UPDATES_FOUND_PACKAGE,
+                                newer.version().text(), command)),
+                        () -> {
+                            download.setOnAction(click -> browse.accept(newer.download()));
+                            download.setVisible(true);
+                        }));
             }, Platform::runLater);
         });
         HBox row = new HBox(DialogParts.GAP, ask, answer, download);

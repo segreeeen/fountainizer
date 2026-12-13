@@ -89,6 +89,7 @@ ext.desktopApp = [
         portableOptions: ['-Dfountainizer.home="{data}"'],
         // tells the editor which download it is, so it offers the same kind when a newer version is out
         installProperty: 'fountainizer.install',
+        fileType      : [mime: 'text/x-fountain', comment: 'Fountain screenplay', patterns: ['*.fountain']],
 ]
 apply from: rootProject.file('gradle/desktop-export.gradle')
 

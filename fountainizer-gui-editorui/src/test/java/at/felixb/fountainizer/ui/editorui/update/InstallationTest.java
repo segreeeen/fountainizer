@@ -43,6 +43,15 @@ class InstallationTest {
     }
 
     @Test
+    void aPackageIsUpdatedByThePackageManager() {
+        assertEquals("sudo dnf upgrade fountainizer-editor",
+                installed("rpm", "Linux", "amd64").upgradeCommand().orElseThrow());
+        assertTrue(installed("deb", "Linux", "amd64").upgradeCommand().orElseThrow().startsWith("sudo apt update"));
+        assertTrue(installed("deb", "Linux", "amd64").fromPackage());
+        assertTrue(installed("appimage", "Linux", "amd64").upgradeCommand().isEmpty());
+    }
+
+    @Test
     void anUnknownKindGoesToTheWebsiteInTheLanguageOfTheEditor() {
         Installation unknown = installed("other", "Linux", "amd64");
         assertEquals("https://segreeeen.github.io/fountainizer/#download",
