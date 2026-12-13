@@ -48,29 +48,26 @@ und der Benutzer muss zustimmen.
 ### Was man braucht
 
 - Java 25 und Gradle.
-- Das Gradle-Plugin für Fountainizer-Plugins, die Plugin-API und den Editor in Maven Local. Im Fountainizer-Repository:
-
-  ```
-  ./gradlew publishToMavenLocal
-  ```
+- Sonst nichts: Das Gradle-Plugin für Fountainizer-Plugins, die Plugin-API und den Editor gibt es im
+  Fountainizer-Repository unter `https://nx.felixb.at/repository/fountainizer/`, das jeder lesen kann.
 
 ### Das Projekt
 
 Ein Plugin ist ein gewöhnliches Gradle-Projekt mit drei Dateien, die zählen.
 
-**`settings.gradle`** holt das Gradle-Plugin und die API aus Maven Local:
+**`settings.gradle`** holt das Gradle-Plugin und die API aus dem Fountainizer-Repository:
 
 ```groovy
 pluginManagement {
     repositories {
-        mavenLocal()
+        maven { url = uri('https://nx.felixb.at/repository/fountainizer/') }
         gradlePluginPortal()
     }
 }
 
 dependencyResolutionManagement {
     repositories {
-        mavenLocal()
+        maven { url = uri('https://nx.felixb.at/repository/fountainizer/') }
         mavenCentral()
     }
 }

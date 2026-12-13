@@ -10,6 +10,10 @@ and writes index.html, de/index.html, plugins/index.html and de/plugins/index.ht
     python3 _tools/build.py                 build
     python3 _tools/build.py --guide PATH    copy PATH (docs/plugins/GUIDE.md of the main branch) to plugins.en.md first
 
+The download links on the start pages name the latest release of the editor, which is read from the Maven metadata
+of the public repository group when the site is built: after a release, build the site again. In home.*.html,
+{download} stands for the folder of that release and {version} for its version.
+
 The Markdown reader knows what the guide uses: headings, paragraphs, lists (also with code inside), tables, fenced
 code, and inline code, bold, italics and links. Nothing else is needed, so nothing else has to be installed.
 """
@@ -18,11 +22,14 @@ import html
 import re
 import shutil
 import sys
+import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 SITE = TOOLS.parent
 GITHUB = "https://github.com/segreeeen/fountainizer"
+EDITOR = "https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor"
 
 TEXTS = {
     "en": {
@@ -231,12 +238,24 @@ def write(path, text):
     print("wrote", path)
 
 
+def latest_release():
+    """The version of the editor's latest release, from the Maven metadata of the repository group."""
+    with urllib.request.urlopen(EDITOR + "/maven-metadata.xml", timeout=30) as response:
+        release = ET.parse(response).findtext("versioning/release")
+    if not release:
+        sys.exit("The repository names no release of the editor.")
+    return release
+
+
 def main(args):
     if args[:1] == ["--guide"]:
         shutil.copyfile(args[1], TOOLS / "plugins.en.md")
+    version = latest_release()
+    print("latest release:", version)
     for lang in ("en", "de"):
         prefix = "de/" if lang == "de" else ""
         home = (TOOLS / f"home.{lang}.html").read_text(encoding="utf-8")
+        home = home.replace("{download}", f"{EDITOR}/{version}").replace("{version}", version)
         write(prefix + "index.html", page(lang, "home", home))
         write(prefix + "plugins/index.html", page(lang, "plugins", manual(lang)))
 

@@ -58,22 +58,21 @@
 <h3 id="what-you-need">What you need</h3>
 <ul>
 <li>Java 25 and Gradle.</li>
-<li><p>The Gradle plugin for Fountainizer plugins, the plugin API and the editor in Maven Local. In the Fountainizer repository:</p>
-<pre><code>./gradlew publishToMavenLocal</code></pre></li>
+<li>Nothing else: the Gradle plugin for Fountainizer plugins, the plugin API and the editor come from the Fountainizer repository at <code>https://nx.felixb.at/repository/fountainizer/</code>, which anyone can read.</li>
 </ul>
 <h3 id="the-project">The project</h3>
 <p>A plugin is an ordinary Gradle project with three files that matter.</p>
-<p><strong><code>settings.gradle</code></strong> gets the Gradle plugin and the API from Maven Local:</p>
+<p><strong><code>settings.gradle</code></strong> gets the Gradle plugin and the API from the Fountainizer repository:</p>
 <pre><code class="language-groovy">pluginManagement {
     repositories {
-        mavenLocal()
+        maven { url = uri('https://nx.felixb.at/repository/fountainizer/') }
         gradlePluginPortal()
     }
 }
 
 dependencyResolutionManagement {
     repositories {
-        mavenLocal()
+        maven { url = uri('https://nx.felixb.at/repository/fountainizer/') }
         mavenCentral()
     }
 }
