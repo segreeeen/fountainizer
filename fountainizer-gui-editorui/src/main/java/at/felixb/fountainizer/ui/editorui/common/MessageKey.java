@@ -186,6 +186,8 @@ public enum MessageKey {
     SETTINGS_LINES_BELOW_CURSOR_NOTE("settings.linesBelowCursor.note"),
     SETTINGS_SCROLL_TOGETHER("settings.scrollTogether"),
     SETTINGS_SCROLL_TOGETHER_NOTE("settings.scrollTogether.note"),
+    SETTINGS_SUGGEST_CHARACTERS("settings.suggestCharacters"),
+    SETTINGS_SUGGEST_CHARACTERS_NOTE("settings.suggestCharacters.note"),
     ACTION_BOLD("action.bold"),
     ACTION_BOLD_TIP("action.bold.tip"),
     ACTION_ITALIC("action.italic"),

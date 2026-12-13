@@ -258,9 +258,13 @@ Beim Schreiben eines Figurennamens schlägt der Editor bekannte Figuren vor.
   - Die Liste erscheint automatisch unter dem Cursor, sobald man einen Namen zu tippen beginnt.
   - **Strg+Leertaste am leeren Zeilenanfang** öffnet die Liste, ohne dass man etwas getippt hat.
   - **Strg+Leertaste mitten im Namen** vervollständigt direkt mit dem **ersten Eintrag**.
-  - **Pfeil rauf/runter** wählt einen Eintrag, **Enter** übernimmt ihn.
+  - **Pfeil rauf/runter** wählt einen Eintrag, **Enter** (oder ein Klick) übernimmt ihn und setzt den Cursor in
+    die Zeile darunter, für den Dialog. Steht hinter dem Namen noch etwas (`(V.O.)`), kommt der Umbruch dahinter.
+    Name und Umbruch sind ein Schritt zum Rückgängigmachen.
+  - **Nach Enter in einen neuen Absatz** öffnet sich die Liste von selbst (4.38).
   - **Esc** schließt die Liste; Weitertippen filtert sie weiter.
-- Vervollständigt wird nur der Name. Eine Extension wie `(V.O.)` tippt man danach selbst.
+- Vervollständigt wird nur der Name. Eine Extension wie `(V.O.)` tippt man selbst: nach Strg+Leertaste, das den Namen
+  übernimmt, ohne die Zeile zu wechseln.
 - Umgesetzt in `TypedName` (wo ein Name getippt wird), `CharacterSuggestions` (welche Namen in welcher Reihenfolge,
   beide ohne JavaFX und getestet) und `NameCompletion` (die Liste im Editor).
 
@@ -1037,12 +1041,23 @@ Zeilenumbrüche**: Der Cursor steht danach am Anfang eines neuen Elements, mit e
 - **Ein Umbruch,** wo das nächste Element direkt darunter gehört:
   - am Ende einer **Figurenzeile** und einer **Regieanweisung** im Dialog (`(leise)`): Dort folgt der Dialog ohne
     Leerzeile;
+  - am Ende einer **Action**: Oft geht sie in der nächsten Zeile weiter. Ein zweites Enter, in der dann leeren
+    Zeile, beginnt das neue Element;
   - auf der **Titelseite** (4.17): Die Angaben stehen Zeile an Zeile;
   - in einer Leerzeile: Dort steht schon eine, eine zweite würde nur Platz machen.
 - **Umschalt+Enter** macht immer genau einen Umbruch, z. B. für einen Dialog über mehrere Zeilen oder eine Action
   mit Zeilenwechsel.
 - Enter mitten in einer Zeile teilt sie wie bisher, nur eben mit einer Leerzeile dazwischen.
-- Das Autocomplete (4.9) behält Enter: Ist die Liste offen, übernimmt Enter den Namen und macht keinen Umbruch.
+- Das Autocomplete (4.9) behält Enter: Ist die Liste offen, übernimmt Enter den Namen und setzt den Cursor in die
+  Zeile darunter, wo der Dialog hingehört.
+- **Beginnt Enter einen neuen Absatz** (der Cursor steht danach in einer leeren Zeile unter einer Leerzeile: nach
+  Dialog, einer Szenenüberschrift oder Enter in einer leeren Zeile), öffnet sich dort die Liste der Figuren (4.9).
+  Abschaltbar in Einstellungen > Allgemein: „Figuren in einem neuen Absatz vorschlagen“ (`editor.suggestCharacters`,
+  Standard an).
+- **Sofort eingerückt:** Mit dem Drehbuch-Layout steht die Zeile unter einer Figur sofort an der Stelle des Dialogs,
+  und eine gerade getippte Figur (`FELIX` nach einer Leerzeile, noch ohne Dialog) schon an der Stelle der Figur. Der
+  Parser macht sie erst mit der ersten Zeile Dialog zur Figur; ohne das spränge beides beim ersten Buchstaben. Gilt
+  für die Zeile des Cursors; die übrigen Zeilen zeigen, was der Parser sagt.
 - Ein Schritt zum Rückgängigmachen.
 
 ### 4.39 Zeilen und Takes verschieben

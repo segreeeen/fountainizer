@@ -130,6 +130,20 @@ public final class Theme {
         return SCROLL_TOGETHER.getReadOnlyProperty();
     }
 
+    private static final ReadOnlyBooleanWrapper SUGGEST_CHARACTERS = new ReadOnlyBooleanWrapper(true);
+
+    /**
+     * Whether the editors open the list of the characters when Enter begins a new paragraph. Call on the JavaFX
+     * thread.
+     */
+    public static void useSuggestCharacters(boolean suggest) {
+        SUGGEST_CHARACTERS.set(suggest);
+    }
+
+    public static ReadOnlyBooleanProperty suggestCharactersProperty() {
+        return SUGGEST_CHARACTERS.getReadOnlyProperty();
+    }
+
     /** The page layout of all scripts: preview, export and editor follow it. Call on the JavaFX thread. */
     public static void usePageSetup(PageSetup setup) {
         pageLayout = setup.layout();

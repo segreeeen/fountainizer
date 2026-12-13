@@ -100,6 +100,8 @@ public final class SettingsDialog {
     private final CheckBox screenplayLayout = new CheckBox(Messages.get(MessageKey.SETTINGS_SCREENPLAY_LAYOUT));
     private final CheckBox askPropertiesOnNew = new CheckBox(Messages.get(MessageKey.SETTINGS_ASK_PROPERTIES_ON_NEW));
     private final CheckBox scrollTogether = new CheckBox(Messages.get(MessageKey.SETTINGS_SCROLL_TOGETHER));
+    private final CheckBox suggestCharacters =
+            new CheckBox(Messages.get(MessageKey.SETTINGS_SUGGEST_CHARACTERS));
     private final CheckBox lookForUpdates = new CheckBox(Messages.get(MessageKey.SETTINGS_UPDATES_CHECK));
     private final CheckBox offerSnapshots = new CheckBox(Messages.get(MessageKey.SETTINGS_UPDATES_SNAPSHOTS));
     /** Asks for newer versions now, and tells the answer. */
@@ -133,6 +135,7 @@ public final class SettingsDialog {
         screenplayLayout.setSelected(current.screenplayLayout());
         askPropertiesOnNew.setSelected(current.askPropertiesOnNew());
         scrollTogether.setSelected(current.scrollTogether());
+        suggestCharacters.setSelected(current.suggestCharacters());
         linesBelowCursor.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(
                 0, EditorSettings.MAX_LINES_BELOW_CURSOR, current.linesBelowCursor()));
         linesBelowCursor.setEditable(true);
@@ -264,6 +267,8 @@ public final class SettingsDialog {
         form.add(note(MessageKey.SETTINGS_LINES_BELOW_CURSOR_NOTE), 0, row++, 3, 1);
         form.add(scrollTogether, 0, row++, 3, 1);
         form.add(note(MessageKey.SETTINGS_SCROLL_TOGETHER_NOTE), 0, row++, 3, 1);
+        form.add(suggestCharacters, 0, row++, 3, 1);
+        form.add(note(MessageKey.SETTINGS_SUGGEST_CHARACTERS_NOTE), 0, row++, 3, 1);
         form.add(askPropertiesOnNew, 0, row++, 3, 1);
         Label backups = DialogParts.spacedAbove(DialogParts.section(MessageKey.SETTINGS_BACKUPS));
         form.add(backups, 0, row++, 3, 1);
@@ -310,8 +315,8 @@ public final class SettingsDialog {
         return new EditorSettings(folder(backupDirectory.getText()).orElseThrow(), autosave.isSelected(),
                 typedValue(editsPerVersion), keepForEver.isSelected() ? null : Duration.ofDays(typedValue(keepDays)),
                 restoreSession.getValue(), screenplayLayout.isSelected(), typedValue(linesBelowCursor),
-                askPropertiesOnNew.isSelected(), scrollTogether.isSelected(), lookForUpdates.isSelected(),
-                offerSnapshots.isSelected());
+                askPropertiesOnNew.isSelected(), scrollTogether.isSelected(), suggestCharacters.isSelected(),
+                lookForUpdates.isSelected(), offerSnapshots.isSelected());
     }
 
     /** The folder typed in; none if it is not a full path. */

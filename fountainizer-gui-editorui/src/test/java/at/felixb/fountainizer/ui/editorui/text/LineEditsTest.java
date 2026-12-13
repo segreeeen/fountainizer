@@ -34,6 +34,7 @@ class LineEditsTest {
         assertEquals("ROB\n(leise)\n", enter("ROB\n(leise)", 11, Map.of(0, LineType.CHARACTER)));
         assertEquals("Title: X\n", enter("Title: X", 8, Map.of()), "on the title page");
         assertEquals("A\n\n\n", enter("A\n\n", 2, Map.of()), "in an empty line");
+        assertEquals("He runs.\n", enter("He runs.", 8, Map.of(0, LineType.ACTION)), "after action");
         String shift = "Hello.";
         assertEquals("Hello.\n", apply(shift, LineEdits.enter(shift, 6, 6, Map.of(), true)), "Umschalt+Enter");
     }

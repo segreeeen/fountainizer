@@ -29,9 +29,13 @@ import java.util.function.Supplier;
  *   <li>Ctrl+Space ({@link EditorAction#COMPLETE_NAME}, can be changed) at the start of an empty line opens it
  *   without typing anything.</li>
  *   <li>Ctrl+Space in the middle of a name completes it with the first suggestion right away.</li>
- *   <li>Up/Down choose, Enter (or a click) takes the chosen name, Esc closes the list.</li>
- *   <li>A name just taken is not completed again, though it may begin a longer one (WILL of WILL'S DATE): the
- *   next Enter starts the dialogue. Typing on suggests again.</li>
+ *   <li>Up/Down choose, Enter (or a click) takes the chosen name and goes on in the line below it, where the
+ *   dialogue goes; Esc closes the list.</li>
+ *   <li>A name taken with Ctrl+Space stays in its line, for an extension such as (V.O.) behind it. It is not
+ *   completed again, though it may begin a longer one (WILL of WILL'S DATE): the next Enter starts the dialogue.
+ *   Typing on suggests again.</li>
+ *   <li>When Enter begins a new paragraph, the editor may open the list in its line
+ *   ({@link #openForNextCharacter}).</li>
  * </ul>
  */
 public final class NameCompletion {
@@ -59,7 +63,7 @@ public final class NameCompletion {
         list.setFixedCellSize(ROW_HEIGHT);
         list.setOnMouseClicked(event -> {
             if (event.getButton() == MouseButton.PRIMARY) {
-                takeSelected();
+                takeSelected(true);
             }
         });
         popup.getContent().add(list);
@@ -94,7 +98,7 @@ public final class NameCompletion {
         switch (event.getCode()) {
             case UP -> moveSelection(-1);
             case DOWN -> moveSelection(1);
-            case ENTER -> takeSelected();
+            case ENTER -> takeSelected(true);
             case ESCAPE -> popup.hide();
             default -> {
                 return; // typing goes on in the editor
@@ -144,12 +148,21 @@ public final class NameCompletion {
         }
         List<String> suggestions = suggestions(typed.get());
         if (popup.isShowing() && list.getSelectionModel().getSelectedItem() != null) {
-            takeSelected();
+            takeSelected(false);
         } else if (typed.get().prefix().isEmpty()) {
             show(suggestions);
         } else if (!suggestions.isEmpty()) {
-            take(typed.get(), suggestions.get(0));
+            take(typed.get(), suggestions.get(0), false);
         }
+    }
+
+    /**
+     * Opens the list of the names for the line the cursor is in, a new one after a line of dialogue, if a name can
+     * go there and nothing is typed of it yet.
+     */
+    void openForNextCharacter() {
+        typedName().filter(typed -> typed.prefix().isEmpty())
+                .ifPresent(typed -> show(suggestions(typed)));
     }
 
     private void show(List<String> suggestions) {
@@ -189,19 +202,21 @@ public final class NameCompletion {
         return new Point2D(x, y);
     }
 
-    private void takeSelected() {
+    /** Takes the chosen name; with {@code nextLine}, the cursor goes on in the line below it. */
+    private void takeSelected(boolean nextLine) {
         String name = list.getSelectionModel().getSelectedItem();
         if (name != null) {
-            typedName().ifPresent(typed -> take(typed, name));
+            typedName().ifPresent(typed -> take(typed, name, nextLine));
         }
         popup.hide();
     }
 
     /**
-     * Replaces what is typed of the name by the whole name; the cursor goes to its end. A name that needs {@code @}
-     * (McCLANE) gets it at the start of the line, in the same change, so that one undo takes back both.
+     * Replaces what is typed of the name by the whole name; the cursor goes to its end, or with {@code nextLine} to
+     * a new line below it, after what else is in the line (an extension such as (V.O.)). A name that needs
+     * {@code @} (McCLANE) gets it at the start of the line. All of it is one change, which one undo takes back.
      */
-    private void take(TypedName typed, String name) {
+    private void take(TypedName typed, String name, boolean nextLine) {
         if (!area.isEditable()) {
             popup.hide();
             return; // the script can only be read
@@ -210,8 +225,17 @@ public final class NameCompletion {
         int to = area.getCaretPosition();
         String before = area.getText(lineStart, to);
         String completed = typed.complete(before, name);
-        nameTaken = !before.equals(completed); // an unchanged text calls no listener
-        area.replaceText(lineStart, to, completed);
+        if (nextLine) {
+            int lineEnd = lineStart + area.getParagraph(area.getCurrentParagraph()).length();
+            String rest = area.getText(to, lineEnd);
+            nameTaken = true;
+            area.replaceText(lineStart, lineEnd, completed + rest + "\n");
+            area.moveTo(lineStart + completed.length() + rest.length() + 1);
+            area.requestFollowCaret();
+        } else {
+            nameTaken = !before.equals(completed); // an unchanged text calls no listener
+            area.replaceText(lineStart, to, completed);
+        }
         popup.hide();
     }
 
