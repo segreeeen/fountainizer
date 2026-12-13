@@ -4,11 +4,15 @@ Builds the website from the files in this folder:
 
     home.en.html, home.de.html     the start pages (HTML without header and footer)
     plugins.en.md, plugins.de.md   the guide for plugin authors (Markdown)
+    changes.en.md, changes.de.md   what changed in each version (Markdown)
 
-and writes index.html, de/index.html, plugins/index.html and de/plugins/index.html.
+and writes index.html, plugins/index.html and changes/index.html, and the same in de/.
 
-    python3 _tools/build.py                 build
-    python3 _tools/build.py --guide PATH    copy PATH (docs/plugins/GUIDE.md of the main branch) to plugins.en.md first
+    python3 _tools/build.py                     build
+    python3 _tools/build.py --guide PATH        copy PATH (docs/plugins/GUIDE.md of the main branch) to plugins.en.md
+                                                first
+    python3 _tools/build.py --changelog FOLDER  copy CHANGELOG.md and CHANGELOG.de.md of the main branch in FOLDER to
+                                                changes.en.md and changes.de.md first
 
 The download links on the start pages search the repository for the newest file: {release:CLASSIFIER.EXTENSION} in
 home.*.html stands for the link to the latest release of the editor, {snapshot:CLASSIFIER.EXTENSION} for the newest
@@ -33,9 +37,11 @@ TEXTS = {
     "en": {
         "home": "Fountainizer – a free editor for Fountain screenplays",
         "plugins": "Writing plugins – Fountainizer",
+        "changes": "Changes – Fountainizer",
         "description": "A free editor for screenplays and audio dramas written in Fountain, for Windows, Linux and macOS.",
         "nav_download": "Download",
         "nav_plugins": "Plugins",
+        "nav_changes": "Changes",
         "nav_source": "Source",
         "other": "Deutsch",
         "contents": "Contents",
@@ -45,9 +51,11 @@ TEXTS = {
     "de": {
         "home": "Fountainizer – ein freier Editor für Drehbücher in Fountain",
         "plugins": "Plugins schreiben – Fountainizer",
+        "changes": "Änderungen – Fountainizer",
         "description": "Ein freier Editor für Drehbücher und Hörspiele in Fountain, für Windows, Linux und macOS.",
         "nav_download": "Download",
         "nav_plugins": "Plugins",
+        "nav_changes": "Änderungen",
         "nav_source": "Quellcode",
         "other": "English",
         "contents": "Inhalt",
@@ -60,12 +68,12 @@ TEXTS = {
 # ---- the page around the content ----------------------------------------------------------------------------------
 
 def page(lang, kind, body):
-    """A whole page: kind is "home" or "plugins"; the paths are relative, so the site works in any folder."""
+    """A whole page: kind is "home", "plugins" or "changes"; the paths are relative, so the site works in any folder."""
     t = TEXTS[lang]
     other = "de" if lang == "en" else "en"
-    depth = (1 if lang == "de" else 0) + (1 if kind == "plugins" else 0)
+    depth = (1 if lang == "de" else 0) + (0 if kind == "home" else 1)
     root = "../" * depth or "./"
-    here = "" if kind == "home" else "plugins/"
+    here = "" if kind == "home" else kind + "/"
     home_link = root + ("de/" if lang == "de" else "")
     other_link = root + ("de/" if other == "de" else "") + here
     current = ' aria-current="page"'
@@ -88,6 +96,7 @@ def page(lang, kind, body):
   <nav>
     <a href="{home_link}#download"{current if kind == 'home' else ''}>{t['nav_download']}</a>
     <a href="{home_link}plugins/"{current if kind == 'plugins' else ''}>{t['nav_plugins']}</a>
+    <a href="{home_link}changes/"{current if kind == 'changes' else ''}>{t['nav_changes']}</a>
     <a href="{GITHUB}">{t['nav_source']}</a>
     <a class="lang" href="{other_link}" hreflang="{other}" lang="{other}">{t['other']}</a>
   </nav>
@@ -227,6 +236,13 @@ def manual(lang):
     return body[:first] + contents + "\n" + body[first:] if first >= 0 else body
 
 
+def changes(lang):
+    """The changes of every version, newest first, as written in the changelog; each version has its number as
+    anchor: changes/#1.0.1."""
+    body = blocks((TOOLS / f"changes.{lang}.md").read_text(encoding="utf-8").splitlines())[0]
+    return re.sub(r'<h2 id="[^"]*">(\d+(?:\.\d+)*)', r'<h2 id="\1">\1', body)
+
+
 # ---- build --------------------------------------------------------------------------------------------------------
 
 def write(path, text):
@@ -252,11 +268,15 @@ def with_downloads(home):
 def main(args):
     if args[:1] == ["--guide"]:
         shutil.copyfile(args[1], TOOLS / "plugins.en.md")
+    if args[:1] == ["--changelog"]:
+        shutil.copyfile(Path(args[1]) / "CHANGELOG.md", TOOLS / "changes.en.md")
+        shutil.copyfile(Path(args[1]) / "CHANGELOG.de.md", TOOLS / "changes.de.md")
     for lang in ("en", "de"):
         prefix = "de/" if lang == "de" else ""
         home = with_downloads((TOOLS / f"home.{lang}.html").read_text(encoding="utf-8"))
         write(prefix + "index.html", page(lang, "home", home))
         write(prefix + "plugins/index.html", page(lang, "plugins", manual(lang)))
+        write(prefix + "changes/index.html", page(lang, "changes", changes(lang)))
 
 
 if __name__ == "__main__":
