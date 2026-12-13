@@ -1,0 +1,14 @@
+package at.felixb.fountainizer.plugin.script;
+
+/**
+ * The cursor and the selection of a script, with the version of the text the positions are in.
+ *
+ * @param from equal to {@code to} without a selection
+ */
+public record Selection(long version, int cursor, int from, int to) {
+
+    /** Whether text is selected. */
+    public boolean isEmpty() {
+        return from == to;
+    }
+}

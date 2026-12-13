@@ -1,11 +1,11 @@
 package at.example.sounds;
 
-import at.hsol.fountainizer.core.api.parser.Line;
-import at.hsol.fountainizer.core.api.parser.ParserResult;
-import at.hsol.fountainizer.plugin.component.Color;
-import at.hsol.fountainizer.plugin.parsing.Marker;
-import at.hsol.fountainizer.plugin.script.Mark;
-import at.hsol.fountainizer.plugin.script.MarkStyle;
+import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.plugin.component.Color;
+import at.felixb.fountainizer.plugin.parsing.Marker;
+import at.felixb.fountainizer.plugin.script.Mark;
+import at.felixb.fountainizer.plugin.script.MarkStyle;
 
 import java.util.ArrayList;
 import java.util.List;

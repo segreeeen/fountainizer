@@ -61,7 +61,7 @@ Man legt ein Gradle-Projekt an, bindet die Plugin-API ein, baut, und die JAR aus
 Die JAR ist ein **benanntes Modul** (`module-info.java`) und enthält:
 
 - die Klassen des Plugins; genau eine Klasse bietet den Dienst an:
-  `provides at.hsol.fountainizer.plugin.Plugin with …;`
+  `provides at.felixb.fountainizer.plugin.Plugin with …;`
 - `META-INF/fountainizer-plugin.properties` – die Angaben zum Plugin:
   - `id` (eindeutig, z. B. `at.example.sounds`; nur Kleinbuchstaben, Ziffern, Punkt, Bindestrich),
   - `name`, `version` (z. B. `1.2.0`), `author`, `description`, optional `website`,
@@ -78,12 +78,12 @@ Steckplätzen mit der Berechtigung `javafx` (6.5).
 
 ### 4.2 Plugins bauen: das Gradle-Plugin
 
-Damit Autoren nichts davon von Hand schreiben, gibt es ein **Gradle-Plugin** `at.hsol.fountainizer.plugin` (wie
+Damit Autoren nichts davon von Hand schreiben, gibt es ein **Gradle-Plugin** `at.felixb.fountainizer.plugin` (wie
 ForgeGradle). Ein Plugin-Projekt besteht damit aus `settings.gradle`, `build.gradle`, `module-info.java` und dem Code:
 
 ```groovy
 plugins {
-    id 'at.hsol.fountainizer.plugin' version '1.0.0'
+    id 'at.felixb.fountainizer.plugin' version '1.0.0'
 }
 
 fountainizerPlugin {
@@ -229,7 +229,7 @@ gilt das als Fehler des Plugins (5.4).
 
 ## 6. Die Plugin-API: Grundlagen
 
-Neues Modul **`fountainizer-plugin-api`** (Packages unter `at.hsol.fountainizer.plugin`). editorUI implementiert
+Neues Modul **`fountainizer-plugin-api`** (Packages unter `at.felixb.fountainizer.plugin`). editorUI implementiert
 es; Plugins hängen nur davon und von `fountainizer-api` ab.
 
 ### 6.1 Lebenszyklus
@@ -1023,7 +1023,7 @@ Ohne Parser-Erweiterungen bleibt jedes Ergebnis und jeder Druck wie heute; simpl
 nicht. Der Nachweis sind die bestehenden Tests von Parser und Druckern, die unverändert grün bleiben.
 
 Alle Schnittstellen für Erweiterungen liegen in `fountainizer-api`, im neuen Package
-`at.hsol.fountainizer.core.api.parser.extension`; `fountainizer-plugin-api` reicht sie mit `requires transitive`
+`at.felixb.fountainizer.core.api.parser.extension`; `fountainizer-plugin-api` reicht sie mit `requires transitive`
 an Plugins weiter. Jeder Punkt wird ein eigener Commit, mit Tests über eine Test-Erweiterung im Parser.
 
 ### 13.1 Parser mit Erweiterungen erzeugen (`fountainizer-api`, `fountainizer-parser-fountain`)

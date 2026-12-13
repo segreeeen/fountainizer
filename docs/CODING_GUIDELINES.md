@@ -69,7 +69,7 @@ Lieber eine **Komponente** als eine Subklasse (Komposition vor Vererbung).
 ## 3. Aufbau
 
 - Jedes Modul ist ein **JPMS-Modul** mit `module-info.java`. Exportiert wird nur, was andere Module brauchen.
-- Packages unter `at.hsol.fountainizer.<bereich>`.
+- Packages unter `at.felixb.fountainizer.<bereich>`.
 - **API und Implementierung trennen:** Andere Module kennen nur die Interfaces aus `fountainizer-api` und die
   öffentlichen **Factories** (`FountainParserFactory`, `PdfPrinterFactory` …). Implementierungsklassen und ihre
   Konstruktoren sind package-private.

@@ -1,9 +1,9 @@
 package at.example.sounds;
 
-import at.hsol.fountainizer.plugin.PluginContext;
-import at.hsol.fountainizer.plugin.Variable;
-import at.hsol.fountainizer.plugin.component.Form;
-import at.hsol.fountainizer.plugin.component.TextField;
+import at.felixb.fountainizer.plugin.PluginContext;
+import at.felixb.fountainizer.plugin.Variable;
+import at.felixb.fountainizer.plugin.component.Form;
+import at.felixb.fountainizer.plugin.component.TextField;
 
 import java.util.ResourceBundle;
 import java.util.function.Consumer;

@@ -6,4 +6,4 @@ Exec=AppRun %f
 Icon=fountainizer
 Categories=Office;
 Terminal=false
-StartupWMClass=at.hsol.fountainizer.ui.simplegui.SimpleGui
+StartupWMClass=at.felixb.fountainizer.ui.simplegui.SimpleGui

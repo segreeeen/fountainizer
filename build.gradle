@@ -4,7 +4,7 @@ plugins {
 
 apply plugin: 'java'
 
-group = 'at.hsol'
+group = 'at.felixb'
 version = '1.0-SNAPSHOT'
 
 // Every module is built with and for Java 25.

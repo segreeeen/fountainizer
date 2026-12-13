@@ -1,7 +1,7 @@
 package at.example.sounds;
 
-import at.hsol.fountainizer.core.api.parser.extension.LineContext;
-import at.hsol.fountainizer.core.api.parser.extension.Match;
+import at.felixb.fountainizer.core.api.parser.extension.LineContext;
+import at.felixb.fountainizer.core.api.parser.extension.Match;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;

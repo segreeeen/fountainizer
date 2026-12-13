@@ -1217,7 +1217,7 @@ Auswirkung: Der HTML-Export von simplegui beachtet jetzt die Häkchen für Titel
 Der Editor zeigt das Skript in Courier Prime, der Schrift der gedruckten Skripte, damit er auf jedem System gleich
 aussieht und Fett/Kursiv richtig darstellt. Die Schriftdateien liegen nur einmal im Repository, in
 `fountainizer-printer-pdf`. Dessen `module-info.java` öffnet dafür das Package
-`at.hsol.fountainizer.printer.pdf.fonts` (`opens`); editorUI lädt die Schriften beim Start (`EditorFonts`).
+`at.felixb.fountainizer.printer.pdf.fonts` (`opens`); editorUI lädt die Schriften beim Start (`EditorFonts`).
 
 ### 6.4 Hervorhebungen im HTML (`fountainizer-printer-html`) – umgesetzt
 

@@ -1,10 +1,10 @@
 package at.example.sounds;
 
-import at.hsol.fountainizer.plugin.Plugin;
-import at.hsol.fountainizer.plugin.PluginContext;
-import at.hsol.fountainizer.plugin.Registration;
-import at.hsol.fountainizer.plugin.action.Place;
-import at.hsol.fountainizer.plugin.ui.Icon;
+import at.felixb.fountainizer.plugin.Plugin;
+import at.felixb.fountainizer.plugin.PluginContext;
+import at.felixb.fountainizer.plugin.Registration;
+import at.felixb.fountainizer.plugin.action.Place;
+import at.felixb.fountainizer.plugin.ui.Icon;
 
 /**
  * The example plugin "Geräusche" for radio plays. It shows the parts of the plugin API most plugins need:

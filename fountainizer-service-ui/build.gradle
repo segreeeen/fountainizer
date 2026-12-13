@@ -5,7 +5,7 @@ plugins {
 }
 
 
-group = 'at.hsol'
+group = 'at.felixb'
 version = '0.0.1-SNAPSHOT'
 
 repositories {

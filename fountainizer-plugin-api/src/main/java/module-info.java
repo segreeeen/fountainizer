@@ -6,14 +6,14 @@
 module fountainizer.plugin.api {
     requires transitive fountainizer.api;
 
-    exports at.hsol.fountainizer.plugin;
-    exports at.hsol.fountainizer.plugin.action;
-    exports at.hsol.fountainizer.plugin.component;
-    exports at.hsol.fountainizer.plugin.drawing;
-    exports at.hsol.fountainizer.plugin.export;
-    exports at.hsol.fountainizer.plugin.parsing;
-    exports at.hsol.fountainizer.plugin.script;
-    exports at.hsol.fountainizer.plugin.settings;
-    exports at.hsol.fountainizer.plugin.ui;
-    exports at.hsol.fountainizer.plugin.internal to fountainizer.gui.editorui, fountainizer.plugin.api.fx;
+    exports at.felixb.fountainizer.plugin;
+    exports at.felixb.fountainizer.plugin.action;
+    exports at.felixb.fountainizer.plugin.component;
+    exports at.felixb.fountainizer.plugin.drawing;
+    exports at.felixb.fountainizer.plugin.export;
+    exports at.felixb.fountainizer.plugin.parsing;
+    exports at.felixb.fountainizer.plugin.script;
+    exports at.felixb.fountainizer.plugin.settings;
+    exports at.felixb.fountainizer.plugin.ui;
+    exports at.felixb.fountainizer.plugin.internal to fountainizer.gui.editorui, fountainizer.plugin.api.fx;
 }

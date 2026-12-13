@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 
-group = 'at.hsol'
+group = 'at.felixb'
 version = '1.0.0-SNAPSHOT'
 
 repositories {

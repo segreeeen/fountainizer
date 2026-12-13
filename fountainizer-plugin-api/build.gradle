@@ -4,7 +4,7 @@ plugins {
     id 'me.champeau.gradle.japicmp' version '0.4.6'
 }
 
-group = 'at.hsol'
+group = 'at.felixb'
 version = '1.0.0-SNAPSHOT'
 
 repositories {
@@ -12,7 +12,7 @@ repositories {
     // The versions of the API published so far, for japicmp (below), come from Maven Local
     mavenLocal {
         content {
-            includeGroup 'at.hsol'
+            includeGroup 'at.felixb'
         }
     }
 }
@@ -48,7 +48,7 @@ publishing {
 def baseline = providers.gradleProperty('pluginApiBaseline').getOrElse('')
 def baselineApi = configurations.detachedConfiguration()
 if (!baseline.isEmpty()) {
-    baselineApi.dependencies.add(dependencies.create("at.hsol:fountainizer-plugin-api:$baseline"))
+    baselineApi.dependencies.add(dependencies.create("at.felixb:fountainizer-plugin-api:$baseline"))
 }
 
 // What both comparisons share: the API before and now, without the package internal, which only the editor reads
@@ -60,7 +60,7 @@ def compareWithBaseline = { task ->
         componentFilter { it instanceof ModuleComponentIdentifier && it.module == 'fountainizer-plugin-api' }
     }.files)
     task.newArchives.from(tasks.named('jar'))
-    task.packageExcludes = ['at.hsol.fountainizer.plugin.internal']
+    task.packageExcludes = ['at.felixb.fountainizer.plugin.internal']
     task.onlyModified = true
 }
 
@@ -78,7 +78,7 @@ def checkApiBinary = tasks.register('checkApiBinaryCompatibility', me.champeau.g
 def checkApiImplemented = tasks.register('checkApiForPlugins', me.champeau.gradle.japicmp.JapicmpTask) {
     description = 'Fails if an interface that plugins implement gets a method without default'
     compareWithBaseline(it)
-    classIncludes = ['at.hsol.fountainizer.plugin.Plugin', 'at.hsol.fountainizer.plugin.Registration']
+    classIncludes = ['at.felixb.fountainizer.plugin.Plugin', 'at.felixb.fountainizer.plugin.Registration']
     failOnSourceIncompatibility = true
     txtOutputFile = layout.buildDirectory.file('reports/japicmp/implemented.txt')
 }

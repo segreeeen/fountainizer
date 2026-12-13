@@ -5,7 +5,7 @@ plugins {
     id 'maven-publish'
 }
 
-group = 'at.hsol'
+group = 'at.felixb'
 version = '1.0.0-SNAPSHOT'
 
 repositories {
@@ -13,7 +13,7 @@ repositories {
 }
 
 application {
-    mainClass = 'at.hsol.fountainizer.ui.editorui.EditorUi'
+    mainClass = 'at.felixb.fountainizer.ui.editorui.EditorUi'
     mainModule = 'fountainizer.gui.editorui'
 }
 

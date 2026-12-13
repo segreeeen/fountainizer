@@ -22,4 +22,4 @@ exec "$HERE/usr/runtime/bin/java" \
     --enable-native-access=javafx.graphics \
     --sun-misc-unsafe-memory-access=allow \
     --module-path "$HERE/usr/lib" \
-    --module fountainizer.gui.simplegui/at.hsol.fountainizer.ui.simplegui.SimpleGui "$@"
+    --module fountainizer.gui.simplegui/at.felixb.fountainizer.ui.simplegui.SimpleGui "$@"

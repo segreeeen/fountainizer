@@ -1,0 +1,141 @@
+package at.felixb.fountainizer.parser;
+
+import at.felixb.fountainizer.core.api.parser.extension.LineRule;
+import at.felixb.fountainizer.core.api.parser.extension.Match;
+import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
+import at.felixb.fountainizer.core.api.types.LineType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class BodyParser extends Pass<ParserObject> {
+
+    /** The line rules of the extensions; none without. */
+    private final LineRules rules;
+
+    /** Parses the body as Fountain is, without extensions. */
+    public BodyParser() {
+        this(List.of());
+    }
+
+    /** Parses the body with the line types of {@code extensions}. */
+    public BodyParser(List<ParserExtension> extensions) {
+        this.rules = new LineRules(extensions);
+    }
+
+    @Override
+    public ParserObject apply(ParserObject parserObject) {
+        parserObject.metaData().bodyStartsAt(parserObject.content().bodyStartLineNr());
+        for (int i = 0; i < parserObject.content().getLineCount(); i++) {
+            ParserLine l = (ParserLine) parserObject.content().get(i);
+            if (l.getLineType() == LineType.COMMENT) {
+                continue; // typed in ParserContent#addLine, invisible for classification
+            }
+            if (l.getText() == null || l.getText().isBlank()) {
+                l.setLineType(LineType.EMPTY);
+                parserObject.metaData().considerLine(l);
+                continue;
+            }
+
+            setAttributes(l, parserObject);
+        }
+
+        // #13: the last scene ends with the last line
+        int count = parserObject.content().getLineCount();
+        if (count > 0) {
+            parserObject.metaData().endLastScene(parserObject.content().get(count - 1).getLineNr());
+        }
+
+        return parserObject;
+    }
+
+    /** Lines after the character that belong to its block: dialogue, parentheticals and lyrics sung there. */
+    private static boolean isDialoguePart(LineType type) {
+        return type == LineType.DIALOGUE || type == LineType.PARENTHETICAL || type == LineType.LYRICS;
+    }
+
+    /**
+     * Marks the second character of a dual dialogue and the whole block before it (its dialogue, parentheticals,
+     * lyrics and character). The PDF pager places every marked line into the left or right column. Without a preceding
+     * character block there is no pair, and nothing is marked.
+     */
+    private static void markDualPair(ParserLine secondCharacter) {
+        ParserLine p = secondCharacter.prevSkippingComments();
+        while (p != null && p.getLineType() == LineType.EMPTY) {
+            p = p.prevSkippingComments();
+        }
+        List<ParserLine> firstBlock = new ArrayList<>();
+        while (p != null && isDialoguePart(p.getLineType())) {
+            firstBlock.add(p);
+            p = p.prevSkippingComments();
+        }
+        if (p == null || p.getLineType() != LineType.CHARACTER) {
+            return;
+        }
+        firstBlock.add(p);
+        firstBlock.forEach(line -> line.setDualDialogue(true));
+        secondCharacter.setDualDialogue(true);
+    }
+
+    private void setAttributes(ParserLine l, ParserObject parserObject) {
+        ParserContent content = parserObject.content();
+        ParserMetaData stats = parserObject.metaData();
+
+        // the rules of extensions come before the built-in types, or instead of action
+        Optional<Match> custom = rules.test(LineRule.Place.BEFORE_BUILTIN, l);
+        LineType type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, parserObject);
+        if (type == LineType.ACTION) {
+            custom = rules.test(LineRule.Place.INSTEAD_OF_ACTION, l);
+            if (custom.isPresent()) {
+                type = LineType.CUSTOM;
+            }
+        }
+        l.setLineType(type);
+        if (custom.isPresent()) {
+            l.setCustomType(custom.get().type());
+            l.setTextAsWritten(l.getText()); // to give it back if the line becomes action again
+        }
+        if (type == LineType.HEADING) {
+            l.setHeadingType(LineClassifier.getHeading(l));
+        }
+
+        // format text if it conforms to a linetype
+        String fText = custom.isPresent()
+                ? Formatter.formatCustom(l.getText(), custom.get())
+                : Formatter.format(l.getText(), type);
+        if (fText != null) {
+            l.setText(fText);
+        }
+
+        // count the linetype and set its number
+        stats.considerLine(l);
+
+        // check if character is an abbreviation, if so, replace text (maybe in the future move this as well as character register into ParserContent)
+        if (l.getLineType() == LineType.CHARACTER) {
+            // "ROBERT = ROB = R" defines abbreviations (registered in considerLine above); only the name is shown.
+            l.setText(ParserMetaData.withoutDefinitions(l.getText()));
+
+            // "BOB ^": second half of a dual dialogue. Check before resolving the name, which drops the "^".
+            boolean dual = ParserConstants.L_DUAL_DIALOGUE.matcher(l.getText()).matches();
+            if (dual) {
+                l.setText(l.getText().replace("^", "").trim());
+                markDualPair(l);
+            }
+
+            // names as written (with extension), abbreviations replaced by the full name
+            l.setText(stats.displayText(l.getText()));
+            l.setLineTypeNumber(stats.getCharacterLines());
+        } else if (isDialoguePart(l.getLineType())) {
+            // dialogue, parentheticals and lyrics belong to the dual block of their character.
+            // Standalone lyrics are never marked: their previous line is empty or action, never dual.
+            ParserLine prev = l.prevSkippingComments();
+            if (prev != null && prev.isDualDialogue()
+                    && (prev.getLineType() == LineType.CHARACTER || isDialoguePart(prev.getLineType()))) {
+                l.setDualDialogue(true);
+            }
+        }
+
+
+    }
+}

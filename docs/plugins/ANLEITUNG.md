@@ -82,7 +82,7 @@ rootProject.name = 'words'
 
 ```groovy
 plugins {
-    id 'at.hsol.fountainizer.plugin' version '1.0.0'
+    id 'at.felixb.fountainizer.plugin' version '1.0.0'
 }
 
 version = '1.0.0'
@@ -106,7 +106,7 @@ die JAR und prüft die JAR so, wie der Editor sie prüft.
 module at.example.words {
     requires fountainizer.plugin.api; // bringt fountainizer.api mit den Typen des Parsers mit
 
-    provides at.hsol.fountainizer.plugin.Plugin with at.example.words.WordCountPlugin;
+    provides at.felixb.fountainizer.plugin.Plugin with at.example.words.WordCountPlugin;
 }
 ```
 
@@ -135,13 +135,13 @@ man den Tab oder tippt man, folgt die Zahl.
 ```java
 package at.example.words;
 
-import at.hsol.fountainizer.core.api.parser.Line;
-import at.hsol.fountainizer.core.api.parser.ParserResult;
-import at.hsol.fountainizer.core.api.types.LineType;
-import at.hsol.fountainizer.plugin.Plugin;
-import at.hsol.fountainizer.plugin.PluginContext;
-import at.hsol.fountainizer.plugin.Value;
-import at.hsol.fountainizer.plugin.ui.StatusItem;
+import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.plugin.Plugin;
+import at.felixb.fountainizer.plugin.PluginContext;
+import at.felixb.fountainizer.plugin.Value;
+import at.felixb.fountainizer.plugin.ui.StatusItem;
 
 public final class WordCountPlugin implements Plugin {
 

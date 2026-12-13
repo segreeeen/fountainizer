@@ -16,9 +16,9 @@ import javax.imageio.ImageIO
 def temurinRelease = 'jdk-25.0.5.1+2'
 def javafxVersion = '19.0.2.1'
 def mainModule = 'fountainizer.gui.simplegui'
-def mainClass = 'at.hsol.fountainizer.ui.simplegui.SimpleGui'
+def mainClass = 'at.felixb.fountainizer.ui.simplegui.SimpleGui'
 def runtimeModules = 'java.base,java.desktop,java.logging,java.prefs,jdk.jfr,jdk.unsupported'
-def iconFile = file('src/main/resources/at/hsol/fountainizer/ui/simplegui/icon.png')
+def iconFile = file('src/main/resources/at/felixb/fountainizer/ui/simplegui/icon.png')
 def toolsDir = layout.buildDirectory.dir('tools')
 def exportDir = rootProject.file('export')
 
@@ -203,7 +203,7 @@ exec "\$CONTENTS/runtime/bin/java" -Xdock:name=Fountainizer -Xdock:icon="\$CONTE
 <dict>
     <key>CFBundleName</key><string>Fountainizer</string>
     <key>CFBundleDisplayName</key><string>Fountainizer</string>
-    <key>CFBundleIdentifier</key><string>at.hsol.fountainizer</string>
+    <key>CFBundleIdentifier</key><string>at.felixb.fountainizer</string>
     <key>CFBundleVersion</key><string>${project.version}</string>
     <key>CFBundleShortVersionString</key><string>${project.version}</string>
     <key>CFBundlePackageType</key><string>APPL</string>
