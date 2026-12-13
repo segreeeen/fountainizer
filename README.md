@@ -124,7 +124,9 @@ Fountainizer is free software under the [GNU General Public License, version 2](
 
 ## Authors and credits
 
-Fountainizer is the work of Thomas Sulzbacher (GUI) and Felix Batusic (parser).
+Fountainizer is the work of Felix Batusic.
+
+Thanks to Thomas Sulzbacher, who wrote the user interface of the first versions.
 
 The icon was designed by Boris Baumann, thank you!
 
