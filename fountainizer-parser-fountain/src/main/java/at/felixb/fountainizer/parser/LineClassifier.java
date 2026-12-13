@@ -62,8 +62,9 @@ class LineClassifier {
             return false;
         }
 
-        // a known name or abbreviation, but only in uppercase: "Will (6) sits on the floor." is action
-        if (isUpper && stats.resolveCharacterAbbreviation(text) != null) {
+        // a known name or abbreviation, but only in uppercase: "Will (6) sits on the floor." is action. Not right
+        // after a character or its parenthetical, where dialogue must come: in "FELIX" over "FELIX" he says his name.
+        if (isUpper && stats.resolveCharacterAbbreviation(text) != null && !awaitsDialogue(l.prevSkippingComments())) {
             return true;
         }
 
@@ -72,6 +73,12 @@ class LineClassifier {
         boolean textFollows = next != null && !next.emptyText();
         return isUpper && l.hasEmptyLineBefore() && textFollows;
 
+    }
+
+    /** Whether the line after {@code prev} must be dialogue: {@code prev} is a character or a parenthetical. */
+    private static boolean awaitsDialogue(ParserLine prev) {
+        return prev != null
+                && (prev.getLineType() == LineType.CHARACTER || prev.getLineType() == LineType.PARENTHETICAL);
     }
 
     private static boolean isDialogue(ParserLine l) {
