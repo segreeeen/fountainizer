@@ -1,5 +1,25 @@
 # Änderungen
 
+## 1.0.2 – 13. Dezember 2026
+
+**Neu**
+
+- **Linux-Pakete:** Fountainizer als rpm für Fedora, RHEL und verwandte Systeme und als deb für Debian, Ubuntu und
+  verwandte Systeme, aus signierten Paketquellen: Neue Versionen kommen mit den übrigen Systemupdates. Wie man sie
+  einrichtet, steht auf der [Website](https://segreeeen.github.io/fountainizer/de/#packages).
+- **Autocomplete:** Enter (oder ein Klick) übernimmt den Namen und setzt den Cursor in die Zeile darunter, wo der
+  Dialog hingehört.
+- **Figuren vorgeschlagen:** Beginnt Enter einen neuen Absatz, nach Dialog, einer Szenenüberschrift oder in einer
+  leeren Zeile, öffnet sich dort von selbst die Liste der Figuren. Abschalten unter *Einstellungen → Allgemein →
+  Editor*.
+- **Dialog sofort an seinem Platz:** Mit dem Drehbuch-Layout steht die Zeile unter einer Figur sofort an der Stelle
+  des Dialogs, sobald der Cursor darin steht, und die Figur an ihrer; beim ersten Buchstaben springt nichts mehr.
+
+**Geändert**
+
+- Enter am Ende einer Handlung macht einen Zeilenumbruch, weil sie oft in der nächsten Zeile weitergeht; ein zweites
+  Enter beginnt das nächste Element.
+
 ## 1.0.1 – 13. Dezember 2026
 
 **Neu**

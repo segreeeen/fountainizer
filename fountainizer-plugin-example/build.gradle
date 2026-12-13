@@ -1,6 +1,6 @@
 plugins {
     // Compiles against the plugin API, checks the JAR as the editor will and runs the editor with the plugin
-    id 'at.felixb.fountainizer.plugin' version '1.0.1'
+    id 'at.felixb.fountainizer.plugin' version '1.0.2'
 }
 
 version = '1.0.0'
