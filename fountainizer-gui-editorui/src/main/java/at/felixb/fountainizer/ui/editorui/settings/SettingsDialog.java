@@ -12,6 +12,7 @@ import at.felixb.fountainizer.ui.editorui.settings.Shortcuts;
 import at.felixb.fountainizer.ui.editorui.theme.Palette;
 import at.felixb.fountainizer.ui.editorui.theme.PaletteEditor;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
+import at.felixb.fountainizer.ui.editorui.update.UpdateNotice;
 
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
@@ -60,7 +61,7 @@ import java.util.function.Consumer;
 import static at.felixb.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * The settings of the editor, on tabs: "General" with backups and what happens at the start,
+ * The settings of the editor, on tabs: "General" with backups, what happens at the start and newer versions,
  * "Colors" with the palette, "Page", "Shortcuts" and "Plugins".
  * <p>
  * OK uses what was entered and closes the settings; Apply uses it and leaves them open, and is enabled only while
@@ -99,6 +100,10 @@ public final class SettingsDialog {
     private final CheckBox screenplayLayout = new CheckBox(Messages.get(MessageKey.SETTINGS_SCREENPLAY_LAYOUT));
     private final CheckBox askPropertiesOnNew = new CheckBox(Messages.get(MessageKey.SETTINGS_ASK_PROPERTIES_ON_NEW));
     private final CheckBox scrollTogether = new CheckBox(Messages.get(MessageKey.SETTINGS_SCROLL_TOGETHER));
+    private final CheckBox lookForUpdates = new CheckBox(Messages.get(MessageKey.SETTINGS_UPDATES_CHECK));
+    private final CheckBox offerSnapshots = new CheckBox(Messages.get(MessageKey.SETTINGS_UPDATES_SNAPSHOTS));
+    /** Asks for newer versions now, and tells the answer. */
+    private final Node checkNow;
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
     private final Spinner<Integer> linesBelowCursor = new Spinner<>();
     private final ToggleGroup keep = new ToggleGroup();
@@ -111,8 +116,11 @@ public final class SettingsDialog {
 
     private SettingsDialog(Stage owner, EditorSettings current, List<Palette> customPalettes, Palette palette,
                            Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs, Node plugins,
-                           Consumer<Result> apply, BooleanSupplier pluginsChanged) {
+                           UpdateNotice updates, Consumer<Result> apply, BooleanSupplier pluginsChanged) {
         this.apply = apply;
+        checkNow = updates.checkNow(offerSnapshots::isSelected);
+        lookForUpdates.setSelected(current.lookForUpdates());
+        offerSnapshots.setSelected(current.offerSnapshots());
         this.pluginsChanged = pluginsChanged;
         paletteEditor = new PaletteEditor(customPalettes, palette);
         shortcutEditor = new ShortcutEditor(shortcuts);
@@ -218,14 +226,16 @@ public final class SettingsDialog {
      * @param page           the page setup in use
      * @param pluginTabs     the tabs that plugins add, before the tab of the plugins
      * @param plugins        the tab of the plugins: what is done there is done at once
+     * @param updates        what looks for newer versions of the editor
      * @param apply          uses what was entered, at Apply; OK gives it as the result instead
      * @param pluginsChanged whether something entered on {@code pluginTabs} differs from what is used
      */
     public static Optional<Result> show(Stage owner, EditorSettings current, List<Palette> customPalettes,
                                  Palette palette, Shortcuts shortcuts, PageSetup page, List<Tab> pluginTabs,
-                                 Node plugins, Consumer<Result> apply, BooleanSupplier pluginsChanged) {
+                                 Node plugins, UpdateNotice updates, Consumer<Result> apply,
+                                 BooleanSupplier pluginsChanged) {
         SettingsDialog settings = new SettingsDialog(owner, current, customPalettes, palette, shortcuts, page,
-                pluginTabs, plugins, apply, pluginsChanged);
+                pluginTabs, plugins, updates, apply, pluginsChanged);
         try {
             return settings.dialog.showAndWait();
         } finally {
@@ -268,7 +278,14 @@ public final class SettingsDialog {
         Label start = DialogParts.spacedAbove(DialogParts.section(MessageKey.SETTINGS_START));
         form.add(start, 0, row++, 3, 1);
         form.add(new Label(Messages.get(MessageKey.SETTINGS_RESTORE_SESSION)), 0, row);
-        form.add(restoreSession, 1, row, 2, 1);
+        form.add(restoreSession, 1, row++, 2, 1);
+        Label updates = DialogParts.spacedAbove(DialogParts.section(MessageKey.SETTINGS_UPDATES));
+        form.add(updates, 0, row++, 3, 1);
+        form.add(lookForUpdates, 0, row++, 3, 1);
+        form.add(note(MessageKey.SETTINGS_UPDATES_CHECK_NOTE), 0, row++, 3, 1);
+        form.add(offerSnapshots, 0, row++, 3, 1);
+        form.add(note(MessageKey.SETTINGS_UPDATES_SNAPSHOTS_NOTE), 0, row++, 3, 1);
+        form.add(checkNow, 0, row, 3, 1);
         GridPane.setHgrow(backupDirectory, Priority.ALWAYS);
         return form;
     }
@@ -288,7 +305,8 @@ public final class SettingsDialog {
         return new EditorSettings(folder(backupDirectory.getText()).orElseThrow(), autosave.isSelected(),
                 typedValue(editsPerVersion), keepForEver.isSelected() ? null : Duration.ofDays(typedValue(keepDays)),
                 restoreSession.getValue(), screenplayLayout.isSelected(), typedValue(linesBelowCursor),
-                askPropertiesOnNew.isSelected(), scrollTogether.isSelected());
+                askPropertiesOnNew.isSelected(), scrollTogether.isSelected(), lookForUpdates.isSelected(),
+                offerSnapshots.isSelected());
     }
 
     /** The folder typed in; none if it is not a full path. */

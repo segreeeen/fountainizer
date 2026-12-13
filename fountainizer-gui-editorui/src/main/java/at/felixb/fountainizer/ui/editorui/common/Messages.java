@@ -25,6 +25,11 @@ public final class Messages {
         return arguments.length == 0 ? text : MessageFormat.format(text, arguments);
     }
 
+    /** The language the texts are in: the one of the system if there are texts in it, else English. */
+    public static Locale locale() {
+        return BUNDLE.getLocale().getLanguage().isEmpty() ? Locale.ENGLISH : BUNDLE.getLocale();
+    }
+
     /** The text of {@code key} without "…": a menu entry "Speichern unter…" as the title of its dialog. */
     public static String withoutEllipsis(MessageKey key) {
         return get(key).replace("…", "");

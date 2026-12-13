@@ -1246,7 +1246,7 @@ im Repository nach der neuesten Datei dieser Art sucht (wie auf der Website):
 | ohne Java (Minimal-ZIP) | Minimal-ZIP für das System (`…-minimal.zip`) |
 
 Bei einer Entwicklungsversion ist es derselbe Link mit `prerelease=true`. Ist die Art nicht bekannt, öffnet sich die
-Download-Seite der Website.
+Download-Seite der Website, in der Sprache des Editors (deutsch: `…/fountainizer/de/`, sonst die englische).
 
 **Einstellungen** (Reiter Allgemein, Gruppe „Updates“):
 

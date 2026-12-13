@@ -31,6 +31,8 @@ import at.felixb.fountainizer.ui.editorui.theme.Palette;
 import at.felixb.fountainizer.ui.editorui.theme.PaletteEditor;
 import at.felixb.fountainizer.ui.editorui.theme.Palettes;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
+import at.felixb.fountainizer.ui.editorui.update.Installation;
+import at.felixb.fountainizer.ui.editorui.update.UpdateNotice;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
@@ -86,12 +88,17 @@ public final class Workspace {
     /** Whether the editor starts again once it has quit. */
     private boolean startAgain;
     private final RecentFiles recentFiles = RecentFiles.load(EditorHome.recentFiles());
-    private EditorSettings settings = EditorSettings.load(EditorHome.settings());
+    /** Read also by the thread that looks for newer versions. */
+    private volatile EditorSettings settings = EditorSettings.load(EditorHome.settings());
     private final Palettes palettes = new Palettes(EditorHome.palettes());
     private ExportSettings exportSettings = ExportSettings.load(EditorHome.settings());
     /** Opens a file or an address in the program the system has for it, given as a URI. */
     private final Consumer<String> showDocument;
     private final Backups backups = new Backups(settings, this::documents);
+    /** Offers newer versions of the editor. */
+    private final UpdateNotice updates = new UpdateNotice(Installation.current(), EditorHome.settings(),
+            () -> settings.lookForUpdates(), () -> settings.offerSnapshots(),
+            () -> windows.isEmpty() ? null : windows.getFirst().stage(), this::showAddress);
     /**
      * What was open when the user quit or closed the last window; saved when the application stops. A window
      * closed while others stay open is not part of it.
@@ -131,7 +138,7 @@ public final class Workspace {
         return extensions;
     }
 
-    /** Starts the backups and the plugins; call once, when the first window is there. */
+    /** Starts the backups, the plugins and looking for newer versions; call once, when the first window is there. */
     public void start() {
         backups.start();
         plugins.useSourceOpener(this::openSource);
@@ -140,6 +147,7 @@ public final class Workspace {
         rememberForHangs.play();
         rememberForHang();
         plugins.start();
+        updates.start();
     }
 
     /** The application is closing: remembers what was open, writes the last backups and waits for them. */
@@ -151,6 +159,7 @@ public final class Workspace {
             LOG.log(System.Logger.Level.WARNING, "The session could not be saved", e);
         }
         backups.close();
+        updates.stop();
         plugins.stop();
         settingsSaver.shutdown(); // what is still to be saved is saved: the next start reads it
         try {
@@ -420,7 +429,7 @@ public final class Workspace {
         };
         try {
             SettingsDialog.show(window.stage(), settings, palettes.custom(), Theme.palette(), Shortcuts.current(),
-                            Theme.pageSetupProperty().get(), pluginTabs, pluginsTab.node(), use,
+                            Theme.pageSetupProperty().get(), pluginTabs, pluginsTab.node(), updates, use,
                             () -> pages.stream().anyMatch(SettingsTab.Page::changed))
                     .ifPresent(use);
         } finally {
