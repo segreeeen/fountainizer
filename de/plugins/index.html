@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugins schreiben – Fountainizer</title>
+<meta name="description" content="Ein freier Editor für Drehbücher und Hörspiele in Fountain, für Windows, Linux und macOS.">
+<link rel="alternate" hreflang="en" href="../../plugins/">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="../../de/"><img src="../../assets/icon.png" alt="">Fountainizer</a>
+  <nav>
+    <a href="../../de/#download">Download</a>
+    <a href="../../de/plugins/" aria-current="page">Plugins</a>
+    <a href="https://github.com/segreeeen/fountainizer">Quellcode</a>
+    <a class="lang" href="../../plugins/" hreflang="en" lang="en">English</a>
+  </nav>
+</header>
+<main>
+<h1>Plugins für Fountainizer schreiben</h1>
+<p>Diese Anleitung zeigt, wie man ein Plugin für den Fountainizer-Editor baut. Sie setzt Java voraus, aber weder JavaFX noch Kenntnisse über den Editor. Zwei Beispiele tragen sie: eine kleine <strong>Wortzahl</strong>, die ganz hier steht, und das Beispiel-Plugin <strong>„Geräusche“</strong> in <code>fountainizer-plugin-example</code>, das man als Vorlage kopieren kann.</p>
+<p>Die Einzelheiten jeder Klasse stehen in der Javadoc der Plugin-API; jedes Paket beginnt dort mit einer kurzen Einführung und einem Beispiel.</p>
+<nav class="toc"><strong>Inhalt</strong><ol><li><a href="#was-ein-plugin-kann">Was ein Plugin kann</a></li><li><a href="#einrichten">Einrichten</a></li><li><a href="#das-erste-plugin-wortzahl">Das erste Plugin: Wortzahl</a></li><li><a href="#grundbegriffe">Grundbegriffe</a></li><li><a href="#das-beispiel-geraeusche">Das Beispiel „Geräusche“</a></li><li><a href="#bausteine-im-ueberblick">Bausteine im Überblick</a></li><li><a href="#testen-und-veroeffentlichen">Testen und veröffentlichen</a></li><li><a href="#haeufige-fehler">Häufige Fehler</a></li></ol></nav>
+<h2 id="was-ein-plugin-kann">1. Was ein Plugin kann</h2>
+<p>Ein Plugin ist eine JAR-Datei, die man im Editor unter <em>Einstellungen → Plugins</em> installiert. Es kann:</p>
+<ul>
+<li><strong>Aktionen</strong> anbieten: Einträge in Menüs, Knöpfe in der Symbolleiste, Tastenkürzel.</li>
+<li><strong>Ansichten</strong> zeigen: als Tab in den Skript-Details (neben Szenen, Figuren, Notizen) oder als eigenen Bereich.</li>
+<li>Einen kurzen Text in der <strong>Leiste unter dem Editor</strong> zeigen.</li>
+<li>Einen <strong>Tab in den Einstellungen</strong> haben und Einstellungen speichern, auch Passwörter und Schlüssel.</li>
+<li>Das Fountain-Format <strong>erweitern</strong>: eigene Zeilenarten, eigene Angaben auf der Titelseite.</li>
+<li>Stellen im Text <strong>markieren</strong>, z. B. mit einer Wellenlinie und einem Tooltip.</li>
+<li>Skripte <strong>lesen und ändern</strong>, auf eine Weise, die das Tippen des Benutzers nie durcheinanderbringt.</li>
+<li>Eigene <strong>Exportformate</strong> anbieten.</li>
+<li><strong>Dialoge</strong>, Fragen, Hinweise und Fortschritt zeigen.</li>
+</ul>
+<p>Die Oberfläche baut ein Plugin aus <strong>Bausteinen</strong> (Texte, Felder, Listen, Tabellen, eine Zeichenfläche …), nicht mit JavaFX. Der Editor baut daraus die Oberfläche in jedem Fenster, in seinem Aussehen und in jeder Farbpalette, und hält sie aktuell. Ein Plugin kommt nicht an die Innereien des Editors heran; dadurch kann es ihn auch nicht kaputtmachen.</p>
+<h3 id="berechtigungen">Berechtigungen</h3>
+<p>Was über das Übliche hinausgeht, nennt ein Plugin in seinen Berechtigungen. Der Editor zeigt sie beim Installieren, und der Benutzer muss zustimmen.</p>
+<table>
+<thead><tr><th>Berechtigung</th><th>Wofür</th><th>Wird durchgesetzt?</th></tr></thead>
+<tbody>
+<tr><td><code>native</code></td><td>nativen Code laden, z. B. eine Spracherkennung</td><td>ja</td></tr>
+<tr><td><code>javafx</code></td><td>eigene JavaFX-Oberfläche in Steckplätzen</td><td>ja</td></tr>
+<tr><td><code>web</code></td><td>eigene Webseiten mit HTML und JavaScript (Baustein <code>Web</code>)</td><td>ja</td></tr>
+<tr><td><code>network</code></td><td>Verbindungen ins Netz</td><td>nein, nur angezeigt</td></tr>
+<tr><td><code>microphone</code></td><td>Ton aufnehmen</td><td>nein, nur angezeigt</td></tr>
+<tr><td><code>files</code></td><td>Dateien außerhalb des eigenen Datenordners lesen oder schreiben</td><td>nein, nur angezeigt</td></tr>
+<tr><td><code>edit</code></td><td>den Text von Skripten ändern</td><td>nein, nur angezeigt</td></tr>
+</tbody></table>
+<p>„Nur angezeigt“ heißt: Der Benutzer sieht, was das Plugin vorhat. Ein ehrliches Plugin nennt alles, was es tut.</p>
+<h2 id="einrichten">2. Einrichten</h2>
+<h3 id="was-man-braucht">Was man braucht</h3>
+<ul>
+<li>Java 25 und Gradle.</li>
+<li><p>Das Gradle-Plugin für Fountainizer-Plugins, die Plugin-API und den Editor in Maven Local. Im Fountainizer-Repository:</p>
+<pre><code>./gradlew publishToMavenLocal</code></pre></li>
+</ul>
+<h3 id="das-projekt">Das Projekt</h3>
+<p>Ein Plugin ist ein gewöhnliches Gradle-Projekt mit drei Dateien, die zählen.</p>
+<p><strong><code>settings.gradle</code></strong> holt das Gradle-Plugin und die API aus Maven Local:</p>
+<pre><code class="language-groovy">pluginManagement {
+    repositories {
+        mavenLocal()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenLocal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'words'</code></pre>
+<p><strong><code>build.gradle</code></strong> sagt, was das Plugin über sich selbst sagt:</p>
+<pre><code class="language-groovy">plugins {
+    id 'at.felixb.fountainizer.plugin' version '1.0.0'
+}
+
+version = '1.0.0'
+
+fountainizerPlugin {
+    id = 'at.example.words'          // eindeutig: Kleinbuchstaben, Ziffern, Punkte, Bindestriche
+    name = 'Wortzahl'                // so heißt es im Editor
+    author = 'Erika Muster'
+    description = 'Zeigt die Wörter des Skripts unter dem Editor'
+    website = 'https://example.org'  // freiwillig
+    permissions = []                 // z. B. ['network', 'edit']
+}</code></pre>
+<p>Das Gradle-Plugin bindet die Plugin-API ein (<code>compileOnly</code>, denn der Editor bringt sie mit), schreibt die Angaben in die JAR und prüft die JAR so, wie der Editor sie prüft.</p>
+<p><strong><code>src/main/java/module-info.java</code></strong>: Ein Plugin ist ein Java-Modul, und der Editor findet es als Dienst:</p>
+<pre><code class="language-java">module at.example.words {
+    requires fountainizer.plugin.api; // bringt fountainizer.api mit den Typen des Parsers mit
+
+    provides at.felixb.fountainizer.plugin.Plugin with at.example.words.WordCountPlugin;
+}</code></pre>
+<h3 id="bauen-und-ausprobieren">Bauen und ausprobieren</h3>
+<pre><code>gradle build            # build/libs/words-1.0.0.jar, geprüft wie im Editor
+gradle runFountainizer  # startet den Editor mit dem Plugin</code></pre>
+<p><code>gradle build</code> schlägt mit einer verständlichen Meldung fehl, wenn etwas nicht stimmt: eine ungültige Id, eine unbekannte Berechtigung, ein fehlendes <code>provides</code>, Klassen der API in der JAR, ein Modul, das der Editor nicht hat, oder JavaFX ohne die Berechtigung <code>javafx</code>. Braucht ein Plugin eine Bibliothek, gehört sie in die Abhängigkeiten (<code>implementation</code>); sie kommt dann in der JAR mit.</p>
+<p><code>gradle runFountainizer</code> startet den Editor mit dem Plugin, ohne es zu installieren. Der Editor hat dabei seine Einstellungen in einem eigenen Ordner; die eigene Installation bleibt unberührt.</p>
+<p>Zum Installieren: <em>Einstellungen → Plugins → „Installieren …“</em> und die JAR wählen.</p>
+<h2 id="das-erste-plugin-wortzahl">3. Das erste Plugin: Wortzahl</h2>
+<p>Die Wortzahl zeigt unter dem Editor, wie viele Wörter Dialog und Handlung des ausgewählten Skripts haben. Wechselt man den Tab oder tippt man, folgt die Zahl.</p>
+<pre><code class="language-java">package at.example.words;
+
+import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.plugin.Plugin;
+import at.felixb.fountainizer.plugin.PluginContext;
+import at.felixb.fountainizer.plugin.Value;
+import at.felixb.fountainizer.plugin.ui.StatusItem;
+
+public final class WordCountPlugin implements Plugin {
+
+    @Override
+    public void start(PluginContext context) {
+        // Quelle: das Ergebnis des Parsers für das ausgewählte Skript; leer, wenn kein Skript offen ist
+        // Umrechnung: daraus der Text „1234 Wörter“
+        Value&lt;String&gt; words = context.scripts().selectedParserResult()
+                .map(result -&gt; result.map(parsed -&gt; count(parsed) + " Wörter").orElse(""));
+
+        // Anzeige: die Leiste unter dem Editor zeigt den Text und folgt ihm
+        context.ui().addStatusItem(StatusItem.builder("words")
+                .showText(words)
+                .visibleWhen(words.map(text -&gt; !text.isEmpty()))
+                .build());
+    }
+
+    /** Die Wörter in Dialog und Handlung. */
+    static int count(ParserResult parsed) {
+        int words = 0;
+        for (Line line : parsed.content()) {
+            if (line.getLineType() == LineType.DIALOGUE || line.getLineType() == LineType.ACTION) {
+                String text = line.getText().strip();
+                if (!text.isEmpty()) {
+                    words += text.split("\\s+").length;
+                }
+            }
+        }
+        return words;
+    }
+}</code></pre>
+<p>Das ist das ganze Plugin. Drei Dinge daran gelten für jedes Plugin.</p>
+<p><strong><code>start</code> registriert alles.</strong> Der Editor ruft <code>start</code> einmal auf und gibt den <code>PluginContext</code> mit. Darüber geht alles: <code>actions()</code>, <code>ui()</code>, <code>scripts()</code>, <code>parsing()</code>, <code>exports()</code>, <code>settings()</code>, <code>messages()</code> und mehr. Danach muss das Plugin nichts mehr tun: Der Editor kümmert sich darum, dass die Leiste in jedem Fenster steht, auch in Fenstern, die später aufgehen.</p>
+<p><strong>Quelle, Umrechnung, Anzeige.</strong> Ein Plugin schreibt nie selbst in die Oberfläche. Es beschreibt, <em>woher</em> ein Wert kommt (eine Quelle wie <code>selectedParserResult()</code>), <em>was daraus wird</em> (<code>map</code>) und <em>wo er erscheint</em> (ein Baustein wie <code>StatusItem</code>). Ändert sich die Quelle, rechnet der Editor neu und zeigt das Ergebnis überall. Ein solcher Wert ist ein <code>Value</code>; mehr dazu in Abschnitt 4.</p>
+<p><strong>Alles läuft auf dem Thread des Plugins.</strong> <code>start</code> und die Umrechnung in <code>map</code> laufen auf dem eigenen Thread des Plugins, nie auf dem Thread der Oberfläche. Auch eine langsame Umrechnung hält den Editor nicht an.</p>
+<p>Was ein Plugin registriert, gibt eine <code>Registration</code> zurück. <code>close()</code> nimmt es wieder weg. Ein Plugin, das wie die Wortzahl alles beim Start registriert und behält, braucht das nicht.</p>
+<h2 id="grundbegriffe">4. Grundbegriffe</h2>
+<h3 id="der-thread-des-plugins">Der Thread des Plugins</h3>
+<p>Jedes Plugin hat einen eigenen Thread. Alle Aufrufe vom Editor in das Plugin kommen dort an, einer nach dem anderen: <code>start</code>, Aktionen, Ereignisse, Umrechnungen. Ein Plugin braucht darum keine Synchronisierung, solange es keine eigenen Threads startet.</p>
+<ul>
+<li><strong>Lange Arbeit</strong> (Netz, Dateien, Erkennung) gehört nach <code>context.background()</code>. Sonst warten die Aktionen des Plugins, bis sie fertig ist.</li>
+<li><strong>Zurück auf den eigenen Thread</strong> kommt man mit <code>context.pluginThread()</code>, z. B. mit Nachrichten, die eine Bibliothek auf ihrem eigenen Thread liefert.</li>
+<li><strong>Aufrufe in den Editor</strong> gehen von jedem Thread aus. Was eine Antwort braucht, etwa ein Dialog, gibt ein <code>CompletableFuture</code> zurück, das auf dem Thread des Plugins erfüllt wird.</li>
+<li><strong>Ausnahme:</strong> Parser-Erweiterungen und Markierer laufen dort, wo geparst wird, im Hintergrund. Sie dürfen nur unveränderliche Daten verwenden.</li>
+</ul>
+<pre><code class="language-java">context.background().execute(() -&gt; {
+    String answer = download();                      // dauert, blockiert aber nur den Hintergrund
+    context.pluginThread().execute(() -&gt; result.set(answer));
+});</code></pre>
+<h3 id="werte-value-und-variable">Werte: <code>Value</code> und <code>Variable</code></h3>
+<p>Ein <code>Value&lt;T&gt;</code> ist ein Wert, der sich ändern kann, und Bausteine folgen ihm. Es gibt drei Sorten:</p>
+<ul>
+<li><strong>Quellen des Editors</strong>, z. B. <code>scripts().selectedScript()</code> und <code>scripts().selectedParserResult()</code>.</li>
+<li><strong>Einstellungen</strong>: <code>settings().booleanSetting("visible", true)</code> gibt eine <code>Variable&lt;Boolean&gt;</code>, die der Editor speichert.</li>
+<li><strong>Eigene Variablen</strong>: <code>context.createVariable(anfang)</code>. Mit <code>set</code> ändert das Plugin sie, die Anzeige folgt.</li>
+</ul>
+<p>Aus einem Wert macht <code>map</code> einen anderen. <code>flatMap</code> folgt einem Wert, den ein anderer auswählt. Mit <code>onChange</code> erfährt das Plugin selbst von Änderungen.</p>
+<pre><code class="language-java">Variable&lt;Boolean&gt; loud = context.createVariable(false);
+Value&lt;String&gt; label = loud.map(on -&gt; on ? "Laut" : "Leise");</code></pre>
+<p>Bausteine <em>zeigen</em> Werte. Was der Benutzer eingibt, schreibt der Baustein in eine <code>Variable</code>: ein <code>TextField</code> in eine <code>Variable&lt;String&gt;</code>, ein <code>Checkbox</code> in eine <code>Variable&lt;Boolean&gt;</code>.</p>
+<h3 id="skripte-lesen-und-aendern">Skripte lesen und ändern</h3>
+<p><code>context.scripts()</code> kennt die offenen Skripte: <code>all()</code>, <code>focused()</code>, <code>selectedScript()</code>. Ein <code>ScriptHandle</code> liest von jedem Thread aus: <code>text()</code>, <code>parsed()</code>, <code>outline()</code> (Szenen und Figuren als fertige Daten), <code>cursor()</code>, <code>selection()</code>, <code>characterDetails()</code>, <code>scriptOptions()</code>.</p>
+<p>Wer ändert, nennt die <strong>Version</strong> des Textes, auf die sich seine Positionen beziehen. Hat der Benutzer inzwischen getippt, lehnt der Editor die Änderung ab, statt sie an die falsche Stelle zu setzen. Das Plugin erfährt das und kann neu rechnen.</p>
+<pre><code class="language-java">context.scripts().focused().ifPresent(script -&gt; {
+    Snapshot now = script.snapshot();                // Text, Version und Cursor, die zusammenpassen
+    script.edit(now.version(), TextEdit.insert(now.cursor(), "(Pause) "))
+            .thenAccept(done -&gt; {
+                if (!done) {
+                    // der Text hat sich inzwischen geändert; nichts ist passiert
+                }
+            });
+});</code></pre>
+<p>Jede Änderung ist ein Schritt für <em>Rückgängig</em>, wie das Tippen des Benutzers. Für Einfügen an der Stelle des Cursors gibt es kurz <code>insertAtCursor(text)</code>. Ein Plugin, das Text ändert, nennt die Berechtigung <code>edit</code>.</p>
+<h3 id="texte-in-mehreren-sprachen">Texte in mehreren Sprachen</h3>
+<p>Die Texte eines Plugins stehen in <code>src/main/resources/messages.properties</code> (Englisch) und daneben z. B. in <code>messages_de.properties</code> (Deutsch). Der Editor wählt nach seiner Sprache, das Plugin liest mit <code>context.messages().getString("schluessel")</code>.</p>
+<h3 id="wenn-etwas-schiefgeht">Wenn etwas schiefgeht</h3>
+<p>Jeder Aufruf in ein Plugin ist abgesichert. Eine Ausnahme zeigt einen Hinweis („Das Plugin ‚X‘ hatte einen Fehler: …“), der Editor läuft weiter. Scheitert <code>start</code>, bleibt das Plugin für diese Sitzung aus. Eine Parser-Erweiterung, die eine Ausnahme wirft, wird für die Sitzung abgeschaltet.</p>
+<h2 id="das-beispiel-geraeusche">5. Das Beispiel „Geräusche“</h2>
+<p>Das Beispiel-Plugin in <code>fountainizer-plugin-example</code> ist für Hörspiele gedacht:</p>
+<ul>
+<li>Zeilen, die mit <code>GERÄUSCH:</code> oder <code>MUSIK:</code> beginnen, sind Geräusche und Musik: eingerückt und kursiv gedruckt.</li>
+<li>Die Titelseite kennt die Angabe <code>Sprecher:</code>.</li>
+<li>Die Skript-Details haben eine Liste aller Geräusche, ein Klick springt zur Zeile.</li>
+<li>„Geräusch einfügen“ (Strg+Alt+G) fügt eine Zeile ein.</li>
+<li>Ein Geräusch ohne Beschreibung bekommt eine Wellenlinie.</li>
+<li>Ein Tab in den Einstellungen ändert die Präfixe.</li>
+</ul>
+<p>Jeder Teil steht in einer eigenen Klasse. Die Auszüge hier sind gekürzt.</p>
+<h3 id="der-einstieg-soundsplugin">Der Einstieg: <code>SoundsPlugin</code></h3>
+<pre><code class="language-java">@Override
+public void start(PluginContext context) {
+    this.context = context;
+    SoundSettings settings = new SoundSettings(context);
+    useLines(settings.lines());
+    settings.start(this::useLines);                  // neue Präfixe: neue Parser-Erweiterung
+
+    context.parsing().addMarker(new EmptySounds(context.messages()));
+    new SoundList(context).start();
+    Place menu = context.ui().addMenu("sounds", context.messages().getString("menu.sounds"));
+    new InsertSound(context, () -&gt; lines).start(menu);
+}</code></pre>
+<h3 id="eigene-zeilenarten-soundlines">Eigene Zeilenarten: <code>SoundLines</code></h3>
+<p>Eine Parser-Erweiterung bringt dem Parser neue Zeilenarten bei. Eine <strong>Zeilenart</strong> (<code>CustomLineType</code>) sagt, wie die Zeile gedruckt wird. Ihre Id beginnt mit der Id des Plugins, damit sie sich nicht mit anderen Plugins überschneidet. Eine <strong>Regel</strong> (<code>lineRule</code>) sagt, welche Zeile dazugehört.</p>
+<pre><code class="language-java">static final CustomLineType SOUND = CustomLineType.builder("at.example.sounds.sound", "Geräusch")
+        .spacing(INDENTED)
+        .italic()
+        .build();
+
+ParserExtension extension() {
+    return ParserExtension.builder("at.example.sounds")
+            .lineType(SOUND)
+            .lineType(MUSIC)
+            // vor den eingebauten Arten gefragt: „MUSIK:“ allein wäre sonst ein Übergang
+            .lineRule(LineRule.Place.BEFORE_BUILTIN, this::test)
+            .titlePageField("Sprecher", TitlePageField.Place.CENTERED)
+            .build();
+}
+
+Optional&lt;Match&gt; test(LineContext line) {
+    if (line.text().startsWith(soundPrefix)) {
+        return Optional.of(Match.of(SOUND, soundPrefix.length())); // das Präfix wird nicht gedruckt
+    }
+    // … ebenso für Musik
+    return Optional.empty();
+}</code></pre>
+<p>Registriert wird die Erweiterung mit den Farben, in denen der Editor die Zeilen zeigt. Farben der Palette wie <code>Color.TRANSITION</code> passen zu jeder Palette:</p>
+<pre><code class="language-java">extension = context.parsing().addExtension(newLines.extension(),
+        Map.of(SOUND.id(), Color.TRANSITION, MUSIC.id(), Color.CHARACTER));</code></pre>
+<p>Die Regel läuft im Hintergrund, wo geparst wird. Darum ist <code>SoundLines</code> ein unveränderlicher Record. Ändern sich die Präfixe, schließt das Plugin die alte Registrierung und meldet eine neue Erweiterung an. Der Editor parst dann alle offenen Skripte neu.</p>
+<p>Sobald die Erweiterung in einem Skript etwas erkennt, trägt der Editor das Plugin im Block <code>/* Fountainizer */</code> am Ende des Skripts ein. Öffnet jemand das Skript ohne das Plugin, steht über dem Editor ein Hinweis. Die Zeilen erscheinen dann als Handlung, der Text bleibt unverändert; mit dem Plugin sieht das Skript wieder aus wie vorher.</p>
+<h3 id="eine-liste-in-den-skript-details-soundlist">Eine Liste in den Skript-Details: <code>SoundList</code></h3>
+<p>Die Liste folgt dem Ergebnis des Parsers für das ausgewählte Skript, wie die Wortzahl. Jeder Eintrag springt mit <code>withLine</code> zu seiner Zeile:</p>
+<pre><code class="language-java">Value&lt;List&lt;Item&gt;&gt; items = context.scripts().selectedParserResult()
+        .map(result -&gt; result.map(this::items).orElse(List.of()));
+context.ui().addDetailsView(View.builder("sounds")
+        .setName(messages.getString("view.sounds"))
+        .setIcon(SoundsPlugin.ICON)
+        .showComponent(ItemList.of(items).withPlaceholder(messages.getString("view.empty")))
+        .build());
+
+// in items(…), für jede Zeile, die ein Geräusch ist:
+items.add(Item.of(text)
+        .withDetail(kind + " · " + scene)
+        .withColor(Color.TRANSITION)
+        .withLine(line.getLineNr()));</code></pre>
+<p>Eine <code>ItemList</code> sieht aus wie die Liste der Szenen, mit Filterfeld und Tastatur. Ein Symbol (<code>Icon</code>) besteht aus wenigen SVG-Pfaden auf 16 × 16 Pixeln, jeder in einer Rolle, die der Editor einfärbt:</p>
+<pre><code class="language-java">static final Icon ICON = Icon.of(
+        Icon.frame("M2.5 6h3l4-3v10l-4-3h-3z"),      // Umriss in der Farbe des Textes
+        Icon.accent("M11.5 5.5c1.3 1.4 1.3 3.6 0 5"), // hervorgehoben in der Akzentfarbe
+        Icon.line("M13 3.5c2.3 2.5 2.3 6.5 0 9"));   // Striche in der Farbe des Textes</code></pre>
+<h3 id="eine-aktion-insertsound">Eine Aktion: <code>InsertSound</code></h3>
+<pre><code class="language-java">context.actions().register(Action.builder("insert-sound")
+        .setName(context.messages().getString("action.insert"))
+        .setIcon(SoundsPlugin.ICON)
+        .setDefaultShortcut(Shortcut.of(Key.G, Modifier.SHORTCUT, Modifier.ALT))
+        .showIn(menu, Place.TOOLBAR, Place.EDITOR_CONTEXT_MENU)
+        .enabledWhen(action -&gt; action.hasScript())
+        .onRun(action -&gt; context.scripts().focused().ifPresent(this::insert))
+        .build());</code></pre>
+<ul>
+<li><code>Modifier.SHORTCUT</code> ist Strg, auf dem Mac Cmd. Ein Kürzel mit Buchstabe oder Ziffer braucht <code>SHORTCUT</code> oder <code>ALT</code>, damit es das Tippen nicht stört; nur Funktionstasten dürfen allein stehen.</li>
+<li>Der Benutzer kann das Kürzel in den Einstellungen ändern. Ist das vorgegebene Kürzel schon vergeben, bekommt die Aktion keines, und der Editor zeigt einen Hinweis.</li>
+<li>Eine Aktion steht immer auch in einem Menü der Menüleiste; nennt man keines, kommt sie ins Menü „Plugins“.</li>
+</ul>
+<p><code>insert</code> ändert den Text mit Version, wie in Abschnitt 4 gezeigt, und setzt danach den Cursor mit <code>select</code>.</p>
+<h3 id="markierungen-emptysounds">Markierungen: <code>EmptySounds</code></h3>
+<p>Ein <code>Marker</code> bekommt nach jedem Parsen den Text und das Ergebnis und gibt Markierungen zurück. Sie ersetzen die, die er für dieses Skript zuvor gegeben hat:</p>
+<pre><code class="language-java">private static final MarkStyle STYLE = MarkStyle.wavy(Color.hex("#e08a00"));
+
+@Override
+public List&lt;Mark&gt; marks(String text, ParserResult parsed) {
+    List&lt;Mark&gt; marks = new ArrayList&lt;&gt;();
+    for (Line line : parsed.content()) {
+        if (SoundLines.isSound(line) &amp;&amp; line.getText().isBlank()) {
+            int from = /* Anfang der Zeile im Text */;
+            int to = /* Ende der Zeile */;
+            marks.add(Mark.of(from, to, STYLE, messages.getString("mark.emptySound")));
+        }
+    }
+    return marks;
+}</code></pre>
+<p>Wie Parser-Erweiterungen laufen Marker im Hintergrund.</p>
+<h3 id="einstellungen-soundsettings">Einstellungen: <code>SoundSettings</code></h3>
+<p>Eine Einstellung ist eine <code>Variable</code>, die der Editor speichert. Ein <code>Form</code> zeigt sie mit Beschriftung, wie die Tabs des Editors. Eingaben gelten erst, wenn der Benutzer OK drückt; Abbrechen lässt alles, wie es war.</p>
+<pre><code class="language-java">Variable&lt;String&gt; soundPrefix = context.settings().stringSetting("prefix.sound", "GERÄUSCH:");
+
+context.ui().addSettingsTab(messages.getString("settings.tab"), Form.builder()
+        .addHeading(messages.getString("settings.heading"))
+        .addExplanation(messages.getString("settings.explanation"))
+        .add(messages.getString("settings.sound"), TextField.of(soundPrefix).withPrompt("GERÄUSCH:"))
+        .build());
+
+soundPrefix.onChange(prefix -&gt; changed.accept(lines()));</code></pre>
+<p>Passwörter und Schlüssel gehören nicht in die Einstellungen, sondern in <code>context.secrets()</code>. Ein <code>SecretField</code> im Formular schreibt dorthin.</p>
+<h2 id="bausteine-im-ueberblick">6. Bausteine im Überblick</h2>
+<p>Jeder Baustein ist unveränderlich; Methoden mit <code>with…</code> geben eine geänderte Kopie.</p>
+<table>
+<thead><tr><th>Baustein</th><th>Wofür</th></tr></thead>
+<tbody>
+<tr><td><code>Column</code>, <code>Row</code>, <code>Grid</code></td><td>untereinander, nebeneinander, in einem Raster anordnen</td></tr>
+<tr><td><code>Scroll</code>, <code>Tabs</code>, <code>Section</code>, <code>Split</code></td><td>scrollen, Tabs, aufklappbar, zwei Teile mit verschiebbarer Grenze</td></tr>
+<tr><td><code>Text</code></td><td>Text, auch als Überschrift, blass, Warnung oder Fehler</td></tr>
+<tr><td><code>Icon</code>, <code>Dot</code>, <code>Image</code></td><td>Symbol, farbiger Punkt, Bild</td></tr>
+<tr><td><code>Level</code>, <code>Progress</code></td><td>Pegel (z. B. Lautstärke), Fortschritt</td></tr>
+<tr><td><code>Separator</code>, <code>Link</code></td><td>Trennlinie, Verweis, der im Browser öffnet</td></tr>
+<tr><td><code>Button</code></td><td>Knopf, der Code ausführt oder eine Aktion startet</td></tr>
+<tr><td><code>TextField</code>, <code>TextArea</code>, <code>NumberField</code>, <code>Slider</code></td><td>Eingabe von Text und Zahlen</td></tr>
+<tr><td><code>Checkbox</code>, <code>Toggle</code>, <code>ChoiceField</code></td><td>ein/aus, Auswahl aus einer Liste</td></tr>
+<tr><td><code>FileField</code>, <code>FolderField</code>, <code>SecretField</code></td><td>Datei, Ordner, geheimer Wert</td></tr>
+<tr><td><code>Form</code></td><td>Einstellungen mit Beschriftung, wie die Tabs des Editors</td></tr>
+<tr><td><code>ItemList</code></td><td>Liste wie die Szenen, mit Filter und Aktionen per Rechtsklick</td></tr>
+<tr><td><code>Table</code></td><td>Tabelle mit Spalten</td></tr>
+<tr><td><code>Canvas</code></td><td>Zeichenfläche für Eigenes, mit Maus und Tastatur</td></tr>
+<tr><td><code>Web</code></td><td>Webseite mit HTML und JavaScript (Berechtigung <code>web</code>)</td></tr>
+</tbody></table>
+<p>Wo Bausteine erscheinen:</p>
+<ul>
+<li><code>ui().addDetailsView(view)</code>: als Tab in den Skript-Details.</li>
+<li><code>ui().addPane(view)</code>: als eigener Bereich.</li>
+<li><code>ui().addSettingsTab(name, component)</code>: als Tab in den Einstellungen.</li>
+<li><code>ui().showDialog(title, component)</code>: in einem Dialog.</li>
+</ul>
+<p>Fragen und Hinweise gehen ohne Bausteine: <code>confirm</code>, <code>askForText</code>, <code>chooseFile</code>, <code>showNotice</code>, <code>showProgress</code>.</p>
+<h2 id="testen-und-veroeffentlichen">7. Testen und veröffentlichen</h2>
+<p><strong>Die Logik ohne Editor testen.</strong> Was ein Plugin rechnet, lässt sich mit gewöhnlichen JUnit-Tests prüfen, nur mit der Plugin-API. <code>SoundLinesTest</code> im Beispiel prüft die Regel der Geräusche mit einzelnen Zeilen:</p>
+<pre><code class="language-java">private static Optional&lt;Match&gt; test(SoundLines lines, String text) {
+    return lines.test(new LineContext(text, Optional.empty(), "", "", true, true));
+}
+
+@Test
+void linesWithAPrefixAreSoundsOrMusic() {
+    SoundLines lines = SoundLines.defaults();
+    assertEquals(Optional.of(Match.of(SoundLines.SOUND, 9)), test(lines, "GERÄUSCH: Tür knarrt"));
+    assertEquals(Optional.empty(), test(lines, "Die Tür knarrt."));
+}</code></pre>
+<p>Ob das Plugin im Editor tut, was es soll, zeigt <code>gradle runFountainizer</code>.</p>
+<p><strong>Versionen.</strong> Die Plugin-API hat eine eigene Version, unabhängig vom Editor. Innerhalb einer Hauptversion bleibt sie abwärtskompatibel: Ein Plugin, das gegen API 1.0 gebaut ist, läuft auf jedem Editor mit API 1.x. Ein Plugin, das eine neuere Nebenversion braucht, lädt ein älterer Editor nicht und zeigt es als „nicht kompatibel“.</p>
+<p><strong>Neue Versionen des Plugins</strong> bekommen eine höhere <code>version</code> in <code>build.gradle</code>. Kommen Berechtigungen dazu, fragt der Editor beim Update erneut.</p>
+<h2 id="haeufige-fehler">8. Häufige Fehler</h2>
+<ul>
+<li><strong>Lange Arbeit auf dem Thread des Plugins.</strong> Netz oder Dateien direkt in einer Aktion lassen alle weiteren Aufrufe des Plugins warten. Das gehört nach <code>background()</code>.</li>
+<li><strong>Eine Änderung mit alter Version.</strong> Wer erst rechnet und dann <code>snapshot()</code> liest, ändert mit einer Version, die nicht zu seinen Positionen passt. Zuerst <code>snapshot()</code>, dann rechnen, dann <code>edit</code> mit <code>snapshot.version()</code>.</li>
+<li><strong>Veränderliche Daten in Parser-Erweiterungen und Markierern.</strong> Sie laufen im Hintergrund. Was sie brauchen, muss unveränderlich sein; ändert es sich, meldet man eine neue Erweiterung an.</li>
+<li><strong>Registrierungen, die nicht geschlossen werden.</strong> Wer eine Erweiterung oder Ansicht austauscht, schließt die alte <code>Registration</code> zuerst, sonst gibt es sie doppelt.</li>
+<li><strong>Ein Kürzel ohne Strg oder Alt.</strong> <code>Shortcut.of(Key.G)</code> würfe eine Ausnahme: Es würde das Tippen stören.</li>
+<li><strong>Klassen der API in der JAR.</strong> Die API ist <code>compileOnly</code>; das Gradle-Plugin richtet das ein. Wer sie selbst als <code>implementation</code> einträgt, bekommt beim Bauen eine Meldung.</li>
+</ul>
+</main>
+<footer>
+  <p>Freie Software unter der GNU General Public License, Version 2. <a href="https://github.com/segreeeen/fountainizer">GitHub</a></p>
+  <p>Von Felix Batusic. Danke an Thomas Sulzbacher für die Oberfläche der ersten Versionen und an Boris Baumann für das Icon.</p>
+</footer>
+</div>
+</body>
+</html>

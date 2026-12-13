@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fountainizer – ein freier Editor für Drehbücher in Fountain</title>
+<meta name="description" content="Ein freier Editor für Drehbücher und Hörspiele in Fountain, für Windows, Linux und macOS.">
+<link rel="alternate" hreflang="en" href="../">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="../de/"><img src="../assets/icon.png" alt="">Fountainizer</a>
+  <nav>
+    <a href="../de/#download" aria-current="page">Download</a>
+    <a href="../de/plugins/">Plugins</a>
+    <a href="https://github.com/segreeeen/fountainizer">Quellcode</a>
+    <a class="lang" href="../" hreflang="en" lang="en">English</a>
+  </nav>
+</header>
+<main>
+<h1>Drehbücher in reinem Text schreiben.</h1>
+<p class="lead">Fountainizer ist ein freier Editor für Drehbücher und Hörspiele in
+<a href="https://fountain.io/">Fountain</a>. Du tippst reinen Text, daneben siehst du das fertige Skript und
+exportierst es als PDF oder HTML.</p>
+
+<div class="sample" aria-label="Beispiel">
+  <div>
+    <span class="label">Was du tippst</span>
+<pre>INT. KÜCHE - NACHT
+
+Regen am Fenster. ANNA steht
+vor dem offenen Kühlschrank.
+
+ANNA
+(leise)
+Nichts. Nicht mal Milch.
+
+TOM (O.S.)
+Schau hinter die Marmelade.</pre>
+  </div>
+  <div class="script">
+    <span class="label">Was daraus wird</span>
+    <p class="heading">INT. KÜCHE - NACHT</p>
+    <p class="action">Regen am Fenster. ANNA steht vor dem offenen Kühlschrank.</p>
+    <p class="character"><span class="take">1</span>ANNA</p>
+    <p class="paren">(leise)</p>
+    <p class="dialogue">Nichts. Nicht mal Milch.</p>
+    <p class="character"><span class="take">2</span>TOM (O.S.)</p>
+    <p class="dialogue">Schau hinter die Marmelade.</p>
+  </div>
+</div>
+<p class="note">Die Datei bleibt reiner Text, den jedes andere Fountain-Programm öffnen kann.</p>
+
+<h2 id="download">Download</h2>
+<table class="downloads">
+  <thead>
+    <tr><th></th><th>Empfohlen</th><th>Ohne Installation</th><th>Für installiertes Java 25</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Windows<small>x64</small></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=windows-x64-setup&amp;maven.extension=exe">Installer</a></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=windows-x64-portable&amp;maven.extension=zip">Portable .zip</a></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=windows-x64-minimal&amp;maven.extension=zip">.zip</a></td>
+    </tr>
+    <tr>
+      <td>Linux<small>x86_64</small></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=linux-x86_64&amp;maven.extension=AppImage">AppImage</a></td>
+      <td>–</td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=linux-x86_64-minimal&amp;maven.extension=zip">.zip</a></td>
+    </tr>
+    <tr>
+      <td>macOS<small>Apple Silicon</small></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=mac-arm64&amp;maven.extension=zip">App</a></td>
+      <td>–</td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=mac-arm64-minimal&amp;maven.extension=zip">.zip</a></td>
+    </tr>
+    <tr>
+      <td>macOS<small>Intel</small></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=mac-x64&amp;maven.extension=zip">App</a></td>
+      <td>–</td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=mac-x64-minimal&amp;maven.extension=zip">.zip</a></td>
+    </tr>
+  </tbody>
+</table>
+<p class="note">Installer, AppImage und Apps bringen ihr eigenes Java mit. Ältere Versionen:
+<a href="https://nx.felixb.at/service/rest/repository/browse/fountainizer/at/felixb/fountainizer-editor/">alle Dateien</a>.</p>
+
+<h2 id="install">Installieren</h2>
+<div class="steps">
+<p>Die Downloads sind nicht signiert, deshalb fragt das System beim ersten Start einmal nach.</p>
+
+<h3>Windows</h3>
+<p>Den Installer starten. Er braucht keine Administratorrechte und legt Fountainizer ins Startmenü; entfernen lässt es
+sich unter <em>Einstellungen → Apps</em>. Meldet SmartScreen, die App sei nicht vertrauenswürdig: <em>Weitere
+Informationen → Trotzdem ausführen</em>.</p>
+<p>Die portable Version braucht keine Installation: irgendwo entpacken, auch auf einem USB-Stick, und
+<code>Fountainizer Editor.bat</code> starten. Einstellungen, Sicherungen und Plugins liegen im Ordner
+<code>data</code> daneben; in den Benutzerordner und in die Registry schreibt sie nichts.</p>
+
+<h3>macOS</h3>
+<p>Entpacken und die App nach <em>Programme</em> ziehen. Beim ersten Mal mit Rechtsklick → <em>Öffnen</em> starten; bei
+neueren macOS-Versionen unter <em>Systemeinstellungen → Datenschutz &amp; Sicherheit</em> auf <em>Dennoch öffnen</em>
+klicken. Die macOS-Versionen sind noch nicht auf einem Mac getestet – Rückmeldungen sind willkommen.</p>
+
+<h3>Linux</h3>
+<p>Das AppImage ausführbar machen und starten:</p>
+<pre><code>chmod +x Fountainizer-Editor-*.AppImage
+./Fountainizer-Editor-*.AppImage</code></pre>
+<p>Beim ersten Start trägt es sich ins Anwendungsmenü ein.</p>
+
+<h3>Mit eigenem Java</h3>
+<p>Die <em>.zip</em>-Downloads in der letzten Spalte sind kleiner und enthalten kein Java. Entpacken und
+<code>bin/fountainizer-editor</code> starten (Windows: <code>bin\fountainizer-editor.bat</code>). Sie nehmen das Java
+aus <code>JAVA_HOME</code> oder vom <code>PATH</code>; es muss Version 25 oder neuer sein.</p>
+</div>
+
+<h2 id="features">Was er kann</h2>
+<ul class="features">
+  <li><b>Live-Vorschau</b> als HTML oder als die PDF-Seiten, die gedruckt werden. Editor und Vorschau scrollen
+    gemeinsam; ein Klick in die Vorschau springt zur Zeile.</li>
+  <li><b>Drehbuch-Layout im Editor</b>, Syntaxfarben und eine Takenummer vor jeder Dialogzeile.</li>
+  <li><b>Szenen und Figuren</b> des Skripts auf einen Blick, mit Filtern und Notizen. Figuren lassen sich umbenennen,
+    beschreiben und zusammenführen, und Namen, die nach Tippfehler aussehen (EDWRAD neben EDWARD), werden
+    angezeigt.</li>
+  <li><b>Export</b> als PDF und HTML mit Titelseite, Figurenseite, Take- und Seitennummern und einer hervorgehobenen
+    Figur für die Rollenfassung. Papierformat, Seitenvorlagen und Ränder sind einstellbar.</li>
+  <li><b>Nichts geht verloren.</b> Änderungen werden alle paar Sekunden gesichert, ältere Stände aufbewahrt, und die
+    offenen Skripte sind nach einem Neustart wieder da.</li>
+  <li><b>Dein Arbeitsplatz:</b> Tabs, mehrere Fenster, Bereiche zum Andocken, helle und dunkle Farbpaletten, eigene
+    Tastenkürzel. Auf Deutsch oder Englisch, je nach System.</li>
+</ul>
+
+<h2 id="plugins">Plugins</h2>
+<p>Plugins bringen Aktionen, Ansichten, Exportformate und neue Zeilenarten dazu. Sie werden in Java geschrieben und aus
+fertigen Bausteinen gebaut; so sehen sie aus wie der Rest des Editors und können ihn nicht kaputtmachen.
+<a href="plugins/">Anleitung für Plugin-Autoren</a>.</p>
+
+</main>
+<footer>
+  <p>Freie Software unter der GNU General Public License, Version 2. <a href="https://github.com/segreeeen/fountainizer">GitHub</a></p>
+  <p>Von Felix Batusic. Danke an Thomas Sulzbacher für die Oberfläche der ersten Versionen und an Boris Baumann für das Icon.</p>
+</footer>
+</div>
+</body>
+</html>

@@ -1,66 +1,148 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset='utf-8'>
-    <meta http-equiv="X-UA-Compatible" content="chrome=1">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-    <link href='https://fonts.googleapis.com/css?family=Architects+Daughter' rel='stylesheet' type='text/css'>
-    <link rel="stylesheet" type="text/css" href="stylesheets/stylesheet.css" media="screen">
-    <link rel="stylesheet" type="text/css" href="stylesheets/github-light.css" media="screen">
-    <link rel="stylesheet" type="text/css" href="stylesheets/print.css" media="print">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fountainizer – a free editor for Fountain screenplays</title>
+<meta name="description" content="A free editor for screenplays and audio dramas written in Fountain, for Windows, Linux and macOS.">
+<link rel="alternate" hreflang="de" href="./de/">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" href="./assets/icon.png" type="image/png">
+<link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="./"><img src="./assets/icon.png" alt="">Fountainizer</a>
+  <nav>
+    <a href="./#download" aria-current="page">Download</a>
+    <a href="./plugins/">Plugins</a>
+    <a href="https://github.com/segreeeen/fountainizer">Source</a>
+    <a class="lang" href="./de/" hreflang="de" lang="de">Deutsch</a>
+  </nav>
+</header>
+<main>
+<h1>Write screenplays in plain text.</h1>
+<p class="lead">Fountainizer is a free editor for screenplays and audio dramas written in
+<a href="https://fountain.io/">Fountain</a>. You type plain text; next to it you see the script it becomes, and
+export it as PDF or HTML.</p>
 
-    <!--[if lt IE 9]>
-    <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
-    <![endif]-->
+<div class="sample" aria-label="Example">
+  <div>
+    <span class="label">What you type</span>
+<pre>INT. KITCHEN - NIGHT
 
-    <title>Fountainizer by segreeeen</title>
-  </head>
+Rain against the window. ANNA
+stands at the open fridge.
 
-  <body>
-    <header>
-      <div class="inner">
-        <h1>Fountainizer</h1>
-        <h2>Fountainizer is a free Fountain parser with PDF printing</h2>
-        <a href="https://github.com/segreeeen/fountainizer" class="button"><small>View project on</small> GitHub</a>
-      </div>
-    </header>
+ANNA
+(quietly)
+Nothing. Not even milk.
 
-    <div id="content-wrapper">
-      <div class="inner clearfix">
-        <section id="main-content">
-        <h3>What is Fountain?</h3>
-        <p>"Fountain is a simple markup syntax for writing, editing and sharing screenplays in plain, human-readable text. Fountain allows you to work on your screenplay anywhere, on any computer or tablet, using any software that edits text files."</p>
-        <p>Source: http://fountain.io/</p>
-        
-        <h3>Where can I get it?</h3>
-        <p>The latest build is always available for download here: <a href="https://github.com/segreeeen/fountainizer/tree/master/export">Fountainizer Exports at Github</a>
+TOM (O.S.)
+Look behind the jam.</pre>
+  </div>
+  <div class="script">
+    <span class="label">What you get</span>
+    <p class="heading">INT. KITCHEN - NIGHT</p>
+    <p class="action">Rain against the window. ANNA stands at the open fridge.</p>
+    <p class="character"><span class="take">1</span>ANNA</p>
+    <p class="paren">(quietly)</p>
+    <p class="dialogue">Nothing. Not even milk.</p>
+    <p class="character"><span class="take">2</span>TOM (O.S.)</p>
+    <p class="dialogue">Look behind the jam.</p>
+  </div>
+</div>
+<p class="note">The file stays plain text that any other Fountain program can open.</p>
 
-        <h3>Who needs Fountainizer?</h3>
-        <p>Everybody who want to write screenplays in plain text without using an extra editor.</p>
-        
-        <h3>Authors and Credits</h3>
-        <p>Fountainizer is the work of Thomas Sulzbacher (GUI) and Felix Batusic (Fountain-Converter).</p>
-        <p>The Icon was designed by Boris Baumann, thank you!</p>
-        <p>The printing is done with PDFBox, and a huge part of the printing is based on code by Lukas Theis, which he contributed to an old project.</p>
-        </section>
+<h2 id="download">Download</h2>
+<table class="downloads">
+  <thead>
+    <tr><th></th><th>Recommended</th><th>Without installing</th><th>For an installed Java 25</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Windows<small>x64</small></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=windows-x64-setup&amp;maven.extension=exe">Installer</a></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=windows-x64-portable&amp;maven.extension=zip">Portable .zip</a></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=windows-x64-minimal&amp;maven.extension=zip">.zip</a></td>
+    </tr>
+    <tr>
+      <td>Linux<small>x86_64</small></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=linux-x86_64&amp;maven.extension=AppImage">AppImage</a></td>
+      <td>–</td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=linux-x86_64-minimal&amp;maven.extension=zip">.zip</a></td>
+    </tr>
+    <tr>
+      <td>macOS<small>Apple Silicon</small></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=mac-arm64&amp;maven.extension=zip">App</a></td>
+      <td>–</td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=mac-arm64-minimal&amp;maven.extension=zip">.zip</a></td>
+    </tr>
+    <tr>
+      <td>macOS<small>Intel</small></td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=mac-x64&amp;maven.extension=zip">App</a></td>
+      <td>–</td>
+      <td><a href="https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&amp;group=at.felixb&amp;name=fountainizer-editor&amp;sort=version&amp;prerelease=false&amp;maven.classifier=mac-x64-minimal&amp;maven.extension=zip">.zip</a></td>
+    </tr>
+  </tbody>
+</table>
+<p class="note">The installer, the AppImage and the apps bring their own Java. Older versions:
+<a href="https://nx.felixb.at/service/rest/repository/browse/fountainizer/at/felixb/fountainizer-editor/">all files</a>.</p>
 
-        <aside id="sidebar">
-          <a href="https://github.com/segreeeen/fountainizer/zipball/master" class="button">
-            <small>Download</small>
-            .zip file
-          </a>
-          <a href="https://github.com/segreeeen/fountainizer/tarball/master" class="button">
-            <small>Download</small>
-            .tar.gz file
-          </a>
+<h2 id="install">Installing</h2>
+<div class="steps">
+<p>The downloads are not signed, so the system asks once before it starts them.</p>
 
-          <p class="repo-owner"><a href="https://github.com/segreeeen/fountainizer"></a> is maintained by <a href="https://github.com/segreeeen">segreeeen</a>.</p>
+<h3>Windows</h3>
+<p>Run the installer. It needs no administrator rights and puts Fountainizer into the start menu; it can be removed
+under <em>Settings → Apps</em>. If SmartScreen says the app is not trusted, click <em>More info → Run anyway</em>.</p>
+<p>The portable version needs no installation: unzip it anywhere, even on a USB stick, and start
+<code>Fountainizer Editor.bat</code>. It keeps its settings, backups and plugins in a folder <code>data</code> next to
+it and writes nothing to your user folder or the registry.</p>
 
-          <p>This page was generated by <a href="https://pages.github.com">GitHub Pages</a> using the Architect theme by <a href="https://twitter.com/jasonlong">Jason Long</a>.</p>
-        </aside>
-      </div>
-    </div>
+<h3>macOS</h3>
+<p>Unzip and move the app to <em>Applications</em>. Open it the first time with a right click → <em>Open</em>; on newer
+versions of macOS, click <em>Open Anyway</em> under <em>System Settings → Privacy &amp; Security</em>. The macOS versions
+have not been tested on a Mac yet – reports are welcome.</p>
 
-  
-  </body>
+<h3>Linux</h3>
+<p>Make the AppImage executable and start it:</p>
+<pre><code>chmod +x Fountainizer-Editor-*.AppImage
+./Fountainizer-Editor-*.AppImage</code></pre>
+<p>On the first start it adds itself to the application menu.</p>
+
+<h3>With your own Java</h3>
+<p>The <em>.zip</em> downloads in the last column are smaller and contain no Java. Unzip, then start
+<code>bin/fountainizer-editor</code> (Windows: <code>bin\fountainizer-editor.bat</code>). They use the Java in
+<code>JAVA_HOME</code> or on the <code>PATH</code>, which must be version 25 or newer.</p>
+</div>
+
+<h2 id="features">What it does</h2>
+<ul class="features">
+  <li><b>Live preview</b> as HTML or as the PDF pages that will be printed. Editor and preview scroll together; a click
+    in the preview jumps to the line.</li>
+  <li><b>Screenplay layout in the editor</b>, syntax colors, and a take number in front of every line of dialogue.</li>
+  <li><b>Scenes and characters</b> of the script at a glance, with filters and notes. Characters can be renamed,
+    described and merged, and names that look like typos (EDWRAD next to EDWARD) are pointed out.</li>
+  <li><b>Export</b> to PDF and HTML with title page, character page, take and page numbers, and one character
+    highlighted for an actor's copy. Paper size, page templates and margins can be set.</li>
+  <li><b>Nothing gets lost.</b> Changes are backed up every few seconds, older versions are kept, and the open scripts
+    come back after a restart.</li>
+  <li><b>Your own workspace:</b> tabs, several windows, panels that dock anywhere, light and dark color palettes, own
+    shortcuts. In German or English, following the system.</li>
+</ul>
+
+<h2 id="plugins">Plugins</h2>
+<p>Plugins add actions, views, export formats and new kinds of lines. They are written in Java and built from ready-made
+building blocks, so they look like the rest of the editor and cannot break it.
+<a href="plugins/">Guide for plugin authors</a>.</p>
+
+</main>
+<footer>
+  <p>Free software under the GNU General Public License, version 2. <a href="https://github.com/segreeeen/fountainizer">GitHub</a></p>
+  <p>By Felix Batusic. Thanks to Thomas Sulzbacher for the user interface of the first versions, and to Boris Baumann for the icon.</p>
+</footer>
+</div>
+</body>
 </html>
