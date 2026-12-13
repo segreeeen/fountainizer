@@ -1,0 +1,500 @@
+// ---- Executables for Linux, Windows and macOS -------------------------------------------------------------------
+// Shared by the desktop apps. A project sets ext.desktopApp before it applies this script:
+//   name            name of the app as the desktop shows it, e.g. 'Fountainizer'
+//   fileName        start of every file name, e.g. 'Fountainizer'
+//   id              lower-case name for the start script, the desktop file, the icon and the Windows cache folder
+//   bundleId        macOS bundle identifier
+//   comment         one-line description for the Linux desktop file
+//   mainModule      module with the main class
+//   mainClass       main class
+//   javafxVersion   JavaFX release, the same as in the javafx block of the project
+//   javafxModules   JavaFX modules without the "javafx." prefix, e.g. ['base', 'graphics', 'controls']
+//   runtimeModules  modules of the Java runtime that the standalone versions bring
+//   icon            PNG file of the icon
+//   exportDir       folder the finished files are written to
+//
+// ./gradlew <project>:export writes eight files into exportDir:
+//   standalone, with their own Java runtime:
+//     <fileName>-<version>-linux-x86_64.AppImage       single file
+//     <fileName>-<version>-windows-x64.exe             single file; unpacks itself to %LOCALAPPDATA%\warp on first start
+//     <fileName>-<version>-mac-arm64.zip               the app for Apple Silicon
+//     <fileName>-<version>-mac-x64.zip                 the app for Intel Macs
+//   minimal, for a Java 25 that is installed on the computer (JAVA_HOME, else java on the PATH):
+//     <fileName>-<version>-<platform>-minimal.zip      start scripts in bin/, the app and its libraries in lib/
+// JavaFX contains native code, so even the minimal versions exist once per platform.
+// The runtimes are built on this machine with the jlink of an Eclipse Temurin JDK for Linux from the jmods of the
+// same Temurin release for every platform (all downloaded once to build/tools in the root project), and the Windows
+// exe is packed with warp-packer (https://github.com/kirbylink/warp, downloaded once to the same folder). None of it
+// is signed.
+//
+// ./gradlew <project>:appImage [-PappImageJdk=/path/to/jdk] builds only the AppImage, into build/appimage. The JDK
+// used for jlink is -PappImageJdk, else the downloaded Temurin JDK with the Linux jmods. A JDK without jmods (Fedora)
+// works from JDK 24 on (it links from its own runtime).
+
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+import javax.inject.Inject
+
+def app = project.ext.desktopApp
+def temurinRelease = 'jdk-25.0.5.1+2'
+def toolsDir = rootProject.layout.buildDirectory.dir('tools')
+def exportDir = file(app.exportDir)
+def appVersion = project.version.toString()
+def launchModule = "${app.mainModule}/${app.mainClass}"
+// JavaFX modules with native code ask for native access; naming them keeps Java from warning at every start
+def nativeAccess = '--enable-native-access=' +
+        app.javafxModules.findAll { it in ['graphics', 'media', 'web'] }.collect { "javafx.$it" }.join(',')
+def javaOptions = [nativeAccess, '--sun-misc-unsafe-memory-access=allow']
+
+interface DesktopExportServices {
+    @Inject
+    ExecOperations getExec()
+}
+def execOperations = objects.newInstance(DesktopExportServices).exec
+def run = { List args, File dir = null ->
+    execOperations.exec {
+        commandLine args.collect { it.toString() }
+        if (dir) workingDir dir
+    }
+}
+
+// name: Temurin os/arch, JavaFX classifier, label in the file names
+def platforms = [
+        linuxX64  : [os: 'linux', arch: 'x64', javafx: 'linux', label: 'linux-x86_64'],
+        windowsX64: [os: 'windows', arch: 'x64', javafx: 'win', label: 'windows-x64'],
+        macX64    : [os: 'mac', arch: 'x64', javafx: 'mac', label: 'mac-x64'],
+        macArm64  : [os: 'mac', arch: 'aarch64', javafx: 'mac-aarch64', label: 'mac-arm64'],
+]
+
+/** The downloaded Temurin JDK for Linux, whose jlink builds the runtimes of every platform. */
+def linuxJdk = toolsDir.map { it.dir('jdk/linux-x64') }
+/** The downloaded jmods of a platform: jlink takes a runtime's modules, native code included, from them. */
+def jmods = { String platform -> toolsDir.get().dir("jmods/${platforms[platform].os}-${platforms[platform].arch}").asFile }
+
+def download = { String url, File target ->
+    target.parentFile.mkdirs()
+    def part = new File(target.path + '.part')
+    new URL(url).withInputStream { i -> part.withOutputStream { it << i } }
+    if (!part.renameTo(target)) throw new GradleException("Could not write ${target}")
+}
+
+/** Downloads a Temurin archive (image jdk or jmods) and unpacks the folder that contains marker into target. */
+def downloadTemurin = { String os, String arch, String image, File target, String marker ->
+    def archive = new File(target.parentFile, "${target.name}.download")
+    def unpacked = new File(target.parentFile, "${target.name}.unpacked")
+    logger.lifecycle("Downloading Temurin ${temurinRelease} (${image}) for ${os}/${arch}")
+    download("https://api.adoptium.net/v3/binary/version/${URLEncoder.encode(temurinRelease, 'UTF-8')}" +
+            "/${os}/${arch}/${image}/hotspot/normal/eclipse", archive)
+    project.delete unpacked, target
+    // tar keeps the file modes and symlinks; zipTree would drop them
+    unpacked.mkdirs()
+    run(os == 'windows' ? ['unzip', '-q', archive.path, '-d', unpacked.path]
+            : ['tar', 'xzf', archive.path, '-C', unpacked.path])
+    def found = null
+    unpacked.eachFileRecurse { if (found == null && it.path.endsWith("/${marker}")) found = it }
+    def top = found ? new File(found.path.substring(0, found.path.length() - marker.length() - 1)) : null
+    if (!top?.renameTo(target)) throw new GradleException("Unexpected archive layout in ${archive}")
+    project.delete unpacked, archive
+}
+
+// Both apps share the downloads; the first project registers the tasks in the root project.
+if (rootProject.tasks.findByName('downloadJdk') == null) {
+    rootProject.tasks.register('downloadJdk') {
+        group = 'distribution'
+        description = "Downloads Eclipse Temurin ${temurinRelease} for Linux, whose jlink builds the runtimes (once)."
+        outputs.dir(linuxJdk)
+        onlyIf { !linuxJdk.get().file('bin/jlink').asFile.exists() }
+        doLast { downloadTemurin('linux', 'x64', 'jdk', linuxJdk.get().asFile, 'bin/jlink') }
+    }
+}
+platforms.each { name, p ->
+    def task = "downloadJmods${name.capitalize()}"
+    if (rootProject.tasks.findByName(task) == null) {
+        rootProject.tasks.register(task) {
+            group = 'distribution'
+            description = "Downloads the jmods of Eclipse Temurin ${temurinRelease} for ${p.os}/${p.arch} (once)."
+            def dir = jmods(name)
+            outputs.dir(dir)
+            onlyIf { !new File(dir, 'java.base.jmod').exists() }
+            doLast { downloadTemurin(p.os, p.arch, 'jmods', dir, 'java.base.jmod') }
+        }
+    }
+
+    configurations.create("javafx${name.capitalize()}") { transitive = false }
+    app.javafxModules.each {
+        dependencies.add("javafx${name.capitalize()}", "org.openjfx:javafx-${it}:${app.javafxVersion}:${p.javafx}")
+    }
+}
+
+/** The app and its libraries without JavaFX (JavaFX comes per platform). */
+def appLibs = files(tasks.named('jar')).plus(configurations.runtimeClasspath.filter {
+    it.name.endsWith('.jar') && !it.name.startsWith('javafx-')
+})
+
+/**
+ * Builds the Java runtime for a platform into dir, with the jlink of the Linux JDK and the platform's jmods.
+ * Without the jmods of the platform, jlink would take the modules of the Linux JDK itself.
+ */
+def linkRuntime = { String platform, File dir ->
+    def modules = jmods(platform)
+    if (!new File(modules, 'java.base.jmod').exists()) throw new GradleException("No jmods in ${modules}")
+    project.delete dir
+    run(["${linuxJdk.get().asFile}/bin/jlink", '--module-path', modules.path,
+         '--add-modules', app.runtimeModules, '--output', dir.path,
+         // --strip-debug would also run this machine's objcopy on the native binaries, which fails for
+         // other platforms (and would break the macOS signatures); Java debug info only
+         platform == 'linuxX64' ? '--strip-debug' : '--strip-java-debug-attributes',
+         '--no-header-files', '--no-man-pages', '--compress=zip-6'])
+}
+
+def copyLibs = { String platform, File dir ->
+    project.delete dir
+    project.copy {
+        from appLibs
+        from configurations.getByName("javafx${platform.capitalize()}")
+        into dir
+    }
+}
+
+/** Scaled PNG of the icon. */
+def scaledIcon = { int size ->
+    def source = ImageIO.read(file(app.icon))
+    def image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+    def g = image.createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+    g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+    g.drawImage(source, 0, 0, size, size, null)
+    g.dispose()
+    def bytes = new ByteArrayOutputStream()
+    ImageIO.write(image, 'png', bytes)
+    bytes.toByteArray()
+}
+
+/** macOS icon file: an "icns" header and one PNG per size (ic07 = 128, ic08 = 256, ic09 = 512 px). */
+def writeIcns = { File target ->
+    def entries = [ic07: 128, ic08: 256, ic09: 512].collect { type, size -> [type, scaledIcon(size)] }
+    def out = new DataOutputStream(new FileOutputStream(target))
+    try {
+        out.writeBytes('icns')
+        out.writeInt(8 + entries.sum { 8 + it[1].length } as int)
+        entries.each { type, png ->
+            out.writeBytes(type)
+            out.writeInt(8 + png.length)
+            out.write(png)
+        }
+    } finally {
+        out.close()
+    }
+}
+
+/** Packs a folder into a zip with the zip command, which keeps executable bits and symlinks. */
+def zipFolder = { File parent, String folder, File output ->
+    exportDir.mkdirs()
+    project.delete output
+    run(['zip', '-q', '-r', '-y', output.path, folder], parent)
+}
+
+def warpPacker = toolsDir.map { it.file('warp-packer') }
+
+// ---- standalone: Windows -------------------------------------------------------------------------------------------
+
+tasks.register('exportWindows') {
+    group = 'distribution'
+    description = 'Builds the Windows exe (single file, own Java runtime).'
+    dependsOn 'jar', ':downloadJdk', ':downloadJmodsWindowsX64'
+    def output = new File(exportDir, "${app.fileName}-${appVersion}-windows-x64.exe")
+    inputs.files(appLibs)
+    outputs.file(output)
+    doLast {
+        def dir = layout.buildDirectory.dir('export/windows').get().asFile
+        linkRuntime('windowsX64', new File(dir, 'runtime'))
+        copyLibs('windowsX64', new File(dir, 'lib'))
+        // javaw: no console window; the packer's --hidden keeps the runner's console hidden as well
+        new File(dir, "${app.fileName}.cmd").text = [
+                '@echo off',
+                "\"%~dp0runtime\\bin\\javaw.exe\" ${javaOptions.join(' ')} --module-path \"%~dp0lib\" " +
+                        "--module ${launchModule} %*",
+                ''].join('\r\n')
+
+        def packer = warpPacker.get().asFile
+        if (!packer.exists()) {
+            logger.lifecycle("Downloading warp-packer to ${packer}")
+            download('https://github.com/kirbylink/warp/releases/latest/download/linux-x64.warp-packer', packer)
+            packer.setExecutable(true)
+        }
+        exportDir.mkdirs()
+        project.delete output
+        // --unique-id: a new build unpacks again instead of using an older version from the cache
+        run([packer.path, 'pack', '--arch', 'windows-x64', '--hidden', '--unique-id', '--prefix', app.id,
+             '--input-dir', dir.path, '--exec', "${app.fileName}.cmd", '--output', output.path])
+    }
+}
+
+// ---- standalone: macOS ---------------------------------------------------------------------------------------------
+
+[macArm64: 'arm64', macX64: 'x64'].each { platform, label ->
+    tasks.register("export${platform.capitalize()}") {
+        group = 'distribution'
+        description = "Builds the app for macOS ${label} (zipped, own Java runtime)."
+        dependsOn 'jar', ':downloadJdk', ":downloadJmods${platform.capitalize()}"
+        def output = new File(exportDir, "${app.fileName}-${appVersion}-mac-${label}.zip")
+        inputs.files(appLibs)
+        outputs.file(output)
+        doLast {
+            def dir = layout.buildDirectory.dir("export/${platform}").get().asFile
+            def bundle = "${app.name}.app"
+            def contents = new File(dir, "${bundle}/Contents")
+            project.delete dir
+            linkRuntime(platform, new File(contents, 'runtime'))
+            copyLibs(platform, new File(contents, 'lib'))
+
+            def launcher = new File(contents, "MacOS/${app.id}")
+            launcher.parentFile.mkdirs()
+            launcher.text = """#!/bin/sh
+# Starts ${app.name} with the Java runtime inside the app.
+CONTENTS="\$(cd "\$(dirname "\$0")/.." && pwd)"
+exec "\$CONTENTS/runtime/bin/java" -Xdock:name="${app.name}" -Xdock:icon="\$CONTENTS/Resources/${app.id}.icns" \\
+    ${javaOptions.join(' ')} --module-path "\$CONTENTS/lib" --module ${launchModule} "\$@"
+"""
+            launcher.setExecutable(true, false)
+
+            new File(contents, 'Resources').mkdirs()
+            writeIcns(new File(contents, "Resources/${app.id}.icns"))
+            new File(contents, 'Info.plist').text = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>${app.name}</string>
+    <key>CFBundleDisplayName</key><string>${app.name}</string>
+    <key>CFBundleIdentifier</key><string>${app.bundleId}</string>
+    <key>CFBundleVersion</key><string>${appVersion}</string>
+    <key>CFBundleShortVersionString</key><string>${appVersion}</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleExecutable</key><string>${app.id}</string>
+    <key>CFBundleIconFile</key><string>${app.id}</string>
+    <key>LSMinimumSystemVersion</key><string>11.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+"""
+            zipFolder(dir, bundle, output)
+        }
+    }
+}
+
+// ---- standalone: Linux AppImage ------------------------------------------------------------------------------------
+
+def appImageJdk = providers.gradleProperty('appImageJdk')
+def appDir = layout.buildDirectory.dir("appimage/${app.fileName}.AppDir")
+def appImageTool = toolsDir.map { it.file('appimagetool-x86_64.AppImage') }
+
+tasks.register('appImageRuntime') {
+    group = 'distribution'
+    description = 'Builds the Java runtime for the AppImage with jlink.'
+    def runtimeDir = appDir.map { it.dir('usr/runtime') }
+    if (!appImageJdk.isPresent()) {
+        dependsOn ':downloadJdk', ':downloadJmodsLinuxX64'
+    }
+    inputs.property('jdk', appImageJdk.orElse(''))
+    inputs.property('modules', app.runtimeModules)
+    outputs.dir(runtimeDir)
+    doLast {
+        def target = runtimeDir.get().asFile
+        if (!appImageJdk.isPresent()) {
+            linkRuntime('linuxX64', target)
+            return
+        }
+        def jdk = file(appImageJdk.get())
+        project.delete target
+        def args = ["${jdk}/bin/jlink", '--add-modules', app.runtimeModules, '--output', target.path,
+                    '--strip-debug', '--no-header-files', '--no-man-pages', '--compress=zip-6']
+        if (!new File(jdk, 'jmods').isDirectory()) {
+            // linking from the JDK's own runtime; Fedora changes java.security, which jlink would refuse
+            args << '--ignore-modified-runtime'
+        }
+        run(args)
+        // Fedora's java.security includes its system crypto policies, which jlink does not copy and other
+        // distributions do not have. The AppImage gets the unmodified upstream file instead.
+        def upstream = new File(jdk, 'conf/security/java.security.upstream')
+        if (upstream.isFile()) {
+            project.copy {
+                from upstream
+                into new File(target, 'conf/security')
+                rename { 'java.security' }
+            }
+        }
+    }
+}
+
+tasks.register('appImageDir') {
+    group = 'distribution'
+    description = 'Assembles the AppDir (runtime, jars, start script, desktop file, icon).'
+    dependsOn 'appImageRuntime', 'jar'
+    def libs = appLibs.plus(configurations.javafxLinuxX64)
+    inputs.files(libs)
+    inputs.file(app.icon)
+    outputs.dir(appDir.map { it.dir('usr/lib') })
+    doLast {
+        def dir = appDir.get().asFile
+        project.delete "${dir}/usr/lib"
+        project.copy { from libs; into "${dir}/usr/lib" }
+        // leave out start options the bundled Java does not know (both exist from Java 22/23 on)
+        def release = new File(dir, 'usr/runtime/release').text
+        int javaMajor = (release =~ /JAVA_VERSION="(\d+)/)[0][1] as int
+        def options = javaOptions.findAll { option ->
+            !(option.startsWith('--sun-misc-unsafe-memory-access') && javaMajor < 23) &&
+                    !(option.startsWith('--enable-native-access') && javaMajor < 22)
+        }
+        // Desktop integration: GNOME and others take the name and icon of a window from a .desktop file whose
+        // StartupWMClass matches the window class (JavaFX uses the main class name). The one inside the AppImage
+        // is not visible to them, so the start script installs it for the current user, pointing to the AppImage.
+        def appRun = new File(dir, 'AppRun')
+        appRun.text = """#!/bin/sh
+# Starts ${app.name} from inside the AppImage: bundled Java runtime, app and libraries on the module path.
+HERE="\$(dirname "\$(readlink -f "\$0")")"
+
+# Installs the desktop file and the icon for the current user, so the desktop shows the name and icon of the
+# window. Only when run as AppImage.
+if [ -n "\$APPIMAGE" ]; then
+    DATA="\${XDG_DATA_HOME:-\$HOME/.local/share}"
+    ICON="\$DATA/icons/hicolor/512x512/apps/${app.id}.png"
+    DESKTOP="\$DATA/applications/${app.id}.desktop"
+    mkdir -p "\$(dirname "\$ICON")" "\$(dirname "\$DESKTOP")"
+    cmp -s "\$HERE/${app.id}.png" "\$ICON" || cp "\$HERE/${app.id}.png" "\$ICON"
+    ENTRY="\$(sed -e "s|^Exec=.*|Exec=\\"\$APPIMAGE\\" %f|" -e "s|^Icon=.*|Icon=\$ICON|" "\$HERE/${app.id}.desktop")"
+    if [ "\$ENTRY" != "\$(cat "\$DESKTOP" 2>/dev/null)" ]; then
+        printf '%s\\n' "\$ENTRY" > "\$DESKTOP"
+        command -v update-desktop-database >/dev/null && update-desktop-database "\$DATA/applications" 2>/dev/null
+    fi
+fi
+
+exec "\$HERE/usr/runtime/bin/java" \\
+${options.collect { "    ${it} \\" }.join('\n')}
+    --module-path "\$HERE/usr/lib" \\
+    --module ${launchModule} "\$@"
+"""
+        appRun.setExecutable(true, false)
+        new File(dir, "${app.id}.desktop").text = """[Desktop Entry]
+Type=Application
+Name=${app.name}
+Comment=${app.comment}
+Exec=AppRun %f
+Icon=${app.id}
+Categories=Office;
+Terminal=false
+StartupWMClass=${app.mainClass}
+"""
+        project.copy { from app.icon; into dir; rename { "${app.id}.png" } }
+        project.copy { from app.icon; into dir; rename { '.DirIcon' } }
+    }
+}
+
+tasks.register('appImage') {
+    group = 'distribution'
+    description = 'Packs the AppDir into an AppImage (downloads appimagetool if it is not on the PATH).'
+    dependsOn 'appImageDir'
+    def output = layout.buildDirectory.file("appimage/${app.fileName}-${appVersion}-x86_64.AppImage")
+    inputs.dir(appDir)
+    outputs.file(output)
+    doLast {
+        project.delete output // also works while an older AppImage is still running (mksquashfs fails on a busy file)
+        def onPath = System.getenv('PATH').split(File.pathSeparator)
+                .collect { new File(it, 'appimagetool') }.find { it.canExecute() }
+        def tool = onPath ?: appImageTool.get().asFile
+        if (!tool.exists()) {
+            logger.lifecycle("Downloading appimagetool to ${tool}")
+            download('https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage',
+                    tool)
+            tool.setExecutable(true)
+        }
+        execOperations.exec {
+            environment 'ARCH', 'x86_64'
+            environment 'VERSION', appVersion
+            commandLine tool.path, '--no-appstream', appDir.get().asFile.path, output.get().asFile.path
+        }
+    }
+}
+
+tasks.register('exportLinux') {
+    group = 'distribution'
+    description = 'Copies the Linux AppImage to the export folder.'
+    dependsOn 'appImage'
+    def output = new File(exportDir, "${app.fileName}-${appVersion}-linux-x86_64.AppImage")
+    outputs.file(output)
+    doLast {
+        project.copy {
+            from layout.buildDirectory.file("appimage/${app.fileName}-${appVersion}-x86_64.AppImage")
+            into exportDir
+            rename { output.name }
+        }
+        output.setExecutable(true, false)
+    }
+}
+
+// ---- minimal: start scripts and libraries, for an installed Java ---------------------------------------------------
+
+platforms.each { platform, p ->
+    tasks.register("export${platform.capitalize()}Minimal") {
+        group = 'distribution'
+        description = "Builds the zip for ${p.label} without a Java runtime (needs Java 25 on the computer)."
+        dependsOn 'jar'
+        def output = new File(exportDir, "${app.fileName}-${appVersion}-${p.label}-minimal.zip")
+        def javafx = configurations.getByName("javafx${platform.capitalize()}")
+        inputs.files(appLibs, javafx)
+        outputs.file(output)
+        doLast {
+            def dir = layout.buildDirectory.dir("export/${platform}-minimal").get().asFile
+            def folder = "${app.fileName}-${appVersion}"
+            def top = new File(dir, folder)
+            project.delete dir
+            copyLibs(platform, new File(top, 'lib'))
+            def bin = new File(top, 'bin')
+            bin.mkdirs()
+            if (p.os == 'windows') {
+                // javaw and start: no console window stays open
+                new File(bin, "${app.id}.bat").text = [
+                        '@echo off',
+                        'set "JAVAW=javaw"',
+                        'if defined JAVA_HOME set "JAVAW=%JAVA_HOME%\\bin\\javaw.exe"',
+                        "start \"\" \"%JAVAW%\" ${javaOptions.join(' ')} --module-path \"%~dp0..\\lib\" " +
+                                "--module ${launchModule} %*",
+                        ''].join('\r\n')
+            } else {
+                def dock = p.os == 'mac' ? "-Xdock:name=\"${app.name}\" " : ''
+                def script = new File(bin, app.id)
+                script.text = """#!/bin/sh
+# Starts ${app.name} with the Java of JAVA_HOME, else the java on the PATH. It needs Java 25 or newer.
+HERE="\$(cd "\$(dirname "\$0")" && pwd)"
+JAVA=java
+[ -n "\$JAVA_HOME" ] && JAVA="\$JAVA_HOME/bin/java"
+exec "\$JAVA" ${dock}${javaOptions.join(' ')} --module-path "\$HERE/../lib" --module ${launchModule} "\$@"
+"""
+                script.setExecutable(true, false)
+            }
+            zipFolder(dir, folder, output)
+        }
+    }
+}
+
+tasks.register('exportMinimal') {
+    group = 'distribution'
+    description = 'Builds the zips without a Java runtime for Linux, Windows and macOS.'
+    dependsOn platforms.keySet().collect { "export${it.capitalize()}Minimal" }
+}
+
+tasks.register('export') {
+    group = 'distribution'
+    description = 'Builds the standalone versions and the minimal zips for Linux, Windows and macOS.'
+    dependsOn 'exportLinux', 'exportWindows', 'exportMacArm64', 'exportMacX64', 'exportMinimal'
+}
+
+/** The finished files per classifier, for projects that publish them. */
+ext.desktopExports = platforms.collectEntries { platform, p ->
+    def standalone = [linuxX64: 'exportLinux', windowsX64: 'exportWindows'][platform] ?: "export${platform.capitalize()}"
+    def extension = [linuxX64: 'AppImage', windowsX64: 'exe'][platform] ?: 'zip'
+    [(p.label): [task: standalone, extension: extension,
+                 file: new File(exportDir, "${app.fileName}-${appVersion}-${p.label}.${extension}")],
+     ("${p.label}-minimal".toString()): [task: "export${platform.capitalize()}Minimal", extension: 'zip',
+                 file: new File(exportDir, "${app.fileName}-${appVersion}-${p.label}-minimal.zip")]]
+}

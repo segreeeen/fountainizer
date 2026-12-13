@@ -56,13 +56,43 @@ if (gradle.startParameter.taskNames.any { it == 'checkExample' || it == ':checkE
     }
 }
 
-// The editor as a whole, with all its libraries, for runFountainizer in the Gradle plugin for plugins (plugin spec,
-// 4.2): ./gradlew publishToMavenLocal
+// Executables for Linux, Windows and macOS, standalone and minimal: ./gradlew :fountainizer-gui-editorui:export
+// The runtime of the standalone versions holds all of Java SE, because plugins may use any part of it, and the two
+// JDK modules that javafx.web needs (jdk.jsobject, jdk.xml.dom).
+ext.desktopApp = [
+        name          : 'Fountainizer Editor',
+        fileName      : 'Fountainizer-Editor',
+        id            : 'fountainizer-editor',
+        bundleId      : 'at.felixb.fountainizer.editor',
+        comment       : 'Write screenplays in Fountain',
+        mainModule    : application.mainModule.get(),
+        mainClass     : application.mainClass.get(),
+        javafxVersion : javafx.version,
+        javafxModules : ['base', 'graphics', 'controls', 'media', 'web'],
+        runtimeModules: 'java.se,jdk.unsupported,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.crypto.cryptoki,' +
+                'jdk.jfr,jdk.net,jdk.httpserver,jdk.accessibility,jdk.jsobject,jdk.xml.dom',
+        icon          : rootProject.file('fountainizer-gui-simplegui/src/main/resources/at/felixb/fountainizer/ui/simplegui/icon.png'),
+        exportDir     : layout.buildDirectory.dir('export/files').get().asFile,
+]
+apply from: rootProject.file('gradle/desktop-export.gradle')
+
+// The editor as a whole, with all its libraries, for runFountainizer in the Gradle plugin for plugins:
+// ./gradlew publishToMavenLocal. The upload to the Nexus (./gradlew publish) adds the executables, one per classifier
+// (linux-x86_64, windows-x64, mac-arm64, mac-x64, each also as -minimal). Maven Local does without them, as building
+// them takes minutes and the example plugin needs only the zip.
+def publishExecutables = gradle.startParameter.taskNames.any { it ==~ /(.*:)?publish/ }
 publishing {
     publications {
         editor(MavenPublication) {
             artifactId = 'fountainizer-editor'
             artifact distZip
+            if (publishExecutables) desktopExports.each { classifier, export ->
+                artifact(export.file) {
+                    it.classifier = classifier
+                    it.extension = export.extension
+                    builtBy tasks.named(export.task.toString())
+                }
+            }
         }
     }
 }

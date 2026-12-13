@@ -50,3 +50,19 @@ dependencies {
 test {
     useJUnitPlatform()
 }
+
+// Uploaded to the Nexus with the rest of Fountainizer, in the same way as the root build does it: the address and the
+// account come from ~/.gradle/gradle.properties (nexusUrl, nexusUsername, nexusPassword)
+def nexusUrl = providers.gradleProperty('nexusUrl')
+if (nexusUrl.isPresent()) {
+    publishing {
+        repositories {
+            maven {
+                name = 'nexus'
+                def kind = project.version.toString().endsWith('-SNAPSHOT') ? 'snapshots' : 'releases'
+                url = uri("${nexusUrl.get().replaceAll('/+$', '')}/repository/fountainizer-$kind/")
+                credentials(PasswordCredentials)
+            }
+        }
+    }
+}
