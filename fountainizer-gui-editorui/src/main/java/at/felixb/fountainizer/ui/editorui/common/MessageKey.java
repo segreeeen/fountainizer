@@ -305,6 +305,8 @@ public enum MessageKey {
     CHARACTERS_TYPO_MERGE("characters.typo.merge"),
     CHARACTERS_TYPO_IGNORE("characters.typo.ignore"),
     CHARACTERS_FIELD_NOT_TYPO_OF("characters.field.notTypoOf"),
+    CHARACTERS_NAME_UNLOCK("characters.name.unlock"),
+    CHARACTERS_NAME_LOCK("characters.name.lock"),
     DETAILS_FILTER("details.filter"),
     DETAILS_FILTER_NONE("details.filter.none"),
     DETAILS_LINE("details.line"),

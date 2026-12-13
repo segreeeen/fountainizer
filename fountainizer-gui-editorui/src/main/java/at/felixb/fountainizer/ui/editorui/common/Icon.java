@@ -40,8 +40,11 @@ public enum Icon {
     /** A cross: hide a pane, or leave a hint and do not ask again. */
     CROSS(line("M4 4L12 12M12 4L4 12")),
 
-    /** A padlock: the script can only be read. */
-    LOCK(frame("M3.5 7.5h9v7h-9z"), line("M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"));
+    /** A padlock: the script can only be read, or a name can be changed only after opening it. */
+    LOCK(frame("M3.5 7.5h9v7h-9z"), line("M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5")),
+
+    /** An open padlock: a name is being changed. */
+    UNLOCKED(frame("M1.5 7.5h9v7h-9z"), line("M8.5 7.5V5a2.5 2.5 0 0 1 5 0v1"));
 
     /** Width and height of every symbol. */
     static final double SIZE = 16;

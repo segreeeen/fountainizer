@@ -105,6 +105,59 @@ class FountainizerBlockDocumentTest {
     }
 
     @Test
+    void aNameTypedOnTheWayThatIsAnothersLeavesTheOtherAsItIs() throws Exception {
+        String text = "INT. STUDIO - DAY\n\nJIM\nHi.\n\nBOB\nHo.\n\nJIM + ANNA\nNa.\n";
+        fx(() -> document.load(FILE, text));
+        await(() -> document.parsedScript().text().equals(document.editorText())
+                && !document.parsed().metaData().getCharacters().isEmpty());
+
+        ScriptDocument.LiveRename live = fx(() -> document.renameLive("JIM", () -> { })).orElseThrow();
+        fx(() -> {
+            live.show("BOB");
+            return null;
+        });
+        assertEquals("INT. STUDIO - DAY\n\nBOB\nHi.\n\nBOB\nHo.\n\nBOB + ANNA\nNa.\n", fx(document::editorText));
+        fx(() -> {
+            live.show("BOBBY");
+            return null;
+        });
+        assertEquals("INT. STUDIO - DAY\n\nBOBBY\nHi.\n\nBOB\nHo.\n\nBOBBY + ANNA\nNa.\n", fx(document::editorText),
+                "the lines of JIM, not those of BOB");
+
+        fx(() -> {
+            live.takeBack();
+            return null;
+        });
+        assertEquals(text, fx(document::editorText));
+        assertFalse(fx(() -> document.tabTitle().getText()).startsWith("•"), "given back: no change");
+    }
+
+    @Test
+    void theNameTakenIsOneStepToUndo() throws Exception {
+        String text = "INT. STUDIO - DAY\n\nJIM\nHi.\n";
+        fx(() -> document.load(FILE, text));
+        await(() -> document.parsedScript().text().equals(document.editorText())
+                && !document.parsed().metaData().getCharacters().isEmpty());
+
+        ScriptDocument.LiveRename live = fx(() -> document.renameLive("JIM", () -> { })).orElseThrow();
+        fx(() -> {
+            live.show("J");
+            live.show("Ja");
+            live.show("Jam");
+            live.takeBack();
+            document.renameCharacters(List.of("JIM"), "Jam");
+            return null;
+        });
+        assertEquals("INT. STUDIO - DAY\n\n@Jam\nHi.\n", fx(document::editorText));
+
+        fx(() -> {
+            document.editor().undo();
+            return null;
+        });
+        assertEquals(text, fx(document::editorText), "one undo gives back the name as it was");
+    }
+
+    @Test
     void thoseThatFollowThemAreToldOfNewDetailsAndOptions() throws Exception {
         fx(() -> document.load(FILE, "INT. STUDIO - DAY\n\nJIM\nHi.\n"));
         List<Object> told = new java.util.ArrayList<>();

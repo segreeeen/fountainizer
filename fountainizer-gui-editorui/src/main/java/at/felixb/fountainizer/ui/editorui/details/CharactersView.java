@@ -18,6 +18,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -32,7 +33,9 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.event.EventHandler;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -90,9 +93,13 @@ public final class CharactersView implements DetailsContent {
     private final ToggleButton byName = sortButton(ScriptOutline.CharacterSort.NAME, MessageKey.CHARACTERS_SORT_NAME);
     private final Button merge = new Button(Messages.get(MessageKey.CHARACTERS_MERGE));
     private final BorderPane node;
+    /** The character whose name is being changed in the whole script while it is typed; null for none. */
+    private Renaming renaming;
     private final ChangeListener<ScriptOutline> outlineChanged = (observable, old, outline) -> {
         stepping = null; // written on: the place in the takes is gone
-        showCharacters();
+        if (renaming == null) { // while a name is typed, the list stays as it is: the field keeps its character
+            showCharacters();
+        }
     };
     private ScriptDocument document;
     private ScriptOutline.CharacterSort sort = ScriptOutline.CharacterSort.TAKES;
@@ -106,6 +113,16 @@ public final class CharactersView implements DetailsContent {
 
     /** Where in the takes of a character the cursor was put last. */
     private record Step(String key, int take) {
+    }
+
+    /**
+     * A name being changed while it is typed: the entry with the field, the character as it was, all characters as
+     * they were (the outline of the text with a name typed has it already), the renaming in the script, and what
+     * notices a click elsewhere in the window's scene.
+     */
+    private record Renaming(CharacterEntry entry, ScriptOutline.Character character,
+                            List<ScriptOutline.Character> characters, ScriptDocument.LiveRename live, Scene scene,
+                            EventHandler<MouseEvent> clickElsewhere) {
     }
 
     CharactersView() {
@@ -164,6 +181,7 @@ public final class CharactersView implements DetailsContent {
     /** Shows the characters of {@code shown}, the script in front, and follows them; none without a script. */
     @Override
     public void follow(ScriptDocument shown) {
+        cancelRenaming(); // another script, or none: the name typed is not taken
         if (document != null) {
             document.outlineProperty().removeListener(outlineChanged);
         }
@@ -255,15 +273,16 @@ public final class CharactersView implements DetailsContent {
 
     /**
      * A new name for {@code character}: in capitals, in its character lines. Empty: not taken. The
-     * name of another character: merged into it, if the user agrees. Gives whether the name was taken.
+     * name of another of {@code characters}: merged into it, if the user agrees. Gives whether the name was taken.
      */
-    private boolean rename(ScriptOutline.Character character, String typed) {
+    private boolean rename(ScriptOutline.Character character, String typed,
+                           List<ScriptOutline.Character> characters) {
         String name = CharacterRenaming.cleaned(typed);
         if (document == null || name.isEmpty() || name.equals(character.name())) {
             return false;
         }
-        return document.outlineProperty().get().characters().stream()
-                .filter(c -> c != character
+        return characters.stream()
+                .filter(c -> !c.key().equals(character.key())
                         && FountainizerBlock.key(c.name()).equals(FountainizerBlock.key(name)))
                 .findFirst()
                 .map(other -> {
@@ -278,6 +297,64 @@ public final class CharactersView implements DetailsContent {
                     document.renameCharacters(List.of(character.name()), name);
                     return true;
                 });
+    }
+
+    /**
+     * Begins changing the name of the character of {@code entry} in the whole script while it is typed: the field
+     * opens, and every name typed goes into the character lines at once. Nothing if the script may not be changed.
+     */
+    private void beginRenaming(CharacterEntry entry) {
+        Scene scene = node.getScene();
+        if (document == null || entry.character == null || renaming != null || scene == null) {
+            return;
+        }
+        ScriptOutline.Character character = entry.character;
+        document.renameLive(character.name(), this::cancelRenaming).ifPresent(live -> {
+            EventHandler<MouseEvent> clickElsewhere = event -> {
+                if (!entry.isNameControl(event.getPickResult().getIntersectedNode())) {
+                    cancelRenaming();
+                }
+            };
+            renaming = new Renaming(entry, character, document.outlineProperty().get().characters(), live, scene,
+                    clickElsewhere);
+            scene.addEventFilter(MouseEvent.MOUSE_PRESSED, clickElsewhere);
+            entry.showUnlocked(true);
+        });
+    }
+
+    /**
+     * Takes the name typed: the script gets it back as it was, and then the name is given as one step that can be
+     * undone, with the details, or the characters are merged if it is another one's name and the user agrees.
+     */
+    private void finishRenaming() {
+        Renaming ending = endRenaming();
+        if (ending != null
+                && !rename(ending.character(), ending.entry().nameField.getText(), ending.characters())) {
+            ending.entry().nameField.setText(ending.character().name());
+        }
+        showCharacters();
+    }
+
+    /** Gives back the name as it was, in the script and in the field (Esc, a click elsewhere, another script). */
+    private void cancelRenaming() {
+        Renaming ending = endRenaming();
+        if (ending != null) {
+            ending.entry().nameField.setText(ending.character().name());
+            showCharacters();
+        }
+    }
+
+    /** Ends changing the name while it is typed: the script as it was, the field closed. The renaming that ended. */
+    private Renaming endRenaming() {
+        Renaming ending = renaming;
+        if (ending == null) {
+            return null;
+        }
+        renaming = null; // first: closing the field moves the focus, which must not end it again
+        ending.scene().removeEventFilter(MouseEvent.MOUSE_PRESSED, ending.clickElsewhere());
+        ending.live().takeBack();
+        ending.entry().showUnlocked(false);
+        return ending;
     }
 
     /** "EDWARD gibt es schon. Zusammenführen?" */
@@ -367,6 +444,8 @@ public final class CharactersView implements DetailsContent {
         private final Label takes = new Label();
         private final Label step = new Label();
         private final TextField nameField = new TextField();
+        /** Opens the name to change it in the whole script while it is typed, and takes it when it is closed. */
+        private final Button nameLock = new Button();
         private final ComboBox<String> genderField = new ComboBox<>();
         private final TextField traitsField = new TextField();
         private final TextArea backgroundField = new TextArea();
@@ -448,7 +527,20 @@ public final class CharactersView implements DetailsContent {
             fields.setHgrow(Priority.ALWAYS);
             fields.setMinWidth(0);
             form.getColumnConstraints().setAll(labels, fields);
-            form.addRow(0, formLabel(MessageKey.CHARACTERS_FIELD_NAME), nameField);
+            nameLock.setFocusTraversable(false); // a click on it leaves the focus in the field
+            nameLock.getStyleClass().add("character-name-lock");
+            nameLock.setOnAction(event -> {
+                if (renaming != null && renaming.entry() == this) {
+                    finishRenaming();
+                } else {
+                    beginRenaming(this);
+                }
+            });
+            showUnlocked(false);
+            HBox.setHgrow(nameField, Priority.ALWAYS);
+            HBox nameRow = new HBox(DialogParts.SMALL_GAP, nameField, nameLock);
+            nameRow.setAlignment(Pos.CENTER_LEFT);
+            form.addRow(0, formLabel(MessageKey.CHARACTERS_FIELD_NAME), nameRow);
             form.addRow(1, formLabel(MessageKey.CHARACTERS_FIELD_GENDER), genderField);
             form.addRow(2, formLabel(MessageKey.CHARACTERS_FIELD_TRAITS), traitsField);
             form.add(formLabel(MessageKey.CHARACTERS_FIELD_BACKGROUND), 0, 3, 2, 1);
@@ -457,11 +549,31 @@ public final class CharactersView implements DetailsContent {
             // clicks into the fields neither go to the character nor choose it
             form.setOnMouseClicked(event -> event.consume());
 
-            committedOnEnterOrLeave(nameField, () -> {
-                if (character != null && !rename(character, nameField.getText())) {
-                    nameField.setText(character.name());
+            nameField.textProperty().addListener((observable, before, typed) -> {
+                if (renaming != null && renaming.entry() == this) {
+                    String shown = CharacterRenaming.cleaned(typed);
+                    if (!shown.isEmpty()) { // an empty field leaves the last name in the script
+                        renaming.live().show(shown);
+                        name.setText(shown);
+                    }
                 }
-            }, () -> character == null ? "" : character.name());
+            });
+            nameField.setOnKeyPressed(event -> {
+                if (renaming != null && renaming.entry() == this) {
+                    if (event.getCode() == KeyCode.ENTER) {
+                        finishRenaming();
+                        event.consume();
+                    } else if (event.getCode() == KeyCode.ESCAPE) {
+                        cancelRenaming();
+                        event.consume();
+                    }
+                }
+            });
+            nameField.focusedProperty().addListener((observable, was, focused) -> {
+                if (!focused && renaming != null && renaming.entry() == this) {
+                    cancelRenaming();
+                }
+            });
             committedOnEnterOrLeave(notTypoOfField, () -> {
                 note(details().withNotTypoOf(typedNames(notTypoOfField.getText())));
                 showCharacters(); // a name taken out: the hint comes back
@@ -521,6 +633,33 @@ public final class CharactersView implements DetailsContent {
             });
         }
 
+        /**
+         * The name field open to type in, with the open padlock, or closed and grey, with the padlock closed. Opening
+         * it puts the cursor into it, with the name chosen.
+         */
+        void showUnlocked(boolean unlocked) {
+            nameField.setDisable(!unlocked);
+            nameLock.setGraphic((unlocked ? Icon.UNLOCKED : Icon.LOCK).node());
+            nameLock.setTooltip(new Tooltip(Messages.get(unlocked
+                    ? MessageKey.CHARACTERS_NAME_LOCK : MessageKey.CHARACTERS_NAME_UNLOCK)));
+            if (unlocked) {
+                nameField.requestFocus();
+                nameField.selectAll();
+            } else if (character != null) {
+                name.setText(character.name());
+            }
+        }
+
+        /** Whether {@code picked} (what a click hit) is the name field or its padlock, or a part of them. */
+        boolean isNameControl(Node picked) {
+            for (Node node = picked; node != null; node = node.getParent()) {
+                if (node == nameField || node == nameLock) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private Label formLabel(MessageKey key) {
             Label label = new Label(Messages.get(key));
             label.getStyleClass().add("character-form-label");
@@ -545,6 +684,9 @@ public final class CharactersView implements DetailsContent {
         @Override
         public void show(ScriptOutline.Character shown, int index) {
             boolean same = character != null && character.key().equals(shown.key());
+            if (!same && renaming != null && renaming.entry() == this) {
+                cancelRenaming(); // the entry shows another character now
+            }
             character = shown;
             name.setText(shown.name());
             takes.setText(CharactersView.takes(shown));
@@ -570,7 +712,10 @@ public final class CharactersView implements DetailsContent {
             if (opened) {
                 // a field being typed in keeps what is typed, as long as it is the same character
                 CharacterDetails details = details();
-                fill(nameField, shown.name(), same);
+                if (renaming == null || renaming.entry() != this) {
+                    fill(nameField, shown.name(), same);
+                }
+                nameLock.setDisable(!document.editor().isEditable());
                 fill(genderField.getEditor(), shownGender(details.gender()), same);
                 fill(traitsField, details.traits(), same);
                 fill(backgroundField, details.background(), same);

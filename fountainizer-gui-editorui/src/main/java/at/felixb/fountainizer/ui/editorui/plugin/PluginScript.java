@@ -288,10 +288,15 @@ final class PluginScript implements ScriptHandle {
         return new ChangeSet(step.version(), changes, toPlugin(step.origin()), step.pluginId());
     }
 
-    /** What a plugin is told of where a change came from: what the editor writes when saving is its own action. */
+    /**
+     * What a plugin is told of where a change came from: what the editor writes when saving, and what it tries out
+     * (a character renamed while the name is typed), are its own actions.
+     */
     private static ChangeOrigin toPlugin(at.felixb.fountainizer.ui.editorui.editor.ChangeOrigin origin) {
-        return origin == at.felixb.fountainizer.ui.editorui.editor.ChangeOrigin.SAVE ? ChangeOrigin.TYPED
-                : ChangeOrigin.valueOf(origin.name());
+        return switch (origin) {
+            case SAVE, TRIAL -> ChangeOrigin.TYPED;
+            default -> ChangeOrigin.valueOf(origin.name());
+        };
     }
 
     /** Runs {@code event} on the plugin's thread, unless its listener was removed or the script closed meanwhile. */
