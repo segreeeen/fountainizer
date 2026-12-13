@@ -184,12 +184,15 @@ prüfen das Ergebnis im Editor. Es ist so kommentiert, dass ein Autor es als Vor
 2. Durchsicht der ganzen API auf Namen (6.6), Javadoc und Beispiele.
 3. Eine Anleitung für Plugin-Autoren (`docs/plugins/`), auf Deutsch, mit der Wortzahl und den Geräuschen als
    Beispiele.
-4. API 1.0 veröffentlichen (`publishToMavenLocal`); ab jetzt prüft japicmp: `pluginApiBaseline=1.0.0` in
+4. API 1.0 veröffentlichen (im Nexus, `https://nx.felixb.at/repository/fountainizer/`); ab jetzt prüft japicmp: `pluginApiBaseline=1.0.0` in
    `gradle.properties` setzen. Dann prüft `check` mit `checkApiBinaryCompatibility` die ganze API (ohne
    `internal`) und mit `checkApiForPlugins` die Schnittstellen, die Plugins selbst implementieren (`Plugin`,
    `Registration`; kommt eine dazu, gehört sie in `classIncludes`).
 
 **Fertig, wenn:** Jede Zeile in 10.1 und 10.2 ist abgedeckt, die Anleitung ist da, die API trägt die Version 1.0.
+
+**Abgeschlossen** am 13. 12. 2026: Version 1.0.0 von API, Plugin-API, Editor und Gradle-Plugin liegt im Nexus,
+`pluginApiBaseline=1.0.0` ist gesetzt, weiter geht es mit 1.1.0-SNAPSHOT. Damit sind alle Phasen fertig.
 
 ## 4. Danach
 

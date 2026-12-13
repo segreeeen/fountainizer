@@ -50,4 +50,25 @@ public record TypedName(int start, String prefix, List<String> otherSpeakers) {
                 .toList();
         return Optional.of(new TypedName(start, prefix, otherSpeakers));
     }
+
+    /**
+     * The cursor line up to the cursor once {@code name} replaces what is typed of it. A name that is only read as
+     * a character with {@code @} before it ({@link #needsForcing}) gets one at the start of the line, unless the
+     * line has one already.
+     *
+     * @param lineBeforeCaret the text of the cursor line up to the cursor, as given to {@link #at}
+     */
+    public String complete(String lineBeforeCaret, String name) {
+        String completed = lineBeforeCaret.substring(0, start) + name;
+        boolean forced = lineBeforeCaret.indexOf(FORCED_CHARACTER) == 0;
+        return !forced && needsForcing(name) ? FORCED_CHARACTER + completed : completed;
+    }
+
+    /**
+     * Whether a character line with this name must start with {@code @}: without it, only a line in uppercase with at
+     * least one letter is a character line ({@code McCLANE} needs it, {@code ANNA} does not).
+     */
+    public static boolean needsForcing(String name) {
+        return !name.equals(name.toUpperCase()) || name.chars().noneMatch(Character::isLetter);
+    }
 }

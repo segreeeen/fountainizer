@@ -5,12 +5,13 @@ plugins {
 }
 
 group = 'at.felixb'
-version = '1.0.0-SNAPSHOT'
+version = '1.1.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
-    // The versions of the API published so far, for japicmp (below), come from Maven Local
-    mavenLocal {
+    // The versions of the API published so far, for japicmp (below), come from the public Fountainizer repository
+    maven {
+        url = uri('https://nx.felixb.at/repository/fountainizer/')
         content {
             includeGroup 'at.felixb'
         }
@@ -33,7 +34,8 @@ java {
     withSourcesJar() // so that plugin authors see the documentation in their IDE
 }
 
-// Plugins compile against it: ./gradlew publishToMavenLocal
+// Plugins compile against it: ./gradlew publish puts it into the Fountainizer repository, ./gradlew publishToMavenLocal
+// into Maven Local
 publishing {
     publications {
         maven(MavenPublication) {

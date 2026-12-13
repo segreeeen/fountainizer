@@ -1,8 +1,10 @@
-// The Gradle plugin for Fountainizer plugins, the plugin API and the editor come from Maven Local. In the Fountainizer
-// repository, "./gradlew publishToMavenLocal" puts them there; a plugin outside the repository does the same.
+// The Gradle plugin for Fountainizer plugins, the plugin API and the editor come from the Fountainizer repository.
+// Maven Local comes first, so that the plugin can also be built against an API changed and published locally with
+// "./gradlew publishToMavenLocal" in the Fountainizer repository.
 pluginManagement {
     repositories {
         mavenLocal()
+        maven { url = uri('https://nx.felixb.at/repository/fountainizer/') }
         gradlePluginPortal()
     }
 }
@@ -10,6 +12,7 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories {
         mavenLocal()
+        maven { url = uri('https://nx.felixb.at/repository/fountainizer/') }
         mavenCentral()
     }
 }

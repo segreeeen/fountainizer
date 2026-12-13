@@ -133,12 +133,12 @@ The icon was designed by Boris Baumann, thank you!
 The printing is done with PDFBox, and a huge part of the printing is based on code by Lukas Theis, which he
 contributed to an old project (THANK YOU!!!).
 
-[win-setup]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=windows-x64-setup&maven.extension=exe
-[win-portable]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=windows-x64-portable&maven.extension=zip
-[win-minimal]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=windows-x64-minimal&maven.extension=zip
-[linux]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=linux-x86_64&maven.extension=AppImage
-[linux-minimal]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=linux-x86_64-minimal&maven.extension=zip
-[mac-arm]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-arm64&maven.extension=zip
-[mac-arm-minimal]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-arm64-minimal&maven.extension=zip
-[mac-x64]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-x64&maven.extension=zip
-[mac-x64-minimal]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-x64-minimal&maven.extension=zip
+[win-setup]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-windows-x64-setup.exe
+[win-portable]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-windows-x64-portable.zip
+[win-minimal]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-windows-x64-minimal.zip
+[linux]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-linux-x86_64.AppImage
+[linux-minimal]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-linux-x86_64-minimal.zip
+[mac-arm]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-mac-arm64.zip
+[mac-arm-minimal]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-mac-arm64-minimal.zip
+[mac-x64]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-mac-x64.zip
+[mac-x64-minimal]: https://nx.felixb.at/repository/fountainizer/at/felixb/fountainizer-editor/1.0.0/fountainizer-editor-1.0.0-mac-x64-minimal.zip
