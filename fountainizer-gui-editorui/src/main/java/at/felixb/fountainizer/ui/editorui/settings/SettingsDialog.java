@@ -104,6 +104,8 @@ public final class SettingsDialog {
     private final CheckBox offerSnapshots = new CheckBox(Messages.get(MessageKey.SETTINGS_UPDATES_SNAPSHOTS));
     /** Asks for newer versions now, and tells the answer. */
     private final Node checkNow;
+    /** Whether this editor can get snapshots at all: not one from a Linux package. */
+    private final boolean snapshotsOffered;
     private final Spinner<Integer> editsPerVersion = new Spinner<>();
     private final Spinner<Integer> linesBelowCursor = new Spinner<>();
     private final ToggleGroup keep = new ToggleGroup();
@@ -121,6 +123,8 @@ public final class SettingsDialog {
         checkNow = updates.checkNow(offerSnapshots::isSelected);
         lookForUpdates.setSelected(current.lookForUpdates());
         offerSnapshots.setSelected(current.offerSnapshots());
+        snapshotsOffered = updates.offersSnapshots();
+        offerSnapshots.setDisable(!snapshotsOffered);
         this.pluginsChanged = pluginsChanged;
         paletteEditor = new PaletteEditor(customPalettes, palette);
         shortcutEditor = new ShortcutEditor(shortcuts);
@@ -284,7 +288,8 @@ public final class SettingsDialog {
         form.add(lookForUpdates, 0, row++, 3, 1);
         form.add(note(MessageKey.SETTINGS_UPDATES_CHECK_NOTE), 0, row++, 3, 1);
         form.add(offerSnapshots, 0, row++, 3, 1);
-        form.add(note(MessageKey.SETTINGS_UPDATES_SNAPSHOTS_NOTE), 0, row++, 3, 1);
+        form.add(note(snapshotsOffered ? MessageKey.SETTINGS_UPDATES_SNAPSHOTS_NOTE
+                : MessageKey.SETTINGS_UPDATES_SNAPSHOTS_PACKAGE), 0, row++, 3, 1);
         form.add(checkNow, 0, row, 3, 1);
         GridPane.setHgrow(backupDirectory, Priority.ALWAYS);
         return form;

@@ -490,7 +490,10 @@ public enum MessageKey {
     SETTINGS_UPDATES_UP_TO_DATE("settings.updates.upToDate"),
     SETTINGS_UPDATES_FAILED("settings.updates.failed"),
     SETTINGS_UPDATES_RUNNING("settings.updates.running"),
-    SETTINGS_UPDATES_NOT_DOWNLOADED("settings.updates.notDownloaded");
+    SETTINGS_UPDATES_NOT_DOWNLOADED("settings.updates.notDownloaded"),
+    UPDATE_TEXT_PACKAGE("update.text.package"),
+    SETTINGS_UPDATES_FOUND_PACKAGE("settings.updates.found.package"),
+    SETTINGS_UPDATES_SNAPSHOTS_PACKAGE("settings.updates.snapshots.package");
 
     private final String key;
 

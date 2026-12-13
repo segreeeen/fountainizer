@@ -23,13 +23,14 @@ public record Offer(Version version, Instant published, URI download) {
     /**
      * The newer version to offer to {@code running}, given what the repository has; none if it is up to date.
      * A newer release comes first; a snapshot only if {@code snapshotsToo}: one with a higher number, or the
-     * same snapshot as the running one but published well after it was built.
+     * same snapshot as the running one but published well after it was built. An editor from a Linux package gets
+     * releases only, as its package sources have no snapshots.
      */
     public static Optional<Offer> of(Installation running, Repository.Found found, boolean snapshotsToo) {
         Version current = running.version();
         Optional<Offer> release = found.release().filter(version -> version.isNewerThan(current))
                 .map(version -> new Offer(version, null, running.download(false)));
-        if (release.isPresent() || !snapshotsToo) {
+        if (release.isPresent() || !snapshotsToo || running.fromPackage()) {
             return release;
         }
         return found.snapshot().filter(snapshot -> snapshot.version().isNewerThan(current)

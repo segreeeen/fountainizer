@@ -59,6 +59,14 @@ class OfferTest {
     }
 
     @Test
+    void anEditorFromAPackageGetsReleasesOnly() {
+        Installation packaged = new Installation("rpm", v("1.0.0"), BUILT, "Linux", "amd64");
+        assertTrue(Offer.of(packaged, found("1.0.0", "1.0.1-SNAPSHOT", BUILT), true).isEmpty());
+        assertEquals("1.0.1", Offer.of(packaged, found("1.0.1", "1.0.2-SNAPSHOT", BUILT), true)
+                .orElseThrow().version().text());
+    }
+
+    @Test
     void theReleaseOfARunningSnapshotIsOfferedEvenWithoutSnapshots() {
         Offer offer = Offer.of(running("1.0.1-SNAPSHOT"), found("1.0.1", "1.0.2-SNAPSHOT", BUILT), false)
                 .orElseThrow();
