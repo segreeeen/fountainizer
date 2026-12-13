@@ -1197,6 +1197,74 @@ fragt nach ihren Kürzeln statt fest nach Enter. `Shortcuts.recorded` nimmt für
 Die Gruppe `VIEW` mit `TOOLBAR`, `SEARCH`, `PREVIEW`, `DETAILS`, `RESET_LAYOUT`; ihre Namen sind die des Menüs
 (`menu.view.*`), `EditorWindow` gibt den Menüeinträgen die Kürzel.
 
+### 4.46 Hinweis auf eine neue Version
+
+Der Editor schaut nach, ob es eine neuere Version gibt, und sagt es. **Laden und installieren tut der Nutzer
+selbst**, über den Browser, wie bei der ersten Installation; der Editor ersetzt nichts an sich selbst.
+
+**Nachschauen:**
+
+- Beim Start, im Hintergrund, und danach höchstens **einmal am Tag** (der Zeitpunkt der letzten Abfrage steht in den
+  Einstellungen). Der Start wartet nicht darauf.
+- Gefragt wird das öffentliche Repository: `https://nx.felixb.at/repository/fountainizer/`, die Datei
+  `at/felixb/fountainizer-editor/maven-metadata.xml`. Darin steht die neueste Version (`release`).
+- **Neuer** ist eine Version mit höherer Nummer (1.0.1 nach 1.0.0, 1.10.0 nach 1.9.0).
+- **Entwicklungsversionen** (Einstellung, unten): Dann zählt auch der neueste Snapshot. Er ist neuer, wenn er nach
+  dem Bau der laufenden Version veröffentlicht wurde (der Zeitstempel im Snapshot gegen die Bauzeit, die der Editor
+  kennt).
+- Klappt die Abfrage nicht (offline, Server nicht da, Zeitüberschreitung nach 10 Sekunden), passiert nichts; beim
+  nächsten Mal wird wieder gefragt. Keine Fehlermeldung.
+- **Nicht nachgeschaut** wird, wenn der Editor nicht aus einem Download läuft (`gradle run`, `runFountainizer`
+  beim Entwickeln von Plugins).
+
+**Hinweis:** Gibt es eine neuere Version, fragt ein **Dialog**, über dem ersten Fenster, sobald die Antwort da ist
+(der Editor ist dann schon offen und benutzbar):
+
+> **Fountainizer 1.0.1 ist da.**
+> Du hast 1.0.0. Lade die neue Version herunter und installiere sie wie beim ersten Mal; deine Skripte,
+> Einstellungen und Plugins bleiben.
+>
+> **Herunterladen** · Später · Diese Version überspringen
+
+- **Herunterladen** öffnet im Browser den Download des Pakets, das zu diesem Editor passt (unten); der Browser lädt
+  es. Der Dialog schließt sich.
+- **Später** (auch Esc und das Schließen des Dialogs) fragt beim nächsten Start wieder.
+- **Diese Version überspringen** fragt erst wieder, wenn es eine noch neuere gibt.
+- Der Dialog kommt höchstens einmal je Start. Findet die tägliche Abfrage bei langer Laufzeit eine neue Version,
+  kommt er, wenn er bei diesem Start noch nicht da war.
+- Bei einer Entwicklungsversion heißt es „Eine neue Entwicklungsversion ist da (1.0.1-SNAPSHOT vom 13. 12. 2026).“
+
+**Das passende Paket:** Jeder Starter sagt dem Editor, wie er installiert ist; „Herunterladen“ öffnet den Link, der
+im Repository nach der neuesten Datei dieser Art sucht (wie auf der Website):
+
+| installiert als | Download |
+|---|---|
+| Windows, Installer | Installer (`windows-x64-setup.exe`) |
+| Windows, portabel | portable ZIP (`windows-x64-portable.zip`) |
+| Linux, AppImage | AppImage (`linux-x86_64.AppImage`) |
+| macOS, App | App für den Prozessor des Macs (`mac-arm64.zip` oder `mac-x64.zip`) |
+| ohne Java (Minimal-ZIP) | Minimal-ZIP für das System (`…-minimal.zip`) |
+
+Bei einer Entwicklungsversion ist es derselbe Link mit `prerelease=true`. Ist die Art nicht bekannt, öffnet sich die
+Download-Seite der Website.
+
+**Einstellungen** (Reiter Allgemein, Gruppe „Updates“):
+
+- **Nach neuen Versionen suchen** – an (Standard) oder aus. Darunter ein Satz, was dabei geschieht: „Fragt einmal am
+  Tag nx.felixb.at nach der neuesten Version. Dabei wird nichts über dich oder deine Skripte übertragen.“
+- **Auch Entwicklungsversionen anbieten** – aus (Standard).
+- **Jetzt suchen** – fragt sofort, auch wenn heute schon gefragt wurde, und sagt das Ergebnis neben dem Knopf:
+  „Du hast die neueste Version (1.0.0).“, „1.0.1 ist da.“ (mit dem Knopf „Herunterladen“) oder „Konnte nicht
+  nachschauen.“
+
+**Woher der Editor sich selbst kennt:**
+
+- **Version und Bauzeit** schreibt der Build in die JAR des Editors; der Editor liest sie beim Start. Dieselbe
+  Version zeigt der Reiter Allgemein unten an.
+- **Wie er installiert ist** geben die Starter beim Start mit, als Systemeigenschaft
+  `fountainizer.install` = `setup`, `portable`, `appimage`, `mac` oder `minimal`; fehlt sie, wird nicht
+  nachgeschaut. Der Prozessor (für macOS) und das System (für die Minimal-ZIPs) kommen aus `os.arch` und `os.name`.
+
 ## 5. Offene Fragen
 
 - Zurzeit keine.
