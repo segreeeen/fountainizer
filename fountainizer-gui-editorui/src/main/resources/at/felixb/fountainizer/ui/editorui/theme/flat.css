@@ -79,6 +79,12 @@
     -fx-background-color: derive(-fx-base, -32%);
 }
 
+/* while it is dragged, wherever the mouse is: the accent of the palette, as the preview's scroll bars; after :hover,
+   so it wins over it */
+.scroll-bar > .thumb:pressed {
+    -fx-background-color: -fe-accent;
+}
+
 .scroll-bar > .increment-button,
 .scroll-bar > .decrement-button {
     -fx-background-color: transparent;

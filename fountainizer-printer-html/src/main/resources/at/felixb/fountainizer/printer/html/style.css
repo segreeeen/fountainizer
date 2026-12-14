@@ -52,9 +52,15 @@ body {
         p.character .take-number { position: absolute; transform: translateX(calc(-100% - 10px)); }
         p.character.highlighted { color: #ff0000; }
         /* lyrics sung by a character sit in the dialogue column (page layout); the lines of one song stay together */
+        p.lyrics { font-style: italic; }
         p.lyrics.song-continues { margin-bottom: 0; }
         p.lyrics.song-continues + p.lyrics { margin-top: 0; }
         p.empty { margin: 0; }
+        /* dual dialogue: the two dialogues side by side, each in half the width; the printer halves their margins
+           and writes them on the elements, as in the PDF */
+        .page > .dual { display: flex; }
+        .dual > .dual-left, .dual > .dual-right { flex: 1 1 0; min-width: 0; }
+        .dual p { white-space: pre; min-height: 1.3em; }
 
         /* Title page (spec, 6.8): the title and what belongs to it centered, from a third of the page down
            (HtmlPageLayout); contact, notes and copyright at the bottom left, the draft date at the bottom right.

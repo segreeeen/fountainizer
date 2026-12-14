@@ -22,11 +22,20 @@ public class PagerUtils {
     }
 
     public static PDFont selectFont(Pager page, StylizedTextPart richFormat) {
-        if (richFormat.isBold() && richFormat.isItalic()) {
+        return selectFont(page, richFormat, false);
+    }
+
+    /**
+     * The font of a part of a line; in a line set in italics as a whole ({@code italicLine}, such as lyrics) every
+     * part is italic, and a bold part bold italic.
+     */
+    public static PDFont selectFont(Pager page, StylizedTextPart richFormat, boolean italicLine) {
+        boolean italic = italicLine || richFormat.isItalic();
+        if (richFormat.isBold() && italic) {
             return page.getBoldItalicFont();
         } else if (richFormat.isBold()) {
             return page.getBoldFont();
-        } else if (richFormat.isItalic()) {
+        } else if (italic) {
             return page.getItalicFont();
         } else {
             return page.getFont();

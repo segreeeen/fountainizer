@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Lyrics sung inside dialogue go into the dialogue column; the lines of one song have no gap between them. */
 class HtmlLyricsTest {
@@ -68,5 +69,13 @@ class HtmlLyricsTest {
         List<StubLine> l = chain(LineType.ACTION, LineType.EMPTY, LineType.LYRICS, LineType.LYRICS, LineType.EMPTY);
         assertEquals("lyrics song-continues", HtmlPrinter.lyricsClasses(l.get(2)));
         assertEquals("lyrics", HtmlPrinter.lyricsClasses(l.get(3)));
+    }
+
+    @Test
+    void lyricsAreSetInItalics() throws java.io.IOException {
+        try (java.io.InputStream css = HtmlPrinter.class.getResourceAsStream("style.css")) {
+            String style = new String(css.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(style.contains("p.lyrics { font-style: italic; }"), style);
+        }
     }
 }

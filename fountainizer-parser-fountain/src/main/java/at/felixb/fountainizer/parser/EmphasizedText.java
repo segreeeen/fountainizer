@@ -135,11 +135,15 @@ public class EmphasizedText implements StylizedText {
 		String withoutMarks = markups.isEmpty() ? rawText : withoutMarks(rawText, markups, markupAt);
 		char[] text = withoutMarks.toCharArray();
 
-		// 1) Find all potential markers.
+		// 1) Find all potential markers. A backslash before * or _ makes it plain text and is not printed itself; two
+		//    backslashes before them print one, and the mark after them counts. The marks are looked for in scan,
+		//    where escaped characters and the backslashes that are not printed are blanked out.
+		boolean[] dropped = new boolean[text.length];
+		char[] scan = escaped(text, dropped);
 		List<Marker> markers = new ArrayList<>();
-		for (int pos = 0; pos < text.length; pos++) {
-			if (text[pos] == '*' || text[pos] == '_') {
-				Marker m = new Marker(pos, checkStyle(pos, text));
+		for (int pos = 0; pos < scan.length; pos++) {
+			if (scan[pos] == '*' || scan[pos] == '_') {
+				Marker m = new Marker(pos, checkStyle(pos, scan));
 				markers.add(m);
 				pos += m.length() - 1;
 			}
@@ -183,7 +187,9 @@ public class EmphasizedText implements StylizedText {
 					}
 					currentMarkup = here;
 				}
-				current.append(text[pos]);
+				if (!dropped[pos]) {
+					current.append(text[pos]);
+				}
 				pos++;
 				continue;
 			}
@@ -250,6 +256,38 @@ public class EmphasizedText implements StylizedText {
 			pos++;
 		}
 		return result.toString();
+	}
+
+	/**
+	 * {@code text} for the search of marks: a * or _ after a backslash becomes a character that is no mark, and that
+	 * backslash, which is not printed, too; so does the first of two backslashes before a * or _, which prints the
+	 * second. Sets {@code dropped} where a backslash is not printed.
+	 */
+	private static char[] escaped(char[] text, boolean[] dropped) {
+		char[] scan = text.clone();
+		for (int pos = 0; pos + 1 < text.length; pos++) {
+			if (text[pos] != '\\') {
+				continue;
+			}
+			if (text[pos + 1] == '\\' && pos + 2 < text.length && isMark(text[pos + 2])) {
+				dropped[pos] = true;
+				scan[pos] = NO_MARK;
+				pos++; // the second backslash is printed, and escapes nothing
+			} else if (isMark(text[pos + 1])) {
+				dropped[pos] = true;
+				scan[pos] = NO_MARK;
+				scan[pos + 1] = NO_MARK;
+				pos++;
+			}
+		}
+		return scan;
+	}
+
+	/** Stands for a character in the search of marks that is neither a mark nor white space. */
+	private static final char NO_MARK = '\u0000';
+
+	private static boolean isMark(char c) {
+		return c == '*' || c == '_';
 	}
 
 	private static LinkedList<Emphasis> emphasesOf(Stack<EmphasisIndicator> active) {

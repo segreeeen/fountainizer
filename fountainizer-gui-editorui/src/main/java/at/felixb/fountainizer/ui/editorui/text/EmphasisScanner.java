@@ -9,7 +9,8 @@ import java.util.regex.Pattern;
  * {@code *italic*}, {@code **bold**}, {@code ***bold italic***} and {@code _underline_}.
  * <p>
  * The editor shows the markup characters, so every found range includes them: in {@code "a *b* c"} the italic range
- * is {@code "*b*"}. Emphasis never spans line breaks. A backslash escapes a markup character: {@code \*} is a star.
+ * is {@code "*b*"}. Emphasis never spans line breaks. A backslash escapes a markup character: {@code \*} is a star;
+ * two backslashes are an escaped backslash, and the markup character after them counts.
  */
 public final class EmphasisScanner {
 
@@ -58,9 +59,11 @@ public final class EmphasisScanner {
     private static Pattern delimitedBy(String delimiter) {
         String d = Pattern.quote(delimiter);
         String delimiterChar = "\\" + delimiter.charAt(0); // "*" and "_" are no letters, so escaping is safe
-        return Pattern.compile("(?<![\\\\" + delimiterChar + "])" + d + "(?![\\s" + delimiterChar + "])"
+        // escaped: after one backslash; after two, the backslash is escaped and the delimiter counts
+        String notEscaped = "(?<!(?<!\\\\)\\\\)";
+        return Pattern.compile("(?<!" + delimiterChar + ")" + notEscaped + d + "(?![\\s" + delimiterChar + "])"
                 + ".*?"
-                + "(?<![\\s\\\\" + delimiterChar + "])" + d + "(?!" + delimiterChar + ")");
+                + "(?<![\\s" + delimiterChar + "])" + notEscaped + d + "(?!" + delimiterChar + ")");
     }
 
     /** Hides the stars at both ends of every found range from the scans with shorter delimiters. */

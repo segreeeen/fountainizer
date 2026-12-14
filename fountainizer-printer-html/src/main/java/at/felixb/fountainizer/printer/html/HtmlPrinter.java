@@ -285,34 +285,17 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      */
     private List<HtmlPages.Element> scriptElements(Content content) {
         List<HtmlPages.Element> elements = new ArrayList<>();
+        Column page = new Column(contentWidth(), 1);
         for (Line current = content.getFirst(); current != null; current = current.getNext()) {
-            HtmlPages.Element element = switch (current.getLineType()) {
-                case EMPTY -> new HtmlPages.Element(p().withClass("empty"), HtmlPages.Role.SINGLE,
-                        HtmlPages.LINE_HEIGHT, 0, 0);
-                case CHARACTER -> textElement(current, character(current), LineType.CHARACTER,
-                        HtmlPages.Role.DIALOGUE_START);
-                case DIALOGUE -> textElement(current, p(attrs(".dialogue")), LineType.DIALOGUE,
-                        HtmlPages.Role.IN_DIALOGUE);
-                case PARENTHETICAL -> textElement(current, p(attrs(".parenthetical")), LineType.PARENTHETICAL,
-                        HtmlPages.Role.IN_DIALOGUE);
-                case ACTION -> textElement(current, p(attrs(".action")), LineType.ACTION, HtmlPages.Role.SINGLE);
-                case TRANSITION -> textElement(current, p(attrs(".transition")), LineType.TRANSITION,
-                        HtmlPages.Role.SINGLE);
-                case HEADING -> textElement(current, p(attrs(".heading")), LineType.HEADING, HtmlPages.Role.SINGLE);
-                case CENTERED -> textElement(current, p(attrs(".centered")), LineType.CENTERED,
-                        HtmlPages.Role.SINGLE);
-                case LYRICS -> isInDialogueBlock(current)
-                        ? textElement(current, p().withClass(lyricsClasses(current)), LineType.DIALOGUE,
-                                HtmlPages.Role.IN_DIALOGUE)
-                        : textElement(current, p().withClass(lyricsClasses(current)), LineType.LYRICS,
-                                HtmlPages.Role.SINGLE);
-                // empty: what follows starts a new page
-                case CUSTOM -> customElement(current);
-                case PAGEBREAK -> new HtmlPages.Element(
-                        div().withClass("pagebreak").attr(LINE_NR_ATTRIBUTE, current.getLineNr()),
-                        HtmlPages.Role.PAGE_BREAK, 0, 0, 0);
-                default -> null;
-            };
+            if (current.getLineType() == LineType.CHARACTER && current.isDualDialogue()) {
+                DualDialogue dual = dualDialogue(current);
+                if (dual != null) {
+                    elements.add(dualElement(dual));
+                    current = dual.last();
+                    continue;
+                }
+            }
+            HtmlPages.Element element = element(current, page);
             if (element != null) {
                 elements.add(element);
             }
@@ -321,11 +304,145 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /**
+     * Where the lines are set: on the whole width of the page, or in a column of a dual dialogue.
+     *
+     * @param width the width in px
+     * @param scale how much of their margins the elements keep: a column of a dual dialogue halves them, as the PDF
+     */
+    private record Column(double width, float scale) {
+    }
+
+    /** The element of a line of the script, set in {@code column}; none for a line that is not printed. */
+    private HtmlPages.Element element(Line current, Column column) {
+        return switch (current.getLineType()) {
+            case EMPTY -> new HtmlPages.Element(p().withClass("empty"), HtmlPages.Role.SINGLE,
+                    HtmlPages.LINE_HEIGHT, 0, 0);
+            case CHARACTER -> textElement(current, character(current), LineType.CHARACTER,
+                    HtmlPages.Role.DIALOGUE_START, column);
+            case DIALOGUE -> textElement(current, p(attrs(".dialogue")), LineType.DIALOGUE,
+                    HtmlPages.Role.IN_DIALOGUE, column);
+            case PARENTHETICAL -> textElement(current, p(attrs(".parenthetical")), LineType.PARENTHETICAL,
+                    HtmlPages.Role.IN_DIALOGUE, column);
+            case ACTION -> textElement(current, p(attrs(".action")), LineType.ACTION, HtmlPages.Role.SINGLE, column);
+            case TRANSITION -> textElement(current, p(attrs(".transition")), LineType.TRANSITION,
+                    HtmlPages.Role.SINGLE, column);
+            case HEADING -> textElement(current, p(attrs(".heading")), LineType.HEADING, HtmlPages.Role.SINGLE,
+                    column);
+            case CENTERED -> textElement(current, p(attrs(".centered")), LineType.CENTERED,
+                    HtmlPages.Role.SINGLE, column);
+            case LYRICS -> isInDialogueBlock(current)
+                    ? textElement(current, p().withClass(lyricsClasses(current)), LineType.DIALOGUE,
+                            HtmlPages.Role.IN_DIALOGUE, column)
+                    : textElement(current, p().withClass(lyricsClasses(current)), LineType.LYRICS,
+                            HtmlPages.Role.SINGLE, column);
+            case CUSTOM -> customElement(current);
+            // empty: what follows starts a new page
+            case PAGEBREAK -> new HtmlPages.Element(
+                    div().withClass("pagebreak").attr(LINE_NR_ATTRIBUTE, current.getLineNr()),
+                    HtmlPages.Role.PAGE_BREAK, 0, 0, 0);
+            default -> null;
+        };
+    }
+
+    /**
+     * The two dialogues of a dual dialogue: the lines of the left one (its character and what belongs to it), the
+     * lines of the right one, and the last line of the pair.
+     */
+    private record DualDialogue(List<Line> left, List<Line> right, Line last) {
+    }
+
+    /**
+     * The dual dialogue that begins with the character {@code first}: its block, the empty lines after it, then the
+     * block of the second character. None if no second character follows.
+     */
+    private static DualDialogue dualDialogue(Line first) {
+        List<Line> left = new ArrayList<>();
+        Line line = dualBlock(first, left);
+        while (line != null && (line.getLineType() == LineType.EMPTY || !isPrinted(line))) {
+            line = line.getNext();
+        }
+        if (line == null || line.getLineType() != LineType.CHARACTER || !line.isDualDialogue()) {
+            return null;
+        }
+        List<Line> right = new ArrayList<>();
+        dualBlock(line, right);
+        return new DualDialogue(left, right, right.getLast());
+    }
+
+    /**
+     * Adds the character {@code character} and the lines of its dual block to {@code lines}; gives the line after the
+     * block. Lines that are not printed (notes) inside the block are skipped.
+     */
+    private static Line dualBlock(Line character, List<Line> lines) {
+        lines.add(character);
+        Line line = character.getNext();
+        while (line != null && (!isPrinted(line) || line.isDualDialogue()
+                && line.getLineType() != LineType.CHARACTER && line.getLineType() != LineType.EMPTY)) {
+            if (isPrinted(line)) {
+                lines.add(line);
+            }
+            line = line.getNext();
+        }
+        return line;
+    }
+
+    /** Whether a line of the script shows in the print: notes and other lines the printer skips do not. */
+    private static boolean isPrinted(Line line) {
+        return switch (line.getLineType()) {
+            case EMPTY, CHARACTER, DIALOGUE, PARENTHETICAL, ACTION, TRANSITION, HEADING, CENTERED, LYRICS, CUSTOM,
+                 PAGEBREAK -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * A dual dialogue as one element: the two dialogues side by side, each in a column half as wide as the page,
+     * with half the margins of its elements, as in the PDF. As high as the higher column; it is never split over two
+     * pages.
+     */
+    private HtmlPages.Element dualElement(DualDialogue dual) {
+        Column column = new Column(contentWidth() / 2, 0.5f);
+        DivTag left = div().withClass("dual-left");
+        DivTag right = div().withClass("dual-right");
+        double height = Math.max(columnHeight(dual.left(), column, left), columnHeight(dual.right(), column, right));
+        return new HtmlPages.Element(div(left, right).withClass("dual"), HtmlPages.Role.SINGLE, height, 0, 0);
+    }
+
+    /**
+     * Puts the elements of {@code lines} into {@code tag}; gives their height with their margins. Margins of
+     * neighbours collapse; those at the top and bottom stay inside the column, which is a flex item.
+     */
+    private double columnHeight(List<Line> lines, Column column, DivTag tag) {
+        double height = 0;
+        double marginBefore = 0;
+        boolean first = true;
+        for (Line line : lines) {
+            HtmlPages.Element element = element(line, column);
+            if (element == null) {
+                continue;
+            }
+            tag.with(element.tag());
+            height += (first ? element.marginTop() : Math.max(marginBefore, element.marginTop())) + element.height();
+            marginBefore = element.marginBottom();
+            first = false;
+        }
+        return height + marginBefore;
+    }
+
+    /**
      * A line of text: {@code tag} with the wrapped text of the line, in the column of {@code column} (its margins
      * from the page layout, as in HtmlPageLayout).
      */
-    private HtmlPages.Element textElement(Line line, PTag tag, LineType column, HtmlPages.Role role) {
-        return textElement(line, tag, options.pageLayout().spacing(column), role);
+    private HtmlPages.Element textElement(Line line, PTag tag, LineType type, HtmlPages.Role role, Column column) {
+        PageLayout.Spacing spacing = options.pageLayout().spacing(type);
+        if (column.scale() == 1) {
+            return textElement(line, tag, spacing, role, column.width());
+        }
+        // in a column of a dual dialogue: the margins of the type, scaled, written on the element itself
+        PageLayout.Spacing scaled = new PageLayout.Spacing(spacing.left() * column.scale(),
+                spacing.right() * column.scale(), spacing.before(), spacing.after(), spacing.alignment());
+        tag.withStyle(HtmlPageLayout.declarations(scaled));
+        return textElement(line, tag, scaled, role, column.width());
     }
 
     /**
@@ -336,12 +453,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         PageLayout.Spacing spacing = options.pageLayout().spacing(line);
         String id = line.getCustomType().map(type -> type.id()).orElse("");
         PTag tag = p().withClasses("custom", "custom-" + id).withStyle(HtmlPageLayout.declarations(spacing));
-        return textElement(line, tag, spacing, HtmlPages.Role.SINGLE);
+        return textElement(line, tag, spacing, HtmlPages.Role.SINGLE, contentWidth());
     }
 
-    /** A line of text: {@code tag} with the wrapped text of the line, with the margins of {@code spacing}. */
-    private HtmlPages.Element textElement(Line line, PTag tag, PageLayout.Spacing spacing, HtmlPages.Role role) {
-        int width = HtmlPages.charactersIn(contentWidth() - px(spacing.left()) - px(spacing.right()));
+    /**
+     * A line of text: {@code tag} with the wrapped text of the line, with the margins of {@code spacing}, in a column
+     * {@code available} px wide.
+     */
+    private HtmlPages.Element textElement(Line line, PTag tag, PageLayout.Spacing spacing, HtmlPages.Role role,
+                                          double available) {
+        int width = HtmlPages.charactersIn(available - px(spacing.left()) - px(spacing.right()));
         // headings and transitions are printed in capitals (CSS text-transform): wrapped as such
         boolean capitals = line.getLineType() == LineType.HEADING || line.getLineType() == LineType.TRANSITION;
         Wrapped text = wrapped(textParts(line), width, capitals);

@@ -79,6 +79,16 @@ public final class NameCompletion {
                 Platform.runLater(this::nameTyped);
             }
         });
+        // the list stays at the cursor when the text scrolls, also when it scrolls to a new line just after it opened
+        area.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> {
+            if (popup.isShowing()) {
+                bounds.ifPresentOrElse(caret -> {
+                    Point2D position = position(caret, list.getPrefHeight());
+                    popup.setX(position.getX());
+                    popup.setY(position.getY());
+                }, popup::hide);
+            }
+        });
         area.focusedProperty().addListener((observable, wasFocused, focused) -> {
             if (!focused) {
                 popup.hide();

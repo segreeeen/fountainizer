@@ -40,6 +40,25 @@ class EmphasizedTextTest {
     }
 
     @Test
+    void aBackslashMakesAMarkPlainTextAndIsNotPrinted() {
+        assertEquals("He says *sigh* and goes.", render("He says \\*sigh\\* and goes."));
+        assertEquals("_a_", render("\\_a\\_"));
+        assertEquals("a [I:b*c] d", render("a *b\\*c* d"));
+        assertEquals("**not bold**", render("\\*\\*not bold\\*\\*"));
+    }
+
+    @Test
+    void twoBackslashesBeforeAMarkPrintOneAndTheMarkCounts() {
+        assertEquals("\\[I:a]", render("\\\\*a*"));
+    }
+
+    @Test
+    void aBackslashBeforeOtherCharactersStays() {
+        assertEquals("C:\\Pfad\\Datei", render("C:\\Pfad\\Datei"));
+        assertEquals("ends with \\", render("ends with \\"));
+    }
+
+    @Test
     void emphasisStillWorks() {
         assertEquals("a [I:b] c", render("a *b* c"));
         assertEquals("a [B:b] c", render("a **b** c"));

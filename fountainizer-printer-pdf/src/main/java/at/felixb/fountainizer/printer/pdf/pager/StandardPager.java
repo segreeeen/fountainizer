@@ -19,6 +19,8 @@ public class StandardPager extends AbstractPager<Content> {
 
 	private final Integer fontSize;
 	protected Dual currentDual = null;
+	/** Whether the line being printed is set in italics as a whole: lyrics are. */
+	private boolean italicLine;
 	protected Float nextY = null;
 	protected Float originalY;
 
@@ -113,6 +115,7 @@ public class StandardPager extends AbstractPager<Content> {
 			}
 
 			List<? extends StylizedTextPart> formats = rs.getStylizedTextParts();
+			italicLine = p.getLinetype() == LineType.LYRICS;
 			float currentLineWidth = 0f;
 			for (StylizedTextPart rf : formats) {
 				if (rf.isUnderline()) { // underline line if underlined
@@ -202,11 +205,13 @@ public class StandardPager extends AbstractPager<Content> {
 	}
 
 	protected void printLeftAligned(StylizedTextPart rowPart, float x, float y) throws IOException {
-		super.printString(rowPart.getText(), x, y, PagerUtils.selectFont(this, rowPart), getFontSize(), getColor());
+		super.printString(rowPart.getText(), x, y, PagerUtils.selectFont(this, rowPart, italicLine), getFontSize(),
+				getColor());
 	}
 
 	protected void printLeftAligned(StylizedTextPart rowPart, float x, float y, boolean underlined) throws IOException {
-		super.printString(rowPart.getText(), x, y, PagerUtils.selectFont(this, rowPart), getFontSize(), getColor());
+		super.printString(rowPart.getText(), x, y, PagerUtils.selectFont(this, rowPart, italicLine), getFontSize(),
+				getColor());
 		super.underline(x, y + super.getUnderLineDifference(), x + PagerUtils.formatWidth(this, rowPart),
 				y + super.getUnderLineDifference());
 	}
