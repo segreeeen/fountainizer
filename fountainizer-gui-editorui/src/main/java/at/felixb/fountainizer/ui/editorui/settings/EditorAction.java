@@ -42,6 +42,9 @@ public enum EditorAction implements Command {
     CENTERED(Group.ELEMENTS, null, MessageKey.ACTION_CENTERED, MessageKey.ACTION_CENTERED_TIP),
     LYRICS(Group.ELEMENTS, null, MessageKey.ACTION_LYRICS, MessageKey.ACTION_LYRICS_TIP),
     PAGE_BREAK(Group.ELEMENTS, null, MessageKey.ACTION_PAGE_BREAK, MessageKey.ACTION_PAGE_BREAK_TIP),
+    /** Every scene without a number of its own gets its counted number written into its heading. */
+    FIX_SCENE_NUMBERS(Group.ELEMENTS, null, MessageKey.ACTION_FIX_SCENE_NUMBERS,
+            MessageKey.ACTION_FIX_SCENE_NUMBERS_TIP),
 
     /** Ctrl, not the platform's shortcut key: Cmd+Space opens the search on a Mac. */
     COMPLETE_NAME(Group.EDITOR, "Ctrl+Space", MessageKey.ACTION_COMPLETE_NAME),

@@ -43,6 +43,8 @@ public enum BuiltInAction {
     CENTERED,
     LYRICS,
     PAGE_BREAK,
+    /** Every scene without a number of its own gets its counted number written into its heading. */
+    FIX_SCENE_NUMBERS,
     /** Completes the name of a character, or shows the names to choose from. */
     COMPLETE_NAME,
     ZOOM_IN,

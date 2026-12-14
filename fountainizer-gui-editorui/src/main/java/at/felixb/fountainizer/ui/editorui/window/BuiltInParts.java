@@ -82,6 +82,7 @@ final class BuiltInParts {
             case UNDERLINE -> showingEmphasis(action, Kind.UNDERLINE);
             case NOTE, BONEYARD, HEADING, CHARACTER, TRANSITION, CENTERED, LYRICS,
                  PAGE_BREAK -> onScript(action, (window, script) -> script.run(action));
+            case FIX_SCENE_NUMBERS -> onScript(action, (window, script) -> script.fixSceneNumbers());
             case ZOOM_IN -> running(action, window -> Theme.useEditorZoom(EditorZoom.larger(zoom())));
             case ZOOM_OUT -> running(action, window -> Theme.useEditorZoom(EditorZoom.smaller(zoom())));
             case ZOOM_RESET -> running(action, window -> Theme.useEditorZoom(EditorZoom.DEFAULT));
@@ -165,7 +166,7 @@ final class BuiltInParts {
                 MessageKey.MENU_EDIT_COPY, "Shortcut+C", TextInputControl::copy, ScriptEditor::copy)));
         menus.add(Origin.EDITOR, Menus.EDIT, new MenuEntry.Custom(target -> target.window().clipboardItem(
                 MessageKey.MENU_EDIT_PASTE, "Shortcut+V", TextInputControl::paste, ScriptEditor::paste)));
-        add(Menus.EDIT, null, EditorAction.FIND_REPLACE);
+        add(Menus.EDIT, null, EditorAction.FIND_REPLACE, null, EditorAction.FIX_SCENE_NUMBERS);
 
         add(Menus.VIEW, EditorAction.TOOLBAR, EditorAction.SEARCH, EditorAction.PREVIEW, EditorAction.DETAILS,
                 null, EditorAction.RESET_LAYOUT);
@@ -214,6 +215,8 @@ final class BuiltInParts {
                 EditorAction.LYRICS);
         extensions.addToToolbar(Origin.EDITOR, ToolbarEntry.SEPARATOR);
         buttons(EditorAction.PAGE_BREAK);
+        extensions.addToToolbar(Origin.EDITOR, ToolbarEntry.SEPARATOR);
+        buttons(EditorAction.FIX_SCENE_NUMBERS);
     }
 
     private void button(EditorAction action, String text, String styleClass) {

@@ -21,6 +21,8 @@ public class StandardPager extends AbstractPager<Content> {
 	protected Dual currentDual = null;
 	/** Whether the line being printed is set in italics as a whole: lyrics are. */
 	private boolean italicLine;
+	/** The space between a scene number and the heading or the text area, in points. */
+	private static final float SCENE_NUMBER_GAP = 24F;
 	protected Float nextY = null;
 	protected Float originalY;
 
@@ -93,6 +95,9 @@ public class StandardPager extends AbstractPager<Content> {
 		List<StylizedText> lines = p.getLines();
 
 		for (StylizedText rs : lines) {
+			if (rs == lines.getFirst() && p.getSceneNumber() != null) {
+				printSceneNumber(p);
+			}
 			setColor(null);
 			if (p.getLinetype() == LineType.CHARACTER && super.controller.options.customCharacterScript()) {
 				if (speaksCustomCharacter(p.getRichString().getRawText(), controller.options.getCustomCharacter())) {
@@ -214,6 +219,19 @@ public class StandardPager extends AbstractPager<Content> {
 				getColor());
 		super.underline(x, y + super.getUnderLineDifference(), x + PagerUtils.formatWidth(this, rowPart),
 				y + super.getUnderLineDifference());
+	}
+
+	/**
+	 * The number of a scene beside the first row of its heading, as screenplays print it: in the left margin, ending
+	 * a little before the heading, and in the right margin, beginning a little after the text area.
+	 */
+	private void printSceneNumber(Paragraph p) throws IOException {
+		String number = p.getSceneNumber();
+		float width = getFont().getStringWidth(number) / 1000 * getFontSize();
+		printString(number, getMarginLeft() + p.getMarginLeft() - width - SCENE_NUMBER_GAP, yPos, getFont(),
+				getFontSize(), getColor());
+		printString(number, getMarginLeft() + getPageWidth() + SCENE_NUMBER_GAP, yPos, getFont(), getFontSize(),
+				getColor());
 	}
 
 	private void printTakeNumber(Integer lineNr) throws IOException {

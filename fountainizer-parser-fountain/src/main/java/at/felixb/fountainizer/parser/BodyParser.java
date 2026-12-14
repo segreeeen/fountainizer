@@ -8,6 +8,7 @@ import at.felixb.fountainizer.core.api.types.LineType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
 
 public class BodyParser extends Pass<ParserObject> {
 
@@ -106,6 +107,14 @@ public class BodyParser extends Pass<ParserObject> {
                 : Formatter.format(l.getText(), type);
         if (fText != null) {
             l.setText(fText);
+        }
+        if (type == LineType.HEADING) {
+            // "INT. HOUSE - DAY #12A#": the number belongs to the scene, the heading is printed without it
+            Matcher number = ParserConstants.L_SCENE_NUMBER.matcher(l.getText());
+            if (number.find()) {
+                l.setSceneNumber(number.group(1));
+                l.setText(l.getText().substring(0, number.start()));
+            }
         }
 
         // count the linetype and set its number

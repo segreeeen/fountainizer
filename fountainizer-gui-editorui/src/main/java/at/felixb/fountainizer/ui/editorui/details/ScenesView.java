@@ -33,7 +33,8 @@ public final class ScenesView implements DetailsContent {
 
     private final DetailsList<ScriptOutline.Scene> list = new DetailsList<>("scenes-list",
             Messages.get(MessageKey.SCENES_NONE), SceneEntry::new, this::goTo,
-            (scene, query) -> DetailsList.numbered(scene.number(), scene.heading(), query)
+            (scene, query) -> scene.sceneNumber().equalsIgnoreCase(query.strip())
+                    || DetailsList.contains(scene.heading(), query)
                     || scene.characters().stream().anyMatch(c -> DetailsList.contains(c.name(), query)));
     /** The scenes opened, by their numbers. */
     private final OpenEntries<Integer> open = new OpenEntries<>(list::refresh);
@@ -169,7 +170,7 @@ public final class ScenesView implements DetailsContent {
             } else {
                 entry.getChildren().remove(speakers);
             }
-            number.setText(Integer.toString(scene.number()));
+            number.setText(scene.sceneNumber());
             heading.setText(scene.heading());
             tooltip.setText(scene.heading());
             line.setText(Messages.get(MessageKey.DETAILS_LINE, scene.line() + 1)); // as the line numbers of the editor

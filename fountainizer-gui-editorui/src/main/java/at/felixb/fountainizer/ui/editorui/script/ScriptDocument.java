@@ -27,6 +27,7 @@ import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
 import at.felixb.fountainizer.ui.editorui.text.LineDiff;
 import at.felixb.fountainizer.ui.editorui.text.LineTypes;
 import at.felixb.fountainizer.ui.editorui.text.PlaceholderName;
+import at.felixb.fountainizer.ui.editorui.text.SceneNumbering;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -440,6 +441,16 @@ public final class ScriptDocument {
     /** Does an action of the toolbar on this script. */
     public void run(EditorAction action) {
         view.run(action);
+    }
+
+    /**
+     * Writes the counted number into the heading of every scene without one of its own, as one step to undo;
+     * nothing if all scenes have their numbers.
+     */
+    public void fixSceneNumbers() {
+        String text = editorText();
+        ScriptOutline outline = ScriptOutline.of(view.parse(text));
+        view.editor().edit(SceneNumbering.fixed(text, outline.scenes()), new UndoHook(() -> { }, () -> { }));
     }
 
     /** A new script nobody has typed into: opening a file may replace it. */

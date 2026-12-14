@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -31,6 +32,9 @@ public final class ScriptHighlighter {
     static final String ITALIC = "italic";
     static final String UNDERLINE = "underline";
     static final String COMMENT = "comment";
+    /** The style of the number at the end of a scene heading: shown dimmed, as it is printed beside the heading. */
+    static final String SCENE_NUMBER = "scene-number";
+    private static final Pattern SCENE_NUMBER_AT_END = Pattern.compile("(#[\\p{L}\\p{N}.\\-]+#)\\s*$");
 
     /**
      * Same rule as the parser's CommentParser: boneyard and notes are not printed. Both must be closed; boneyard may
@@ -111,10 +115,11 @@ public final class ScriptHighlighter {
         List<String> lineStyles = lineClass == null ? List.of() : List.of(lineClass);
         List<EmphasisScanner.Emphasis> emphases = EmphasisScanner.scan(line);
         List<MarkupScanner.Markup> inMarkup = MarkupScanner.scan(line, markups);
+        int sceneNumberAt = sceneNumberStart(line, lineClass);
 
         // most lines have neither emphasis, markup nor comments: one span for the whole line
         boolean lineHasComment = containsTrue(inComment, lineStart, lineStart + line.length());
-        if (emphases.isEmpty() && inMarkup.isEmpty() && !lineHasComment) {
+        if (emphases.isEmpty() && inMarkup.isEmpty() && !lineHasComment && sceneNumberAt < 0) {
             addSpan(spans, line.length(), lineStyles);
             return;
         }
@@ -134,8 +139,23 @@ public final class ScriptHighlighter {
             if (inComment[lineStart + i]) {
                 addAll(styles, List.of(COMMENT));
             }
+            if (sceneNumberAt >= 0 && i >= sceneNumberAt) {
+                styles.add(SCENE_NUMBER);
+            }
             addSpan(spans, 1, styles);
         }
+    }
+
+    /**
+     * Where the number at the end of a scene heading begins ({@code #12A#}, the first #), as the parser finds it;
+     * -1 if {@code line} is no heading or has no number.
+     */
+    static int sceneNumberStart(String line, String lineClass) {
+        if (!"line-heading".equals(lineClass)) {
+            return -1;
+        }
+        Matcher number = SCENE_NUMBER_AT_END.matcher(line);
+        return number.find() ? number.start(1) : -1;
     }
 
     private static boolean containsTrue(boolean[] values, int from, int to) {
