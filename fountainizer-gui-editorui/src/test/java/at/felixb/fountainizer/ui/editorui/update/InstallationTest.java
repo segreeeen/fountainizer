@@ -21,15 +21,21 @@ class InstallationTest {
             "setup,    Windows 11, amd64,   windows-x64-setup.exe",
             "portable, Windows 11, amd64,   windows-x64-portable.zip",
             "appimage, Linux,      amd64,   linux-x86_64.AppImage",
-            "mac,      Mac OS X,   aarch64, mac-arm64.zip",
-            "mac,      Mac OS X,   x86_64,  mac-x64.zip",
+            "mac,      Mac OS X,   aarch64, mac-arm64.dmg",
+            "mac,      Mac OS X,   x86_64,  mac-x64.dmg",
             "minimal,  Windows 10, amd64,   windows-x64-minimal.zip",
             "minimal,  Linux,      amd64,   linux-x86_64-minimal.zip",
             "minimal,  Mac OS X,   aarch64, mac-arm64-minimal.zip",
     })
     void theDownloadIsOfTheSameKind(String kind, String os, String arch, String file) {
-        Installation.File download = installed(kind, os, arch).file().orElseThrow();
+        Installation.File download = installed(kind, os, arch).file(false).orElseThrow();
         assertEquals(file, download.classifier() + "." + download.extension());
+    }
+
+    @Test
+    void aSnapshotForMacIsAZip() {
+        Installation.File download = installed("mac", "Mac OS X", "aarch64").file(true).orElseThrow();
+        assertEquals("mac-arm64.zip", download.classifier() + "." + download.extension());
     }
 
     @Test
