@@ -88,7 +88,8 @@ class MenusTest {
                 builtIn.bar().stream().map(Menus.BarMenu::id).toList());
         assertEquals(List.of("new", "open", "custom", "-", "save", "saveAs", "-", "export", "properties", "-",
                 "versions", "unsaved", "-", "closeTab", "-", "settings", "-", "quit"), names(builtIn, Menus.FILE));
-        assertEquals(List.of("custom", "custom", "custom", "-", "findReplace"), names(builtIn, Menus.EDIT));
+        assertEquals(List.of("custom", "custom", "custom", "-", "findReplace", "-", "fixSceneNumbers"),
+                names(builtIn, Menus.EDIT));
         assertEquals(List.of("toolbar", "search", "preview", "details", "-", "resetLayout"),
                 names(builtIn, Menus.VIEW));
         assertEquals(List.of("whatsNew", "-", "reportProblem", "logFolder", "-", "checkUpdates", "about"),

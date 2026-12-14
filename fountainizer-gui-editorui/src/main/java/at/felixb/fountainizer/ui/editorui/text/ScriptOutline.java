@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -30,12 +31,16 @@ public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
     /**
      * A scene.
      *
-     * @param number  1 to n, in the order of the script
-     * @param line    of its heading, from 0
-     * @param heading    as written, without the dot of a forced heading
-     * @param characters who speaks in it, in the order they first speak
+     * @param number      1 to n, in the order of the script
+     * @param line        of its heading, from 0
+     * @param heading     as written, without the dot of a forced heading and without its scene number
+     * @param characters  who speaks in it, in the order they first speak
+     * @param sceneNumber as the script shows it: written at the end of the heading, or else counted on from the
+     *                    last written number
+     * @param written     whether {@code sceneNumber} is written in the script
      */
-    public record Scene(int number, int line, String heading, List<SceneCharacter> characters) {
+    public record Scene(int number, int line, String heading, List<SceneCharacter> characters, String sceneNumber,
+                        boolean written) {
     }
 
     /**
@@ -123,8 +128,33 @@ public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
         List<SceneCharacter> characters = new ArrayList<>();
         inScene.forEach((key, lines) -> characters.add(
                 new SceneCharacter(key, names.getOrDefault(key, key), List.copyOf(lines))));
+        Optional<String> written = heading.getSceneNumber();
         scenes.add(new Scene(scenes.size() + 1, heading.getLineNr(), heading(heading.getText()),
-                List.copyOf(characters)));
+                List.copyOf(characters), written.orElseGet(() -> Integer.toString(counted(scenes))),
+                written.isPresent()));
+    }
+
+    /**
+     * The number of a new scene without one of its own: one more than the last scene number that starts with
+     * digits ({@code 12A} gives 13); scenes whose numbers do not start with digits ({@code I-1-A}) are passed over.
+     * Without such a number before it, the count of the scenes so far plus one.
+     */
+    static int counted(List<Scene> before) {
+        for (Scene scene : before.reversed()) {
+            OptionalInt start = leadingNumber(scene.sceneNumber());
+            if (start.isPresent()) {
+                return start.getAsInt() + 1;
+            }
+        }
+        return before.size() + 1;
+    }
+
+    private static OptionalInt leadingNumber(String sceneNumber) {
+        int end = 0;
+        while (end < sceneNumber.length() && end < 9 && java.lang.Character.isDigit(sceneNumber.charAt(end))) {
+            end++;
+        }
+        return end == 0 ? OptionalInt.empty() : OptionalInt.of(Integer.parseInt(sceneNumber.substring(0, end)));
     }
 
     private static String heading(String text) {

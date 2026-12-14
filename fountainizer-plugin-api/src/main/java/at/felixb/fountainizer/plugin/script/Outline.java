@@ -23,16 +23,26 @@ public record Outline(List<Scene> scenes, List<CharacterEntry> characters) {
     /**
      * A scene.
      *
-     * @param number     1 to n, in the order of the script
-     * @param line       the line of its heading
-     * @param heading    the heading as written, without the dot of a forced heading
-     * @param characters the names of who speaks in it, as first written, in the order they first speak
+     * @param number      1 to n, in the order of the script
+     * @param line        the line of its heading
+     * @param heading     the heading as written, without the dot of a forced heading and without its scene number
+     * @param characters  the names of who speaks in it, as first written, in the order they first speak
+     * @param sceneNumber the number of the scene as the script shows it: the one written at the end of its heading
+     *                    ({@code #12A#} gives {@code 12A}), or else the counted one, which goes on from the last
+     *                    written number (after {@code 12A} comes {@code 13})
+     * @param written     whether {@code sceneNumber} is written in the script
      */
-    public record Scene(int number, int line, String heading, List<String> characters) {
+    public record Scene(int number, int line, String heading, List<String> characters, String sceneNumber,
+                        boolean written) {
 
         /** Copies the list, so the scene does not change afterwards. */
         public Scene {
             characters = List.copyOf(characters);
+        }
+
+        /** A scene without a number of its own: its scene number is {@code number}. */
+        public Scene(int number, int line, String heading, List<String> characters) {
+            this(number, line, heading, characters, Integer.toString(number), false);
         }
     }
 

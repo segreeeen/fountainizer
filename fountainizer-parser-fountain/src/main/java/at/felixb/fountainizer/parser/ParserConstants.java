@@ -82,6 +82,12 @@ final class ParserConstants {
 	static final Pattern L_LYRICS = Pattern.compile("~(.*?)");
 
 	/**
+	 * The number at the end of a scene heading: {@code #12A#}, {@code #I-1-A#}, {@code #110.#}; letters, digits, dash
+	 * and period between two #, spaces before it.
+	 */
+	static final Pattern L_SCENE_NUMBER = Pattern.compile("\\s*#([\\p{L}\\p{N}.\\-]+)#\\s*$");
+
+	/**
 	 * Matches < text >
 	 */
 	static final Pattern L_CENTERED = Pattern.compile("\\>(.*?)\\<");

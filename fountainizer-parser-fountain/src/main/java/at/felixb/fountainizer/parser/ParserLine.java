@@ -22,6 +22,8 @@ public class ParserLine implements Line {
 	private HeadingType headingType;
     /** For a line of {@link LineType#CUSTOM}: its type; else null. */
     private CustomLineType customType;
+    /** The number of a scene heading as written in the script, without the #; null for none. */
+    private String sceneNumber;
     /** The markup of the parser's extensions, in the order it is tried. */
     private List<InlineMarkup> inlineMarkups = List.of();
     /** For a line of a type of an extension: its text as it was written, before the type formatted it; else null. */
@@ -101,6 +103,15 @@ public class ParserLine implements Line {
 	@Override
 	public Optional<CustomLineType> getCustomType() {
 		return Optional.ofNullable(customType);
+	}
+
+	@Override
+	public Optional<String> getSceneNumber() {
+		return Optional.ofNullable(sceneNumber);
+	}
+
+	void setSceneNumber(String sceneNumber) {
+		this.sceneNumber = sceneNumber;
 	}
 
 	void setCustomType(CustomLineType customType) {

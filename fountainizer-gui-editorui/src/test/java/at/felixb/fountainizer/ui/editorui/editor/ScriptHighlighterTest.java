@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Highlighting uses the parser's line types, adds emphasis and comments, and always covers the whole text. */
@@ -155,5 +157,16 @@ class ScriptHighlighterTest {
         // hidden markup in a note: the class of a note only once
         assertEquals(List.of("line-action", "comment", "markup-custom-radio_aside"),
                 stylesAt(spans, text.indexOf("<<b>>")));
+    }
+
+    @Test
+    void theNumberOfASceneIsDimmed() {
+        String text = "INT. HOUSE - DAY #12A#\n\nJim sits. #1#\n";
+        List<StyledSpan> spans = highlight(text);
+        assertEquals(text.length(), totalLength(spans));
+        assertFalse(stylesAt(spans, text.indexOf("DAY")).contains(ScriptHighlighter.SCENE_NUMBER));
+        assertTrue(stylesAt(spans, text.indexOf('#')).contains(ScriptHighlighter.SCENE_NUMBER));
+        assertTrue(stylesAt(spans, text.indexOf("12A")).contains("line-heading"));
+        assertFalse(stylesAt(spans, text.indexOf("#1#")).contains(ScriptHighlighter.SCENE_NUMBER), "not in action");
     }
 }

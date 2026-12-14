@@ -326,7 +326,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
             case ACTION -> textElement(current, p(attrs(".action")), LineType.ACTION, HtmlPages.Role.SINGLE, column);
             case TRANSITION -> textElement(current, p(attrs(".transition")), LineType.TRANSITION,
                     HtmlPages.Role.SINGLE, column);
-            case HEADING -> textElement(current, p(attrs(".heading")), LineType.HEADING, HtmlPages.Role.SINGLE,
+            case HEADING -> textElement(current, heading(current), LineType.HEADING, HtmlPages.Role.SINGLE,
                     column);
             case CENTERED -> textElement(current, p(attrs(".centered")), LineType.CENTERED,
                     HtmlPages.Role.SINGLE, column);
@@ -443,6 +443,17 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 spacing.right() * column.scale(), spacing.before(), spacing.after(), spacing.alignment());
         tag.withStyle(HtmlPageLayout.declarations(scaled));
         return textElement(line, tag, scaled, role, column.width());
+    }
+
+    /**
+     * A scene heading; with its number, if it has one, beside its first line on both sides, as the PDF prints it.
+     */
+    private PTag heading(Line line) {
+        PTag tag = p(attrs(".heading"));
+        line.getSceneNumber().ifPresent(number -> tag.with(
+                span(number).withClasses("scene-number", "scene-number-left"),
+                span(number).withClasses("scene-number", "scene-number-right")));
+        return tag;
     }
 
     /**

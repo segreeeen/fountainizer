@@ -90,7 +90,8 @@ final class PluginScript implements ScriptHandle {
     static Outline toPlugin(ScriptOutline outline) {
         return new Outline(outline.scenes().stream()
                 .map(scene -> new Outline.Scene(scene.number(), scene.line(), scene.heading(),
-                        scene.characters().stream().map(ScriptOutline.SceneCharacter::name).toList()))
+                        scene.characters().stream().map(ScriptOutline.SceneCharacter::name).toList(),
+                        scene.sceneNumber(), scene.written()))
                 .toList(),
                 outline.characters().stream()
                         .map(character -> new Outline.CharacterEntry(character.name(), character.takeLines()))

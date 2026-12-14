@@ -210,6 +210,8 @@ public enum MessageKey {
     ACTION_LYRICS_TIP("action.lyrics.tip"),
     ACTION_PAGE_BREAK("action.pageBreak"),
     ACTION_PAGE_BREAK_TIP("action.pageBreak.tip"),
+    ACTION_FIX_SCENE_NUMBERS("action.fixSceneNumbers"),
+    ACTION_FIX_SCENE_NUMBERS_TIP("action.fixSceneNumbers.tip"),
     ACTION_COMPLETE_NAME("action.completeName"),
     ACTION_ZOOM_IN("action.zoomIn"),
     ACTION_ZOOM_OUT("action.zoomOut"),

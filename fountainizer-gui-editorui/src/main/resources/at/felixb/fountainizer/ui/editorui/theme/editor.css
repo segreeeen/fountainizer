@@ -125,6 +125,12 @@
     -fx-font-style: italic;
 }
 
+/* the number at the end of a scene heading (#12A#): dimmed, it is printed beside the heading */
+.script-editor .scene-number {
+    -fx-fill: -fe-comment;
+    -fx-font-weight: normal;
+}
+
 /* ---- PDF preview ---- */
 
 .pdf-preview {

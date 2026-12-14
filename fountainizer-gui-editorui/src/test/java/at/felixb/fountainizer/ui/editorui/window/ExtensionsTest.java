@@ -21,7 +21,7 @@ class ExtensionsTest {
     @Test
     void theToolbarKeepsItsButtons() {
         assertEquals(List.of("bold", "italic", "underline", "-", "note", "boneyard", "-", "heading", "character",
-                "transition", "centered", "lyrics", "-", "pageBreak"), names(extensions.toolbar()));
+                "transition", "centered", "lyrics", "-", "pageBreak", "-", "fixSceneNumbers"), names(extensions.toolbar()));
     }
 
     @Test
@@ -31,11 +31,11 @@ class ExtensionsTest {
                 new ToolbarEntry.ActionButton(quit, "Q", null));
 
         List<String> names = names(extensions.toolbar());
-        assertEquals(List.of("pageBreak", "-", "quit"), names.subList(names.size() - 3, names.size()));
+        assertEquals(List.of("fixSceneNumbers", "-", "quit"), names.subList(names.size() - 3, names.size()));
 
         added.close();
 
-        assertEquals("pageBreak", names(extensions.toolbar()).getLast());
+        assertEquals("fixSceneNumbers", names(extensions.toolbar()).getLast());
     }
 
     @Test
