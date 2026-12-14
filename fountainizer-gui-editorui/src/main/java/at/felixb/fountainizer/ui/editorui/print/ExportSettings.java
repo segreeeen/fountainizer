@@ -2,6 +2,8 @@ package at.felixb.fountainizer.ui.editorui.print;
 
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
+import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.printer.html.HtmlOptions;
 import at.felixb.fountainizer.printer.pdf.PdfOptions;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
@@ -34,10 +36,14 @@ import java.util.TreeSet;
  * @param characterDetails   what the character page prints of each character besides name and takes
  * @param formats            the keys of the formats of plugins to write ({@link PluginFormat#key()}); also of
  *                           formats whose plugin is not there, so that they are chosen again once it is
+ * @param numbered           the kinds of lines numbered besides takes and pages, as in {@link ScriptOptions}
+ * @param characterStyle     how the name over a dialogue is set apart
+ * @param singleBlankLines   print empty lines one after another as one
  */
 public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean characterPage, Options.SortMode sort,
                       boolean takeNumbers, boolean pageNumbers, String highlightCharacter, boolean openAfterwards,
-                      Set<CharacterPageDetail> characterDetails, Set<String> formats) {
+                      Set<CharacterPageDetail> characterDetails, Set<String> formats, Set<LineType> numbered,
+                      Set<TextEmphasis> characterStyle, boolean singleBlankLines) {
 
     private static final System.Logger LOG = System.getLogger(ExportSettings.class.getName());
     private static final String PREFIX = "export.";
@@ -47,6 +53,16 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
         highlightCharacter = highlightCharacter == null ? "" : highlightCharacter.strip();
         characterDetails = characterDetails == null ? Set.of() : Set.copyOf(characterDetails);
         formats = formats == null ? Set.of() : Collections.unmodifiableSet(new TreeSet<>(formats));
+        numbered = numbered == null ? Set.of() : Set.copyOf(numbered);
+        characterStyle = characterStyle == null ? Set.of() : Set.copyOf(characterStyle);
+    }
+
+    /** Without numbered lines besides takes and pages, plain names and the empty lines as written. */
+    public ExportSettings(boolean pdf, boolean html, boolean titlePage, boolean characterPage, Options.SortMode sort,
+                          boolean takeNumbers, boolean pageNumbers, String highlightCharacter, boolean openAfterwards,
+                          Set<CharacterPageDetail> characterDetails, Set<String> formats) {
+        this(pdf, html, titlePage, characterPage, sort, takeNumbers, pageNumbers, highlightCharacter, openAfterwards,
+                characterDetails, formats, Set.of(), Set.of(), false);
     }
 
     /** Without formats of plugins. */
@@ -78,19 +94,20 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
                              boolean openAfterwards) {
         return new ExportSettings(pdf, html, options.titlePage(), options.characterPage(), options.sort(),
                 options.takeNumbers(), options.pageNumbers(), options.highlight(), openAfterwards,
-                options.characterDetails(), formats);
+                options.characterDetails(), formats, options.numbered(), options.characterStyle(),
+                options.singleBlankLines());
     }
 
     /** The same settings, highlighting {@code character} ("" for none). */
     ExportSettings withHighlightCharacter(String character) {
         return new ExportSettings(pdf, html, titlePage, characterPage, sort, takeNumbers, pageNumbers, character,
-                openAfterwards, characterDetails, formats);
+                openAfterwards, characterDetails, formats, numbered, characterStyle, singleBlankLines);
     }
 
     /** The options of the script in these settings: they are the script's, not the last export's. */
     public ScriptOptions scriptOptions() {
         return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlightCharacter,
-                characterDetails);
+                characterDetails).withPrint(numbered, characterStyle, singleBlankLines);
     }
 
     /**
@@ -102,7 +119,7 @@ public record ExportSettings(boolean pdf, boolean html, boolean titlePage, boole
                 .findFirst().orElse(options.highlight());
         return new ExportSettings(pdf, html, options.titlePage(), options.characterPage(), options.sort(),
                 options.takeNumbers(), options.pageNumbers(), highlight, openAfterwards, options.characterDetails(),
-                formats);
+                formats, options.numbered(), options.characterStyle(), options.singleBlankLines());
     }
 
     PdfOptions toPdfOptions() {

@@ -1,7 +1,10 @@
 package at.felixb.fountainizer.core.api;
 
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
+import at.felixb.fountainizer.core.api.types.LineNumbers;
+import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.TextEmphasis;
 
 import java.util.EnumSet;
 import java.util.Objects;
@@ -12,8 +15,11 @@ public abstract class Options {
 		BY_NAME, BY_TAKE_COUNT
 	}
 
-	private boolean printTakeNumbers;
 	private boolean printPageNumbers;
+	/** The kinds of lines printed with a number beside them; {@link LineType#CHARACTER} for the takes. */
+	private Set<LineType> numbered = EnumSet.of(LineType.CHARACTER);
+	/** How the name over a dialogue is set apart; not at all unless set. */
+	private Set<TextEmphasis> characterStyle = EnumSet.noneOf(TextEmphasis.class);
 	private boolean printTitlePage;
 	private boolean printCharacterPage;
 	private boolean customCharacterScript;
@@ -26,7 +32,6 @@ public abstract class Options {
 
 	public Options() {
 		this.printPageNumbers = true;
-		this.printTakeNumbers = true;
 		this.sortCharacters = SortMode.BY_NAME;
 		this.printCharacterPage = true;
 		this.customCharacter = null;
@@ -36,7 +41,7 @@ public abstract class Options {
 	public Options(boolean printTakeNumbers, boolean printPageNumbers, boolean printTitlePage,
                    boolean printCharacterPage, boolean customCharacterScript, SortMode sortCharacters,
                    String customCharacter) {
-		this.printTakeNumbers = printTakeNumbers;
+		setPrintTakeNumbers(printTakeNumbers);
 		this.printPageNumbers = printPageNumbers;
 		this.printTitlePage = printTitlePage;
 		this.printCharacterPage = printCharacterPage;
@@ -45,12 +50,41 @@ public abstract class Options {
 		this.customCharacter = customCharacter;
 	}
 
+	/** Whether the takes are numbered: whether {@link #numbered()} holds {@link LineType#CHARACTER}. */
 	public boolean printTakeNumber() {
-		return printTakeNumbers;
+		return numbered.contains(LineType.CHARACTER);
 	}
 
+	/** Numbers the takes or not; the other kinds in {@link #numbered()} stay as they are. */
 	public void setPrintTakeNumbers(boolean printTakeNumbers) {
-		this.printTakeNumbers = printTakeNumbers;
+		if (printTakeNumbers) {
+			numbered.add(LineType.CHARACTER);
+		} else {
+			numbered.remove(LineType.CHARACTER);
+		}
+	}
+
+	/**
+	 * The kinds of lines printed with a number beside them: {@link LineType#CHARACTER} for the takes, and those
+	 * {@link LineNumbers} counts, such as the scenes and the paragraphs of action. The pages have their own option,
+	 * {@link #printPageNumber()}.
+	 */
+	public Set<LineType> numbered() {
+		return numbered.isEmpty() ? EnumSet.noneOf(LineType.class) : EnumSet.copyOf(numbered);
+	}
+
+	public void setNumbered(Set<LineType> numbered) {
+		this.numbered = numbered.isEmpty() ? EnumSet.noneOf(LineType.class) : EnumSet.copyOf(numbered);
+	}
+
+	/** How the name over a dialogue is set apart in print: bold, italic, underlined, or a mix of them. */
+	public Set<TextEmphasis> characterStyle() {
+		return characterStyle.isEmpty() ? EnumSet.noneOf(TextEmphasis.class) : EnumSet.copyOf(characterStyle);
+	}
+
+	public void setCharacterStyle(Set<TextEmphasis> characterStyle) {
+		this.characterStyle = characterStyle.isEmpty() ? EnumSet.noneOf(TextEmphasis.class)
+				: EnumSet.copyOf(characterStyle);
 	}
 
 	public boolean printPageNumber() {

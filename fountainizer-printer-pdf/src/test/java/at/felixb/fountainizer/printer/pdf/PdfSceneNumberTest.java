@@ -26,10 +26,20 @@ class PdfSceneNumberTest {
     }
 
     private static List<Run> print(String script) throws IOException {
+        return print(script, java.util.Set.of());
+    }
+
+    private static List<Run> print(String script, java.util.Set<at.felixb.fountainizer.core.api.types.LineType> numbered)
+            throws IOException {
+        return print(script, numbered, PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER));
+    }
+
+    private static List<Run> print(String script, java.util.Set<at.felixb.fountainizer.core.api.types.LineType> numbered,
+                                   PageLayout layout) throws IOException {
         PdfOptions options = new PdfOptions();
         options.setPrintCharacterPage(false);
-        options.setPrintTakeNumbers(false);
-        options.setPageLayout(PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER));
+        options.setNumbered(numbered);
+        options.setPageLayout(layout);
         ParserResult parsed = FountainParserFactory.create(options).parse(script);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
             List<Run> runs = new ArrayList<>();
@@ -86,5 +96,46 @@ class PdfSceneNumberTest {
         List<Run> runs = print("INT. HOUSE - DAY\n\nJim sits.\n");
         assertEquals(List.of("INT. HOUSE - DAY", "Jim sits."),
                 runs.stream().map(Run::text).filter(text -> !text.isEmpty() && !text.matches("\\d+\\.?")).toList());
+    }
+
+    @Test
+    void numberedScenesAndActionGetTheirCountedNumbersInTheLeftMargin() throws IOException {
+        List<Run> runs = print("INT. HOUSE - DAY\n\nJim sits.\n\nINT. GARDEN - DAY #7#\n\nAnn waits.\n",
+                java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.HEADING,
+                        at.felixb.fountainizer.core.api.types.LineType.ACTION));
+        Run heading = run(runs, "INT. HOUSE - DAY", true);
+        List<Run> onHeading = runs.stream().filter(r -> Math.abs(r.y() - heading.y()) < 0.5 && r.text().equals("1"))
+                .toList();
+        assertEquals(2, onHeading.size(), runs.toString()); // in both margins
+        Run action = run(runs, "Ann waits.", true);
+        Run actionNumber = run(runs, "2", true);
+        assertEquals(action.y(), actionNumber.y(), 0.5);
+        assertTrue(actionNumber.x() < action.x(), runs.toString());
+        Run firstAction = run(runs, "Jim sits.", true);
+        assertTrue(runs.stream().anyMatch(r -> r.text().equals("1") && Math.abs(r.y() - firstAction.y()) < 0.5),
+                runs.toString());
+        assertTrue(runs.stream().anyMatch(r -> r.text().equals("7")), runs.toString());
+    }
+
+    @Test
+    void theNumbersStandWhereThePageLayoutSays() throws IOException {
+        PageLayout layout = PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER)
+                .withNumberPlace(at.felixb.fountainizer.core.api.types.LineType.ACTION,
+                        new PageLayout.NumberPlace(PageLayout.NumberSide.RIGHT, 12))
+                .withNumberPlace(at.felixb.fountainizer.core.api.types.LineType.CHARACTER,
+                        new PageLayout.NumberPlace(PageLayout.NumberSide.LEFT, 30));
+        List<Run> runs = print("Jim sits.\n\nJIM\nHello.\n",
+                java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.ACTION,
+                        at.felixb.fountainizer.core.api.types.LineType.CHARACTER), layout);
+        Run action = run(runs, "Jim sits.", true);
+        List<Run> actionNumbers = runs.stream().filter(r -> r.text().equals("1") && Math.abs(r.y() - action.y()) < 0.5)
+                .toList();
+        assertEquals(1, actionNumbers.size(), runs.toString());
+        assertEquals(612 - INCH + 12, actionNumbers.getFirst().x(), 0.5); // right of the column, 12 pt away
+        Run character = run(runs, "JIM", true);
+        Run take = runs.stream().filter(r -> Math.abs(r.y() - character.y()) < 0.5 && r.text().matches("\\d+"))
+                .findFirst().orElseThrow(() -> new AssertionError(runs));
+        assertTrue(take.x() < 1.5F * INCH - 30, runs.toString()); // left of the column, 30 pt away
+        assertTrue(take.x() > 1.5F * INCH - 30 - 20, runs.toString());
     }
 }

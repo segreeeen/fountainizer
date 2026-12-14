@@ -32,8 +32,12 @@ class HtmlSceneNumberTest {
     }
 
     private static String print(Line line) {
+        return print(line, java.util.Set.of());
+    }
+
+    private static String print(Line line, java.util.Set<LineType> numbered) {
         HtmlOptions options = new HtmlOptions(false);
-        options.setPrintTakeNumbers(false);
+        options.setNumbered(numbered);
         return new HtmlPrinter(options).printToString(
                 new HtmlLineNrTest.StubResult(new HtmlDualDialogueTest.DualContent(List.of(line))));
     }
@@ -41,13 +45,19 @@ class HtmlSceneNumberTest {
     @Test
     void theNumberStandsOnBothSides() {
         String html = print(new Heading("INT. HOUSE - DAY", "12A"));
-        assertTrue(html.contains("<span class=\"scene-number scene-number-left\">12A</span>"
-                + "<span class=\"scene-number scene-number-right\">12A</span>"), html);
+        assertTrue(html.contains("<span class=\"line-number\" style=\"right: calc(100% + 139px)\">12A</span>"
+                + "<span class=\"line-number\" style=\"left: calc(100% + 32px)\">12A</span>"), html);
         assertTrue(html.contains("INT. HOUSE - DAY"), html);
     }
 
     @Test
     void aHeadingWithoutANumberHasNone() {
-        assertFalse(print(new Heading("INT. HOUSE - DAY", null)).contains("scene-number\""));
+        assertFalse(print(new Heading("INT. HOUSE - DAY", null)).contains("line-number\""));
+    }
+
+    @Test
+    void numberedScenesWithoutTheirOwnNumberAreCounted() {
+        String html = print(new Heading("INT. HOUSE - DAY", null), java.util.Set.of(LineType.HEADING));
+        assertTrue(html.contains("\">1</span>"), html);
     }
 }

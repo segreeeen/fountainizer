@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.text;
 import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
@@ -13,7 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -90,13 +91,14 @@ public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
                 .collect(Collectors.toMap(CharacterInfo::getName, CharacterInfo::getDisplayName,
                         (first, second) -> first));
         List<Scene> scenes = new ArrayList<>();
+        LineNumbers numbers = LineNumbers.of(parsed.content(), Set.of(LineType.HEADING)); // every scene has one
         Map<String, List<Integer>> takeLines = new LinkedHashMap<>();
         Line heading = null;
         Map<String, List<Integer>> inScene = new LinkedHashMap<>(); // lines of the takes in the scene so far
         // a loop: it carries the scene so far from line to line
         for (Line line : parsed.content()) {
             if (line.getLineType() == LineType.HEADING) {
-                addScene(scenes, heading, inScene, names);
+                addScene(scenes, heading, inScene, names, numbers);
                 heading = line;
                 inScene.clear();
             } else if (line.getLineType() == LineType.CHARACTER) {
@@ -109,7 +111,7 @@ public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
                         });
             }
         }
-        addScene(scenes, heading, inScene, names);
+        addScene(scenes, heading, inScene, names, numbers);
         List<Character> characters = parsed.metaData().getCharacters().stream()
                 .map(info -> new Character(info.getName(), info.getDisplayName(), info.getTakes(),
                         Optional.ofNullable(info.getFirstTake()).orElse(0),
@@ -121,40 +123,15 @@ public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
 
     /** Adds the scene of {@code heading} with who speaks in it; nothing before the first heading. */
     private static void addScene(List<Scene> scenes, Line heading, Map<String, List<Integer>> inScene,
-                                 Map<String, String> names) {
+                                 Map<String, String> names, LineNumbers numbers) {
         if (heading == null) {
             return;
         }
         List<SceneCharacter> characters = new ArrayList<>();
         inScene.forEach((key, lines) -> characters.add(
                 new SceneCharacter(key, names.getOrDefault(key, key), List.copyOf(lines))));
-        Optional<String> written = heading.getSceneNumber();
         scenes.add(new Scene(scenes.size() + 1, heading.getLineNr(), heading(heading.getText()),
-                List.copyOf(characters), written.orElseGet(() -> Integer.toString(counted(scenes))),
-                written.isPresent()));
-    }
-
-    /**
-     * The number of a new scene without one of its own: one more than the last scene number that starts with
-     * digits ({@code 12A} gives 13); scenes whose numbers do not start with digits ({@code I-1-A}) are passed over.
-     * Without such a number before it, the count of the scenes so far plus one.
-     */
-    static int counted(List<Scene> before) {
-        for (Scene scene : before.reversed()) {
-            OptionalInt start = leadingNumber(scene.sceneNumber());
-            if (start.isPresent()) {
-                return start.getAsInt() + 1;
-            }
-        }
-        return before.size() + 1;
-    }
-
-    private static OptionalInt leadingNumber(String sceneNumber) {
-        int end = 0;
-        while (end < sceneNumber.length() && end < 9 && java.lang.Character.isDigit(sceneNumber.charAt(end))) {
-            end++;
-        }
-        return end == 0 ? OptionalInt.empty() : OptionalInt.of(Integer.parseInt(sceneNumber.substring(0, end)));
+                List.copyOf(characters), numbers.of(heading).orElseThrow(), heading.getSceneNumber().isPresent()));
     }
 
     private static String heading(String text) {

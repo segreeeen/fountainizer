@@ -4,7 +4,6 @@ import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
-import at.felixb.fountainizer.ui.editorui.print.PrintOptionsForm;
 import at.felixb.fountainizer.ui.editorui.print.ScriptProperties;
 import at.felixb.fountainizer.ui.editorui.script.ParserExtensions;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
@@ -53,7 +52,7 @@ public final class ScriptPropertiesDialog {
     private final Map<String, TextInputControl> customFields = new LinkedHashMap<>();
     /** The keys of parser extensions with the labels of their fields. */
     private final Map<String, Label> customLabels = new LinkedHashMap<>();
-    private final PrintOptionsForm printOptions;
+    private final ExportOptionsChoice exportOptions;
 
     private ScriptPropertiesDialog(Stage owner, String scriptName, ScriptProperties current, List<String> characters,
                                    boolean creating) {
@@ -72,7 +71,8 @@ public final class ScriptPropertiesDialog {
                             .withLocale(Locale.getDefault(Locale.Category.FORMAT))));
         }
         String highlighted = current.options().highlight();
-        printOptions = new PrintOptionsForm(current.options(), withHighlighted(characters, highlighted));
+        List<String> markable = withHighlighted(characters, highlighted);
+        exportOptions = new ExportOptionsChoice(current.options(), () -> markable);
 
         ButtonType ok = new ButtonType(
                 Messages.get(creating ? MessageKey.PROPERTIES_CREATE : MessageKey.PROPERTIES_APPLY),
@@ -147,8 +147,8 @@ public final class ScriptPropertiesDialog {
         }
         form.add(DialogParts.note(MessageKey.PROPERTIES_NOTE, FIELD_WIDTH), 1, row++);
         form.add(DialogParts.spacedAbove(DialogParts.section(MessageKey.PROPERTIES_SECTION_PRINT)), 0, row++, 2, 1);
-        row = printOptions.addTo(form, row, 1, 1);
-        form.add(DialogParts.note(MessageKey.PROPERTIES_PRINT_NOTE, FIELD_WIDTH), 1, row);
+        form.add(exportOptions.node(), 1, row++);
+        form.add(DialogParts.note(MessageKey.PROPERTIES_EXPORT_NOTE, FIELD_WIDTH), 1, row);
         return form;
     }
 
@@ -170,6 +170,6 @@ public final class ScriptPropertiesDialog {
         fields.forEach((field, input) -> values.put(field, input.getText()));
         Map<String, String> customValues = new LinkedHashMap<>();
         customFields.forEach((key, input) -> customValues.put(key, input.getText()));
-        return new ScriptProperties(values, customValues, printOptions.options());
+        return new ScriptProperties(values, customValues, exportOptions.options());
     }
 }

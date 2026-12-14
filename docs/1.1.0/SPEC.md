@@ -55,16 +55,22 @@ oder ohne Kennzeichen.
 
 ## 3. Export-Optionen
 
-Der Export-Dialog bekommt zwei Schaltflächen, die je einen eigenen Dialog öffnen, damit er nicht wächst:
-**„Nummerierung…“** (3.3) und **„Figuren markieren…“** (4). Neben jeder Schaltfläche steht kurz, was gewählt ist,
-z. B. „Seiten, Takes“ oder „2 Figuren, ein Skript je Figur“.
+Die Einstellungen, was der Druck enthält und wie er aussieht, stehen an **einer** Stelle: im Dialog
+**„Export-Einstellungen“**, gegliedert in Abschnitte mit Überschrift: **Seiten** (Titelseite, Figurenseite mit
+Sortierung und Angaben), **Nummern** (3.3), **Darstellung** (Figurennamen 3.2, Leerzeilen 3.1) und **Figuren**
+(„Figuren markieren“, 4).
 
-Die bisherigen Kästchen „Take-Nummern“, „Seitenzahlen“ und „Figur hervorheben“ ziehen in diese Dialoge um. Dasselbe
-gilt für die Skript-Eigenschaften (4.17), die dieselben Felder zeigen.
+Geöffnet wird er über den Knopf **„Export-Einstellungen…“** an drei Orten: im Export-Dialog, in den
+Skript-Eigenschaften und im Dialog „Neues Skript“. Neben dem Knopf steht kurz, was gewählt ist, z. B.
+„Titelseite · Figurenseite · Nummern: Seiten, Takes“. Die Felder selbst gibt es nur noch im Dialog, nicht mehr
+doppelt in Export und Eigenschaften.
+
+Die Einstellungen gehören zum Skript (Block am Ende); Vorschau und Export richten sich danach. Im Export-Dialog gelten
+sie mit „Exportieren“, in den Eigenschaften mit „Übernehmen“.
 
 ### 3.1 Leerzeilen bereinigen
 
-- Neues Kästchen im Export-Dialog: **„Mehrfache Leerzeilen zusammenfassen“**, Standard aus.
+- Neues Kästchen in den Export-Einstellungen: **„Mehrfache Leerzeilen zusammenfassen“**, Standard aus.
 - Wirkung: Wo im Skript mehr als eine Leerzeile hintereinander steht, kommt im Export nur eine an. Leerzeilen mit
   Leerzeichen oder Tabs zählen als leer.
 - **Ausnahmen**, damit Fountain gleich bleibt:
@@ -77,16 +83,16 @@ gilt für die Skript-Eigenschaften (4.17), die dieselben Felder zeigen.
 
 ### 3.2 Figurennamen hervorgehoben
 
-- Im Export-Dialog drei Kästchen in einer Zeile: **„Figurennamen: fett · kursiv · unterstrichen“**, einzeln oder
+- In den Export-Einstellungen drei Kästchen in einer Zeile: **„Figurennamen: fett · kursiv · unterstrichen“**, einzeln oder
   zusammen, Standard alle aus.
 - Gilt für die Figurenzeile über dem Dialog (mit Erweiterung wie `(V.O.)`), nicht für die Namen in der Handlung und
   nicht für die Figurenseite.
 - **Kern:** `Options` bekommt `characterStyle` (eine Menge aus `BOLD`, `ITALIC`, `UNDERLINE`), PDF und HTML setzen
   die Figurenzeile damit.
 
-### 3.3 Nummerierung (eigener Dialog)
+### 3.3 Nummerierung
 
-Dialog **„Nummerierung“** mit einem Kästchen je Art:
+Abschnitt **„Nummern“** in den Export-Einstellungen, mit einem Kästchen je Art, vier in einer Reihe:
 
 | Art | Was | Wo | heute |
 |---|---|---|---|
@@ -109,6 +115,13 @@ Dialog **„Nummerierung“** mit einem Kästchen je Art:
 - Erste Seite mit Nummer: Wie heute zählen nur die Seiten des Skripts, nicht Titelseite und Figurenseite.
 - **Kern:** `Options` bekommt die Menge der nummerierten Arten (`numbered`, aus `LineType`); `printTakeNumbers` und
   `printPageNumbers` bleiben für Plugins und ältere Aufrufer erhalten. PDF und HTML setzen die Nummern.
+- **Platz der Nummern:** In **Einstellungen → Seite** hat jedes Element, das nummeriert werden kann (Szenenüberschrift,
+  Handlung, Figur für den Take, Übergang, Zentriert, Lyrics), zwei weitere Spalten: **„Nummer“** (links, rechts,
+  beide) und **„Abstand“** (mm zwischen Nummer und Textbereich). Standard: Szenen beide, sonst links, 8,5 mm (24 pt);
+  die Take-Nummer rückt damit von 10 pt auf denselben Abstand wie die anderen. Die Vorlagen bringen diese Werte mit;
+  wer sie ändert, hat eigene Werte. Gespeichert als `page.<element>.number` und `page.<element>.numberGap`.
+  **Kern:** `PageLayout` bekommt `numberPlaces` (`NumberPlace(side, gap)`, `NumberSide` LEFT/RIGHT/BOTH); PDF und
+  HTML setzen alle Nummern danach.
 
 ## 4. Figuren markieren (eigener Dialog)
 
@@ -118,7 +131,7 @@ Heute: Eine Figur lässt sich hervorheben; ihr Name steht dann rot im Druck.
 einen farbigen Hintergrund, die Schrift bleibt schwarz. Das ist gedruckt besser lesbar, auch in Schwarz-Weiß, und
 ersetzt die rote Schrift von heute, auch für eine einzelne Figur.
 
-Dialog **„Figuren markieren“**:
+Dialog **„Figuren markieren“**, geöffnet aus den Export-Einstellungen (3), die Vorschau zeigt die Markierung:
 
 - Eine Liste aller Figuren des Skripts mit je einem **Kästchen** und einem **Farbfeld**. Das Kästchen wählt die
   Figur, das Farbfeld ihre Farbe.

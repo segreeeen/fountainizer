@@ -46,15 +46,16 @@ body {
 
         /* Fountain enum mapping; margins and alignment come from the page layout */
         p.heading { text-transform: uppercase; font-weight: bold; }
-        /* the number of a scene in the margins beside the first line of its heading, as in the PDF */
-        p.heading { position: relative; }
-        p.heading .scene-number { position: absolute; top: 0; }
-        p.heading .scene-number-left { right: calc(100% + 32px); }
-        p.heading .scene-number-right { left: calc(100% + 32px); }
+        /* the number of a paragraph in the left margin, a scene's in both; the printer writes how far out on it */
+        p.heading, p.action, p.character, p.transition, p.centered, p.lyrics { position: relative; }
+        .line-number { position: absolute; top: 0; font-weight: normal; font-style: normal; text-transform: none; }
+        /* the name over a dialogue, set apart as the options say */
+        p.character.name-bold { font-weight: bold; }
+        p.character.name-italic { font-style: italic; }
+        p.character.name-underline { text-decoration: underline; }
         p.parenthetical { font-style: italic; }
         p.transition { text-transform: uppercase; font-weight: bold; }
-        /* as in the PDF: the take number left of the character, in the margin; the chosen character in red */
-        p.character .take-number { position: absolute; transform: translateX(calc(-100% - 10px)); }
+        /* the chosen character in red */
         p.character.highlighted { color: #ff0000; }
         /* lyrics sung by a character sit in the dialogue column (page layout); the lines of one song stay together */
         p.lyrics { font-style: italic; }

@@ -22,7 +22,8 @@ import java.util.TreeSet;
  * The page layout of all scripts: a template on a paper, or own values. Kept in
  * {@code ~/.fountainizer/settings.properties}: {@code page.paper}, {@code page.template} ({@code custom} for own
  * values) and every value in mm ({@code page.margin.top}, {@code page.dialogue.left}, {@code page.dialogue.align}
- * …). Missing or unreadable entries have the values of the template, Fountainizer on US Letter by default.
+ * …), with where the numbers of an element stand ({@code page.action.number}: left, right or both;
+ * {@code page.action.numberGap} in mm). Missing or unreadable entries have the values of the template, Fountainizer on US Letter by default.
  * <p>
  * The types of lines of parser extensions have their own entries, {@code page.custom.<id of the type>.left} and so on,
  * only for a type whose spacing the user changed. They count with a template as well as with own values, stay when
@@ -87,7 +88,7 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
 
     private PageSetup withCustomSpacings(Map<String, PageLayout.Spacing> customSpacings) {
         return new PageSetup(template, new PageLayout(layout.paper(), layout.margins(), layout.spacings(),
-                customSpacings));
+                customSpacings, layout.numberPlaces()));
     }
 
     // ---- Settings file ----
@@ -128,6 +129,14 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
                     points(properties, key + "before", s.before()), points(properties, key + "after", s.after()),
                     choice(properties.getProperty(PREFIX + key + "align"), PageLayout.Alignment.class,
                             s.alignment())));
+        }
+        for (LineType type : PageLayout.NUMBERED) { // each step builds on the layout before
+            String key = name(type) + ".";
+            PageLayout.NumberPlace place = layout.numberPlace(type);
+            layout = layout.withNumberPlace(type, new PageLayout.NumberPlace(
+                    choice(properties.getProperty(PREFIX + key + "number"), PageLayout.NumberSide.class,
+                            place.side()),
+                    points(properties, key + "numberGap", place.gap())));
         }
         return new PageSetup(null, layout);
     }
@@ -188,6 +197,12 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
             entries.put(key + "before", mm(s.before()));
             entries.put(key + "after", mm(s.after()));
             entries.put(key + "align", s.alignment().name().toLowerCase(Locale.ROOT));
+        });
+        PageLayout.NUMBERED.forEach(type -> {
+            String key = PREFIX + name(type) + ".";
+            PageLayout.NumberPlace place = layout.numberPlace(type);
+            entries.put(key + "number", place.side().name().toLowerCase(Locale.ROOT));
+            entries.put(key + "numberGap", mm(place.gap()));
         });
         layout.customSpacings().forEach((typeId, s) -> {
             String key = CUSTOM_PREFIX + typeId + ".";

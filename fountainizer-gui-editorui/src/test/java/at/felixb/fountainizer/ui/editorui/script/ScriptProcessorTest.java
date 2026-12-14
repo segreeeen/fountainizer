@@ -58,7 +58,7 @@ class ScriptProcessorTest {
         String html = processor.process(SCRIPT).previewHtml();
         assertTrue(html.contains("data-line=\"2\">INT. HOUSE - DAY</p>"), html);
         // with its take number in front, as in the PDF
-        assertTrue(html.contains("data-line=\"4\"><span class=\"take-number\">1</span>JIM</p>"), html);
+        assertTrue(html.contains("data-line=\"4\"><span class=\"line-number\" style=\"right: calc(100% + 32px)\">1</span>JIM</p>"), html);
     }
 
     @Test
@@ -74,5 +74,17 @@ class ScriptProcessorTest {
         ScriptProcessor.ProcessedScript processed = processor.process("");
         assertTrue(processed.highlighting().isEmpty());
         assertTrue(processed.previewHtml().contains("</html>"));
+    }
+
+    /** The editor does not show the block at the end of a script; its options count all the same. */
+    @Test
+    void theOptionsComeFromTheBlockTheEditorDoesNotShow() {
+        String text = "INT. A - DAY\n\nJim sits.\n";
+        String file = at.felixb.fountainizer.core.api.types.FountainizerBlock.join(text,
+                java.util.Map.of("Options", "numbered action"), java.util.List.of());
+        ScriptProcessor.ProcessedScript processed = new ScriptProcessor().process(text, file);
+        assertEquals(java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.ACTION),
+                processed.options().numbered());
+        assertTrue(processed.previewHtml().contains("class=\"line-number\""));
     }
 }

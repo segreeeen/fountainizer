@@ -38,7 +38,7 @@ public final class ScriptProcessor {
      * block of characters at its end. The highlighting is of {@code text}.
      */
     public ProcessedScript process(String text, String file) {
-        ScriptOptions options = ScriptOptions.of(text);
+        ScriptOptions options = ScriptOptions.of(file); // the options are in the block, which only the file has
         Parser parser = Parsers.create(PreviewDocument.previewOptions(options));
         ParserResult parsed = parser.parse(file);
         // read after parsing: if the extensions changed in between, the text is parsed and highlighted again

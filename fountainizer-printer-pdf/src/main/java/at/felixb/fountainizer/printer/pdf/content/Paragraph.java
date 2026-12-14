@@ -37,7 +37,7 @@ public class Paragraph implements Margin {
 	private PageLayout.Alignment alignment = PageLayout.Alignment.LEFT;
 	private boolean underlined = false;
 	private Integer lineTypeNumber;
-	private String sceneNumber;
+	private String number;
 	private boolean dualDialogue;
 
 	public Paragraph(StylizedText fountainEmphasizedText) {
@@ -196,13 +196,16 @@ public class Paragraph implements Margin {
 		return lineTypeNumber;
 	}
 
-	/** The number of a scene heading, printed beside its first row on both sides; null for none. */
-	public String getSceneNumber() {
-		return sceneNumber;
+	/**
+	 * The number printed beside the first row ({@code LineNumbers}): a scene's on both sides, any other on the
+	 * left; null for none.
+	 */
+	public String getNumber() {
+		return number;
 	}
 
-	public void setSceneNumber(String sceneNumber) {
-		this.sceneNumber = sceneNumber;
+	public void setNumber(String number) {
+		this.number = number;
 	}
 
 	public boolean isDualDialogue() {

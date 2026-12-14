@@ -25,16 +25,23 @@ import java.util.TreeMap;
  * @param spacings the spacing of every element of {@link #ELEMENTS}
  * @param customSpacings the spacing of types of lines that parser extensions add, by the id of the type, where it
  *                       differs from the default of the type; see {@link #spacing(Line)}
+ * @param numberPlaces   where the numbers of the elements of {@link #NUMBERED} stand ({@code Options#numbered()})
  */
 public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> spacings,
-                         Map<String, Spacing> customSpacings) {
+                         Map<String, Spacing> customSpacings, Map<LineType, NumberPlace> numberPlaces) {
 
     /** The elements of the script that have a spacing of their own. */
     public static final Set<LineType> ELEMENTS = Collections.unmodifiableSet(EnumSet.of(LineType.HEADING,
             LineType.ACTION, LineType.CHARACTER, LineType.PARENTHETICAL, LineType.DIALOGUE, LineType.TRANSITION,
             LineType.CENTERED, LineType.LYRICS));
 
+    /** The elements of the script that can be printed with a number beside them; for characters, the take. */
+    public static final Set<LineType> NUMBERED = Collections.unmodifiableSet(EnumSet.of(LineType.HEADING,
+            LineType.ACTION, LineType.CHARACTER, LineType.TRANSITION, LineType.CENTERED, LineType.LYRICS));
+
     private static final float INCH = 72;
+    /** How far a number stands from the text column unless set: a third of an inch. */
+    private static final float NUMBER_GAP = 24;
     private static final Spacing NONE = new Spacing(0, 0, 0, 0, Alignment.LEFT);
 
     /** Paper sizes, in points. */
@@ -81,6 +88,29 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         HOLLYWOOD
     }
 
+    /** In which margin of the page the number of an element stands. */
+    public enum NumberSide {
+        LEFT, RIGHT, BOTH
+    }
+
+    /**
+     * Where the number of an element stands: in the margin left of the text column, right of it, or in both, with a
+     * gap between the number and the column.
+     *
+     * @param side in which margin
+     * @param gap  the space between the number and the text column
+     */
+    public record NumberPlace(NumberSide side, float gap) {
+        public NumberPlace {
+            Objects.requireNonNull(side);
+        }
+
+        /** Where the number of an element of {@code type} stands unless set: a scene's in both margins. */
+        public static NumberPlace standard(LineType type) {
+            return new NumberPlace(type == LineType.HEADING ? NumberSide.BOTH : NumberSide.LEFT, NUMBER_GAP);
+        }
+    }
+
     /** Margins of the page. */
     public record Margins(float top, float right, float bottom, float left) {
     }
@@ -109,6 +139,17 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         }
         spacings = Collections.unmodifiableMap(copy);
         customSpacings = Collections.unmodifiableMap(new TreeMap<>(customSpacings));
+        EnumMap<LineType, NumberPlace> places = new EnumMap<>(LineType.class);
+        for (LineType type : NUMBERED) {
+            places.put(type, Objects.requireNonNullElse(numberPlaces.get(type), NumberPlace.standard(type)));
+        }
+        numberPlaces = Collections.unmodifiableMap(places);
+    }
+
+    /** A layout with the numbers where they stand unless set ({@link NumberPlace#standard(LineType)}). */
+    public PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> spacings,
+                      Map<String, Spacing> customSpacings) {
+        this(paper, margins, spacings, customSpacings, Map.of());
     }
 
     /** A layout in which every type of line of a parser extension has the spacing it brings. */
@@ -192,12 +233,26 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         return paper.width() - margins.left() - margins.right();
     }
 
+    /** Where the number of an element of {@code type} stands; for others than {@link #NUMBERED} the standard. */
+    public NumberPlace numberPlace(LineType type) {
+        return numberPlaces.getOrDefault(type, NumberPlace.standard(type));
+    }
+
     public PageLayout withPaper(Paper newPaper) {
-        return new PageLayout(newPaper, margins, spacings, customSpacings);
+        return new PageLayout(newPaper, margins, spacings, customSpacings, numberPlaces);
     }
 
     public PageLayout withMargins(Margins newMargins) {
-        return new PageLayout(paper, newMargins, spacings, customSpacings);
+        return new PageLayout(paper, newMargins, spacings, customSpacings, numberPlaces);
+    }
+
+    public PageLayout withNumberPlace(LineType type, NumberPlace place) {
+        if (!NUMBERED.contains(type)) {
+            throw new IllegalArgumentException("No number of its own: " + type);
+        }
+        Map<LineType, NumberPlace> changed = new EnumMap<>(numberPlaces);
+        changed.put(type, Objects.requireNonNull(place));
+        return new PageLayout(paper, margins, spacings, customSpacings, changed);
     }
 
     public PageLayout withSpacing(LineType type, Spacing spacing) {
@@ -206,13 +261,13 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         }
         Map<LineType, Spacing> changed = new EnumMap<>(spacings);
         changed.put(type, spacing);
-        return new PageLayout(paper, margins, changed, customSpacings);
+        return new PageLayout(paper, margins, changed, customSpacings, numberPlaces);
     }
 
     /** This layout with {@code spacing} for the lines of the type of a parser extension with the id {@code typeId}. */
     public PageLayout withCustomSpacing(String typeId, Spacing spacing) {
         Map<String, Spacing> changed = new TreeMap<>(customSpacings);
         changed.put(Objects.requireNonNull(typeId), Objects.requireNonNull(spacing));
-        return new PageLayout(paper, margins, spacings, changed);
+        return new PageLayout(paper, margins, spacings, changed, numberPlaces);
     }
 }

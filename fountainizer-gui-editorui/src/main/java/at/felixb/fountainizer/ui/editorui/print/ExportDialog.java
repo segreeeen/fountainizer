@@ -5,7 +5,6 @@ import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.print.ExportSettings;
 import at.felixb.fountainizer.ui.editorui.print.Exporter;
-import at.felixb.fountainizer.ui.editorui.print.PrintOptionsForm;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 import javafx.beans.Observable;
 import javafx.beans.binding.BooleanBinding;
@@ -58,13 +57,13 @@ public final class ExportDialog {
     private final Set<String> formatsNotThere = new TreeSet<>();
     private final Label target = new Label();
     private final Label files = DialogParts.note(new Label());
-    private final PrintOptionsForm printOptions;
+    private final ExportOptionsChoice exportOptions;
     private final CheckBox openAfterwards = new CheckBox(Messages.get(MessageKey.EXPORT_OPEN_AFTERWARDS));
 
     private ExportDialog(Stage owner, String scriptName, Path initialBase, ExportSettings last,
                          List<String> characters) {
         base.set(initialBase);
-        printOptions = new PrintOptionsForm(last.scriptOptions(), characters); // the options of the last export
+        exportOptions = new ExportOptionsChoice(last.scriptOptions(), () -> characters); // those of the script
         pdf.setSelected(last.pdf());
         html.setSelected(last.html());
         formatsNotThere.addAll(last.formats());
@@ -92,7 +91,7 @@ public final class ExportDialog {
         dialog.getDialogPane().setContent(form());
         dialog.getDialogPane().getButtonTypes().addAll(export, ButtonType.CANCEL);
         Node exportButton = dialog.getDialogPane().lookupButton(export);
-        exportButton.disableProperty().bind(nothingToWrite.or(printOptions.highlightIncomplete()));
+        exportButton.disableProperty().bind(nothingToWrite);
         Theme.openAtContentSize(dialog);
         dialog.setResultConverter(button -> button == export ? new Request(settings(), base.get()) : null);
     }
@@ -152,8 +151,8 @@ public final class ExportDialog {
         form.add(change, 2, 1);
         form.add(files, 1, 2, 2, 1);
         form.add(new Label(Messages.get(MessageKey.EXPORT_CONTENT)), 0, 3);
-        int row = printOptions.addTo(form, 3, 1, 2);
-        form.add(openAfterwards, 1, row, 2, 1);
+        form.add(exportOptions.node(), 1, 3, 2, 1);
+        form.add(openAfterwards, 1, 4, 2, 1);
         GridPane.setMargin(openAfterwards, new Insets(GAP, 0, 0, 0));
         return form;
     }
@@ -173,7 +172,7 @@ public final class ExportDialog {
     private ExportSettings settings() {
         Set<String> formats = new TreeSet<>(formatsNotThere);
         chosenPluginFormats().forEach(format -> formats.add(format.key()));
-        return ExportSettings.of(pdf.isSelected(), html.isSelected(), formats, printOptions.options(),
+        return ExportSettings.of(pdf.isSelected(), html.isSelected(), formats, exportOptions.options(),
                 openAfterwards.isSelected());
     }
 }

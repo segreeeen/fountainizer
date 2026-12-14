@@ -3,12 +3,17 @@ package at.felixb.fountainizer.ui.editorui.print;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
 import at.felixb.fountainizer.core.api.types.FountainizerBlock;
+import at.felixb.fountainizer.core.api.types.LineNumbers;
+import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.core.api.types.TextEmphasis;
+import at.felixb.fountainizer.ui.editorui.text.BlankLines;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -36,10 +41,14 @@ import java.util.stream.Stream;
  * @param highlight     the character whose lines are printed in red; empty for none
  * @param characterDetails what the character page prints of each character besides name and takes
  * @param plugins       the ids of the plugins whose parser extensions the script uses, sorted; not for printing
+ * @param numbered      the kinds of lines numbered besides takes and pages: of {@link LineNumbers#COUNTED}
+ * @param characterStyle how the name over a dialogue is set apart
+ * @param singleBlankLines print empty lines one after another as one ({@link BlankLines})
  */
 public record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
                      boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails,
-                     Set<String> plugins) {
+                     Set<String> plugins, Set<LineType> numbered, Set<TextEmphasis> characterStyle,
+                     boolean singleBlankLines) {
 
     /** The key of the entry on the title page that older versions wrote. */
     public static final String KEY = "Fountainizer";
@@ -59,6 +68,13 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
     private static final String NO_PAGE_NUMBERS = "no page numbers";
     private static final String HIGHLIGHT = "highlight ";
     private static final String PLUGINS = "plugins ";
+    private static final String NUMBERED = "numbered ";
+    private static final String NAMES = "character names ";
+    private static final String SINGLE_BLANK_LINES = "single blank lines";
+    /** The words for the kinds of lines numbered, in the order they are written. */
+    private static final Map<LineType, String> NUMBERED_WORDS = numberedWords();
+    /** The words for the ways the names are set apart. */
+    private static final Map<TextEmphasis, String> STYLE_WORDS = styleWords();
 
     public ScriptOptions {
         sort = sort == null ? Options.SortMode.BY_NAME : sort;
@@ -66,6 +82,35 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         characterDetails = characterDetails == null || characterDetails.isEmpty()
                 ? Set.of() : Set.copyOf(EnumSet.copyOf(characterDetails));
         plugins = plugins == null ? Set.of() : Collections.unmodifiableSortedSet(new TreeSet<>(plugins));
+        numbered = numbered == null ? Set.of() : numbered.stream().filter(LineNumbers.COUNTED::contains)
+                .collect(Collectors.toUnmodifiableSet());
+        characterStyle = characterStyle == null ? Set.of() : Set.copyOf(characterStyle);
+    }
+
+    /** Without numbered lines besides takes and pages, plain names and with the empty lines as written. */
+    public ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
+                         boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails,
+                         Set<String> plugins) {
+        this(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, characterDetails, plugins,
+                Set.of(), Set.of(), false);
+    }
+
+    private static Map<LineType, String> numberedWords() {
+        Map<LineType, String> words = new LinkedHashMap<>();
+        words.put(LineType.HEADING, "scenes");
+        words.put(LineType.ACTION, "action");
+        words.put(LineType.TRANSITION, "transitions");
+        words.put(LineType.CENTERED, "centered");
+        words.put(LineType.LYRICS, "lyrics");
+        return Collections.unmodifiableMap(words);
+    }
+
+    private static Map<TextEmphasis, String> styleWords() {
+        Map<TextEmphasis, String> words = new LinkedHashMap<>();
+        words.put(TextEmphasis.BOLD, "bold");
+        words.put(TextEmphasis.ITALIC, "italic");
+        words.put(TextEmphasis.UNDERLINE, "underlined");
+        return Collections.unmodifiableMap(words);
     }
 
     /** Options without plugins. */
@@ -88,19 +133,30 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
     /** These options with those details on the character page. */
     ScriptOptions withCharacterDetails(Set<CharacterPageDetail> details) {
         return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, details,
-                plugins);
+                plugins, numbered, characterStyle, singleBlankLines);
     }
 
     /** These options highlighting the character {@code name}; empty for none. */
     public ScriptOptions withHighlight(String name) {
         return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, name, characterDetails,
-                plugins);
+                plugins, numbered, characterStyle, singleBlankLines);
     }
 
     /** These options naming {@code newPlugins} as the plugins the script uses. */
     public ScriptOptions withPlugins(Set<String> newPlugins) {
         return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight,
-                characterDetails, newPlugins);
+                characterDetails, newPlugins, numbered, characterStyle, singleBlankLines);
+    }
+
+    /** These options with what is numbered, how names are set apart and whether empty lines are joined. */
+    public ScriptOptions withPrint(Set<LineType> newNumbered, Set<TextEmphasis> newStyle, boolean joinBlankLines) {
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight,
+                characterDetails, plugins, newNumbered, newStyle, joinBlankLines);
+    }
+
+    /** The text to parse for the print: with its empty lines joined, if chosen. */
+    public String printedText(String text) {
+        return singleBlankLines ? BlankLines.joined(text) : text;
     }
 
     /**
@@ -160,6 +216,9 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         String highlight = "";
         Set<CharacterPageDetail> details = EnumSet.allOf(CharacterPageDetail.class);
         Set<String> plugins = new TreeSet<>();
+        Set<LineType> numbered = new HashSet<>();
+        Set<TextEmphasis> style = new HashSet<>();
+        boolean singleBlankLines = false;
         for (String part : value.split(",")) { // a loop: each part sets one of several options
             String word = part.strip().replaceAll("\\s+", " ");
             String lower = word.toLowerCase(Locale.ROOT);
@@ -169,8 +228,23 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
                 case BY_TAKES -> sort = Options.SortMode.BY_TAKE_COUNT;
                 case NO_TAKE_NUMBERS -> takeNumbers = false;
                 case NO_PAGE_NUMBERS -> pageNumbers = false;
+                case SINGLE_BLANK_LINES -> singleBlankLines = true;
                 default -> {
-                    if (lower.startsWith(HIGHLIGHT)) {
+                    if (lower.startsWith(NUMBERED)) {
+                        Set<String> words = Set.of(lower.substring(NUMBERED.length()).split(" "));
+                        NUMBERED_WORDS.forEach((type, name) -> {
+                            if (words.contains(name)) {
+                                numbered.add(type);
+                            }
+                        });
+                    } else if (lower.startsWith(NAMES)) {
+                        Set<String> words = Set.of(lower.substring(NAMES.length()).split(" "));
+                        STYLE_WORDS.forEach((emphasis, name) -> {
+                            if (words.contains(name)) {
+                                style.add(emphasis);
+                            }
+                        });
+                    } else if (lower.startsWith(HIGHLIGHT)) {
                         highlight = word.substring(HIGHLIGHT.length()).strip(); // the name as written
                     } else if (lower.startsWith(PLUGINS)) {
                         Stream.of(word.substring(PLUGINS.length()).split(" ")).filter(id -> !id.isEmpty())
@@ -185,7 +259,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
             }
         }
         return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, details,
-                plugins);
+                plugins, numbered, style, singleBlankLines);
     }
 
     /** The value of the entry: what differs from the defaults; empty if nothing does. */
@@ -206,6 +280,19 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         if (!pageNumbers) {
             parts.add(NO_PAGE_NUMBERS);
         }
+        List<String> numberedWords = NUMBERED_WORDS.entrySet().stream()
+                .filter(entry -> numbered.contains(entry.getKey())).map(Map.Entry::getValue).toList();
+        if (!numberedWords.isEmpty()) {
+            parts.add(NUMBERED + String.join(" ", numberedWords));
+        }
+        List<String> styleWords = STYLE_WORDS.entrySet().stream()
+                .filter(entry -> characterStyle.contains(entry.getKey())).map(Map.Entry::getValue).toList();
+        if (!styleWords.isEmpty()) {
+            parts.add(NAMES + String.join(" ", styleWords));
+        }
+        if (singleBlankLines) {
+            parts.add(SINGLE_BLANK_LINES);
+        }
         Stream.of(CharacterPageDetail.values()).filter(detail -> !characterDetails.contains(detail))
                 .map(detail -> WITHOUT + detail.label(false).toLowerCase(Locale.ROOT))
                 .forEach(parts::add);
@@ -223,8 +310,13 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         options.setPrintTitlePage(titlePage);
         options.setPrintCharacterPage(characterPage);
         options.setSortCharacters(sort);
-        options.setPrintTakeNumbers(takeNumbers);
+        Set<LineType> kinds = new HashSet<>(numbered);
+        if (takeNumbers) {
+            kinds.add(LineType.CHARACTER);
+        }
+        options.setNumbered(kinds);
         options.setPrintPageNumbers(pageNumbers);
+        options.setCharacterStyle(characterStyle);
         options.setCustomCharacterScript(!highlight.isEmpty());
         options.setCustomCharacter(highlight.isEmpty() ? null : highlight);
         options.setCharacterPageDetails(characterDetails);

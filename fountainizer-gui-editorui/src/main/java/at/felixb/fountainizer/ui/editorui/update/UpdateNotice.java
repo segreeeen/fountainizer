@@ -15,6 +15,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
@@ -45,6 +46,9 @@ import java.util.function.Supplier;
  * that answer. An editor not started from a download asks nothing.
  */
 public final class UpdateNotice {
+
+    /** The width of the text of the dialog, in pixels. */
+    private static final double TEXT_WIDTH = 420;
 
     /** How long an answer of the repository counts. */
     static final Duration ASK_EVERY = Duration.ofDays(1);
@@ -164,7 +168,7 @@ public final class UpdateNotice {
             alert.getDialogPane().setContent(upgradeHint(running, command.get()));
             alert.getButtonTypes().setAll(later, skip);
         } else {
-            alert.setContentText(Messages.get(MessageKey.UPDATE_TEXT, running.version().text()));
+            alert.getDialogPane().setContent(wrapped(Messages.get(MessageKey.UPDATE_TEXT, running.version().text())));
             alert.getButtonTypes().setAll(download, later, skip);
         }
         Theme.openAtContentSize(alert);
@@ -176,10 +180,21 @@ public final class UpdateNotice {
         }
     }
 
+    /**
+     * {@code text} wrapped at a fixed width and as high as its lines: the text of an alert is cut off once it needs
+     * more lines than the alert reckoned with.
+     */
+    private static Label wrapped(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setPrefWidth(TEXT_WIDTH);
+        label.setMinHeight(Region.USE_PREF_SIZE);
+        return label;
+    }
+
     /** What to do for a newer version that the package manager installs, with the command to copy. */
     private static Node upgradeHint(Installation running, String command) {
-        Label text = new Label(Messages.get(MessageKey.UPDATE_TEXT_PACKAGE, running.version().text()));
-        text.setWrapText(true);
+        Label text = wrapped(Messages.get(MessageKey.UPDATE_TEXT_PACKAGE, running.version().text()));
         TextField copy = new TextField(command);
         copy.setEditable(false);
         copy.setPrefColumnCount(command.length());

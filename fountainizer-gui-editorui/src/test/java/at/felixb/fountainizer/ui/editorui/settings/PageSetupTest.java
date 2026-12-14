@@ -61,6 +61,20 @@ class PageSetupTest {
     }
 
     @Test
+    void whereTheNumbersStandIsReadBack() {
+        Path file = directory.resolve("settings.properties");
+        PageLayout layout = PageLayout.standard().withNumberPlace(LineType.ACTION,
+                new PageLayout.NumberPlace(PageLayout.NumberSide.RIGHT, PageSetup.toPoints(12)));
+        new PageSetup(null, layout).save(file);
+
+        PageLayout loaded = PageSetup.load(file).layout();
+        assertEquals(PageLayout.NumberSide.RIGHT, loaded.numberPlace(LineType.ACTION).side());
+        assertEquals(PageSetup.toPoints(12), loaded.numberPlace(LineType.ACTION).gap(), 0.01);
+        assertEquals(PageLayout.NumberSide.BOTH, loaded.numberPlace(LineType.HEADING).side());
+        assertEquals(PageLayout.NumberSide.LEFT, loaded.numberPlace(LineType.CHARACTER).side());
+    }
+
+    @Test
     void wrongValuesGiveTheStandard() throws IOException {
         Path file = Files.writeString(directory.resolve("settings.properties"), """
                 page.paper=papyrus
