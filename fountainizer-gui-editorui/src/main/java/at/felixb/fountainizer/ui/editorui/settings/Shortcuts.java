@@ -36,6 +36,11 @@ public final class Shortcuts {
     private static final String KEY_PREFIX = "shortcut.";
     private static final String NONE = "none";
     private static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("mac");
+
+    /** Whether the editor runs on macOS, where the shortcut key is Cmd and the menus sit at the top of the screen. */
+    public static boolean onMac() {
+        return MAC;
+    }
     /** What the editor does with these itself (undo, redo, cut, copy, paste, select all); they cannot be taken. */
     private static final List<KeyCombination> RESERVED = List.of("Shortcut+Z", "Shortcut+Y", "Shortcut+Shift+Z",
             "Shortcut+X", "Shortcut+C", "Shortcut+V", "Shortcut+A").stream().map(KeyCombination::valueOf).toList();

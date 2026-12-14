@@ -50,7 +50,8 @@ public final class ZoomControls {
                 Bindings.createStringBinding(() -> Messages.get(MessageKey.TOOLBAR_ZOOM, zoom.get()), zoom));
         size.setFocusTraversable(false);
         size.setMinWidth(Region.USE_PREF_SIZE);
-        size.setTooltip(new Tooltip(Messages.get(MessageKey.TOOLBAR_ZOOM_TIP)));
+        size.setTooltip(new Tooltip(Messages.get(Shortcuts.onMac()
+                ? MessageKey.TOOLBAR_ZOOM_TIP_MAC : MessageKey.TOOLBAR_ZOOM_TIP)));
         ToggleGroup steps = new ToggleGroup();
         EditorZoom.steps().forEach(step -> {
             RadioMenuItem item = new RadioMenuItem(Messages.get(MessageKey.TOOLBAR_ZOOM, step));

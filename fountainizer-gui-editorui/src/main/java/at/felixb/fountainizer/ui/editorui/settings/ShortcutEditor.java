@@ -179,7 +179,8 @@ final class ShortcutEditor {
         Optional<KeyCombination> pressed = Shortcuts.recorded(event, command);
         if (pressed.isEmpty()) {
             if (!event.getCode().isModifierKey()) {
-                message.setText(Messages.get(MessageKey.SHORTCUTS_NEEDS_MODIFIER));
+                message.setText(Messages.get(Shortcuts.onMac()
+                        ? MessageKey.SHORTCUTS_NEEDS_MODIFIER_MAC : MessageKey.SHORTCUTS_NEEDS_MODIFIER));
             }
             return; // a modifier alone: the user is still pressing the combination
         }
