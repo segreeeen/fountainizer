@@ -52,14 +52,46 @@ public final class Exporter {
     /** The files an export with these settings writes, with {@code formats} as the formats of plugins chosen. */
     static List<Path> outputs(Path base, ExportSettings settings, List<PluginFormat> formats) {
         List<Path> files = new ArrayList<>();
-        if (settings.pdf()) {
-            files.add(withExtension(base, ".pdf"));
+        for (Copy copy : copies(base, settings)) {
+            if (settings.pdf()) {
+                files.add(withExtension(copy.base(), ".pdf"));
+            }
+            if (settings.html()) {
+                files.add(withExtension(copy.base(), ".html"));
+            }
+            formats.forEach(format -> files.add(withExtension(copy.base(), "." + format.extension())));
         }
-        if (settings.html()) {
-            files.add(withExtension(base, ".html"));
-        }
-        formats.forEach(format -> files.add(withExtension(base, "." + format.extension())));
         return files;
+    }
+
+    /** A script an export writes: the name of its files without extension, and what it contains. */
+    private record Copy(Path base, ExportSettings settings) {
+    }
+
+    /**
+     * The scripts an export writes: one; or, for one script per character, one for each marked character, with only
+     * that one marked and its name in brackets after the name of the files: {@code bigfish (EDWARD)}.
+     */
+    private static List<Copy> copies(Path base, ExportSettings settings) {
+        ScriptOptions options = settings.scriptOptions();
+        if (!perCharacter(settings)) {
+            return List.of(new Copy(base, settings));
+        }
+        List<Copy> copies = new ArrayList<>();
+        options.marks().forEach((name, colour) -> copies.add(new Copy(
+                base.resolveSibling(base.getFileName() + " (" + inFileName(name) + ")"),
+                settings.markingOnly(name, colour))));
+        return copies;
+    }
+
+    /** {@code name} as part of a file name: spaces and characters file systems do not allow become "_". */
+    static String inFileName(String name) {
+        return name.strip().replaceAll("[\\s/\\\\:*?\"<>|]", "_");
+    }
+
+    /** Whether an export with these settings writes one script for each marked character. */
+    public static boolean perCharacter(ExportSettings settings) {
+        return settings.scriptOptions().scriptPerCharacter() && !settings.scriptOptions().marks().isEmpty();
     }
 
     /**
@@ -98,14 +130,24 @@ public final class Exporter {
         ParserResult script = Parsers.create(settings.toPdfOptions()).parse(settings.scriptOptions().printedText(text));
         List<Path> written = new ArrayList<>();
         List<Failure> failures = new ArrayList<>();
+        for (Copy copy : copies(base, settings)) {
+            write(script, copy, formats, written, failures);
+        }
+        return new Result(written, failures);
+    }
+
+    /** Writes {@code script} as one copy in the chosen formats; adds what it wrote and the formats that failed. */
+    private static void write(ParserResult script, Copy copy, List<PluginFormat> formats, List<Path> written,
+                              List<Failure> failures) {
+        ExportSettings settings = copy.settings();
         try {
             if (settings.pdf()) {
-                Path file = withExtension(base, ".pdf");
+                Path file = withExtension(copy.base(), ".pdf");
                 PdfPrinterFactory.createFilePrinter(settings.toPdfOptions()).printToFile(script, file.toString());
                 written.add(file);
             }
             if (settings.html()) {
-                Path file = withExtension(base, ".html");
+                Path file = withExtension(copy.base(), ".html");
                 HtmlPrinterFactory.createFilePrinter(settings.toHtmlOptions()).printToFile(script, file.toString());
                 written.add(file);
             }
@@ -113,7 +155,7 @@ public final class Exporter {
             throw new UncheckedIOException(e);
         }
         for (PluginFormat format : formats) {
-            Path file = withExtension(base, "." + format.extension());
+            Path file = withExtension(copy.base(), "." + format.extension());
             try {
                 byte[] content = format.writer().write(script, settings.toOptions());
                 writeWhole(file, Objects.requireNonNull(content, "The format gave no content"));
@@ -122,7 +164,6 @@ public final class Exporter {
                 failures.add(new Failure(format, e));
             }
         }
-        return new Result(written, failures);
     }
 
     /** Writes {@code content} to a file next to {@code file} first, so that a failure leaves no half file. */

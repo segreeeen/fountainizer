@@ -71,7 +71,7 @@ class FountainizerBlockDocumentTest {
 
         assertEquals(text, fx(document::editorText));
         assertEquals(options, fx(document::options));
-        assertTrue(fx(document::text).endsWith("/* Fountainizer\nOptions: no take numbers, highlight JIM\n*/\n"));
+        assertTrue(fx(document::text).endsWith("/* Fountainizer\nOptions: no take numbers, mark JIM #fff59d\n*/\n"));
         assertEquals(options, fx(() -> document.properties().options()));
         assertTrue(fx(() -> document.tabTitle().getText()).startsWith("•"), "the script counts as changed");
     }
@@ -91,7 +91,7 @@ class FountainizerBlockDocumentTest {
     }
 
     @Test
-    void renamingTheHighlightedCharacterRenamesItInTheOptions() throws Exception {
+    void renamingAMarkedCharacterRenamesItInTheOptions() throws Exception {
         String text = "INT. STUDIO - DAY\n\nJIM\nHi.\n\n/* Fountainizer\nOptions: highlight Jim\n*/\n";
         fx(() -> document.load(FILE, text));
         await(() -> document.parsedScript().text().equals(document.editorText())
@@ -99,8 +99,8 @@ class FountainizerBlockDocumentTest {
 
         fx(() -> document.renameCharacters(List.of("JIM"), "JAMES"));
 
-        assertEquals("JAMES", fx(document::options).highlight());
-        assertEquals("INT. STUDIO - DAY\n\nJAMES\nHi.\n\n/* Fountainizer\nOptions: highlight JAMES\n*/\n",
+        assertEquals(java.util.Set.of("JAMES"), fx(document::options).marks().keySet());
+        assertEquals("INT. STUDIO - DAY\n\nJAMES\nHi.\n\n/* Fountainizer\nOptions: mark JAMES #fff59d\n*/\n",
                 fx(document::text));
     }
 

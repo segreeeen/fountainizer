@@ -47,4 +47,31 @@ class ScriptOptionsPrintTest {
         ExportSettings settings = ExportSettings.of(true, false, CHOSEN, false);
         assertEquals(CHOSEN, settings.scriptOptions());
     }
+
+    @Test
+    void markedCharactersWithTheirColoursAreReadBackInTheirOrder() {
+        java.util.Map<String, at.felixb.fountainizer.core.api.types.Rgb> marks = new java.util.LinkedHashMap<>();
+        marks.put("YOUNG EDWARD", at.felixb.fountainizer.core.api.types.Rgb.of("#123456"));
+        marks.put("ANNA", MarkColours.PALETTE.getFirst());
+        ScriptOptions options = ScriptOptions.DEFAULTS.withMarks(marks, true);
+        assertEquals("mark YOUNG EDWARD #123456, mark ANNA #fff59d, one script per character", options.format());
+        ScriptOptions read = ScriptOptions.parse(options.format());
+        assertEquals(options, read);
+        assertEquals(java.util.List.of("YOUNG EDWARD", "ANNA"), java.util.List.copyOf(read.marks().keySet()));
+    }
+
+    @Test
+    void aMarkWithoutAColourGetsTheNextFreeOne() {
+        ScriptOptions read = ScriptOptions.parse("mark ANNA, mark BEN #zzz, highlight KÖNIG");
+        assertEquals(java.util.List.of(MarkColours.PALETTE.get(0), MarkColours.PALETTE.get(1),
+                MarkColours.PALETTE.get(2)), java.util.List.copyOf(read.marks().values()));
+        assertEquals(java.util.List.of("ANNA", "BEN", "KÖNIG"), java.util.List.copyOf(read.marks().keySet()));
+    }
+
+    @Test
+    void theNextColourIsTheFirstFreeOne() {
+        assertEquals(MarkColours.PALETTE.get(1), MarkColours.next(java.util.List.of(MarkColours.PALETTE.get(0))));
+        assertEquals(MarkColours.PALETTE.get(0), MarkColours.next(java.util.List.of(MarkColours.PALETTE.get(1))));
+        assertEquals(MarkColours.PALETTE.get(0), MarkColours.next(MarkColours.PALETTE));
+    }
 }

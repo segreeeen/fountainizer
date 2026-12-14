@@ -413,6 +413,11 @@ public final class Workspace {
         if (written.isEmpty()) {
             return;
         }
+        if (settings.openAfterwards() && Exporter.perCharacter(settings)) {
+            // a script for each character: the folder, not each of the files
+            showDocument.accept(written.getFirst().toAbsolutePath().getParent().toUri().toString());
+            return;
+        }
         if (settings.openAfterwards()) {
             written.forEach(file -> showDocument.accept(file.toUri().toString()));
             return;

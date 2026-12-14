@@ -5,7 +5,6 @@ import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 import javafx.geometry.Insets;
-import javafx.scene.Node;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -46,8 +45,6 @@ final class ExportOptionsDialog {
         dialog.getDialogPane().setContent(grid);
         ButtonType ok = new ButtonType(ButtonType.OK.getText(), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(ok, ButtonType.CANCEL);
-        Node okButton = dialog.getDialogPane().lookupButton(ok);
-        okButton.disableProperty().bind(form.highlightIncomplete());
         Theme.openAtContentSize(dialog);
         dialog.setResultConverter(button -> button == ok ? form.options() : null);
         return dialog.showAndWait();

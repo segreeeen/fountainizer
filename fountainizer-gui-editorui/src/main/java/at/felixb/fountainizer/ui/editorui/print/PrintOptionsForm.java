@@ -8,11 +8,9 @@ import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.print.CharacterDetailsChoice;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
-import javafx.beans.binding.BooleanExpression;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ToggleGroup;
@@ -25,7 +23,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -35,12 +32,11 @@ import static at.felixb.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
  * How a script is printed: title page, character page (sorted, with which details), what is numbered, how the names
- * over dialogues are set apart, whether empty lines are joined, a highlighted character. The fields of the dialog of
+ * over dialogues are set apart, whether empty lines are joined, the characters marked. The fields of the dialog of
  * the export settings ({@link ExportOptionsDialog}).
  */
 final class PrintOptionsForm {
 
-    private static final double CHARACTER_LIST_WIDTH = 220;
     private static final double NOTE_WIDTH = 420;
     private static final int NUMBERS_PER_ROW = 4;
 
@@ -55,14 +51,13 @@ final class PrintOptionsForm {
     private final Map<LineType, CheckBox> numbered = new LinkedHashMap<>();
     private final Map<TextEmphasis, CheckBox> nameStyle = new LinkedHashMap<>();
     private final CheckBox singleBlankLines = new CheckBox(Messages.get(MessageKey.EXPORT_SINGLE_BLANK_LINES));
-    private final CheckBox highlight = new CheckBox(Messages.get(MessageKey.EXPORT_HIGHLIGHT));
-    private final ComboBox<String> highlightCharacter = new ComboBox<>();
+    private final CharacterMarks marks;
+    /** The options shown: what the form does not show of them stays. */
+    private final ScriptOptions shown;
 
-    /**
-     * The fields, set to {@code options}; {@code characters} are the ones that can be highlighted. The highlighted
-     * one is chosen if it is one of them, case aside.
-     */
+    /** The fields, set to {@code options}; {@code characters} are the ones of the script, that can be marked. */
     PrintOptionsForm(ScriptOptions options, List<String> characters) {
+        this.shown = options;
         titlePage.setSelected(options.titlePage());
         characterPage.setSelected(options.characterPage());
         ToggleGroup sort = new ToggleGroup();
@@ -85,29 +80,12 @@ final class PrintOptionsForm {
         nameStyle.forEach((emphasis, box) -> box.setSelected(options.characterStyle().contains(emphasis)));
         singleBlankLines.setSelected(options.singleBlankLines());
         singleBlankLines.setTooltip(new Tooltip(Messages.get(MessageKey.EXPORT_SINGLE_BLANK_LINES_TIP)));
-        showCharacters(characters, options.highlight());
-    }
-
-    private void showCharacters(List<String> characters, String highlighted) {
-        Optional<String> chosen = characters.stream().filter(name -> name.equalsIgnoreCase(highlighted)).findFirst();
-        highlightCharacter.getItems().setAll(characters);
-        highlightCharacter.setPrefWidth(CHARACTER_LIST_WIDTH);
-        highlightCharacter.setPromptText(Messages.get(characters.isEmpty()
-                ? MessageKey.EXPORT_HIGHLIGHT_NO_CHARACTERS : MessageKey.EXPORT_HIGHLIGHT_CHOOSE));
-        highlightCharacter.setValue(chosen.orElse(null));
-        highlight.setSelected(chosen.isPresent());
-        highlight.setDisable(characters.isEmpty());
-        highlightCharacter.disableProperty().bind(highlight.disabledProperty());
-        highlightCharacter.valueProperty().addListener((observable, oldName, name) -> {
-            if (name != null) {
-                highlight.setSelected(true); // choosing a character means highlighting it
-            }
-        });
+        marks = new CharacterMarks(characters, options.marks(), options.scriptPerCharacter());
     }
 
     /**
      * Puts the fields into {@code form}, in column 0 from row 0, in sections with a title: the pages printed, what is
-     * numbered, how the script looks, the character highlighted; gives the next free row.
+     * numbered, how the script looks, the characters marked; gives the next free row.
      */
     int addTo(GridPane form) {
         HBox sort = DialogParts.indented(new HBox(GAP, new Label(Messages.get(MessageKey.EXPORT_SORT)), sortByName,
@@ -131,9 +109,6 @@ final class PrintOptionsForm {
         names.getChildren().addAll(nameStyle.values());
         names.setAlignment(Pos.CENTER_LEFT);
 
-        HBox highlightRow = new HBox(GAP, highlight, highlightCharacter);
-        highlightRow.setAlignment(Pos.CENTER_LEFT);
-
         List<Node> rows = List.of(
                 DialogParts.section(MessageKey.EXPORT_SECTION_PAGES),
                 titlePage, characterPage, sort, characterDetails.node(),
@@ -142,28 +117,21 @@ final class PrintOptionsForm {
                 DialogParts.spacedAbove(DialogParts.section(MessageKey.EXPORT_SECTION_LOOK)),
                 names, singleBlankLines,
                 DialogParts.spacedAbove(DialogParts.section(MessageKey.EXPORT_SECTION_CHARACTERS)),
-                highlightRow);
+                marks.node());
         IntStream.range(0, rows.size()).forEach(i -> form.add(rows.get(i), 0, i));
         return rows.size();
     }
 
-    /** True while a character is to be highlighted, but none is chosen: nothing to print yet. */
-    BooleanExpression highlightIncomplete() {
-        return highlight.selectedProperty().and(highlightCharacter.valueProperty().isNull());
-    }
-
     /** The options as chosen. */
     ScriptOptions options() {
-        String character = highlight.isSelected() && highlightCharacter.getValue() != null
-                ? highlightCharacter.getValue() : "";
         Set<TextEmphasis> style = nameStyle.entrySet().stream().filter(entry -> entry.getValue().isSelected())
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
+        Set<LineType> lines = numbered.entrySet().stream().filter(entry -> entry.getKey() != LineType.CHARACTER)
+                .filter(entry -> entry.getValue().isSelected()).map(Map.Entry::getKey).collect(Collectors.toSet());
         return new ScriptOptions(titlePage.isSelected(), characterPage.isSelected(),
                 sortByTakes.isSelected() ? Options.SortMode.BY_TAKE_COUNT : Options.SortMode.BY_NAME,
-                numbered.get(LineType.CHARACTER).isSelected(), pageNumbers.isSelected(), character,
-                characterDetails.selected())
-                .withPrint(numbered.entrySet().stream().filter(entry -> entry.getKey() != LineType.CHARACTER)
-                        .filter(entry -> entry.getValue().isSelected()).map(Map.Entry::getKey)
-                        .collect(Collectors.toSet()), style, singleBlankLines.isSelected());
+                numbered.get(LineType.CHARACTER).isSelected(), pageNumbers.isSelected(), marks.marks(),
+                characterDetails.selected(), shown.plugins(), lines, style, singleBlankLines.isSelected(),
+                marks.perCharacter());
     }
 }

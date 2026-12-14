@@ -6,6 +6,7 @@ import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.print.ExportSettings;
 import at.felixb.fountainizer.ui.editorui.print.Exporter;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
+import javafx.application.Platform;
 import javafx.beans.Observable;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.Bindings;
@@ -19,6 +20,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
@@ -30,6 +32,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -57,6 +60,10 @@ public final class ExportDialog {
     private final Set<String> formatsNotThere = new TreeSet<>();
     private final Label target = new Label();
     private final Label files = DialogParts.note(new Label());
+    /** Up to about eight lines of files show without scrolling. */
+    private static final double FILE_LIST_HEIGHT = 150;
+    /** Room for about four lines of files from the start, so that the dialog grows less when more are added. */
+    private static final double FILE_LIST_MIN_HEIGHT = 75;
     private final ExportOptionsChoice exportOptions;
     private final CheckBox openAfterwards = new CheckBox(Messages.get(MessageKey.EXPORT_OPEN_AFTERWARDS));
 
@@ -76,6 +83,7 @@ public final class ExportDialog {
         }
         List<Observable> choices = new ArrayList<>(List.of(base, pdf.selectedProperty(), html.selectedProperty()));
         pluginFormats.values().forEach(box -> choices.add(box.selectedProperty()));
+        choices.add(exportOptions.optionsProperty()); // one script for each character writes more files
         openAfterwards.setSelected(last.openAfterwards());
         target.textProperty().bind(Bindings.createStringBinding(() -> base.get().getParent().toString(), base));
         files.textProperty().bind(Bindings.createStringBinding(this::filesText, choices.toArray(Observable[]::new)));
@@ -93,6 +101,12 @@ public final class ExportDialog {
         Node exportButton = dialog.getDialogPane().lookupButton(export);
         exportButton.disableProperty().bind(nothingToWrite);
         Theme.openAtContentSize(dialog);
+        // a longer list of files makes the dialog taller, a shorter one smaller again
+        files.textProperty().addListener((observable, before, text) -> Platform.runLater(() -> {
+            if (dialog.isShowing()) {
+                dialog.getDialogPane().getScene().getWindow().sizeToScene();
+            }
+        }));
         dialog.setResultConverter(button -> button == export ? new Request(settings(), base.get()) : null);
     }
 
@@ -121,7 +135,12 @@ public final class ExportDialog {
         if (!same.isEmpty()) {
             return Messages.get(MessageKey.EXPORT_SAME_FILE, names(same));
         }
-        return Messages.get(MessageKey.EXPORT_FILES, names(outputs));
+        if (outputs.size() == 1) {
+            return Messages.get(MessageKey.EXPORT_FILES, names(outputs));
+        }
+        // one below the other: a list beside each other would make the dialog wide
+        return Messages.get(MessageKey.EXPORT_FILES_LIST) + outputs.stream()
+                .map(path -> "\n    " + path.getFileName()).collect(Collectors.joining());
     }
 
     /** The names of {@code files}: "a, b and c". */
@@ -149,7 +168,12 @@ public final class ExportDialog {
         form.add(new Label(Messages.get(MessageKey.EXPORT_TARGET)), 0, 1);
         form.add(target, 1, 1);
         form.add(change, 2, 1);
-        form.add(files, 1, 2, 2, 1);
+        ScrollPane fileList = new ScrollPane(files);
+        fileList.setFitToWidth(true);
+        fileList.setMaxHeight(FILE_LIST_HEIGHT);
+        fileList.setMinViewportHeight(FILE_LIST_MIN_HEIGHT);
+        fileList.getStyleClass().add("edge-to-edge");
+        form.add(fileList, 1, 2, 2, 1);
         form.add(new Label(Messages.get(MessageKey.EXPORT_CONTENT)), 0, 3);
         form.add(exportOptions.node(), 1, 3, 2, 1);
         form.add(openAfterwards, 1, 4, 2, 1);

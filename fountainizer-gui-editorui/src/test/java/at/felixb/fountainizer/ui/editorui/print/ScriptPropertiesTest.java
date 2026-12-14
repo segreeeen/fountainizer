@@ -137,7 +137,7 @@ class ScriptPropertiesTest {
     void optionWordsAreReadWithoutCaseAndUnknownOnesIgnored() {
         ScriptOptions options = ScriptOptions.parse("No Title Page,  NO   PAGE numbers, whatever, Highlight Mc Clane");
         assertEquals(new ScriptOptions(false, true, Options.SortMode.BY_NAME, true, false, "Mc Clane"), options);
-        assertEquals("no title page, no page numbers, highlight Mc Clane", options.format());
+        assertEquals("no title page, no page numbers, mark Mc Clane #fff59d", options.format());
         assertEquals("", ScriptOptions.DEFAULTS.format());
     }
 
@@ -231,7 +231,7 @@ class ScriptPropertiesTest {
         ScriptOptions options = ScriptOptions.of(text);
         assertEquals(ScriptOptions.parse("no take numbers, highlight JIM, plugins at.a at.b"), options,
                 "the block, not the title page");
-        assertEquals(Map.of("Options", "no take numbers, highlight JIM", "Plugins", "at.a at.b"), options.entries());
+        assertEquals(Map.of("Options", "no take numbers, mark JIM #fff59d", "Plugins", "at.a at.b"), options.entries());
         assertEquals(options, ScriptOptions.of(options.entries()));
         assertEquals(ScriptOptions.parse("no title page"), ScriptOptions.of(text.replace(block, "")),
                 "without them in the block: the title page, as older versions wrote it");

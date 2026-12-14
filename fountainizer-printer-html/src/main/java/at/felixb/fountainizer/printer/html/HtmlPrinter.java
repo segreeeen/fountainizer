@@ -8,10 +8,12 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.printer.FilePrinter;
 import at.felixb.fountainizer.core.api.printer.StringPrinter;
+import at.felixb.fountainizer.core.api.types.CharacterLine;
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
 import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import j2html.tags.DomContent;
 import j2html.tags.specialized.DivTag;
@@ -24,12 +26,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static j2html.TagCreator.*;
@@ -480,7 +484,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     private HtmlPages.Element textElement(Line line, PTag tag, PageLayout.Spacing spacing, HtmlPages.Role role,
                                           double available) {
         int width = HtmlPages.charactersIn(available - px(spacing.left()) - px(spacing.right()));
-        // the number in the margins the page layout names for the type, its gap away from the text column
+        // the number in the margins the page layout names for the type: on the left its gap away from the text column,
+        // on the right its mirror image, as far from the right edge of the paper as the left one from the left edge
         numberOf(line).ifPresent(number -> {
             PageLayout.NumberPlace place = options.pageLayout().numberPlace(line.getLineType());
             if (place.side() != PageLayout.NumberSide.RIGHT) {
@@ -488,13 +493,17 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                         .withStyle("right: calc(100% + " + Math.round(px(place.gap()) + px(spacing.left())) + "px)"));
             }
             if (place.side() != PageLayout.NumberSide.LEFT) {
-                tag.with(span(number).withClass("line-number")
-                        .withStyle("left: calc(100% + " + Math.round(px(place.gap()) + px(spacing.right())) + "px)"));
+                PageLayout.Margins margins = options.pageLayout().margins();
+                long fromRight = Math.round(px(place.gap()) + px(spacing.right())
+                        + px(margins.right()) - px(margins.left()));
+                tag.with(span(number).withClass("line-number").withStyle("left: calc(100% "
+                        + (fromRight < 0 ? "- " + -fromRight : "+ " + fromRight) + "px)"));
             }
         });
         // headings and transitions are printed in capitals (CSS text-transform): wrapped as such
         boolean capitals = line.getLineType() == LineType.HEADING || line.getLineType() == LineType.TRANSITION;
-        Wrapped text = wrapped(textParts(line), width, capitals);
+        List<TextPart> parts = line.getLineType() == LineType.CHARACTER ? markedParts(line) : textParts(line);
+        Wrapped text = wrapped(parts, width, capitals);
         double marginTop = px(spacing.before());
         double marginBottom = px(spacing.after());
         if (line.getLineType() == LineType.LYRICS) {
@@ -533,6 +542,47 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         public DomContent emphasized(String text) {
             return HtmlPrinter.emphasized(part, text);
         }
+    }
+
+    /** A piece of a part, put in a {@code <mark>} of {@code colour} unless that is null. */
+    private record MarkedPart(TextPart part, String text, Rgb colour) implements TextPart {
+        @Override
+        public DomContent emphasized(String text) {
+            DomContent content = part.emphasized(text);
+            return colour == null ? content : mark(content).withStyle("background-color: " + colour.hex());
+        }
+    }
+
+    /**
+     * The text parts of a line over a dialogue, cut where a name begins and ends, so that each marked character
+     * ({@link Options#highlightedCharacters()}) has its name with its extension in a {@code <mark>} of its colour.
+     */
+    private List<TextPart> markedParts(Line line) {
+        List<TextPart> parts = textParts(line);
+        Map<String, Rgb> colours = options.highlightedCharacters();
+        if (colours.isEmpty()) {
+            return parts;
+        }
+        String text = parts.stream().map(TextPart::text).collect(Collectors.joining());
+        Rgb[] colourAt = new Rgb[text.length()];
+        for (CharacterLine.Speaker speaker : CharacterLine.speakers(text)) {
+            CharacterLine.colourOf(speaker.name(), colours)
+                    .ifPresent(colour -> Arrays.fill(colourAt, speaker.start(), speaker.end(), colour));
+        }
+        List<TextPart> marked = new ArrayList<>();
+        int offset = 0;
+        for (TextPart part : parts) {
+            String partText = part.text();
+            int from = 0;
+            for (int i = 1; i <= partText.length(); i++) { // a new piece where the colour changes
+                if (i == partText.length() || colourAt[offset + i] != colourAt[offset + from]) {
+                    marked.add(new MarkedPart(part, partText.substring(from, i), colourAt[offset + from]));
+                    from = i;
+                }
+            }
+            offset += partText.length();
+        }
+        return marked;
     }
 
     private static List<TextPart> textParts(Line line) {
@@ -621,38 +671,16 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     static final String LINE_NR_ATTRIBUTE = "data-line";
 
     /**
-     * A character line without its text, as the PDF prints it: set apart as {@link Options#characterStyle()} says,
-     * and marked {@code highlighted} if it is the character chosen in {@link Options#getCustomCharacter()}. Its take
-     * number comes with the text ({@link #numberOf(Line)}).
+     * A character line without its text, as the PDF prints it: set apart as {@link Options#characterStyle()} says.
+     * Its take number and the marked names come with the text ({@link #numberOf(Line)}, {@link #markedParts}).
      */
     private PTag character(Line line) {
-        boolean highlighted = options.customCharacterScript()
-                && speaksCustomCharacter(line.getRichString().getRawText(), options.getCustomCharacter());
-        StringBuilder classes = new StringBuilder(highlighted ? ".character.highlighted" : ".character");
+        StringBuilder classes = new StringBuilder(".character");
         for (TextEmphasis emphasis : options.characterStyle()) { // as the options say: bold, italic, underlined
             classes.append(".name-").append(emphasis.name().toLowerCase(Locale.ROOT));
         }
         PTag tag = p(attrs(classes.toString()));
         return tag; // the text follows, wrapped (textElement)
-    }
-
-    /**
-     * True if the character line ("ROBERT (V.O.)", "ALICE + BOB") contains the chosen character, compared without
-     * extension and case; as in the PDF.
-     */
-    static boolean speaksCustomCharacter(String characterLine, String customCharacter) {
-        if (characterLine == null || customCharacter == null || customCharacter.isBlank()) {
-            return false;
-        }
-        String wanted = customCharacter.trim();
-        for (String speaker : characterLine.split("\\+")) {
-            int parPos = speaker.indexOf('(');
-            String name = (parPos > -1 ? speaker.substring(0, parPos) : speaker).trim();
-            if (name.equalsIgnoreCase(wanted)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static PTag withLineNr(PTag tag, Line l) {

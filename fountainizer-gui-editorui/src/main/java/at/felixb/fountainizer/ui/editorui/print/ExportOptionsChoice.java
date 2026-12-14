@@ -1,5 +1,8 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
@@ -27,7 +30,7 @@ final class ExportOptionsChoice {
 
     private final Button button = new Button(Messages.get(MessageKey.EXPORT_OPTIONS));
     private final Label summary = DialogParts.note(new Label());
-    private ScriptOptions options;
+    private final ObjectProperty<ScriptOptions> options = new SimpleObjectProperty<>();
 
     /**
      * Starts with {@code options}; {@code characters} gives the characters of the script, for those to mark.
@@ -36,17 +39,22 @@ final class ExportOptionsChoice {
         summary.setPrefWidth(SUMMARY_WIDTH);
         summary.setMinHeight(Region.USE_PREF_SIZE);
         show(options);
-        button.setOnAction(event -> ExportOptionsDialog.ask(button.getScene().getWindow(), this.options,
+        button.setOnAction(event -> ExportOptionsDialog.ask(button.getScene().getWindow(), this.options.get(),
                 characters.get()).ifPresent(this::show));
     }
 
     private void show(ScriptOptions chosen) {
-        options = chosen;
         summary.setText(summary(chosen));
+        options.set(chosen);
     }
 
     /** The settings as chosen. */
     ScriptOptions options() {
+        return options.get();
+    }
+
+    /** The settings as chosen, changing when they are chosen anew. */
+    ReadOnlyObjectProperty<ScriptOptions> optionsProperty() {
         return options;
     }
 
@@ -78,8 +86,9 @@ final class ExportOptionsChoice {
         if (options.singleBlankLines()) {
             parts.add(Messages.get(MessageKey.EXPORT_SUMMARY_BLANK_LINES));
         }
-        if (!options.highlight().isEmpty()) {
-            parts.add(Messages.get(MessageKey.EXPORT_SUMMARY_HIGHLIGHT, options.highlight()));
+        if (!options.marks().isEmpty()) {
+            parts.add(Messages.get(options.scriptPerCharacter() ? MessageKey.EXPORT_SUMMARY_PER_CHARACTER
+                    : MessageKey.EXPORT_SUMMARY_HIGHLIGHT, String.join(", ", options.marks().keySet())));
         }
         return String.join(" · ", parts);
     }

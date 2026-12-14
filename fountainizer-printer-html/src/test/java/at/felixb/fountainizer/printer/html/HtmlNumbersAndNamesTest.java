@@ -56,7 +56,7 @@ class HtmlNumbersAndNamesTest {
         all.add(new HtmlDualDialogueTest.DualLine(LineType.ACTION, false, 0, "Jim sits.", all));
         String html = new HtmlPrinter(options).printToString(
                 new HtmlLineNrTest.StubResult(new HtmlDualDialogueTest.DualContent(new ArrayList<Line>(all))));
-        assertTrue(html.contains("<span class=\"line-number\" style=\"left: calc(100% + 101px)\">1</span>"), html);
+        assertTrue(html.contains("<span class=\"line-number\" style=\"left: calc(100% + 48px)\">1</span>"), html);
         assertFalse(html.contains("right: calc(100%"), html);
     }
 }

@@ -117,13 +117,15 @@ Abschnitt **„Nummern“** in den Export-Einstellungen, mit einem Kästchen je 
   `printPageNumbers` bleiben für Plugins und ältere Aufrufer erhalten. PDF und HTML setzen die Nummern.
 - **Platz der Nummern:** In **Einstellungen → Seite** hat jedes Element, das nummeriert werden kann (Szenenüberschrift,
   Handlung, Figur für den Take, Übergang, Zentriert, Lyrics), zwei weitere Spalten: **„Nummer“** (links, rechts,
-  beide) und **„Abstand“** (mm zwischen Nummer und Textbereich). Standard: Szenen beide, sonst links, 8,5 mm (24 pt);
+  beide) und **„Abstand“** (mm zwischen einer Nummer links und dem Textbereich; rechts steht sie spiegelbildlich, so
+  weit von der rechten Papierkante wie links von der linken, damit sie auch bei schmalem rechtem Rand nicht an die
+  Kante rückt). Standard: Szenen beide, sonst links, 8,5 mm (24 pt);
   die Take-Nummer rückt damit von 10 pt auf denselben Abstand wie die anderen. Die Vorlagen bringen diese Werte mit;
   wer sie ändert, hat eigene Werte. Gespeichert als `page.<element>.number` und `page.<element>.numberGap`.
   **Kern:** `PageLayout` bekommt `numberPlaces` (`NumberPlace(side, gap)`, `NumberSide` LEFT/RIGHT/BOTH); PDF und
   HTML setzen alle Nummern danach.
 
-## 4. Figuren markieren (eigener Dialog)
+## 4. Figuren markieren
 
 Heute: Eine Figur lässt sich hervorheben; ihr Name steht dann rot im Druck.
 
@@ -131,7 +133,9 @@ Heute: Eine Figur lässt sich hervorheben; ihr Name steht dann rot im Druck.
 einen farbigen Hintergrund, die Schrift bleibt schwarz. Das ist gedruckt besser lesbar, auch in Schwarz-Weiß, und
 ersetzt die rote Schrift von heute, auch für eine einzelne Figur.
 
-Dialog **„Figuren markieren“**, geöffnet aus den Export-Einstellungen (3), die Vorschau zeigt die Markierung:
+Abschnitt **„Figuren markieren (nur beim Export)“** in den Export-Einstellungen (3), direkt im Dialog. Die
+Vorschau zeigt keine Markierung: Bei „Ein Skript je Figur“ wäre sie ohnehin nicht die einer Datei; markiert wird
+nur beim Export.
 
 - Eine Liste aller Figuren des Skripts mit je einem **Kästchen** und einem **Farbfeld**. Das Kästchen wählt die
   Figur, das Farbfeld ihre Farbe.
@@ -156,13 +160,17 @@ Gruppenzeile (`ALICE + BOB`) bekommt jeder gewählte Name seine eigene Farbe.
   gefragt, ob sie überschrieben werden.
 - „Dateien danach öffnen“ öffnet bei Art b den Ordner statt jeder einzelnen Datei.
 
-**Kern:** `Options` bekommt statt einer Figur eine Zuordnung Figur → Farbe (`highlightedCharacters`), PDF und HTML
-setzen jede Figur in ihrer Farbe. Das bisherige `customCharacter` bleibt für Plugins und ältere Aufrufer erhalten und
+**Kern:** `Options` bekommt statt einer Figur eine Zuordnung Figur → Farbe (`highlightedCharacters`, Farbe als
+neuer Typ `Rgb`), PDF und HTML setzen jede Figur in ihrer Farbe. Die Namen einer Figurenzeile zerlegt die neue
+Klasse `CharacterLine` in der API, gemeinsam für PDF und HTML. Das bisherige `customCharacter` bleibt für Plugins und ältere Aufrufer erhalten und
 bedeutet: diese eine Figur in Rot. Die Dateien bei Art b erzeugt der Editor, indem er einmal je Figur exportiert;
 dafür braucht der Kern nichts.
 
 **Im Skript gespeichert:** Die gewählten Figuren mit Farbe und die Art stehen in den Eigenschaften des Skripts
-(Block am Ende), wie heute die hervorgehobene Figur.
+(Block am Ende): `mark KÖNIG #fff59d, mark ANNA #c5e1a5, one script per character`. Ein altes `highlight KÖNIG`
+wird als KÖNIG in Gelb gelesen. Die Farbe einer Figur, deren Häkchen man wegnimmt, bleibt nur, solange der Dialog
+offen ist. `settings.properties` merkt sich nur noch Formate und „Dateien danach öffnen“, nicht mehr die
+Optionen des Skripts.
 
 ## 5. Die Auslieferung verkleinern
 

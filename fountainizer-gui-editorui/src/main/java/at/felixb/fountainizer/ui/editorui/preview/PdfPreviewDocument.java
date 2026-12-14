@@ -30,7 +30,8 @@ final class PdfPreviewDocument implements AutoCloseable {
 
     /** Parses and prints the script. Takes a while for long scripts (about 300 ms for 155 pages). */
     static PdfPreviewDocument of(String text) throws IOException {
-        PdfOptions options = ScriptOptions.of(text).applyTo(new PdfOptions());
+        // as the HTML preview: without marked characters
+        PdfOptions options = ScriptOptions.of(text).withoutMarks().applyTo(new PdfOptions());
         ParserResult parsed = Parsers.create(options).parse(text);
         byte[] pdf = PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed);
         return new PdfPreviewDocument(PDDocument.load(pdf));

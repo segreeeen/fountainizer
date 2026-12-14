@@ -46,7 +46,7 @@ class HtmlSceneNumberTest {
     void theNumberStandsOnBothSides() {
         String html = print(new Heading("INT. HOUSE - DAY", "12A"));
         assertTrue(html.contains("<span class=\"line-number\" style=\"right: calc(100% + 139px)\">12A</span>"
-                + "<span class=\"line-number\" style=\"left: calc(100% + 32px)\">12A</span>"), html);
+                + "<span class=\"line-number\" style=\"left: calc(100% - 21px)\">12A</span>"), html);
         assertTrue(html.contains("INT. HOUSE - DAY"), html);
     }
 

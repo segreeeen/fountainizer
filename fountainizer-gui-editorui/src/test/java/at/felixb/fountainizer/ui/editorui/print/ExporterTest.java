@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,7 +40,7 @@ class ExporterTest {
     @Test
     void bothFormatsAreWritten() throws Exception {
         Path base = directory.resolve("test");
-        ExportSettings settings = new ExportSettings(true, true, true, true, null, true, true, "ANNA", false);
+        ExportSettings settings = ExportSettings.of(true, true, new ScriptOptions(true, true, null, true, true, "ANNA"), false);
 
         List<Path> written = Exporter.export(SCRIPT, base, settings).written();
 
@@ -51,7 +52,7 @@ class ExporterTest {
 
     @Test
     void onlyTheChosenFormat() {
-        ExportSettings htmlOnly = new ExportSettings(false, true, true, true, null, true, true, "", false);
+        ExportSettings htmlOnly = ExportSettings.of(false, true, new ScriptOptions(true, true, null, true, true, ""), false);
         assertEquals(List.of(directory.resolve("x.html")), Exporter.outputs(directory.resolve("x"), htmlOnly));
     }
 
@@ -77,7 +78,7 @@ class ExporterTest {
     @Test
     void aFormatOfAPluginWritesItsFileWithTheOptionsOfTheExport() throws Exception {
         List<Options> given = new java.util.ArrayList<>();
-        ExportSettings settings = new ExportSettings(false, false, false, true, null, true, true, "ANNA", false);
+        ExportSettings settings = ExportSettings.of(false, false, new ScriptOptions(false, true, null, true, true, "ANNA"), false);
         Exporter.Result result = Exporter.export(SCRIPT, directory.resolve("test"), settings, List.of(scenes(given)));
         assertEquals(List.of(directory.resolve("test.txt")), result.written());
         assertEquals("INT. HAUS - TAG\n", Files.readString(directory.resolve("test.txt")));
@@ -87,7 +88,7 @@ class ExporterTest {
 
     @Test
     void aFormatThatFailsLeavesNoFileAndTheOthersAreWritten() throws Exception {
-        ExportSettings settings = new ExportSettings(false, true, true, true, null, true, true, "", false);
+        ExportSettings settings = ExportSettings.of(false, true, new ScriptOptions(true, true, null, true, true, ""), false);
         Exporter.Result result = Exporter.export(SCRIPT, directory.resolve("test"), settings,
                 List.of(BROKEN, scenes(new java.util.ArrayList<>())));
         assertEquals(List.of(directory.resolve("test.html"), directory.resolve("test.txt")), result.written());
@@ -103,7 +104,7 @@ class ExporterTest {
     void twoFormatsMayNotWriteTheSameFile() {
         PluginFormat html = new PluginFormat("radio/html", "Radio-HTML", "HTML", "Radio",
                 (parsed, options) -> new byte[0]);
-        ExportSettings settings = new ExportSettings(true, true, true, true, null, true, true, "", false);
+        ExportSettings settings = ExportSettings.of(true, true, new ScriptOptions(true, true, null, true, true, ""), false);
         List<Path> outputs = Exporter.outputs(directory.resolve("x"), settings, List.of(html));
         assertEquals(List.of(directory.resolve("x.HTML")), Exporter.sameFiles(outputs));
         assertThrows(IllegalArgumentException.class,
@@ -120,5 +121,29 @@ class ExporterTest {
                 .map(PluginFormat::key).toList());
         added.close();
         assertEquals(List.of(), formats.all());
+    }
+
+    @Test
+    void aScriptForEachMarkedCharacterWithOnlyThatOneMarked() throws Exception {
+        java.util.Map<String, at.felixb.fountainizer.core.api.types.Rgb> marks = new java.util.LinkedHashMap<>();
+        marks.put("ANNA", MarkColours.PALETTE.get(0));
+        marks.put("YOUNG BEN", MarkColours.PALETTE.get(1));
+        ScriptOptions options = new ScriptOptions(true, true, null, true, true, "").withMarks(marks, true);
+        ExportSettings settings = ExportSettings.of(false, true, options, false);
+        List<Path> expected = List.of(directory.resolve("test (ANNA).html"), directory.resolve("test (YOUNG_BEN).html"));
+        assertEquals(expected, Exporter.outputs(directory.resolve("test"), settings));
+
+        assertEquals(expected, Exporter.export(SCRIPT, directory.resolve("test"), settings).written());
+        String anna = Files.readString(expected.get(0));
+        assertTrue(anna.contains("background-color: #fff59d"), anna);
+        assertFalse(anna.contains("background-color: #c5e1a5"), anna);
+        assertTrue(Exporter.perCharacter(settings));
+        assertFalse(Exporter.perCharacter(ExportSettings.of(false, true, options.withMarks(marks, false), false)));
+    }
+
+    @Test
+    void whatFileNamesDoNotAllowBecomesAnUnderscore() {
+        assertEquals("YOUNG_EDWARD", Exporter.inFileName("YOUNG EDWARD"));
+        assertEquals("A_B_C_D_E_F_G_H_I", Exporter.inFileName("A/B\\C:D*E?F\"G<H>I"));
     }
 }
