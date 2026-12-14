@@ -288,8 +288,7 @@ hebt nichts auf.
 - `\\` vor `*` oder `_` ergibt ein `\` im Druck, und das Zeichen danach wirkt wieder als Hervorhebung.
 - Ein `\` vor jedem anderen Zeichen bleibt, wie es ist. So ändern sich bestehende Skripte nicht.
 - Gilt überall, wo Hervorhebung gilt: Handlung, Dialog, Lyrics, Überschriften, Titelseite.
-- **Editor:** Die Hervorhebung im Editor folgt derselben Regel. Das `\` wird wie ein Satzzeichen von Fountain grau
-  gezeigt, wie heute `~` oder `@`.
+- **Editor:** Die Hervorhebung im Editor kennt `\*` und `\_` schon; sie folgt jetzt auch bei `\\` derselben Regel.
 - Plugins bekommen den Text ohne die `\`, wie den übrigen Text ohne die Zeichen der Hervorhebung.
 
 **Kern:** `fountainizer-parser-fountain` (`EmphasizedText`): eine Änderung am Parsen.

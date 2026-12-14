@@ -65,6 +65,11 @@ class EmphasisScannerTest {
     }
 
     @Test
+    void twoBackslashesAreAnEscapedBackslashAndTheDelimiterCounts() {
+        assertEquals(List.of(new Emphasis(ITALIC, 2, 5)), EmphasisScanner.scan("\\\\*a*"));
+    }
+
+    @Test
     void unclosedIsNoEmphasis() {
         assertTrue(EmphasisScanner.scan("*open").isEmpty());
         assertTrue(EmphasisScanner.scan("**").isEmpty());
