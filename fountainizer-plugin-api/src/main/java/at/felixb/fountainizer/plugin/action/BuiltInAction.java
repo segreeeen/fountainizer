@@ -72,7 +72,17 @@ public enum BuiltInAction {
     /** Shows or hides the script details. */
     DETAILS,
     /** Puts the panes and bars back where they were at first. */
-    RESET_LAYOUT;
+    RESET_LAYOUT,
+    /** Opens the page of changes of the editor on its website. */
+    WHATS_NEW,
+    /** The dialog that helps to report a problem, with the log. */
+    REPORT_PROBLEM,
+    /** Opens the folder of the editor's log files. */
+    LOG_FOLDER,
+    /** Asks the repository of the downloads for a newer version. */
+    CHECK_UPDATES,
+    /** The window about the editor: its version and license. */
+    ABOUT;
 
     /** The name of its shortcut in the settings: {@code SAVE_AS} is {@code saveAs}. */
     public String id() {

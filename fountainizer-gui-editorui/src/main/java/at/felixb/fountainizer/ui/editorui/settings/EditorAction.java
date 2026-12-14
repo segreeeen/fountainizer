@@ -71,7 +71,13 @@ public enum EditorAction implements Command {
     SEARCH(Group.VIEW, null, MessageKey.MENU_VIEW_SEARCH),
     PREVIEW(Group.VIEW, null, MessageKey.MENU_VIEW_PREVIEW),
     DETAILS(Group.VIEW, null, MessageKey.MENU_VIEW_DETAILS),
-    RESET_LAYOUT(Group.VIEW, null, MessageKey.MENU_VIEW_RESET_LAYOUT);
+    RESET_LAYOUT(Group.VIEW, null, MessageKey.MENU_VIEW_RESET_LAYOUT),
+
+    WHATS_NEW(Group.HELP, null, MessageKey.MENU_HELP_WHATS_NEW),
+    REPORT_PROBLEM(Group.HELP, null, MessageKey.MENU_HELP_REPORT),
+    LOG_FOLDER(Group.HELP, null, MessageKey.MENU_HELP_LOG_FOLDER),
+    CHECK_UPDATES(Group.HELP, null, MessageKey.MENU_HELP_CHECK_UPDATES),
+    ABOUT(Group.HELP, null, MessageKey.MENU_HELP_ABOUT);
 
     /** Actions on the text of the editor, run by the editor itself ({@code ScriptEditor}). */
     public static final Set<EditorAction> IN_EDITOR = EnumSet.of(NEW_ELEMENT, NEW_LINE, MOVE_UP,
@@ -89,7 +95,8 @@ public enum EditorAction implements Command {
         EMPHASIS(MessageKey.SHORTCUTS_GROUP_EMPHASIS),
         ELEMENTS(MessageKey.SHORTCUTS_GROUP_ELEMENTS),
         EDITOR(MessageKey.SHORTCUTS_GROUP_EDITOR),
-        VIEW(MessageKey.MENU_VIEW);
+        VIEW(MessageKey.MENU_VIEW),
+        HELP(MessageKey.MENU_HELP);
 
         private final MessageKey messageKey;
 

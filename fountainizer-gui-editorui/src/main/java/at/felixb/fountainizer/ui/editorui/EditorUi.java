@@ -1,6 +1,11 @@
 package at.felixb.fountainizer.ui.editorui;
 
+import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.editor.EditorFonts;
+import at.felixb.fountainizer.ui.editorui.help.Environment;
+import at.felixb.fountainizer.ui.editorui.log.EditorLog;
+import at.felixb.fountainizer.ui.editorui.settings.EditorHome;
+import at.felixb.fountainizer.ui.editorui.update.Installation;
 import at.felixb.fountainizer.ui.editorui.window.EditorWindow;
 import at.felixb.fountainizer.ui.editorui.window.Workspace;
 import javafx.application.Application;
@@ -17,6 +22,8 @@ import java.util.List;
 public class EditorUi extends Application {
 
     public static void main(String[] args) {
+        EditorLog.install(EditorHome.logs(),
+                Environment.current(Installation.current(), Messages.locale(), List.of()).header());
         launch(args);
     }
 

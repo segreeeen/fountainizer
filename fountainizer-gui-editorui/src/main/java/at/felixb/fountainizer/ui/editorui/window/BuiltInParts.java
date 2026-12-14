@@ -92,6 +92,11 @@ final class BuiltInParts {
             case PREVIEW -> switching(action, window -> window.paneShownProperty(DockLayout.PREVIEW));
             case DETAILS -> switching(action, window -> window.paneShownProperty(DockLayout.DETAILS));
             case RESET_LAYOUT -> running(action, EditorWindow::resetLayout);
+            case WHATS_NEW -> running(action, window -> window.workspace().showWhatsNew());
+            case REPORT_PROBLEM -> running(action, window -> window.workspace().reportProblem(window));
+            case LOG_FOLDER -> running(action, window -> window.workspace().openLogFolder());
+            case CHECK_UPDATES -> running(action, window -> window.workspace().checkForUpdates(window));
+            case ABOUT -> running(action, window -> window.workspace().showAbout(window));
             case COMPLETE_NAME, NEW_ELEMENT, NEW_LINE, MOVE_UP, MOVE_DOWN, SCROLL_UP, SCROLL_DOWN,
                  SHOW_IN_DETAILS -> null;
         };
@@ -143,6 +148,7 @@ final class BuiltInParts {
         menus.addToBar(Origin.EDITOR, Menus.EDIT, Messages.get(MessageKey.MENU_EDIT));
         menus.addToBar(Origin.EDITOR, Menus.VIEW, Messages.get(MessageKey.MENU_VIEW));
         menus.addToBar(Origin.EDITOR, Menus.PLUGINS, Messages.get(MessageKey.MENU_PLUGINS)); // only with entries
+        menus.addToBar(Origin.EDITOR, Menus.HELP, Messages.get(MessageKey.MENU_HELP));
 
         add(Menus.FILE, EditorAction.NEW, EditorAction.OPEN);
         menus.add(Origin.EDITOR, Menus.FILE, new MenuEntry.Custom(target -> target.window().recentFilesMenu()));
@@ -163,6 +169,10 @@ final class BuiltInParts {
 
         add(Menus.VIEW, EditorAction.TOOLBAR, EditorAction.SEARCH, EditorAction.PREVIEW, EditorAction.DETAILS,
                 null, EditorAction.RESET_LAYOUT);
+
+        add(Menus.HELP, EditorAction.WHATS_NEW,
+                null, EditorAction.REPORT_PROBLEM, EditorAction.LOG_FOLDER,
+                null, EditorAction.CHECK_UPDATES, EditorAction.ABOUT);
 
         // the context menu of the editor: the clipboard, for the editor it was opened in
         onEditorScript(MessageKey.MENU_EDIT_CUT, ScriptEditor::cut);

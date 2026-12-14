@@ -25,6 +25,7 @@ public final class Menus {
     public static final String VIEW = "view";
     /** Shown only when it has entries, and always as the last menu of the bar. */
     public static final String PLUGINS = "plugins";
+    public static final String HELP = "help";
     public static final String EDITOR_CONTEXT = "editorContext";
     public static final String TAB_CONTEXT = "tabContext";
 
@@ -53,13 +54,14 @@ public final class Menus {
     }
 
     /**
-     * The menus of the menu bar, in order: the editor's, then those of the plugins, then "Plugins". A menu that
-     * would show nothing is left out.
+     * The menus of the menu bar, in order: the editor's, then those of the plugins, then "Plugins", and "Help" last,
+     * where it always is. A menu that would show nothing is left out.
      */
     public List<BarMenu> bar() {
         return bar.items().stream()
                 .filter(menu -> !entries(menu.id()).isEmpty())
-                .sorted(Comparator.comparing(menu -> menu.id().equals(PLUGINS))) // stable: the rest keep their order
+                // stable: the rest keep their order
+                .sorted(Comparator.comparingInt(menu -> menu.id().equals(HELP) ? 2 : menu.id().equals(PLUGINS) ? 1 : 0))
                 .toList();
     }
 
