@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.window;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -41,9 +42,27 @@ public final class Notices {
 
     /** Shows {@code text}; the oldest notices go when there are too many. */
     public void show(Level level, String text) {
+        show(level, text, null, null);
+    }
+
+    /**
+     * Shows {@code text} with a link below it, {@code actionText}, that runs {@code action} and closes the notice;
+     * without a link if {@code actionText} is null.
+     */
+    public void show(Level level, String text, String actionText, Runnable action) {
         Label notice = new Label(text);
         notice.getStyleClass().addAll("notice", "notice-" + level.name().toLowerCase(Locale.ROOT));
         notice.setWrapText(true);
+        if (actionText != null) {
+            Hyperlink link = new Hyperlink(actionText);
+            link.getStyleClass().add("notice-action");
+            link.setOnAction(event -> {
+                node.getChildren().remove(notice);
+                action.run();
+            });
+            notice.setGraphic(link);
+            notice.setContentDisplay(javafx.scene.control.ContentDisplay.BOTTOM);
+        }
         notice.setOnMouseClicked(event -> node.getChildren().remove(notice));
         node.getChildren().add(notice);
         while (node.getChildren().size() > MOST) {

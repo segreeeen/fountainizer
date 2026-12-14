@@ -668,6 +668,11 @@ public final class EditorWindow {
         notices.show(level, text);
     }
 
+    /** Shows a notice with a link that runs {@code action}. */
+    public void showNotice(Notices.Level level, String text, String actionText, Runnable action) {
+        notices.show(level, text, actionText, action);
+    }
+
     /** Opens {@code address} in the browser of the system. */
     public void showAddress(URI address) {
         workspace.showAddress(address);

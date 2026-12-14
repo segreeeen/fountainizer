@@ -33,6 +33,10 @@ import at.felixb.fountainizer.ui.editorui.theme.Palettes;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 import at.felixb.fountainizer.ui.editorui.update.Installation;
 import at.felixb.fountainizer.ui.editorui.update.UpdateNotice;
+import at.felixb.fountainizer.ui.editorui.help.Environment;
+import at.felixb.fountainizer.ui.editorui.help.HelpDialogs;
+import at.felixb.fountainizer.ui.editorui.log.EditorLog;
+import at.felixb.fountainizer.ui.editorui.plugin.InstalledPlugin;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
@@ -113,6 +117,7 @@ public final class Workspace {
      */
     public Workspace(Consumer<String> showDocument) {
         this.showDocument = showDocument;
+        EditorLog.onFirstUncaughtError(error -> Platform.runLater(this::showUncaughtError));
         List<Palette> all = new ArrayList<>(Palettes.builtIn());
         all.addAll(palettes.custom());
         Theme.use(Palettes.selected(EditorHome.settings(), all));
@@ -133,6 +138,52 @@ public final class Workspace {
     /** Opens {@code address} in the browser of the system. */
     public void showAddress(URI address) {
         showDocument.accept(address.toString());
+    }
+
+    // ---- The menu Help ----
+
+    /** The running editor, as a report of a problem and the window About describe it. */
+    Environment environment() {
+        List<String> running = plugins.installed().stream()
+                .filter(plugin -> plugin.status() == InstalledPlugin.Status.ACTIVE)
+                .flatMap(plugin -> plugin.info().stream())
+                .map(info -> info.id() + " " + info.version())
+                .toList();
+        return Environment.current(Installation.current(), Messages.locale(), running);
+    }
+
+    /** The page of changes on the website, in the language of the editor. */
+    void showWhatsNew() {
+        showAddress(URI.create("https://segreeeen.github.io/fountainizer/"
+                + (Messages.locale().getLanguage().equals("de") ? "de/" : "") + "changes/"));
+    }
+
+    void reportProblem(EditorWindow window) {
+        HelpDialogs.reportProblem(window.stage(), environment(), Messages.locale().getLanguage().equals("de"),
+                this::showAddress);
+    }
+
+    void openLogFolder() {
+        HelpDialogs.openLogFolder(this::showAddress);
+    }
+
+    void checkForUpdates(EditorWindow window) {
+        HelpDialogs.checkForUpdates(window.stage(), updates.checkNow(settings::offerSnapshots));
+    }
+
+    void showAbout(EditorWindow window) {
+        HelpDialogs.about(window.stage(), environment(), this::showAddress);
+    }
+
+    /**
+     * The first error of a run that nobody caught: a notice in the window in front, which offers to report it. The
+     * error itself is in the log already.
+     */
+    private void showUncaughtError() {
+        windows.stream().filter(window -> window.stage().isFocused()).findFirst()
+                .or(() -> windows.stream().findFirst())
+                .ifPresent(window -> window.showNotice(Notices.Level.ERROR, Messages.get(MessageKey.ERROR_NOTICE),
+                        Messages.get(MessageKey.ERROR_NOTICE_REPORT), () -> reportProblem(window)));
     }
 
     Extensions extensions() {

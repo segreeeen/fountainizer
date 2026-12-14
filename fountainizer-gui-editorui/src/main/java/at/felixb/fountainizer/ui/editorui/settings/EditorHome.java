@@ -53,6 +53,11 @@ public final class EditorHome {
         return directory().resolve("web-data");
     }
 
+    /** The log files of the editor. */
+    public static Path logs() {
+        return directory().resolve("logs");
+    }
+
     public static Path session() {
         return directory().resolve("session.properties");
     }

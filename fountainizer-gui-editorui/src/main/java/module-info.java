@@ -10,6 +10,7 @@ module fountainizer.gui.editorui {
     requires java.desktop; // BufferedImage of rendered PDF pages
     requires org.apache.commons.text; // similar character names (CharacterTypos)
     requires java.xml; // the list of versions in the repository of the downloads (Repository)
+    requires java.logging; // the log file: System.Logger writes through java.util.logging (EditorLog)
 
     requires fountainizer.api;
     requires fountainizer.parser;

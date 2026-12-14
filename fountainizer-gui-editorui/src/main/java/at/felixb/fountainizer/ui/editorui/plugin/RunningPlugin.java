@@ -106,6 +106,7 @@ final class RunningPlugin implements PluginContext {
             try {
                 plugin = provider.get();
                 plugin.start(this);
+                LOG.log(System.Logger.Level.INFO, "The plugin {0} {1} started", info.id(), info.version());
             } catch (Throwable e) {
                 LOG.log(System.Logger.Level.ERROR, "The plugin " + info.id() + " failed to start", e);
                 Platform.runLater(parts::removeAll);

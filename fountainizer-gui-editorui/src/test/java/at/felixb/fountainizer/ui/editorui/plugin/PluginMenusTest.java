@@ -63,7 +63,7 @@ class PluginMenusTest {
         pluginMenus.add(ownMenu, new MenuEntry.Submenu("plugin.sounds.more", "More"));
         pluginMenus.add(new MenuPlace("plugin.sounds.more", true), action("play"));
 
-        assertEquals(List.of("file", "edit", "view", "plugin.sounds.sounds"),
+        assertEquals(List.of("file", "edit", "view", "plugin.sounds.sounds", "help"),
                 menus.bar().stream().map(Menus.BarMenu::id).toList());
         assertEquals(List.of("insert", "[More]"), names(menus.entries("plugin.sounds.sounds")));
         assertEquals(List.of("play"), names(menus.entries("plugin.sounds.more")));
@@ -75,7 +75,7 @@ class PluginMenusTest {
         pluginMenus.add(new MenuPlace("plugin.sounds.sounds", true), new MenuEntry.Submenu("plugin.sounds.more",
                 "More"));
 
-        assertEquals(List.of("file", "edit", "view"), menus.bar().stream().map(Menus.BarMenu::id).toList());
+        assertEquals(List.of("file", "edit", "view", "help"), menus.bar().stream().map(Menus.BarMenu::id).toList());
     }
 
     @Test
