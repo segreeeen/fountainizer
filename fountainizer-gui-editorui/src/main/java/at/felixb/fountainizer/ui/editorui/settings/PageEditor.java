@@ -125,6 +125,19 @@ final class PageEditor {
         }
     }
 
+    /** Where the number of an element stands: in which margin, how far from the text column. */
+    private record NumberFields(ChoiceBox<PageLayout.NumberSide> side, Spinner<Double> gap) {
+
+        PageLayout.NumberPlace place() {
+            return new PageLayout.NumberPlace(side.getValue(), points(gap));
+        }
+
+        void show(PageLayout.NumberPlace place) {
+            side.setValue(place.side());
+            set(gap, place.gap());
+        }
+    }
+
     /** The row of a type of a parser extension: its fields and the button that takes the user's spacing away. */
     private record CustomRow(CustomLineType type, ElementFields fields, Button useDefault) {
     }
@@ -135,6 +148,8 @@ final class PageEditor {
     private final ChoiceBox<Choice> template = new ChoiceBox<>(FXCollections.observableArrayList(Choice.values()));
     private final Map<Side, Spinner<Double>> margins = new EnumMap<>(Side.class);
     private final Map<LineType, ElementFields> elements = new EnumMap<>(LineType.class);
+    /** The places of the numbers of the elements of {@link PageLayout#NUMBERED}. */
+    private final Map<LineType, NumberFields> numbers = new EnumMap<>(LineType.class);
     /** By the ids of the types, in the order they are shown. */
     private final Map<String, CustomRow> customRows = new LinkedHashMap<>();
     /** What the group of the parser extensions and the note below it put into {@link #node}. */
@@ -176,11 +191,17 @@ final class PageEditor {
         row += 2;
 
         Label elementSection = DialogParts.spacedAbove(DialogParts.section(MessageKey.PAGE_ELEMENTS));
-        node.add(elementSection, 0, row++, 6, 1);
+        node.add(elementSection, 0, row++, 8, 1);
         column = 1;
         for (MessageKey heading : COLUMNS) { // it places rows and columns
             node.add(new Label(Messages.get(heading)), column++, row);
         }
+        Label numberHeading = new Label(Messages.get(MessageKey.PAGE_COLUMN_NUMBER));
+        numberHeading.setTooltip(new Tooltip(Messages.get(MessageKey.PAGE_COLUMN_NUMBER_TIP)));
+        node.add(numberHeading, column++, row);
+        Label gapHeading = new Label(Messages.get(MessageKey.PAGE_COLUMN_NUMBER_GAP));
+        gapHeading.setTooltip(new Tooltip(Messages.get(MessageKey.PAGE_COLUMN_NUMBER_GAP_TIP)));
+        node.add(gapHeading, column, row);
         row++;
         for (Element element : ORDER) { // it places rows and columns
             LineType type = element.type();
@@ -191,7 +212,18 @@ final class PageEditor {
             node.add(fields.right(), 2, row);
             node.add(fields.before(), 3, row);
             node.add(fields.after(), 4, row);
-            node.add(fields.alignment(), 5, row++);
+            node.add(fields.alignment(), 5, row);
+            if (PageLayout.NUMBERED.contains(type)) {
+                ChoiceBox<PageLayout.NumberSide> side =
+                        new ChoiceBox<>(FXCollections.observableArrayList(PageLayout.NumberSide.values()));
+                side.setConverter(names(PageEditor::messageKey));
+                side.valueProperty().addListener((observable, oldValue, value) -> valuesChanged());
+                NumberFields number = new NumberFields(side, field());
+                numbers.put(type, number);
+                node.add(number.side(), 6, row);
+                node.add(number.gap(), 7, row);
+            }
+            row++;
         }
         customStart = row;
         showCustomTypes(types(extensions));
@@ -289,6 +321,7 @@ final class PageEditor {
             set(margins.get(Side.LEFT), m.left());
             set(margins.get(Side.RIGHT), m.right());
             elements.forEach((type, fields) -> fields.show(layout.spacing(type)));
+            numbers.forEach((type, fields) -> fields.show(layout.numberPlace(type)));
         } finally {
             filling = false;
         }
@@ -322,6 +355,9 @@ final class PageEditor {
                 points(margins.get(Side.RIGHT)), points(margins.get(Side.BOTTOM)), points(margins.get(Side.LEFT))));
         for (Map.Entry<LineType, ElementFields> entry : elements.entrySet()) { // each step builds on the layout before
             layout = layout.withSpacing(entry.getKey(), entry.getValue().spacing());
+        }
+        for (Map.Entry<LineType, NumberFields> entry : numbers.entrySet()) { // each step builds on the layout before
+            layout = layout.withNumberPlace(entry.getKey(), entry.getValue().place());
         }
         setup = new PageSetup(null, layout);
         filling = true;
@@ -409,6 +445,14 @@ final class PageEditor {
             case LEFT -> MessageKey.PAGE_ALIGN_LEFT;
             case CENTER -> MessageKey.PAGE_ALIGN_CENTER;
             case RIGHT -> MessageKey.PAGE_ALIGN_RIGHT;
+        };
+    }
+
+    private static MessageKey messageKey(PageLayout.NumberSide side) {
+        return switch (side) {
+            case LEFT -> MessageKey.PAGE_NUMBER_LEFT;
+            case RIGHT -> MessageKey.PAGE_NUMBER_RIGHT;
+            case BOTH -> MessageKey.PAGE_NUMBER_BOTH;
         };
     }
 

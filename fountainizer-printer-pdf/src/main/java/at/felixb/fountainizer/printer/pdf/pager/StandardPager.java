@@ -1,8 +1,10 @@
 package at.felixb.fountainizer.printer.pdf.pager;
 
 import at.felixb.fountainizer.core.api.parser.*;
+import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.printer.pdf.content.PdfLineWrapper;
 import at.felixb.fountainizer.printer.pdf.content.Paragraph;
 
@@ -11,6 +13,7 @@ import java.io.IOException;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 
 public class StandardPager extends AbstractPager<Content> {
 	private enum Dual {
@@ -21,8 +24,6 @@ public class StandardPager extends AbstractPager<Content> {
 	protected Dual currentDual = null;
 	/** Whether the line being printed is set in italics as a whole: lyrics are. */
 	private boolean italicLine;
-	/** The space between a scene number and the heading or the text area, in points. */
-	private static final float SCENE_NUMBER_GAP = 24F;
 	protected Float nextY = null;
 	protected Float originalY;
 
@@ -41,6 +42,7 @@ public class StandardPager extends AbstractPager<Content> {
 
 	@Override
 	public void printContent(Content parserContent) throws IOException {
+        LineNumbers numbers = LineNumbers.of(parserContent, controller.options.numbered());
         for (int i = 0; i < parserContent.getLineCount(); i++) {
             Line line = parserContent.get(i);
             if (line.getLineType() == LineType.COMMENT) {
@@ -48,6 +50,9 @@ public class StandardPager extends AbstractPager<Content> {
             }
             PdfLineWrapper pdfLine = new PdfLineWrapper(line, controller.options.pageLayout());
             LinkedList<Paragraph> paragraphs = pdfLine.getParagraphForPDF();
+            if (paragraphs != null && !paragraphs.isEmpty()) {
+                paragraphs.getFirst().setNumber(numbers.of(line).orElse(null));
+            }
             if (paragraphs != null) {
                 for (Paragraph p : paragraphs) {
                     printParagraph(p);
@@ -95,8 +100,8 @@ public class StandardPager extends AbstractPager<Content> {
 		List<StylizedText> lines = p.getLines();
 
 		for (StylizedText rs : lines) {
-			if (rs == lines.getFirst() && p.getSceneNumber() != null) {
-				printSceneNumber(p);
+			if (rs == lines.getFirst() && p.getNumber() != null) {
+				printNumber(p);
 			}
 			setColor(null);
 			if (p.getLinetype() == LineType.CHARACTER && super.controller.options.customCharacterScript()) {
@@ -122,7 +127,8 @@ public class StandardPager extends AbstractPager<Content> {
 			List<? extends StylizedTextPart> formats = rs.getStylizedTextParts();
 			italicLine = p.getLinetype() == LineType.LYRICS;
 			float currentLineWidth = 0f;
-			for (StylizedTextPart rf : formats) {
+			for (StylizedTextPart part : formats) {
+				StylizedTextPart rf = p.getLinetype() == LineType.CHARACTER ? characterStyled(part) : part;
 				if (rf.isUnderline()) { // underline line if underlined
 					printLeftAligned(rf, super.xPos + currentLineWidth + p.getMarginLeft(), super.yPos, true);
 				} else {
@@ -221,17 +227,44 @@ public class StandardPager extends AbstractPager<Content> {
 				y + super.getUnderLineDifference());
 	}
 
+	/** The number of a paragraph beside its first row, where the page layout places the numbers of its type. */
+	private void printNumber(Paragraph p) throws IOException {
+		printBeside(p.getNumber(), controller.options.pageLayout().numberPlace(p.getLinetype()));
+	}
+
 	/**
-	 * The number of a scene beside the first row of its heading, as screenplays print it: in the left margin, ending
-	 * a little before the heading, and in the right margin, beginning a little after the text area.
+	 * {@code number} on the current row in the margins {@code place} names: in the left one ending its gap before the
+	 * text column, in the right one beginning its gap after it.
 	 */
-	private void printSceneNumber(Paragraph p) throws IOException {
-		String number = p.getSceneNumber();
+	private void printBeside(String number, PageLayout.NumberPlace place) throws IOException {
 		float width = getFont().getStringWidth(number) / 1000 * getFontSize();
-		printString(number, getMarginLeft() + p.getMarginLeft() - width - SCENE_NUMBER_GAP, yPos, getFont(),
-				getFontSize(), getColor());
-		printString(number, getMarginLeft() + getPageWidth() + SCENE_NUMBER_GAP, yPos, getFont(), getFontSize(),
-				getColor());
+		if (place.side() != PageLayout.NumberSide.RIGHT) {
+			printString(number, getMarginLeft() - width - place.gap(), yPos, getFont(), getFontSize(), getColor());
+		}
+		if (place.side() != PageLayout.NumberSide.LEFT) {
+			printString(number, getMarginLeft() + getPageWidth() + place.gap(), yPos, getFont(), getFontSize(),
+					getColor());
+		}
+	}
+
+	/** {@code part} of a line over a dialogue, set apart as the options say ({@code Options#characterStyle()}). */
+	private StylizedTextPart characterStyled(StylizedTextPart part) {
+		Set<TextEmphasis> style = controller.options.characterStyle();
+		if (style.isEmpty()) {
+			return part;
+		}
+		return new StyledPart(part, style.contains(TextEmphasis.BOLD), style.contains(TextEmphasis.ITALIC),
+				style.contains(TextEmphasis.UNDERLINE));
+	}
+
+	/** A part of a line with emphasis added to its own. */
+	private record StyledPart(StylizedTextPart part, boolean bold, boolean italic, boolean underline)
+			implements StylizedTextPart {
+		@Override public String getText() { return part.getText(); }
+		@Override public boolean isBold() { return bold || part.isBold(); }
+		@Override public boolean isItalic() { return italic || part.isItalic(); }
+		@Override public boolean isUnderline() { return underline || part.isUnderline(); }
+		@Override public boolean isComment() { return part.isComment(); }
 	}
 
 	private void printTakeNumber(Integer lineNr) throws IOException {
@@ -241,9 +274,7 @@ public class StandardPager extends AbstractPager<Content> {
 				printString(lineNr.toString(), getMarginLeft() + (getPageWidth() / 2) + 30 - nrWidth, yPos, getFont(),
 						getFontSize(), getColor());
 			} else {
-				float nrWidth = getFont().getStringWidth(lineNr.toString()) / 1000 * getFontSize();
-				printString(lineNr.toString(), getMarginLeft() - nrWidth - 10, yPos, getFont(), getFontSize(),
-						getColor());
+				printBeside(lineNr.toString(), controller.options.pageLayout().numberPlace(LineType.CHARACTER));
 			}
 		}
 	}

@@ -31,9 +31,9 @@ class HtmlOptionsTest {
     @Test
     void takeNumbersBeforeTheCharacter() {
         String html = print(options -> options.setPrintTakeNumbers(true));
-        assertTrue(html.contains("<p class=\"character\" data-line=\"3\"><span class=\"take-number\">0</span>WACHE"),
-                html);
-        assertFalse(print(options -> options.setPrintTakeNumbers(false)).contains("take-number\">"));
+        assertTrue(html.contains("<p class=\"character\" data-line=\"3\">"
+                + "<span class=\"line-number\" style=\"right: calc(100% + 32px)\">0</span>WACHE"), html);
+        assertFalse(print(options -> options.setPrintTakeNumbers(false)).contains("line-number\""));
     }
 
     @Test

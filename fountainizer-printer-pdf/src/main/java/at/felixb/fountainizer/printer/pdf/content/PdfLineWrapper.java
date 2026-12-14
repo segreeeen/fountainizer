@@ -50,7 +50,6 @@ public class PdfLineWrapper implements Line {
             }
             LinkedList<Paragraph> linkedList = new LinkedList<>();
             p.setLineTypeNumber(getLineTypeNumber());
-            p.setSceneNumber(this.line.getSceneNumber().orElse(null));
             p.setDualDialogue(isDualDialogue());
             linkedList.add(p);
             return linkedList;

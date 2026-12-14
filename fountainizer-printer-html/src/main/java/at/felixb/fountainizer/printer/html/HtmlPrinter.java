@@ -9,8 +9,10 @@ import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.printer.FilePrinter;
 import at.felixb.fountainizer.core.api.printer.StringPrinter;
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
+import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import j2html.tags.DomContent;
 import j2html.tags.specialized.DivTag;
 import j2html.tags.specialized.PTag;
@@ -25,12 +27,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static j2html.TagCreator.*;
 
 public class HtmlPrinter implements FilePrinter, StringPrinter {
     private HtmlOptions options;
+    /** The numbers beside the lines of the script being printed. */
+    private LineNumbers numbers = LineNumbers.of(List.of(), Set.of());
 
     HtmlPrinter(HtmlOptions options) {
         this.options = options;
@@ -284,6 +291,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      * so the browser does not wrap them again ({@code white-space: pre} in style.css).
      */
     private List<HtmlPages.Element> scriptElements(Content content) {
+        numbers = LineNumbers.of(() -> Stream.iterate(content.getFirst(), Objects::nonNull, Line::getNext).iterator(),
+                options.numbered());
         List<HtmlPages.Element> elements = new ArrayList<>();
         Column page = new Column(contentWidth(), 1);
         for (Line current = content.getFirst(); current != null; current = current.getNext()) {
@@ -326,7 +335,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
             case ACTION -> textElement(current, p(attrs(".action")), LineType.ACTION, HtmlPages.Role.SINGLE, column);
             case TRANSITION -> textElement(current, p(attrs(".transition")), LineType.TRANSITION,
                     HtmlPages.Role.SINGLE, column);
-            case HEADING -> textElement(current, heading(current), LineType.HEADING, HtmlPages.Role.SINGLE,
+            case HEADING -> textElement(current, p(attrs(".heading")), LineType.HEADING, HtmlPages.Role.SINGLE,
                     column);
             case CENTERED -> textElement(current, p(attrs(".centered")), LineType.CENTERED,
                     HtmlPages.Role.SINGLE, column);
@@ -445,15 +454,12 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         return textElement(line, tag, scaled, role, column.width());
     }
 
-    /**
-     * A scene heading; with its number, if it has one, beside its first line on both sides, as the PDF prints it.
-     */
-    private PTag heading(Line line) {
-        PTag tag = p(attrs(".heading"));
-        line.getSceneNumber().ifPresent(number -> tag.with(
-                span(number).withClasses("scene-number", "scene-number-left"),
-                span(number).withClasses("scene-number", "scene-number-right")));
-        return tag;
+    /** The number printed beside {@code line}: a take's, if takes are numbered, or one {@link #numbers} counted. */
+    private Optional<String> numberOf(Line line) {
+        if (line.getLineType() == LineType.CHARACTER) {
+            return options.printTakeNumber() ? Optional.of(String.valueOf(line.getLineTypeNumber())) : Optional.empty();
+        }
+        return numbers.of(line);
     }
 
     /**
@@ -474,6 +480,18 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     private HtmlPages.Element textElement(Line line, PTag tag, PageLayout.Spacing spacing, HtmlPages.Role role,
                                           double available) {
         int width = HtmlPages.charactersIn(available - px(spacing.left()) - px(spacing.right()));
+        // the number in the margins the page layout names for the type, its gap away from the text column
+        numberOf(line).ifPresent(number -> {
+            PageLayout.NumberPlace place = options.pageLayout().numberPlace(line.getLineType());
+            if (place.side() != PageLayout.NumberSide.RIGHT) {
+                tag.with(span(number).withClass("line-number")
+                        .withStyle("right: calc(100% + " + Math.round(px(place.gap()) + px(spacing.left())) + "px)"));
+            }
+            if (place.side() != PageLayout.NumberSide.LEFT) {
+                tag.with(span(number).withClass("line-number")
+                        .withStyle("left: calc(100% + " + Math.round(px(place.gap()) + px(spacing.right())) + "px)"));
+            }
+        });
         // headings and transitions are printed in capitals (CSS text-transform): wrapped as such
         boolean capitals = line.getLineType() == LineType.HEADING || line.getLineType() == LineType.TRANSITION;
         Wrapped text = wrapped(textParts(line), width, capitals);
@@ -603,16 +621,18 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     static final String LINE_NR_ATTRIBUTE = "data-line";
 
     /**
-     * A character line without its text, as the PDF prints it: with its take number in front if {@link Options#printTakeNumber()},
-     * and marked {@code highlighted} if it is the character chosen in {@link Options#getCustomCharacter()}.
+     * A character line without its text, as the PDF prints it: set apart as {@link Options#characterStyle()} says,
+     * and marked {@code highlighted} if it is the character chosen in {@link Options#getCustomCharacter()}. Its take
+     * number comes with the text ({@link #numberOf(Line)}).
      */
     private PTag character(Line line) {
         boolean highlighted = options.customCharacterScript()
                 && speaksCustomCharacter(line.getRichString().getRawText(), options.getCustomCharacter());
-        PTag tag = p(attrs(highlighted ? ".character.highlighted" : ".character"));
-        if (options.printTakeNumber()) {
-            tag.with(span(String.valueOf(line.getLineTypeNumber())).withClass("take-number"));
+        StringBuilder classes = new StringBuilder(highlighted ? ".character.highlighted" : ".character");
+        for (TextEmphasis emphasis : options.characterStyle()) { // as the options say: bold, italic, underlined
+            classes.append(".name-").append(emphasis.name().toLowerCase(Locale.ROOT));
         }
+        PTag tag = p(attrs(classes.toString()));
         return tag; // the text follows, wrapped (textElement)
     }
 

@@ -95,7 +95,7 @@ public final class Exporter {
         if (!sameFiles(outputs).isEmpty()) {
             throw new IllegalArgumentException("Two formats would write " + sameFiles(outputs));
         }
-        ParserResult script = Parsers.create(settings.toPdfOptions()).parse(text);
+        ParserResult script = Parsers.create(settings.toPdfOptions()).parse(settings.scriptOptions().printedText(text));
         List<Path> written = new ArrayList<>();
         List<Failure> failures = new ArrayList<>();
         try {
