@@ -1257,7 +1257,7 @@ im Repository nach der neuesten Datei dieser Art sucht (wie auf der Website):
 | Windows, Installer | Installer (`windows-x64-setup.exe`) |
 | Windows, portabel | portable ZIP (`windows-x64-portable.zip`) |
 | Linux, AppImage | AppImage (`linux-x86_64.AppImage`) |
-| macOS, App | App für den Prozessor des Macs (`mac-arm64.zip` oder `mac-x64.zip`) |
+| macOS, App | App für den Prozessor des Macs: bei einem Release das Disk-Image (`mac-arm64.dmg` oder `mac-x64.dmg`), bei einem Snapshot die ZIP (`mac-arm64.zip` oder `mac-x64.zip`) |
 | ohne Java (Minimal-ZIP) | Minimal-ZIP für das System (`…-minimal.zip`) |
 
 Bei einer Entwicklungsversion ist es derselbe Link mit `prerelease=true`. Ist die Art nicht bekannt, öffnet sich die

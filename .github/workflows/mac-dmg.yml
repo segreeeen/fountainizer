@@ -1,0 +1,93 @@
+# Makes the disk images for macOS of a release, on a Mac with hdiutil, from the zipped apps of that release on Nexus:
+# one for Apple Silicon and one for Intel, each with the app and a link to the folder Applications. They are kept as
+# an artifact of the run. Called by the release, which then uploads them to the release on Nexus as well; started by
+# hand, it only makes them, for a test of a version released before.
+name: Disk images for macOS
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version, with or without the v of its tag
+        type: string
+        required: true
+      upload:
+        description: Whether to upload the disk images to the release on Nexus
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version, such as 1.0.2
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  make:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Make the disk images
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          version="${VERSION#v}"
+          base="https://nx.felixb.at/repository/fountainizer-releases/at/felixb/fountainizer-editor/$version"
+          mkdir dmg
+          for arch in arm64 x64; do
+            name="fountainizer-editor-$version-mac-$arch"
+            rm -rf stage
+            curl -fsSL -o "$name.zip" "$base/$name.zip"
+            mkdir stage
+            ditto -x -k "$name.zip" stage
+            ln -s /Applications stage/Applications
+            # hdiutil fails now and then on the hosted Macs with "Resource busy"; another try succeeds
+            for try in 1 2 3; do
+              hdiutil create -volname "Fountainizer Editor $version" -srcfolder stage -fs HFS+ -format UDZO \
+                -ov "dmg/$name.dmg" && break
+              sleep 10
+            done
+            hdiutil verify "dmg/$name.dmg"
+          done
+          ls -l dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: dmg/*.dmg
+          compression-level: 0 # disk images are compressed already
+          if-no-files-found: error
+
+  upload:
+    needs: make
+    if: inputs.upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: nexus-releases
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: dmg
+      - name: Upload the disk images to the release
+        env:
+          VERSION: ${{ inputs.version }}
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          version="${VERSION#v}"
+          base="https://nx.felixb.at/repository/fountainizer-releases/at/felixb/fountainizer-editor/$version"
+          cd dmg
+          for file in *.dmg; do
+            # a disk image that is there already stays as it is: a job run again uploads only what is missing
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/$file")" = 200 ]; then
+              echo "::notice::$file is there already"; continue
+            fi
+            curl -fsS -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" --upload-file "$file" "$base/$file"
+            for sum in md5 sha1; do
+              printf '%s' "$(openssl dgst -"$sum" -r "$file" | cut -d' ' -f1)" > "$file.$sum"
+              curl -fsS -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" --upload-file "$file.$sum" "$base/$file.$sum"
+            done
+          done

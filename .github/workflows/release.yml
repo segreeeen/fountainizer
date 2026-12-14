@@ -1,7 +1,7 @@
 # Releases the version a tag names: a tag v1.0.2 on a commit whose modules all have version 1.0.2. Builds and tests
-# everything, waits for the approval of a reviewer of the environment nexus-releases and uploads the release; then,
-# approved once more, builds the rpm and the deb, signs the rpm and uploads both to the package sources; and then
-# builds the website anew, for its page of changes.
+# everything and uploads the release, in the environment nexus-releases. Then, side by side, builds the rpm and the
+# deb, signs the rpm and uploads both to the package sources, and makes the disk images for macOS on a Mac and uploads
+# them to the release. At last it builds the website anew, for its page of changes.
 name: Release
 
 on:
@@ -138,8 +138,16 @@ jobs:
               --data-binary "@$files/Fountainizer-Editor-$version-linux-amd64.deb" https://nx.felixb.at/repository/fountainizer-apt/
           fi
 
+  mac-dmg:
+    needs: upload
+    uses: ./.github/workflows/mac-dmg.yml
+    with:
+      version: ${{ github.ref_name }}
+      upload: true
+    secrets: inherit
+
   website:
-    needs: packages
+    needs: [packages, mac-dmg]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

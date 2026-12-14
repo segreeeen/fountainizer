@@ -65,7 +65,7 @@ public record Installation(String kind, Version version, Instant built, String o
 
     /** The same, with the website in {@code language}: German or English. */
     URI download(boolean snapshot, Locale language) {
-        return file().map(file -> URI.create(SEARCH + "&prerelease=" + snapshot
+        return file(snapshot).map(file -> URI.create(SEARCH + "&prerelease=" + snapshot
                         + "&maven.classifier=" + file.classifier() + "&maven.extension=" + file.extension()))
                 .orElse(WEBSITE.resolve((language.getLanguage().equals("de") ? "de/" : "")
                         + (snapshot ? "#snapshot" : "#download")));
@@ -85,8 +85,11 @@ public record Installation(String kind, Version version, Instant built, String o
         });
     }
 
-    /** The classifier and extension of the download of this kind, for this system. */
-    Optional<File> file() {
+    /**
+     * The classifier and extension of the download of this kind, for this system. A release comes for macOS as a disk
+     * image as well; a snapshot only as a zip.
+     */
+    Optional<File> file(boolean snapshot) {
         String mac = arch.toLowerCase(Locale.ROOT).matches("aarch64|arm64") ? "mac-arm64" : "mac-x64";
         String system = os.toLowerCase(Locale.ROOT);
         String platform = system.startsWith("windows") ? "windows-x64"
@@ -96,7 +99,7 @@ public record Installation(String kind, Version version, Instant built, String o
             case "setup" -> new File("windows-x64-setup", "exe");
             case "portable" -> new File("windows-x64-portable", "zip");
             case "appimage" -> new File("linux-x86_64", "AppImage");
-            case "mac" -> new File(mac, "zip");
+            case "mac" -> new File(mac, snapshot ? "zip" : "dmg");
             case "minimal" -> new File(platform + "-minimal", "zip");
             default -> null;
         });
