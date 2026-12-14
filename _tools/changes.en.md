@@ -1,5 +1,23 @@
 # Changes
 
+## 1.0.2 – 13 December 2026
+
+**New**
+
+- **Linux packages:** Fountainizer as rpm for Fedora, RHEL and related systems and as deb for Debian, Ubuntu and
+  related systems, from signed package sources: new versions come with the other system updates. How to set them up
+  is on the [website](https://segreeeen.github.io/fountainizer/#packages).
+- **Autocomplete:** Enter (or a click) takes the name and goes on in the line below it, where the dialogue goes.
+- **Characters suggested:** when Enter begins a new paragraph, after dialogue, a scene heading or in an empty line,
+  the list of the characters opens there by itself. *Settings → General → Editor* switches it off.
+- **Dialogue in place at once:** with the screenplay layout, the line below a character stands where the dialogue
+  goes as soon as the cursor is in it, and the character in its place; nothing moves when you start typing.
+
+**Changed**
+
+- Enter at the end of action makes one line break, as action often goes on in the next line; a second Enter begins
+  the next element.
+
 ## 1.0.1 – 13 December 2026
 
 **New**
