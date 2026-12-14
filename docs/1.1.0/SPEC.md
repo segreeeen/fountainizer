@@ -206,9 +206,10 @@ Im Seitenlayout (4.14 der Editor-Spec) ein neuer Bereich **„Kopfzeile“**:
 
 - Auf macOS kommt das Menü in die **Menüleiste des Systems** oben am Bildschirm
   (`MenuBar.setUseSystemMenuBar(true)`), nicht ins Fenster. Auf Windows und Linux bleibt es im Fenster.
-- Tastenkürzel verwenden auf dem Mac **⌘** statt Strg. Die Menüs nutzen das schon fast überall (`Shortcut+`); die
-  restlichen festen `Ctrl+` werden angepasst, und die Texte in Hinweisen und Einstellungen zeigen das Zeichen des
-  Systems.
+- Tastenkürzel verwenden auf dem Mac **⌘** statt Strg; das tun sie schon (`Shortcut+`). Nur „Namen vervollständigen“
+  bleibt bei ⌃+Leertaste, weil ⌘+Leertaste auf dem Mac die Suche öffnet. Die beiden Texte, die eine Taste nennen
+  (Zoom mit dem Mausrad, „Ein Kürzel braucht …“), nennen auf dem Mac ⌘, ⌥ und ⌃.
+- Auf dem Mac steht kein Symbol der App in der Titelleiste des Fensters, wie bei Mac-Programmen üblich.
 - Das Programm-Menü (das erste, mit dem Namen der App) füllt JavaFX selbst nicht mit „Über“, „Einstellungen“ und
   „Beenden“. Diese Einträge stehen daher wie auf den anderen Systemen in „Hilfe“, „Bearbeiten“ und „Datei“. Ob eine
   kleine Bibliothek (NSMenuFX) das Programm-Menü füllen soll, entscheiden wir nach dem ersten Test auf dem Mac.

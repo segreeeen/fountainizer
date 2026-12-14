@@ -440,7 +440,11 @@ public final class EditorWindow {
         title.textProperty().bind(stage.titleProperty());
         title.getStyleClass().add("window-title");
         HeaderBar.setDragType(title, HeaderDragType.DRAGGABLE_SUBTREE); // with its text, under the mouse
-        HBox left = new HBox(AppIcon.titleBarIcon(), menus);
+        // on macOS the menus sit at the top of the screen, the menus of the window in front, and windows have no icon
+        // in their title bar; elsewhere both are in the window. The menu bar stays in the window on macOS as well,
+        // where it takes no room: JavaFX takes the menus for the screen from it.
+        HBox left = Shortcuts.onMac() ? new HBox(menus) : new HBox(AppIcon.titleBarIcon(), menus);
+        menus.setUseSystemMenuBar(Shortcuts.onMac());
         left.setAlignment(Pos.CENTER_LEFT);
         left.getStyleClass().add("window-header-left");
         HeaderBar header = new HeaderBar(left, title, null);
