@@ -94,11 +94,12 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
     }
 
     /**
-     * Where the number of an element stands: in the margin left of the text column, right of it, or in both, with a
-     * gap between the number and the column.
+     * Where the number of an element stands: in the margin left of the text column, right of it, or in both. On the
+     * left it ends {@code gap} before the column; on the right it stands as the mirror image of that, beginning as far
+     * from the right edge of the paper as a number on the left ends from the left edge.
      *
      * @param side in which margin
-     * @param gap  the space between the number and the text column
+     * @param gap  the space between a number on the left and the text column
      */
     public record NumberPlace(NumberSide side, float gap) {
         public NumberPlace {

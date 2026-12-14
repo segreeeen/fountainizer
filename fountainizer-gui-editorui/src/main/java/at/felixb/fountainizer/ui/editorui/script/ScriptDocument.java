@@ -8,6 +8,7 @@ import at.felixb.fountainizer.plugin.internal.Scope;
 import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.types.CharacterDetails;
 import at.felixb.fountainizer.core.api.types.FountainizerBlock;
+import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.ui.editorui.backup.BackupStore;
 import at.felixb.fountainizer.ui.editorui.common.Icon;
@@ -300,7 +301,7 @@ public final class ScriptDocument {
     /**
      * Gives the characters {@code names} the name {@code to} in the character lines of the script, as one change
      * that can be undone, and moves their details to it: renaming one or merging several into one. The character
-     * the options highlight is renamed too. Undoing the change also gives back the details and the options as they
+     * the options mark is renamed too, keeping its colour. Undoing the change also gives back the details and the options as they
      * were; doing it again moves them again. The running text keeps the names.
      */
     public void renameCharacters(List<String> names, String to) {
@@ -313,8 +314,10 @@ public final class ScriptDocument {
         }
         Map<String, CharacterDetails> moved = after;
         ScriptOptions optionsBefore = options();
-        ScriptOptions optionsAfter = keys.contains(FountainizerBlock.key(optionsBefore.highlight()))
-                ? optionsBefore.withHighlight(to) : optionsBefore;
+        Map<String, Rgb> marks = new LinkedHashMap<>();
+        optionsBefore.marks().forEach((name, colour) ->
+                marks.putIfAbsent(keys.contains(FountainizerBlock.key(name)) ? to : name, colour));
+        ScriptOptions optionsAfter = optionsBefore.withMarks(marks, optionsBefore.scriptPerCharacter());
         view.editor().edit(CharacterRenaming.edits(editorText(), lineTypes(), keys, to),
                 new UndoHook(() -> useDetails(before, optionsBefore), () -> useDetails(moved, optionsAfter)));
         useDetails(moved, optionsAfter);

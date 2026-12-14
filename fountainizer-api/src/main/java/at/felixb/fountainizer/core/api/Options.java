@@ -4,9 +4,13 @@ import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
 import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -25,6 +29,8 @@ public abstract class Options {
 	private boolean customCharacterScript;
 	private SortMode sortCharacters;
 	private String customCharacter;
+	/** The characters marked in print, by name, each with its colour, in the order they were chosen. */
+	private Map<String, Rgb> highlightedCharacters = new LinkedHashMap<>();
 	/** Paper, margins and spacing of the printed pages; Fountainizer on US Letter unless set. */
 	private PageLayout pageLayout = PageLayout.standard();
 	/** What the character page prints of each character besides name and takes, if noted; all unless set. */
@@ -125,6 +131,23 @@ public abstract class Options {
 
 	public void setCustomCharacter(String customCharacter) {
 		this.customCharacter = customCharacter;
+	}
+
+	/**
+	 * The characters whose names over a dialogue are marked in print, each with the colour put behind it, in the order
+	 * they were chosen. If none are set but {@link #customCharacterScript()} with {@link #getCustomCharacter()} names
+	 * one, that one in {@link Rgb#LIGHT_RED}.
+	 */
+	public Map<String, Rgb> highlightedCharacters() {
+		if (highlightedCharacters.isEmpty() && customCharacterScript && customCharacter != null
+				&& !customCharacter.isBlank()) {
+			return Map.of(customCharacter.strip(), Rgb.LIGHT_RED);
+		}
+		return Collections.unmodifiableMap(new LinkedHashMap<>(highlightedCharacters));
+	}
+
+	public void setHighlightedCharacters(Map<String, Rgb> characters) {
+		this.highlightedCharacters = new LinkedHashMap<>(characters);
 	}
 
 	public boolean customCharacterScript() {

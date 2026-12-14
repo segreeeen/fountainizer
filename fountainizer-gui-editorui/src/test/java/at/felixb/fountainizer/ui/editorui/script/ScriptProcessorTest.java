@@ -4,6 +4,7 @@ import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -86,5 +87,13 @@ class ScriptProcessorTest {
         assertEquals(java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.ACTION),
                 processed.options().numbered());
         assertTrue(processed.previewHtml().contains("class=\"line-number\""));
+    }
+
+    @Test
+    void thePreviewMarksNoCharacters() {
+        String file = "INT. A - DAY\n\nJIM\nHi.\n\n/* Fountainizer\nOptions: mark JIM #fff59d\n*/\n";
+        var processed = new ScriptProcessor().process("INT. A - DAY\n\nJIM\nHi.\n", file);
+        assertEquals(java.util.Set.of("JIM"), processed.options().marks().keySet(), "the script keeps them");
+        assertFalse(processed.previewHtml().contains("<mark"), "the preview does not show them");
     }
 }

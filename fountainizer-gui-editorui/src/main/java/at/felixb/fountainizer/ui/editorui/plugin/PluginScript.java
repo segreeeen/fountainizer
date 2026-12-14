@@ -82,7 +82,7 @@ final class PluginScript implements ScriptHandle {
     /** The options as a plugin sees them. */
     static ScriptOptions toPlugin(at.felixb.fountainizer.ui.editorui.print.ScriptOptions options) {
         return new ScriptOptions(options.titlePage(), options.characterPage(), options.sort(), options.takeNumbers(),
-                options.pageNumbers(), Optional.of(options.highlight()).filter(name -> !name.isEmpty()),
+                options.pageNumbers(), options.marks().keySet().stream().findFirst(),
                 options.characterDetails(), options.plugins());
     }
 

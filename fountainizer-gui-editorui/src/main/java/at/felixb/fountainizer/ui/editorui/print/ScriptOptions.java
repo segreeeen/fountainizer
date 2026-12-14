@@ -5,6 +5,7 @@ import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
 import at.felixb.fountainizer.core.api.types.FountainizerBlock;
 import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.ui.editorui.text.BlankLines;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
@@ -26,7 +27,7 @@ import java.util.stream.Stream;
 /**
  * What the print of one script contains: preview and export follow it. Kept in the script itself, in the block at its
  * end ({@link FountainizerBlock}), as the entry {@code Options:} with what differs from the defaults, e.g.
- * {@code Options: no character page, characters by takes, highlight KÖNIG}, and the entry {@code Plugins:} with the
+ * {@code Options: no character page, characters by takes, mark KÖNIG #fff59d}, and the entry {@code Plugins:} with the
  * ids of the plugins whose parser extensions the script uses, apart by spaces. Without the entries, or for words they
  * do not know, the defaults hold.
  * <p>
@@ -38,17 +39,19 @@ import java.util.stream.Stream;
  * @param sort          order of the character index
  * @param takeNumbers   print take numbers next to character lines
  * @param pageNumbers   print page numbers
- * @param highlight     the character whose lines are printed in red; empty for none
+ * @param marks         the characters marked in print, each with its colour, in the order they were chosen
  * @param characterDetails what the character page prints of each character besides name and takes
  * @param plugins       the ids of the plugins whose parser extensions the script uses, sorted; not for printing
  * @param numbered      the kinds of lines numbered besides takes and pages: of {@link LineNumbers#COUNTED}
  * @param characterStyle how the name over a dialogue is set apart
  * @param singleBlankLines print empty lines one after another as one ({@link BlankLines})
+ * @param scriptPerCharacter export one script for each marked character, with only that one marked, instead of one
+ *                           script with all of them
  */
 public record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
-                     boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails,
+                     boolean pageNumbers, Map<String, Rgb> marks, Set<CharacterPageDetail> characterDetails,
                      Set<String> plugins, Set<LineType> numbered, Set<TextEmphasis> characterStyle,
-                     boolean singleBlankLines) {
+                     boolean singleBlankLines, boolean scriptPerCharacter) {
 
     /** The key of the entry on the title page that older versions wrote. */
     public static final String KEY = "Fountainizer";
@@ -66,7 +69,10 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
     private static final String BY_TAKES = "characters by takes";
     private static final String NO_TAKE_NUMBERS = "no take numbers";
     private static final String NO_PAGE_NUMBERS = "no page numbers";
+    /** How older versions named the one character printed in red; read as marked in the first colour. */
     private static final String HIGHLIGHT = "highlight ";
+    private static final String MARK = "mark ";
+    private static final String SCRIPT_PER_CHARACTER = "one script per character";
     private static final String PLUGINS = "plugins ";
     private static final String NUMBERED = "numbered ";
     private static final String NAMES = "character names ";
@@ -78,7 +84,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
 
     public ScriptOptions {
         sort = sort == null ? Options.SortMode.BY_NAME : sort;
-        highlight = highlight == null ? "" : highlight.strip();
+        marks = marks == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(marks));
         characterDetails = characterDetails == null || characterDetails.isEmpty()
                 ? Set.of() : Set.copyOf(EnumSet.copyOf(characterDetails));
         plugins = plugins == null ? Set.of() : Collections.unmodifiableSortedSet(new TreeSet<>(plugins));
@@ -87,12 +93,20 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         characterStyle = characterStyle == null ? Set.of() : Set.copyOf(characterStyle);
     }
 
-    /** Without numbered lines besides takes and pages, plain names and with the empty lines as written. */
+    /**
+     * Without numbered lines besides takes and pages, plain names, the empty lines as written and one script; the
+     * character {@code highlight} marked in the first colour, none if it is empty.
+     */
     public ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
                          boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails,
                          Set<String> plugins) {
-        this(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, characterDetails, plugins,
-                Set.of(), Set.of(), false);
+        this(titlePage, characterPage, sort, takeNumbers, pageNumbers, marked(highlight), characterDetails, plugins,
+                Set.of(), Set.of(), false, false);
+    }
+
+    /** {@code name} marked in the first colour; none if it is empty. */
+    private static Map<String, Rgb> marked(String name) {
+        return name == null || name.isBlank() ? Map.of() : Map.of(name.strip(), MarkColours.PALETTE.getFirst());
     }
 
     private static Map<LineType, String> numberedWords() {
@@ -132,26 +146,31 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
 
     /** These options with those details on the character page. */
     ScriptOptions withCharacterDetails(Set<CharacterPageDetail> details) {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, details,
-                plugins, numbered, characterStyle, singleBlankLines);
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, marks, details,
+                plugins, numbered, characterStyle, singleBlankLines, scriptPerCharacter);
     }
 
-    /** These options highlighting the character {@code name}; empty for none. */
-    public ScriptOptions withHighlight(String name) {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, name, characterDetails,
-                plugins, numbered, characterStyle, singleBlankLines);
+    /** These options marking {@code newMarks}, in one script or one script for each of them. */
+    public ScriptOptions withMarks(Map<String, Rgb> newMarks, boolean perCharacter) {
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, newMarks, characterDetails,
+                plugins, numbered, characterStyle, singleBlankLines, perCharacter);
+    }
+
+    /** These options without marked characters, in one script: what the preview shows. */
+    public ScriptOptions withoutMarks() {
+        return withMarks(Map.of(), false);
     }
 
     /** These options naming {@code newPlugins} as the plugins the script uses. */
     public ScriptOptions withPlugins(Set<String> newPlugins) {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight,
-                characterDetails, newPlugins, numbered, characterStyle, singleBlankLines);
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, marks,
+                characterDetails, newPlugins, numbered, characterStyle, singleBlankLines, scriptPerCharacter);
     }
 
     /** These options with what is numbered, how names are set apart and whether empty lines are joined. */
     public ScriptOptions withPrint(Set<LineType> newNumbered, Set<TextEmphasis> newStyle, boolean joinBlankLines) {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight,
-                characterDetails, plugins, newNumbered, newStyle, joinBlankLines);
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, marks,
+                characterDetails, plugins, newNumbered, newStyle, joinBlankLines, scriptPerCharacter);
     }
 
     /** The text to parse for the print: with its empty lines joined, if chosen. */
@@ -213,7 +232,8 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         Options.SortMode sort = Options.SortMode.BY_NAME;
         boolean takeNumbers = true;
         boolean pageNumbers = true;
-        String highlight = "";
+        Map<String, Rgb> marks = new LinkedHashMap<>();
+        boolean scriptPerCharacter = false;
         Set<CharacterPageDetail> details = EnumSet.allOf(CharacterPageDetail.class);
         Set<String> plugins = new TreeSet<>();
         Set<LineType> numbered = new HashSet<>();
@@ -229,6 +249,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
                 case NO_TAKE_NUMBERS -> takeNumbers = false;
                 case NO_PAGE_NUMBERS -> pageNumbers = false;
                 case SINGLE_BLANK_LINES -> singleBlankLines = true;
+                case SCRIPT_PER_CHARACTER -> scriptPerCharacter = true;
                 default -> {
                     if (lower.startsWith(NUMBERED)) {
                         Set<String> words = Set.of(lower.substring(NUMBERED.length()).split(" "));
@@ -244,8 +265,10 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
                                 style.add(emphasis);
                             }
                         });
+                    } else if (lower.startsWith(MARK)) {
+                        mark(word.substring(MARK.length()).strip(), marks);
                     } else if (lower.startsWith(HIGHLIGHT)) {
-                        highlight = word.substring(HIGHLIGHT.length()).strip(); // the name as written
+                        mark(word.substring(HIGHLIGHT.length()).strip(), marks);
                     } else if (lower.startsWith(PLUGINS)) {
                         Stream.of(word.substring(PLUGINS.length()).split(" ")).filter(id -> !id.isEmpty())
                                 .forEach(plugins::add);
@@ -258,8 +281,29 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
                 }
             }
         }
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, details,
-                plugins, numbered, style, singleBlankLines);
+        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, marks, details,
+                plugins, numbered, style, singleBlankLines, scriptPerCharacter);
+    }
+
+    /**
+     * Adds the character of {@code entry}, "KÖNIG #fff59d", to {@code marks}, with its colour; without one or with one
+     * that cannot be read, with the next free colour ({@link MarkColours#next}). The name is kept as written.
+     */
+    private static void mark(String entry, Map<String, Rgb> marks) {
+        int space = entry.lastIndexOf(' ');
+        String name = entry;
+        Rgb colour = null;
+        if (space > 0 && entry.charAt(space + 1) == '#') {
+            name = entry.substring(0, space).strip();
+            try {
+                colour = Rgb.of(entry.substring(space + 1));
+            } catch (IllegalArgumentException e) {
+                colour = null; // the next free colour
+            }
+        }
+        if (!name.isEmpty()) {
+            marks.put(name, colour != null ? colour : MarkColours.next(marks.values()));
+        }
     }
 
     /** The value of the entry: what differs from the defaults; empty if nothing does. */
@@ -296,8 +340,9 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         Stream.of(CharacterPageDetail.values()).filter(detail -> !characterDetails.contains(detail))
                 .map(detail -> WITHOUT + detail.label(false).toLowerCase(Locale.ROOT))
                 .forEach(parts::add);
-        if (!highlight.isEmpty()) {
-            parts.add(HIGHLIGHT + highlight);
+        marks.forEach((name, colour) -> parts.add(MARK + name + " " + colour.hex()));
+        if (scriptPerCharacter) {
+            parts.add(SCRIPT_PER_CHARACTER);
         }
         if (!plugins.isEmpty()) {
             parts.add(PLUGINS + String.join(" ", plugins));
@@ -317,8 +362,10 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         options.setNumbered(kinds);
         options.setPrintPageNumbers(pageNumbers);
         options.setCharacterStyle(characterStyle);
-        options.setCustomCharacterScript(!highlight.isEmpty());
-        options.setCustomCharacter(highlight.isEmpty() ? null : highlight);
+        options.setHighlightedCharacters(marks);
+        // for formats of plugins that know only one highlighted character: the first one marked
+        options.setCustomCharacterScript(!marks.isEmpty());
+        options.setCustomCharacter(marks.isEmpty() ? null : marks.keySet().iterator().next());
         options.setCharacterPageDetails(characterDetails);
         options.setPageLayout(Theme.pageLayout()); // not an option of the script: the same for all
         return options;

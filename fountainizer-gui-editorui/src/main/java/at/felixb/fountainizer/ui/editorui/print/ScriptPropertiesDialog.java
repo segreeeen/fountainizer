@@ -70,9 +70,7 @@ public final class ScriptPropertiesDialog {
                     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                             .withLocale(Locale.getDefault(Locale.Category.FORMAT))));
         }
-        String highlighted = current.options().highlight();
-        List<String> markable = withHighlighted(characters, highlighted);
-        exportOptions = new ExportOptionsChoice(current.options(), () -> markable);
+        exportOptions = new ExportOptionsChoice(current.options(), () -> characters);
 
         ButtonType ok = new ButtonType(
                 Messages.get(creating ? MessageKey.PROPERTIES_CREATE : MessageKey.PROPERTIES_APPLY),
@@ -121,13 +119,6 @@ public final class ScriptPropertiesDialog {
                     : MessageKey.PROPERTIES_CUSTOM_FIELD, field.extensionId())));
         }
         return label;
-    }
-
-    /** The characters of the script, and the highlighted one even if it does not speak (yet). */
-    static List<String> withHighlighted(List<String> characters, String highlighted) {
-        boolean speaks = characters.stream().anyMatch(name -> name.equalsIgnoreCase(highlighted));
-        return speaks || highlighted.isEmpty() ? characters
-                : Stream.concat(characters.stream(), Stream.of(highlighted)).toList();
     }
 
     private GridPane form() {

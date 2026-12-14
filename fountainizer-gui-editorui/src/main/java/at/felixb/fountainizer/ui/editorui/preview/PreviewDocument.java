@@ -30,9 +30,12 @@ public final class PreviewDocument {
         return previewOptions(ScriptOptions.DEFAULTS);
     }
 
-    /** Options for parsing and printing the preview of a script with these options. */
+    /**
+     * Options for parsing and printing the preview of a script with these options. The preview marks no characters:
+     * which ones a file marks is decided only by the export, one script or one for each character.
+     */
     public static HtmlOptions previewOptions(ScriptOptions scriptOptions) {
-        return scriptOptions.applyTo(new HtmlOptions(false));
+        return scriptOptions.withoutMarks().applyTo(new HtmlOptions(false));
     }
 
     /** The complete page for a script parsed with {@link #previewOptions(ScriptOptions)}. */

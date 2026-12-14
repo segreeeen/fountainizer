@@ -23,10 +23,17 @@ class ExportSettingsTest {
     @Test
     void readBackAsSaved() {
         Path file = directory.resolve("settings.properties");
-        ExportSettings settings = new ExportSettings(false, true, false, true, Options.SortMode.BY_TAKE_COUNT,
-                false, true, "McCLANE", false);
+        ExportSettings settings = ExportSettings.of(false, true, java.util.Set.of("radio/scenes"),
+                ScriptOptions.DEFAULTS, false);
         settings.save(file);
         assertEquals(settings, ExportSettings.load(file));
+    }
+
+    @Test
+    void theOptionsOfTheScriptAreNotRemembered() {
+        Path file = directory.resolve("settings.properties");
+        ExportSettings.of(true, false, ScriptOptions.DEFAULTS.withMarks(java.util.Map.of("ANNA", MarkColours.PALETTE.get(0)), false), true).save(file);
+        assertEquals(ScriptOptions.DEFAULTS, ExportSettings.load(file).scriptOptions());
     }
 
     @Test
@@ -36,7 +43,6 @@ class ExportSettingsTest {
                 ScriptOptions.DEFAULTS, true);
         settings.save(file);
         assertEquals(java.util.Set.of("at.x/fdx", "radio/scenes"), ExportSettings.load(file).formats());
-        assertEquals(settings.formats(), settings.withHighlightCharacter("ANNA").formats());
     }
 
     @Test
@@ -52,10 +58,14 @@ class ExportSettingsTest {
     }
 
     @Test
-    void theHighlightedCharacterReachesThePrinter() {
-        var options = ExportSettings.defaults().withHighlightCharacter("ANNA").toPdfOptions();
-        assertTrue(options.customCharacterScript());
-        assertEquals("ANNA", options.getCustomCharacter());
-        assertFalse(ExportSettings.defaults().toPdfOptions().customCharacterScript());
+    void theMarkedCharactersReachThePrinter() {
+        java.util.Map<String, at.felixb.fountainizer.core.api.types.Rgb> marks = new java.util.LinkedHashMap<>();
+        marks.put("ANNA", MarkColours.PALETTE.get(0));
+        marks.put("BEN", MarkColours.PALETTE.get(1));
+        var options = ExportSettings.of(true, false, ScriptOptions.DEFAULTS.withMarks(marks, false), false)
+                .toPdfOptions();
+        assertEquals(marks, options.highlightedCharacters());
+        assertEquals("ANNA", options.getCustomCharacter(), "the first, for formats that know only one");
+        assertTrue(ExportSettings.defaults().toPdfOptions().highlightedCharacters().isEmpty());
     }
 }

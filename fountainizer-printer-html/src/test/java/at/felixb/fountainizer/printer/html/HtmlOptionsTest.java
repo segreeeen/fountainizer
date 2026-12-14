@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Take numbers, page numbers and the highlighted character, as the PDF prints them. */
+/** Take numbers, page numbers and the marked characters, as the PDF prints them. */
 class HtmlOptionsTest {
 
     private static String print(Consumer<HtmlOptions> setOptions) {
@@ -37,15 +37,25 @@ class HtmlOptionsTest {
     }
 
     @Test
-    void theChosenCharacterIsHighlighted() {
+    void theChosenCharacterIsMarkedInLightRed() {
         String html = print(options -> {
             options.setCustomCharacterScript(true);
             options.setCustomCharacter("könig");
         });
-        assertTrue(html.contains("<p class=\"character highlighted\" data-line=\"0\">"), html);
-        assertTrue(html.contains("<p class=\"character\" data-line=\"3\">"), html);
-        assertFalse(print(options -> options.setCustomCharacter("KÖNIG")).contains("highlighted\" data"),
+        assertTrue(html.contains("<mark style=\"background-color: #ffcdd2\">KÖNIG (V.O.)</mark>"), html);
+        assertFalse(print(options -> options.setCustomCharacter("KÖNIG")).contains("<mark"),
                 "only if highlighting is switched on");
+    }
+
+    @Test
+    void eachMarkedCharacterInItsColour() {
+        String html = print(options -> {
+            java.util.Map<String, at.felixb.fountainizer.core.api.types.Rgb> colours = new java.util.LinkedHashMap<>();
+            colours.put("König", at.felixb.fountainizer.core.api.types.Rgb.of("#fff59d"));
+            options.setHighlightedCharacters(colours);
+        });
+        assertTrue(html.contains("<mark style=\"background-color: #fff59d\">KÖNIG (V.O.)</mark>"), html);
+        assertFalse(html.contains("color: #ff0000"), html);
     }
 
     @Test

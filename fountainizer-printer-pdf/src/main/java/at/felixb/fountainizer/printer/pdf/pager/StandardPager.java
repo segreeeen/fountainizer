@@ -1,9 +1,11 @@
 package at.felixb.fountainizer.printer.pdf.pager;
 
 import at.felixb.fountainizer.core.api.parser.*;
+import at.felixb.fountainizer.core.api.types.CharacterLine;
 import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.printer.pdf.content.PdfLineWrapper;
 import at.felixb.fountainizer.printer.pdf.content.Paragraph;
@@ -13,9 +15,15 @@ import java.io.IOException;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class StandardPager extends AbstractPager<Content> {
+	/** How far the colour behind a marked name reaches beyond its letters, in points. */
+	private static final float MARK_PADDING = 1F;
+
 	private enum Dual {
 		FIRST, SECOND
 	}
@@ -104,11 +112,6 @@ public class StandardPager extends AbstractPager<Content> {
 				printNumber(p);
 			}
 			setColor(null);
-			if (p.getLinetype() == LineType.CHARACTER && super.controller.options.customCharacterScript()) {
-				if (speaksCustomCharacter(p.getRichString().getRawText(), controller.options.getCustomCharacter())) {
-					setColor(Color.RED);
-				}
-			}
 
 			if (p.getLinetype() == LineType.PAGEBREAK) {
 				super.nextPage();
@@ -126,6 +129,9 @@ public class StandardPager extends AbstractPager<Content> {
 
 			List<? extends StylizedTextPart> formats = rs.getStylizedTextParts();
 			italicLine = p.getLinetype() == LineType.LYRICS;
+			if (p.getLinetype() == LineType.CHARACTER) {
+				markNames(formats, super.xPos + p.getMarginLeft());
+			}
 			float currentLineWidth = 0f;
 			for (StylizedTextPart part : formats) {
 				StylizedTextPart rf = p.getLinetype() == LineType.CHARACTER ? characterStyled(part) : part;
@@ -153,22 +159,45 @@ public class StandardPager extends AbstractPager<Content> {
 	}
 
 	/**
-	 * True if the character line ("ROBERT (V.O.)", "ALICE + BOB") contains the chosen character, compared without
-	 * extension and case.
+	 * Puts the colour of each marked character ({@code Options#highlightedCharacters()}) behind its name in the row
+	 * {@code parts} of a line over a dialogue, with its extension, before the text is printed over it. The row begins
+	 * at {@code x}.
 	 */
-	static boolean speaksCustomCharacter(String characterLine, String customCharacter) {
-		if (characterLine == null || customCharacter == null || customCharacter.isBlank()) {
-			return false;
+	private void markNames(List<? extends StylizedTextPart> parts, float x) throws IOException {
+		Map<String, Rgb> colours = controller.options.highlightedCharacters();
+		if (colours.isEmpty()) {
+			return;
 		}
-		String wanted = customCharacter.trim();
-		for (String speaker : characterLine.split("\\+")) {
-			int parPos = speaker.indexOf('(');
-			String name = (parPos > -1 ? speaker.substring(0, parPos) : speaker).trim();
-			if (name.equalsIgnoreCase(wanted)) {
-				return true;
+		List<StylizedTextPart> styled = parts.stream().map(this::characterStyled).toList();
+		String text = styled.stream().map(StylizedTextPart::getText).collect(Collectors.joining());
+		float bottom = getFont().getFontDescriptor().getDescent() / 1000 * getFontSize();
+		float top = getFont().getFontDescriptor().getAscent() / 1000 * getFontSize();
+		for (CharacterLine.Speaker speaker : CharacterLine.speakers(text)) {
+			Optional<Rgb> colour = CharacterLine.colourOf(speaker.name(), colours);
+			if (colour.isEmpty()) {
+				continue;
 			}
+			float from = x + widthUpTo(styled, speaker.start()) - MARK_PADDING;
+			float to = x + widthUpTo(styled, speaker.end()) + MARK_PADDING;
+			stream.setNonStrokingColor(new Color(colour.get().red(), colour.get().green(), colour.get().blue()));
+			stream.addRect(from, yPos + bottom - MARK_PADDING, to - from, top - bottom + 2 * MARK_PADDING);
+			stream.fill();
 		}
-		return false;
+	}
+
+	/** The width of the first {@code length} characters of {@code parts}, each in its own font. */
+	private float widthUpTo(List<StylizedTextPart> parts, int length) throws IOException {
+		float width = 0;
+		int left = length;
+		for (StylizedTextPart part : parts) {
+			if (left <= 0) {
+				break;
+			}
+			String text = part.getText().substring(0, Math.min(left, part.getText().length()));
+			width += PagerUtils.selectFont(this, part, italicLine).getStringWidth(text) / 1000 * getFontSize();
+			left -= text.length();
+		}
+		return width;
 	}
 
 	@Override
@@ -234,7 +263,8 @@ public class StandardPager extends AbstractPager<Content> {
 
 	/**
 	 * {@code number} on the current row in the margins {@code place} names: in the left one ending its gap before the
-	 * text column, in the right one beginning its gap after it.
+	 * text column; in the right one as its mirror image, beginning as far from the right edge of the paper as the left
+	 * one ends from the left edge.
 	 */
 	private void printBeside(String number, PageLayout.NumberPlace place) throws IOException {
 		float width = getFont().getStringWidth(number) / 1000 * getFontSize();
@@ -242,7 +272,7 @@ public class StandardPager extends AbstractPager<Content> {
 			printString(number, getMarginLeft() - width - place.gap(), yPos, getFont(), getFontSize(), getColor());
 		}
 		if (place.side() != PageLayout.NumberSide.LEFT) {
-			printString(number, getMarginLeft() + getPageWidth() + place.gap(), yPos, getFont(), getFontSize(),
+			printString(number, getAbsoluteWidth() - getMarginLeft() + place.gap(), yPos, getFont(), getFontSize(),
 					getColor());
 		}
 	}

@@ -87,7 +87,8 @@ class PdfSceneNumberTest {
         assertEquals(heading.y(), left.y(), 0.5);
         assertEquals(heading.y(), right.y(), 0.5);
         assertTrue(left.x() < heading.x(), runs.toString());
-        assertTrue(right.x() > 612 - INCH, runs.toString());
+        // the mirror image of the left one: 24 pt after where the left margin of 1.5" would end on the right
+        assertEquals(612 - 1.5F * INCH + 24, right.x(), 0.5, runs.toString());
         assertFalse(runs.stream().anyMatch(run -> run.text().contains("#")), runs.toString());
     }
 
@@ -131,7 +132,8 @@ class PdfSceneNumberTest {
         List<Run> actionNumbers = runs.stream().filter(r -> r.text().equals("1") && Math.abs(r.y() - action.y()) < 0.5)
                 .toList();
         assertEquals(1, actionNumbers.size(), runs.toString());
-        assertEquals(612 - INCH + 12, actionNumbers.getFirst().x(), 0.5); // right of the column, 12 pt away
+        // mirrored: as far from the right edge of the paper as one 12 pt left of the column from the left edge
+        assertEquals(612 - 1.5F * INCH + 12, actionNumbers.getFirst().x(), 0.5);
         Run character = run(runs, "JIM", true);
         Run take = runs.stream().filter(r -> Math.abs(r.y() - character.y()) < 0.5 && r.text().matches("\\d+"))
                 .findFirst().orElseThrow(() -> new AssertionError(runs));
