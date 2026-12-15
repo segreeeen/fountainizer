@@ -116,7 +116,9 @@ public final class ScriptView {
         previewArea.setCenter(htmlPreview.node());
 
         editor.onTextChanged(this::show);
-        editor.completeCharacterNames(() -> latest.parsed());
+        editor.completeCharacterNames(() -> latest.parsed(), () -> editor.getText().equals(latestText));
+        editor.suggestTitleKeys(() -> ParserExtensions.shared().titlePageFields().stream()
+                .map(field -> field.field().key()).toList());
         editor.onCursorLineChanged(htmlPreview::followLine);
         // editor and preview scroll together; a click in the preview goes to its line
         editor.onScrolled(line -> {
@@ -307,6 +309,7 @@ public final class ScriptView {
         editor.showLayout(layout);
         editor.showTakeNumbers(takes);
         checkPlugins();
+        editor.scriptParsed();
         parsedListeners.forEach(Runnable::run);
     }
 

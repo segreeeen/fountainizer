@@ -64,6 +64,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
@@ -1357,14 +1358,43 @@ public final class ScriptEditor {
     }
 
     /**
-     * Suggests and completes character names while typing ({@link NameCompletion}).
+     * Suggests and completes character names while typing ({@link NameCompletion}), from a parse that is always the
+     * one of the text as it is now.
      *
      * @param script the parsed current text
      */
     public void completeCharacterNames(Supplier<ParserResult> script) {
+        completeCharacterNames(script, () -> true);
+    }
+
+    /**
+     * Suggests and completes character names while typing ({@link NameCompletion}), from a parse that may lag
+     * behind the text: {@link #scriptParsed} tells when it has caught up.
+     *
+     * @param script    the latest parse of the text
+     * @param parsedNow whether {@code script} is the parse of the text as it is now
+     */
+    public void completeCharacterNames(Supplier<ParserResult> script, BooleanSupplier parsedNow) {
         parsedScript = script;
-        nameCompletion = new NameCompletion(codeArea, script);
+        nameCompletion = new NameCompletion(codeArea, script, parsedNow);
         codeArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> lineKeys(script, event)); // after it: see lineKeys
+    }
+
+    /** Tells that the text as it is now has been parsed: a list of names that waits for it is filled. */
+    public void scriptParsed() {
+        if (nameCompletion != null) {
+            nameCompletion.scriptParsed();
+        }
+    }
+
+    /**
+     * Suggests on the title page also the keys that {@code keys} gives, the keys of the active parser extensions,
+     * after the built-in ones. Only after {@link #completeCharacterNames}.
+     */
+    public void suggestTitleKeys(Supplier<List<String>> keys) {
+        if (nameCompletion != null) {
+            nameCompletion.useExtensionKeys(keys);
+        }
     }
 
     /**
@@ -1516,6 +1546,9 @@ public final class ScriptEditor {
                 if (action == EditorAction.NEW_ELEMENT && atNewParagraph() && nameCompletion != null
                         && Theme.suggestCharactersProperty().get()) {
                     Platform.runLater(nameCompletion::openForNextCharacter); // once the cursor is in the new line
+                } else if (action == EditorAction.NEW_ELEMENT && nameCompletion != null) {
+                    // on the title page Enter starts a new entry: the keys it does not have yet
+                    Platform.runLater(nameCompletion::openForTitleKey);
                 }
             }
             case MOVE_UP, MOVE_DOWN -> {
