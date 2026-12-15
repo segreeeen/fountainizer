@@ -96,7 +96,7 @@ Abschnitt **„Nummern“** in den Export-Einstellungen, mit einem Kästchen je 
 
 | Art | Was | Wo | heute |
 |---|---|---|---|
-| **Seiten** | Seitenzahl | wie heute unten in der Mitte, oder in der Kopfzeile (6) | ja |
+| **Seiten** | Seitenzahl | wie heute unten in der Mitte, oder in Kopf- oder Fußzeile (6) | ja |
 | **Szenen** | Szenennummer | links und rechts neben der Szenenüberschrift, wie im Drehbuch üblich | neu |
 | **Takes** | Take-Nummer | links neben der Figur, wie heute | ja |
 | **Handlung** | Nummer je Absatz der Handlung | links am Rand | neu |
@@ -205,23 +205,36 @@ eine Funktion. Ergebnis der Messung entscheidet, ob wir darüber reden.
 
 **Kein Kern.**
 
-## 6. Kopfzeile (Seiteneinstellungen)
+## 6. Kopf- und Fußzeile (Seiteneinstellungen)
 
-Im Seitenlayout (4.14 der Editor-Spec) ein neuer Bereich **„Kopfzeile“**:
+Im Seitenlayout (4.14 der Editor-Spec) ein neuer Bereich **„Kopf- und Fußzeile“**:
 
-- **Kopfzeile drucken** (Standard aus).
-- **Inhalt:** links der Name des Skripts, rechts die Seitenzahl („Seite 12“ / „Page 12“).
-  - Name des Skripts: der Titel von der Titelseite; ohne Titel der Dateiname ohne Endung.
-  - Ist die Kopfzeile an, steht die Seitenzahl dort und nicht mehr unten.
-- **Linie darüber** und **Linie darunter**: je eine Stärke in Punkt (0 = keine; Standard 0,5 pt), schwarz.
-- **Hintergrund** der Leiste: eine Farbe oder keine (Standard keine), mit dem Farbwähler.
-- Die Leiste sitzt im oberen Rand, über dem Satzspiegel, und nimmt dem Text keinen Platz weg. Ist der obere Rand zu
-  klein für sie, sagt das der Dialog.
-- **Nur auf den Seiten des Skripts,** nicht auf Titelseite und Figurenseite. Das gilt auch, wenn die Seiten nicht
-  nummeriert werden: Dann steht nur der Name darin.
-- Gespeichert wie das übrige Seitenlayout.
+- **Kopf- und Fußzeile drucken** (Standard aus).
+- **Zwei Leisten:** die Kopfzeile im oberen Rand, 12 pt über dem Satzspiegel, und die Fußzeile im unteren Rand,
+  12 pt darunter. Beide sind so breit wie der Satzspiegel, einzeilig (20 pt hoch) und nehmen dem Text keinen Platz
+  weg. Ist ein Rand zu klein für seine Leiste, sagt das der Dialog mit der nötigen Größe in mm.
+- **Je drei Plätze:** links, Mitte, rechts; im Dialog ein Raster aus 2 × 3 Auswahlfeldern (Zeilen „Kopfzeile“ und
+  „Fußzeile“). Jeder Platz hält eines von: –, Titel (ohne Titel der Dateiname), Autor (mehrere durch Komma), Vorlage
+  (`Source:`), Datum (`Draft date:` oder `Date:`), Fassung (`Revision:`), Copyright, Dateiname (ohne Endung),
+  Seitenzahl („Seite 12“ / „Page 12“, nach der Sprache des Systems). Credit, Kontakt und Notizen gibt es nicht (allein
+  sinnlos bzw. mehrzeilig). Markup und Notizen fallen weg. Fehlt eine Angabe im Skript, bleibt der Platz leer.
+- **Standard beim Einschalten:** Kopfzeile links der Titel, rechts die Seitenzahl; Fußzeile leer.
+- **Eine Leiste wird nur gedruckt, wenn einer ihrer Plätze belegt ist.**
+- **Seitenzahl:** Die bisherige Seitenzahl unten in der Mitte entfällt, wenn ein Platz die Seitenzahl zeigt oder die
+  Fußzeile gedruckt wird (sie stünde an derselben Stelle). Ohne nummerierte Seiten bleibt der Platz der Seitenzahl
+  leer.
+- **Zu lange Texte:** Links und rechts bekommen ihren Platz zuerst, die Mitte bleibt zentriert und bekommt den Rest
+  dazwischen. Was nicht passt, wird mit „…“ gekürzt, die Seitenzahl nie. PDF und HTML kürzen gleich.
+- **Linie darüber** und **Linie darunter**: je eine Stärke in Punkt (0 = keine; Standard 0,5 pt), schwarz, für beide
+  Leisten.
+- **Hintergrund** der Leisten: eine Farbe oder keine (Standard keine), mit dem Farbwähler.
+- **Nur auf den Seiten des Skripts,** nicht auf Titelseite und Figurenseite.
+- Gespeichert wie das übrige Seitenlayout (`page.headerFooter*`, `page.header.left` … `page.footer.right`); bleibt
+  beim Wechsel von Vorlage oder Papier und macht die Werte nicht zu „Eigene“.
 
-**Kern:** `PageLayout` (oder `Options`) bekommt die Kopfzeile, PDF und HTML setzen sie.
+**Kern:** `PageLayout.HeaderFooter` (Plätze, Inhalte, Kürzen), PDF und HTML setzen die Leisten;
+`Options.setScriptName` für den Dateinamen; `Content.getTitlePageFields()` gibt alle Angaben der Titelseite nach
+ihrem Schlüssel, auch nicht gedruckte wie `Revision:`.
 
 ## 7. Menü auf dem Mac
 
@@ -357,7 +370,7 @@ Nummer an der Zeile oder Szene), PDF und HTML (Druck). Eine Änderung am Parsen 
 2. Menü „Hilfe“ mit Log, Fehler melden, Über (8)
 3. Menü auf dem Mac (7), mit dem Tester
 4. Szenennummern (10), dann Export: Dialoge Nummerierung und Figuren markieren, Leerzeilen, Figurennamen (3, 4)
-5. Kopfzeile (6)
+5. Kopf- und Fußzeile (6)
 6. Anleitung und Beispielskript (8.2, 8.3)
 7. Auslieferung verkleinern (5): zuletzt, weil sie alles andere mit misst
 

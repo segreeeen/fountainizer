@@ -39,15 +39,15 @@ class ScriptProcessorTest {
         String text = "Title: X\nFountainizer: characters with traits\n\nINT. HOUSE - DAY\n\nJIM\nHello.\n";
         String file = text + "\n/* Fountainizer: Characters\n\nJIM\nTraits: brave, tired\n*/\n";
 
-        String html = processor.process(text, file).previewHtml();
+        String html = processor.process(text, file).previewHtml(null);
 
         assertTrue(html.contains("brave, tired"), html);
-        org.junit.jupiter.api.Assertions.assertFalse(processor.process(text).previewHtml().contains("brave, tired"));
+        org.junit.jupiter.api.Assertions.assertFalse(processor.process(text).previewHtml(null).contains("brave, tired"));
     }
 
     @Test
     void previewAlwaysHasTitlePageAndCharacterPage() {
-        String html = processor.process(SCRIPT).previewHtml();
+        String html = processor.process(SCRIPT).previewHtml(null);
         assertTrue(html.contains("Big Fish"), html);
         assertTrue(html.contains("<h1 class=\"characterpage_heading\">"), html);
         int anna = html.indexOf(">ANNA</strong>");
@@ -56,7 +56,7 @@ class ScriptProcessorTest {
 
     @Test
     void previewLinesCarryTheirEditorLine() {
-        String html = processor.process(SCRIPT).previewHtml();
+        String html = processor.process(SCRIPT).previewHtml(null);
         assertTrue(html.contains("data-line=\"2\">INT. HOUSE - DAY</p>"), html);
         // with its take number in front, as in the PDF
         assertTrue(html.contains("data-line=\"4\"><span class=\"line-number\" style=\"right: calc(100% + 32px)\">1</span>JIM</p>"), html);
@@ -64,7 +64,7 @@ class ScriptProcessorTest {
 
     @Test
     void previewCarriesTheCursorScriptInsideTheBody() {
-        String html = processor.process(SCRIPT).previewHtml();
+        String html = processor.process(SCRIPT).previewHtml(null);
         int followLine = html.indexOf("function fountainizerFollowLine");
         assertTrue(followLine > 0, html);
         assertTrue(followLine < html.lastIndexOf("</body>"), "script must be part of the body");
@@ -74,7 +74,7 @@ class ScriptProcessorTest {
     void emptyText() {
         ScriptProcessor.ProcessedScript processed = processor.process("");
         assertTrue(processed.highlighting().isEmpty());
-        assertTrue(processed.previewHtml().contains("</html>"));
+        assertTrue(processed.previewHtml(null).contains("</html>"));
     }
 
     /** The editor does not show the block at the end of a script; its options count all the same. */
@@ -86,7 +86,7 @@ class ScriptProcessorTest {
         ScriptProcessor.ProcessedScript processed = new ScriptProcessor().process(text, file);
         assertEquals(java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.ACTION),
                 processed.options().numbered());
-        assertTrue(processed.previewHtml().contains("class=\"line-number\""));
+        assertTrue(processed.previewHtml(null).contains("class=\"line-number\""));
     }
 
     @Test
@@ -94,6 +94,6 @@ class ScriptProcessorTest {
         String file = "INT. A - DAY\n\nJIM\nHi.\n\n/* Fountainizer\nOptions: mark JIM #fff59d\n*/\n";
         var processed = new ScriptProcessor().process("INT. A - DAY\n\nJIM\nHi.\n", file);
         assertEquals(java.util.Set.of("JIM"), processed.options().marks().keySet(), "the script keeps them");
-        assertFalse(processed.previewHtml().contains("<mark"), "the preview does not show them");
+        assertFalse(processed.previewHtml(null).contains("<mark"), "the preview does not show them");
     }
 }

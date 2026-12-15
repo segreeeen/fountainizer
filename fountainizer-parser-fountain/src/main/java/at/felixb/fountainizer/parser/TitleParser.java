@@ -125,6 +125,7 @@ public class TitleParser extends Pass<ParserObject> {
         int titleLines = 0;
         LineType currentType = null; // where values of the current key go; null = not printed
         TitlePageField currentCustom = null; // the key of an extension the current key is, if it is one
+        String currentKey = null; // the current key as the parser compares keys
         int currentRank = 0; // where the current key goes in the order of its place
         Map<LineType, Integer> entries = new EnumMap<>(LineType.class); // keys so far, per place
         List<Printed> printed = new ArrayList<>();
@@ -143,6 +144,7 @@ public class TitleParser extends Pass<ParserObject> {
             Matcher m = KEY_VALUE.matcher(text);
             if (m.matches()) {
                 String key = normalize(m.group(1));
+                currentKey = key;
                 currentCustom = customKeys.get(key);
                 currentType = currentCustom != null ? typeOf(currentCustom.place()) : typeOfKey(m.group(1));
                 currentRank = currentCustom != null ? customRanks.get(key) : RANKS.getOrDefault(key, CUSTOM_RANKS);
@@ -161,6 +163,9 @@ public class TitleParser extends Pass<ParserObject> {
             }
             if (currentType != null && !value.isEmpty()) {
                 printed.add(new Printed(currentType, currentRank, line));
+            }
+            if (currentKey != null && !value.isEmpty()) {
+                content.addTitlePageField(currentKey, line);
             }
             if (currentCustom != null && !value.isEmpty()) {
                 content.addCustomTitlePageLine(currentCustom.key(), line);

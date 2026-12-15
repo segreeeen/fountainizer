@@ -748,6 +748,20 @@ public final class ScriptDocument {
         name.set(source != null ? source.title()
                 : file != null ? file.getFileName().toString() : placeholderName(view.parsed(), text));
         tabTitle.setText((text.equals(savedText) ? "" : MODIFIED_MARK) + name.get());
+        view.useScriptName(scriptName());
+    }
+
+    /**
+     * The name of the script in the header of the printed pages where it has no title: the name of its file without
+     * the extension, the title of its source, or none (null) for a script that was never saved.
+     */
+    public String scriptName() {
+        if (file != null) {
+            String fileName = file.getFileName().toString();
+            int dot = fileName.lastIndexOf('.');
+            return dot > 0 ? fileName.substring(0, dot) : fileName;
+        }
+        return source != null ? source.title() : null;
     }
 
     /** The name of a script that was never saved, see {@link PlaceholderName}. */

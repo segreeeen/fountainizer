@@ -42,6 +42,7 @@ final class HtmlPageLayout {
         css.append(String.format(Locale.ROOT, ".page-number { position: absolute; left: 0; right: 0; bottom: %s; "
                 + "text-align: center; font-size: 12pt; line-height: 1; }%n",
                 px(Math.max(0, margins.bottom() - PAGE_NUMBER_BELOW_TEXT))));
+        css.append(bars(layout.headerFooter(), margins));
         // the title page: the title at a third of the page
         css.append(String.format(Locale.ROOT, ".page.titlepage .titlepage_main { margin-top: %s; }%n",
                 px(Math.max(0, layout.paper().height() / 3 - margins.top()))));
@@ -52,6 +53,29 @@ final class HtmlPageLayout {
         css.append(rule("p.lyrics.in-dialogue", layout.spacing(LineType.DIALOGUE)));
         css.append("p.lyrics.song-continues { margin-bottom: 0; }\n");
         return css.toString();
+    }
+
+    /**
+     * Header and footer of the pages of the script, as the PDF prints them: bars as wide as the text column in the
+     * top and the bottom margin, their lines outside them, and their texts at the left, centered and at the right.
+     * The texts come shortened already ({@link PageLayout.HeaderFooter#row}).
+     */
+    private static String bars(PageLayout.HeaderFooter bars, PageLayout.Margins margins) {
+        String background = bars.background() == null ? "transparent" : bars.background().hex();
+        return String.format(Locale.ROOT, ".page-bar { position: absolute; left: %s; right: %s; height: %s; "
+                        + "box-sizing: content-box; border-top: %s solid black; border-bottom: %s solid black; "
+                        + "background: %s; font-size: 12pt; line-height: 1; }%n"
+                        + ".page-header { top: %s; }%n"
+                        + ".page-footer { bottom: %s; }%n"
+                        + ".page-bar span { position: absolute; top: %s; white-space: pre; }%n"
+                        + ".page-bar-left { left: %s; }%n"
+                        + ".page-bar-center { left: 50%%; transform: translateX(-50%%); }%n"
+                        + ".page-bar-right { right: %s; }%n",
+                px(margins.left()), px(margins.right()), px(PageLayout.HeaderFooter.HEIGHT),
+                px(bars.lineAbove()), px(bars.lineBelow()), background,
+                px(margins.top() - bars.space()), px(margins.bottom() - bars.space()),
+                px(PageLayout.HeaderFooter.INSET), px(PageLayout.HeaderFooter.PADDING),
+                px(PageLayout.HeaderFooter.PADDING));
     }
 
     private static String rule(String selector, PageLayout.Spacing spacing) {

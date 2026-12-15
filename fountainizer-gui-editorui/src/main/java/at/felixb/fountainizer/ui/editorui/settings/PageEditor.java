@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.settings;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
@@ -13,15 +14,20 @@ import at.felixb.fountainizer.ui.editorui.settings.PageSetup;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ColorPicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.paint.Color;
 import javafx.util.StringConverter;
 
 import java.util.ArrayList;
@@ -34,7 +40,8 @@ import java.util.function.Function;
 import static at.felixb.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * The tab "Page" of the settings: paper, template, and every margin and spacing in mm.
+ * The tab "Page" of the settings: paper, template, every margin and spacing in mm, and header and footer of the
+ * pages.
  * <ul>
  *   <li>Choosing a template fills in its values; choosing other paper lays the template out for it anew.</li>
  *   <li>Changing a value makes the values the user's own ("Own"); other paper keeps them.</li>
@@ -42,6 +49,8 @@ import static at.felixb.fountainizer.ui.editorui.common.DialogParts.GAP;
  *       hidden if there are none. Each shows the spacing that counts: the user's, else the default of the type, else
  *       that of action. Changing a value gives the type a spacing of the user's; "Default" takes it away again.
  *       These spacings do not make the values "Own", and they stay when the template or the paper changes.</li>
+ *   <li>Header and footer do not make the values "Own" either and stay when the template or the paper changes. A
+ *       note below them says when the top or the bottom margin is too small for them.</li>
  * </ul>
  * Nothing is used before the dialog is confirmed: the result is {@link #pageSetup()}. The group of the parser
  * extensions follows them while the dialog is open, until {@link #close()}.
@@ -51,6 +60,8 @@ final class PageEditor {
     private static final double FIELD_WIDTH = 85;
     private static final double MAX_MM = 300;
     private static final double STEP_MM = 0.5;
+    private static final double MAX_LINE_PT = 10;
+    private static final double STEP_LINE_PT = 0.25;
     private static final List<Side> SIDES = List.of(Side.TOP, Side.BOTTOM, Side.LEFT, Side.RIGHT);
     /** In the order of a script, not of {@link LineType}. */
     private static final List<Element> ORDER = List.of(
@@ -138,6 +149,35 @@ final class PageEditor {
         }
     }
 
+    /** A choice for a place of header or footer: what it holds, or nothing (null). */
+    private record HeaderChoice(PageLayout.HeaderFooter.Field field) {
+
+        static List<HeaderChoice> all() {
+            List<HeaderChoice> all = new ArrayList<>();
+            all.add(new HeaderChoice(null));
+            for (PageLayout.HeaderFooter.Field field : PageLayout.HeaderFooter.Field.values()) {
+                all.add(new HeaderChoice(field));
+            }
+            return all;
+        }
+
+        MessageKey messageKey() {
+            if (field == null) {
+                return MessageKey.PAGE_HEADER_EMPTY;
+            }
+            return switch (field) {
+                case TITLE -> MessageKey.PAGE_HEADER_TITLE;
+                case AUTHOR -> MessageKey.PAGE_HEADER_AUTHOR;
+                case SOURCE -> MessageKey.PAGE_HEADER_SOURCE;
+                case DRAFT_DATE -> MessageKey.PAGE_HEADER_DRAFT_DATE;
+                case REVISION -> MessageKey.PAGE_HEADER_REVISION;
+                case COPYRIGHT -> MessageKey.PAGE_HEADER_COPYRIGHT;
+                case FILE_NAME -> MessageKey.PAGE_HEADER_FILE_NAME;
+                case PAGE_NUMBER -> MessageKey.PAGE_HEADER_PAGE_NUMBER;
+            };
+        }
+    }
+
     /** The row of a type of a parser extension: its fields and the button that takes the user's spacing away. */
     private record CustomRow(CustomLineType type, ElementFields fields, Button useDefault) {
     }
@@ -150,6 +190,16 @@ final class PageEditor {
     private final Map<LineType, ElementFields> elements = new EnumMap<>(LineType.class);
     /** The places of the numbers of the elements of {@link PageLayout#NUMBERED}. */
     private final Map<LineType, NumberFields> numbers = new EnumMap<>(LineType.class);
+    private final CheckBox headerPrinted = new CheckBox(Messages.get(MessageKey.PAGE_HEADER_PRINT));
+    private final Spinner<Double> headerLineAbove = field(this::headerChanged, MAX_LINE_PT, STEP_LINE_PT);
+    private final Spinner<Double> headerLineBelow = field(this::headerChanged, MAX_LINE_PT, STEP_LINE_PT);
+    private final CheckBox headerBackground = new CheckBox(Messages.get(MessageKey.PAGE_HEADER_BACKGROUND_COLOUR));
+    private final ColorPicker headerColour = new ColorPicker(Color.web("#e0e0e0"));
+    /** Says when the top or the bottom margin is too small for header or footer; hidden otherwise. */
+    private final Label headerTooHigh = new Label();
+    /** What each place of header and footer holds. */
+    private final Map<PageLayout.HeaderFooter.Place, ChoiceBox<HeaderChoice>> headerPlaces =
+            new EnumMap<>(PageLayout.HeaderFooter.Place.class);
     /** By the ids of the types, in the order they are shown. */
     private final Map<String, CustomRow> customRows = new LinkedHashMap<>();
     /** What the group of the parser extensions and the note below it put into {@link #node}. */
@@ -189,6 +239,7 @@ final class PageEditor {
             node.add(field, column++, row + 1);
         }
         row += 2;
+        row = addHeader(row);
 
         Label elementSection = DialogParts.spacedAbove(DialogParts.section(MessageKey.PAGE_ELEMENTS));
         node.add(elementSection, 0, row++, 8, 1);
@@ -244,6 +295,54 @@ final class PageEditor {
                     : setup.withTemplate(choice.template());
             fill();
         });
+    }
+
+    /** Puts the group of header and footer into {@link #node} from {@code row} on; gives the row below it. */
+    private int addHeader(int row) {
+        node.add(DialogParts.spacedAbove(DialogParts.section(MessageKey.PAGE_HEADER)), 0, row++, 6, 1);
+        headerPrinted.setMnemonicParsing(false);
+        node.add(headerPrinted, 1, row++, 6, 1);
+        node.add(new Label(Messages.get(MessageKey.PAGE_HEADER_LINE_ABOVE)), 1, row);
+        node.add(new Label(Messages.get(MessageKey.PAGE_HEADER_LINE_BELOW)), 2, row);
+        node.add(new Label(Messages.get(MessageKey.PAGE_HEADER_BACKGROUND)), 3, row);
+        node.add(headerLineAbove, 1, row + 1);
+        node.add(headerLineBelow, 2, row + 1);
+        headerColour.getStyleClass().add(ColorPicker.STYLE_CLASS_BUTTON);
+        headerColour.setStyle("-fx-color-label-visible: false;");
+        HBox background = new HBox(GAP, headerBackground, headerColour);
+        background.setAlignment(Pos.CENTER_LEFT);
+        node.add(background, 3, row + 1, 3, 1);
+        row += 2;
+        node.add(headerPlaces(), 1, row++, 6, 1);
+        headerTooHigh.getStyleClass().add("install-warning");
+        headerTooHigh.setWrapText(true);
+        headerTooHigh.managedProperty().bind(headerTooHigh.visibleProperty());
+        node.add(headerTooHigh, 1, row++, 6, 1);
+        headerPrinted.selectedProperty().addListener((observable, before, selected) -> headerChanged());
+        headerBackground.selectedProperty().addListener((observable, before, selected) -> headerChanged());
+        headerColour.valueProperty().addListener((observable, before, colour) -> headerChanged());
+        return row;
+    }
+
+    /** The places of header and footer, three each, each a choice of what it holds. */
+    private GridPane headerPlaces() {
+        GridPane places = new GridPane();
+        places.setHgap(GAP);
+        places.setVgap(GAP);
+        places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_CONTENT)), 0, 0);
+        places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_LEFT)), 1, 0);
+        places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_CENTER)), 2, 0);
+        places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_RIGHT)), 3, 0);
+        places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_BAR_HEADER)), 0, 1);
+        places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_BAR_FOOTER)), 0, 2);
+        for (PageLayout.HeaderFooter.Place place : PageLayout.HeaderFooter.Place.values()) {
+            ChoiceBox<HeaderChoice> choice = new ChoiceBox<>(FXCollections.observableArrayList(HeaderChoice.all()));
+            choice.setConverter(names(HeaderChoice::messageKey));
+            choice.valueProperty().addListener((observable, before, value) -> headerChanged());
+            headerPlaces.put(place, choice);
+            places.add(choice, place.column() + 1, place.bar().ordinal() + 1);
+        }
+        return places;
     }
 
     Node node() {
@@ -322,10 +421,68 @@ final class PageEditor {
             set(margins.get(Side.RIGHT), m.right());
             elements.forEach((type, fields) -> fields.show(layout.spacing(type)));
             numbers.forEach((type, fields) -> fields.show(layout.numberPlace(type)));
+            PageLayout.HeaderFooter header = layout.headerFooter();
+            headerPrinted.setSelected(header.printed());
+            headerLineAbove.getValueFactory().setValue((double) header.lineAbove());
+            headerLineBelow.getValueFactory().setValue((double) header.lineBelow());
+            headerBackground.setSelected(header.background() != null);
+            if (header.background() != null) {
+                Rgb rgb = header.background();
+                headerColour.setValue(Color.rgb(rgb.red(), rgb.green(), rgb.blue()));
+            }
+            headerPlaces.forEach((place, choice) -> choice.setValue(new HeaderChoice(header.fields().get(place))));
         } finally {
             filling = false;
         }
         fillCustomTypes();
+        showHeaderState();
+    }
+
+    /** A value of header and footer was changed by the user; the template stays. */
+    private void headerChanged() {
+        if (filling) {
+            return;
+        }
+        Color colour = headerColour.getValue();
+        Rgb background = !headerBackground.isSelected() || colour == null ? null
+                : new Rgb((int) Math.round(colour.getRed() * 255), (int) Math.round(colour.getGreen() * 255),
+                (int) Math.round(colour.getBlue() * 255));
+        Map<PageLayout.HeaderFooter.Place, PageLayout.HeaderFooter.Field> fields =
+                new EnumMap<>(PageLayout.HeaderFooter.Place.class);
+        headerPlaces.forEach((place, choice) -> {
+            if (choice.getValue() != null && choice.getValue().field() != null) {
+                fields.put(place, choice.getValue().field());
+            }
+        });
+        setup = setup.withHeaderFooter(new PageLayout.HeaderFooter(headerPrinted.isSelected(),
+                headerLineAbove.getValue().floatValue(), headerLineBelow.getValue().floatValue(), background, fields));
+        showHeaderState();
+    }
+
+    /**
+     * Enables the fields and places of header and footer only while they are printed, the colour only with a
+     * background, and shows the note when the top margin is too small for the header or the bottom margin for the
+     * footer.
+     */
+    private void showHeaderState() {
+        PageLayout layout = setup.layout();
+        boolean printed = layout.headerFooter().printed();
+        headerLineAbove.setDisable(!printed);
+        headerLineBelow.setDisable(!printed);
+        headerBackground.setDisable(!printed);
+        headerColour.setDisable(!printed || !headerBackground.isSelected());
+        headerPlaces.values().forEach(choice -> choice.setDisable(!printed));
+        String needed = String.format(Messages.locale(), "%.1f",
+                Math.ceil(PageSetup.toMm(layout.headerFooter().space()) * 10) / 10);
+        List<String> notes = new ArrayList<>();
+        if (layout.headerTooHigh()) {
+            notes.add(Messages.get(MessageKey.PAGE_HEADER_TOO_HIGH, needed));
+        }
+        if (layout.footerTooHigh()) {
+            notes.add(Messages.get(MessageKey.PAGE_FOOTER_TOO_HIGH, needed));
+        }
+        headerTooHigh.setVisible(!notes.isEmpty());
+        headerTooHigh.setText(String.join("\n", notes));
     }
 
     /**
@@ -366,6 +523,7 @@ final class PageEditor {
         } finally {
             filling = false;
         }
+        showHeaderState(); // the top or the bottom margin may have changed
         // a type without a spacing of its own may be spaced as action
         fillCustomTypes();
     }
@@ -400,8 +558,12 @@ final class PageEditor {
     }
 
     private Spinner<Double> field(Runnable changed) {
-        Spinner<Double> field = new Spinner<>(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, MAX_MM, 0,
-                STEP_MM));
+        return field(changed, MAX_MM, STEP_MM);
+    }
+
+    /** A field for a value from 0 to {@code max}; {@code changed} is called when the user changes it. */
+    private Spinner<Double> field(Runnable changed, double max, double step) {
+        Spinner<Double> field = new Spinner<>(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, max, 0, step));
         field.setEditable(true);
         field.setPrefWidth(FIELD_WIDTH);
         field.valueProperty().addListener((observable, oldValue, value) -> changed.run());
@@ -412,7 +574,7 @@ final class PageEditor {
             }
             try {
                 Double typed = field.getValueFactory().getConverter().fromString(text);
-                if (typed != null && typed >= 0 && typed <= MAX_MM) {
+                if (typed != null && typed >= 0 && typed <= max) {
                     field.getValueFactory().setValue(typed);
                 }
             } catch (RuntimeException e) {

@@ -54,4 +54,53 @@ class PageLayoutTest {
         assertThrows(IllegalArgumentException.class, () -> changed.withSpacing(LineType.EMPTY,
                 new PageLayout.Spacing(0, 0, 0, 0, PageLayout.Alignment.LEFT)));
     }
+
+    @Test
+    void headerAndFooterAreOffUnlessSetAndStayWithOtherChanges() {
+        assertEquals(PageLayout.HeaderFooter.NONE, PageLayout.standard().headerFooter());
+        PageLayout.HeaderFooter header = new PageLayout.HeaderFooter(true, 1, 0, new Rgb(1, 2, 3),
+                java.util.Map.of(PageLayout.HeaderFooter.Place.FOOTER_CENTER, PageLayout.HeaderFooter.Field.AUTHOR));
+        PageLayout layout = PageLayout.standard().withHeaderFooter(header)
+                .withPaper(PageLayout.Paper.A4)
+                .withMargins(new PageLayout.Margins(70, 40, 80, 80))
+                .withSpacing(LineType.ACTION, new PageLayout.Spacing(1, 1, 1, 1, PageLayout.Alignment.LEFT))
+                .withNumberPlace(LineType.ACTION, new PageLayout.NumberPlace(PageLayout.NumberSide.RIGHT, 5))
+                .withCustomSpacing("x", new PageLayout.Spacing(0, 0, 0, 0, PageLayout.Alignment.LEFT));
+        assertEquals(header, layout.headerFooter());
+    }
+
+    @Test
+    void headerAndFooterNeedRoomInTheirMargins() {
+        PageLayout.HeaderFooter header = PageLayout.HeaderFooter.NONE.withPrinted(true);
+        assertEquals(0.5F + 20 + 0.5F + PageLayout.HeaderFooter.GAP, header.space(), 0.001);
+        PageLayout layout = PageLayout.standard().withHeaderFooter(header);
+        assertEquals(false, layout.headerTooHigh(), "60 pt are enough");
+        PageLayout.Margins m = layout.margins();
+        PageLayout small = layout.withMargins(new PageLayout.Margins(header.space() - 1, m.right(),
+                header.space() - 1, m.left()));
+        assertEquals(true, small.headerTooHigh());
+        assertEquals(false, small.footerTooHigh(), "the footer is empty: it is not printed");
+        PageLayout withFooter = small.withHeaderFooter(header.withFields(java.util.Map.of(
+                PageLayout.HeaderFooter.Place.FOOTER_CENTER, PageLayout.HeaderFooter.Field.PAGE_NUMBER)));
+        assertEquals(true, withFooter.footerTooHigh());
+        assertEquals(false, withFooter.headerTooHigh(), "the header is empty: it is not printed");
+        assertEquals(false, small.withHeaderFooter(PageLayout.HeaderFooter.NONE).headerTooHigh(),
+                "only if it is printed");
+        assertThrows(IllegalArgumentException.class, () -> new PageLayout.HeaderFooter(true, -1, 0, null, null));
+    }
+
+    @Test
+    void aBarIsPrintedOnlyIfOneOfItsPlacesIsUsed() {
+        PageLayout.HeaderFooter bars = PageLayout.HeaderFooter.NONE.withPrinted(true);
+        assertEquals(true, bars.prints(PageLayout.HeaderFooter.Bar.HEADER));
+        assertEquals(false, bars.prints(PageLayout.HeaderFooter.Bar.FOOTER));
+        assertEquals(true, bars.replacesPageNumber(), "the header holds it");
+        PageLayout.HeaderFooter titleOnly = bars.withFields(java.util.Map.of(
+                PageLayout.HeaderFooter.Place.HEADER_LEFT, PageLayout.HeaderFooter.Field.TITLE));
+        assertEquals(false, titleOnly.replacesPageNumber(), "the page number stays below the text");
+        PageLayout.HeaderFooter footerWithoutNumber = bars.withFields(java.util.Map.of(
+                PageLayout.HeaderFooter.Place.FOOTER_LEFT, PageLayout.HeaderFooter.Field.AUTHOR));
+        assertEquals(true, footerWithoutNumber.replacesPageNumber(), "the footer stands where it would be");
+        assertEquals(false, PageLayout.HeaderFooter.NONE.replacesPageNumber(), "off");
+    }
 }
