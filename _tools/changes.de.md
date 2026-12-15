@@ -1,5 +1,40 @@
 # Änderungen
 
+## 1.1.0 – 15. Dezember 2026
+
+**Neu**
+
+- **Kopf- und Fußzeile:** Unter *Einstellungen → Seite* je drei Plätze (links, Mitte, rechts) für Titel, Autor,
+  Vorlage, Datum, Fassung, Copyright, Dateiname oder Seitenzahl, mit Linien und Hintergrund nach Wahl. Zu lange Texte
+  werden mit „…“ gekürzt. Kopf- und Fußzeile stehen nur auf den Seiten des Skripts.
+- **Figuren markieren:** Beim Export die Namen einer oder mehrerer Figuren in eigener Farbe hinterlegt, alle in einem
+  Skript oder ein Skript je Figur („name (FIGUR).pdf“).
+- **Export-Einstellungen:** ein eigener Dialog, aus dem Export, den Skript-Eigenschaften und „Neues Skript“. Nummern
+  für Szenen, Handlung, Übergänge, zentrierten Text und Lyrics, ihr Platz und Abstand je Element unter
+  *Einstellungen → Seite*; Figurennamen fett, kursiv oder unterstrichen; mehrfache Leerzeilen beim Export
+  zusammenfassen. Die Vorschau beachtet die Optionen des Skripts.
+- **Szenennummern:** `#12A#` am Ende einer Szenenüberschrift wird erkannt und links und rechts im Rand gedruckt; im
+  Editor grau, in der Szenenliste mit den gezählten Nummern. „Szenennummern festschreiben“ schreibt sie ins Skript.
+- **Menü Hilfe:** die Fountainizer-Anleitung (F1), auch ohne Internet, mit den eingestellten Tastenkürzeln; ein
+  Beispielskript mit allen Elementen von Fountain; Was ist neu, Fehler melden, Log-Ordner, Nach Updates suchen und
+  Über. Unerwartete Fehler landen in einer Log-Datei und als Hinweis im Fenster.
+- **Titelseite:** Enter am Ende einer Zeile schlägt die fehlenden Schlüssel vor (Title, Credit, Author …, danach die
+  der Plugins); ein zweites Enter beendet die Titelseite.
+- **`\*` und `\_`** heben eine Hervorhebung auf.
+- **macOS:** das Menü in der Menüleiste des Systems, Texte mit ⌘, ⌥ und ⌃; Fountainizer auch als Disk-Image.
+
+**Geändert**
+
+- Die Figurenliste öffnet sofort und füllt sich, sobald der Text gelesen ist; sie folgt dem Cursor, wenn der Text
+  scrollt.
+- Der Scrollbalken steht in der Akzentfarbe, solange er gezogen wird.
+
+**Behoben**
+
+- Lyrics sind in PDF, HTML und Vorschau kursiv.
+- Dual Dialogue steht im HTML nebeneinander.
+- Der Hinweis auf eine neue Version bricht seinen Text um, statt ihn abzuschneiden.
+
 ## 1.0.2 – 13. Dezember 2026
 
 **Neu**

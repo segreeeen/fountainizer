@@ -1,5 +1,40 @@
 # Changes
 
+## 1.1.0 – 15 December 2026
+
+**New**
+
+- **Header and footer:** in *Settings → Page*, three places each (left, center, right) for title, author, source,
+  date, revision, copyright, file name or page number, with lines and background as you like. Texts too long are cut
+  with "…". Header and footer stand only on the pages of the script.
+- **Mark characters:** on export, the names of one or more characters with a colour of their own behind them, all in
+  one script or one script per character ("name (CHARACTER).pdf").
+- **Export settings:** a dialog of their own, from the export, the script properties and "New script". Numbers for
+  scenes, action, transitions, centered text and lyrics, their place and gap per element in *Settings → Page*;
+  character names bold, italic or underlined; several blank lines made one on export. The preview follows the
+  options of the script.
+- **Scene numbers:** `#12A#` at the end of a scene heading is recognized and printed in the left and right margin;
+  grey in the editor, with the counted numbers in the scene list. "Fix scene numbers" writes them into the script.
+- **Help menu:** the Fountainizer guide (F1), also without internet, with your shortcuts; a sample script with every
+  element of Fountain; What's new, Report a problem, Open log folder, Check for updates and About. Unexpected errors go to
+  a log file and show as a notice in the window.
+- **Title page:** Enter at the end of a line suggests the keys still missing (Title, Credit, Author …, then those of
+  plugins); a second Enter ends the title page.
+- **`\*` and `\_`** cancel emphasis.
+- **macOS:** the menu in the menu bar of the system, texts with ⌘, ⌥ and ⌃; Fountainizer also as a disk image.
+
+**Changed**
+
+- The list of characters opens at once and fills as soon as the text is read; it follows the cursor when the text
+  scrolls.
+- The scroll bar takes the accent colour while it is dragged.
+
+**Fixed**
+
+- Lyrics are italic in PDF, HTML and the preview.
+- Dual dialogue stands side by side in HTML.
+- The notice of a new version wraps its text instead of cutting it off.
+
 ## 1.0.2 – 13 December 2026
 
 **New**
