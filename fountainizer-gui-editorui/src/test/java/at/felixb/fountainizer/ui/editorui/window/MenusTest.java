@@ -92,7 +92,7 @@ class MenusTest {
                 names(builtIn, Menus.EDIT));
         assertEquals(List.of("toolbar", "search", "preview", "details", "-", "resetLayout"),
                 names(builtIn, Menus.VIEW));
-        assertEquals(List.of("whatsNew", "-", "reportProblem", "logFolder", "-", "checkUpdates", "about"),
+        assertEquals(List.of("guide", "example", "whatsNew", "-", "reportProblem", "logFolder", "-", "checkUpdates", "about"),
                 names(builtIn, Menus.HELP));
     }
 

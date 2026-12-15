@@ -34,7 +34,9 @@ import at.felixb.fountainizer.ui.editorui.theme.Theme;
 import at.felixb.fountainizer.ui.editorui.update.Installation;
 import at.felixb.fountainizer.ui.editorui.update.UpdateNotice;
 import at.felixb.fountainizer.ui.editorui.help.Environment;
+import at.felixb.fountainizer.ui.editorui.help.GuideWindow;
 import at.felixb.fountainizer.ui.editorui.help.HelpDialogs;
+import at.felixb.fountainizer.ui.editorui.help.HelpPages;
 import at.felixb.fountainizer.ui.editorui.log.EditorLog;
 import at.felixb.fountainizer.ui.editorui.plugin.InstalledPlugin;
 import javafx.application.Platform;
@@ -150,6 +152,21 @@ public final class Workspace {
                 .map(info -> info.id() + " " + info.version())
                 .toList();
         return Environment.current(Installation.current(), Messages.locale(), running);
+    }
+
+    /** The guide, in the language of the editor, with the shortcuts as they are set now. */
+    void showGuide() {
+        GuideWindow.show(Messages.locale(), Shortcuts.current(), this::showAddress);
+    }
+
+    /**
+     * The example script, in the language of the editor, in a new tab that has no file. It counts as unchanged as
+     * long as nobody edits it; the empty script of the start makes way for it.
+     */
+    void openExample(EditorWindow window) {
+        ScriptDocument document = newDocument();
+        window.addReplacingUnused(document);
+        document.showExample(HelpPages.example(Messages.locale()));
     }
 
     /** The page of changes on the website, in the language of the editor. */

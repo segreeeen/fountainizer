@@ -505,6 +505,19 @@ public final class ScriptDocument {
         updateName();
     }
 
+    /**
+     * Shows a text that comes with the editor, such as the example script, in a script without a file. It is no
+     * change: the script counts as unchanged and is not backed up, as long as nobody edits it. Saving asks for a
+     * file.
+     */
+    public void showExample(String text) {
+        view.setText(takeBlock(text));
+        this.savedText = text();
+        editsSinceBackup = 0;
+        editsSinceVersion = 0;
+        updateName();
+    }
+
     /** Shows the text of a file that was just read. */
     public void load(Path file, String text) {
         this.file = file;

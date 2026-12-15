@@ -76,6 +76,10 @@ public enum EditorAction implements Command {
     DETAILS(Group.VIEW, null, MessageKey.MENU_VIEW_DETAILS),
     RESET_LAYOUT(Group.VIEW, null, MessageKey.MENU_VIEW_RESET_LAYOUT),
 
+    /** The guide in a window of its own. */
+    GUIDE(Group.HELP, "F1", MessageKey.MENU_HELP_GUIDE),
+    /** The example script in a new tab. */
+    EXAMPLE(Group.HELP, null, MessageKey.MENU_HELP_EXAMPLE),
     WHATS_NEW(Group.HELP, null, MessageKey.MENU_HELP_WHATS_NEW),
     REPORT_PROBLEM(Group.HELP, null, MessageKey.MENU_HELP_REPORT),
     LOG_FOLDER(Group.HELP, null, MessageKey.MENU_HELP_LOG_FOLDER),

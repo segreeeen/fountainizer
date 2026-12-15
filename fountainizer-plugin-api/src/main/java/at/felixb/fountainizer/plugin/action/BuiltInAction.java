@@ -75,6 +75,10 @@ public enum BuiltInAction {
     DETAILS,
     /** Puts the panes and bars back where they were at first. */
     RESET_LAYOUT,
+    /** Opens the guide of the editor in a window of its own. */
+    GUIDE,
+    /** Opens the example script in a new tab. */
+    EXAMPLE,
     /** Opens the page of changes of the editor on its website. */
     WHATS_NEW,
     /** The dialog that helps to report a problem, with the log. */

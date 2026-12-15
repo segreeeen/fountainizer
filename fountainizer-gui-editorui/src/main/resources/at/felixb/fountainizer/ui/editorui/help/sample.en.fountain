@@ -1,0 +1,109 @@
+Title: **Example**
+Credit: a screenplay that knows it is one
+Author: Fountainizer
+Source: This is the title page. Every line starts with a key and a colon.
+Draft date: December 2026
+Contact:
+    The contact details go at the bottom left.
+    An indented line continues the entry above it.
+
+/* This is the boneyard. Whatever stands between these marks is not printed. Here lies a scene that did not make it into the example:
+
+INT. BASEMENT - DAY
+
+Nothing happens. That is why it lies here. */
+
+INT. KITCHEN - NIGHT
+
+A scene heading, like the one up there, starts with INT. or EXT. This here is action: it describes what we see and hear, in the present tense.
+
+MIA (30) sits at her laptop. Next to it, a cup of coffee, long gone cold.
+
+MIA
+(mutters, and this in brackets is a parenthetical)
+There. A name in capitals, a line below it, and that makes it dialogue.
+
+She types. Stops. Looks into the camera, if there is one.
+
+MIA
+Words can be *italic*, **bold**, ***both*** or _underlined_. With asterisks and underscores, like in an e-mail.
+
+[[This is a note. It shows up in the script details under "Notes" and is not printed.]]
+
+BEN (O.S.)
+Who are you talking to?
+
+Ben speaks off screen, that is what the (O.S.) after his name says. Then BEN (31) comes in, in a bathrobe.
+
+BEN
+It's three in the morning.
+
+MIA
+I'm writing an example. Every line should say what it is.
+
+BEN
+And what am I?
+
+MIA
+A take. Character, parenthetical and dialogue up to the next empty line. The number in front of it counts along.
+
+BEN
+Then I'll say something at the same time as you.
+
+MIA
+That's called dual dialogue.
+
+BEN ^
+And it stands in two columns side by side.
+
+MIA + BEN
+We both say this. One group, one take.
+
+Music plays from the laptop. Mia sings along, and since these are lyrics, every line starts with a tilde:
+
+~Lyrics start with a tilde sign,
+~and print in italics, line by line.
+
+> CENTERED IS WHAT STANDS BETWEEN ANGLE BRACKETS <
+
+CUT TO:
+
+EXT. BALCONY - MOMENTS LATER
+
+A transition like "CUT TO:" stands on the right, in capitals, with a colon at the end. After it: fresh air.
+
+Mia and Ben lean on the railing.
+
+@Coffee Machine
+(from the kitchen)
+I am a character, though my name is not in capitals. The @ in front does it.
+
+BEN
+The coffee machine is talking.
+
+MIA
+In the example it may.
+
+.INSIDE THE WRITER'S HEAD
+
+A scene heading forced with a dot. Everything here is white and quiet.
+
+After this line comes a page break, three equals signs on a line of their own.
+
+===
+
+INT. KITCHEN - MORNING
+
+The sun rises. Mia closes the laptop.
+
+MIA
+Done. Now look at the preview, then export.
+
+BEN
+(yawns)
+And the example?
+
+MIA
+Save it, if you like. Or close it. It comes back any time, from "Help".
+
+> THE END <
