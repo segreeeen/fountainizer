@@ -42,6 +42,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     private HtmlOptions options;
     /** The numbers beside the lines of the script being printed. */
     private LineNumbers numbers = LineNumbers.of(List.of(), Set.of());
+    /** The marked characters of the script being printed, as {@link CharacterLine#colourOf} looks them up. */
+    private Map<String, Rgb> marks = Map.of();
 
     HtmlPrinter(HtmlOptions options) {
         this.options = options;
@@ -314,6 +316,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      * so the browser does not wrap them again ({@code white-space: pre} in style.css).
      */
     private List<HtmlPages.Element> scriptElements(Content content) {
+        marks = CharacterLine.byName(options.highlightedCharacters());
         numbers = LineNumbers.of(() -> Stream.iterate(content.getFirst(), Objects::nonNull, Line::getNext).iterator(),
                 options.numbered());
         List<HtmlPages.Element> elements = new ArrayList<>();
@@ -578,7 +581,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      */
     private List<TextPart> markedParts(Line line) {
         List<TextPart> parts = textParts(line);
-        Map<String, Rgb> colours = options.highlightedCharacters();
+        Map<String, Rgb> colours = marks;
         if (colours.isEmpty()) {
             return parts;
         }

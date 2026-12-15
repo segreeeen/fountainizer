@@ -1,5 +1,6 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
+import at.felixb.fountainizer.ui.editorui.text.PlaceholderName;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.printer.html.HtmlOptions;
@@ -89,7 +90,7 @@ public final class Exporter {
 
     /** {@code name} as part of a file name: spaces and characters file systems do not allow become "_". */
     static String inFileName(String name) {
-        return name.strip().replaceAll("[\\s/\\\\:*?\"<>|]", "_");
+        return PlaceholderName.NOT_IN_FILE_NAMES.matcher(name.strip().replaceAll("\\s", "_")).replaceAll("_");
     }
 
     /** Whether an export with these settings writes one script for each marked character. */
@@ -114,24 +115,13 @@ public final class Exporter {
 
     /**
      * Writes {@code text} as the chosen formats next to {@code base}, with the formats of the plugins that are there.
-     * A format of a plugin that fails is left out; the others are written all the same.
+     * A format of a plugin that fails is left out; the others are written all the same. {@code scriptName} is the
+     * name in the header of the pages where the script has no title, null for none.
      *
      * @throws IllegalArgumentException if no format is chosen, or two would write the same file
      */
-    public static Result export(String text, Path base, ExportSettings settings) {
-        return export(text, base, settings, (String) null);
-    }
-
-    /**
-     * As {@link #export(String, Path, ExportSettings)}; {@code scriptName} is the name in the header of the pages
-     * where the script has no title, null for none.
-     */
     public static Result export(String text, Path base, ExportSettings settings, String scriptName) {
         return export(text, base, settings, scriptName, PluginFormats.shared().of(settings.formats()));
-    }
-
-    static Result export(String text, Path base, ExportSettings settings, List<PluginFormat> formats) {
-        return export(text, base, settings, null, formats);
     }
 
     static Result export(String text, Path base, ExportSettings settings, String scriptName,
@@ -208,7 +198,7 @@ public final class Exporter {
     }
 
     /** "bigfish.fountain" gives "bigfish"; a name starting with a dot keeps it (".hidden"). */
-    private static String withoutExtension(String name) {
+    public static String withoutExtension(String name) {
         int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;
     }

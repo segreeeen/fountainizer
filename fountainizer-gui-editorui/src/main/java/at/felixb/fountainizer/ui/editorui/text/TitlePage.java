@@ -31,10 +31,10 @@ import java.util.stream.Stream;
 public record TitlePage(List<Entry> entries, int start, int end) {
 
     /** Some editors put it at the start of a file; the parser ignores it. */
-    private static final String BYTE_ORDER_MARK = "\uFEFF";
+    static final String BYTE_ORDER_MARK = "\uFEFF";
 
     /** Same as the parser's TitleParser. */
-    private static final Pattern KEY_VALUE = Pattern.compile("^([A-Za-z][A-Za-z ]{0,30}?)\\s*:\\s*(.*)$");
+    static final Pattern KEY_VALUE = Pattern.compile("^([A-Za-z][A-Za-z ]{0,30}?)\\s*:\\s*(.*)$");
     /** The keys the parser knows without extensions; a title page must start with one or with a key of one. */
     private static final Set<String> KNOWN = Set.of("title", "credit", "author", "authors", "source", "draft date",
             "date", "contact", "notes", "copyright", "revision", "fountainizer");
@@ -78,8 +78,7 @@ public record TitlePage(List<Entry> entries, int start, int end) {
      * title page of an active parser extension.
      */
     public static TitlePage of(String text) {
-        return of(text, ParserExtensions.shared().titlePageFields().stream()
-                .map(field -> field.field().key()).toList());
+        return of(text, ParserExtensions.shared().titlePageKeys());
     }
 
     /**
@@ -210,7 +209,7 @@ public record TitlePage(List<Entry> entries, int start, int end) {
         return KNOWN.contains(normalize(key));
     }
 
-    private static String normalize(String key) {
+    static String normalize(String key) {
         return key.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 }

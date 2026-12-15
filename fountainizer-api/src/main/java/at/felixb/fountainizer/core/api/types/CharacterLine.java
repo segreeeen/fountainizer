@@ -1,6 +1,7 @@
 package at.felixb.fountainizer.core.api.types;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,18 +58,22 @@ public final class CharacterLine {
         return speakers;
     }
 
-    /** True if {@code line} names {@code character}. */
-    public static boolean names(String line, String character) {
-        return character != null && speakers(line).stream().anyMatch(speaker -> same(speaker.name(), character));
+    /**
+     * {@code colours} by their names as {@link #colourOf} looks them up: once for a whole script, not for every line.
+     * Of two names that differ only in case, the first counts.
+     */
+    public static Map<String, Rgb> byName(Map<String, Rgb> colours) {
+        Map<String, Rgb> byName = new HashMap<>();
+        colours.forEach((name, colour) -> byName.putIfAbsent(key(name), colour));
+        return byName;
     }
 
-    /** The colour {@code colours} give {@code name}, compared without case. */
-    public static Optional<Rgb> colourOf(String name, Map<String, Rgb> colours) {
-        return colours.entrySet().stream().filter(entry -> same(entry.getKey(), name)).map(Map.Entry::getValue)
-                .findFirst();
+    /** The colour of {@code name} in colours made by {@link #byName}, compared without case. */
+    public static Optional<Rgb> colourOf(String name, Map<String, Rgb> byName) {
+        return Optional.ofNullable(byName.get(key(name)));
     }
 
-    private static boolean same(String a, String b) {
-        return a.strip().toUpperCase(Locale.ROOT).equals(b.strip().toUpperCase(Locale.ROOT));
+    private static String key(String name) {
+        return name.strip().toUpperCase(Locale.ROOT);
     }
 }

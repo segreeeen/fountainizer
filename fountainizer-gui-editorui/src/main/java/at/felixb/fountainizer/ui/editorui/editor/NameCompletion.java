@@ -19,7 +19,7 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.fxmisc.richtext.CodeArea;
 
-import java.util.ArrayList;
+import java.util.AbstractList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -439,20 +439,21 @@ public final class NameCompletion {
     }
 
     /**
-     * The first lines of the text, as far as the title page can reach: up to the first empty line other than the
-     * cursor line, which may be empty while a key is written.
+     * The lines of the text as a view, not a copy: the title page is only read as far as it goes, and copying a long
+     * text on every key would cost more than that.
      */
     private List<String> lines() {
-        List<String> lines = new ArrayList<>();
-        int cursorLine = area.getCurrentParagraph();
-        for (int i = 0; i < area.getParagraphs().size(); i++) { // positions in the paragraphs
-            String line = area.getParagraph(i).getText();
-            lines.add(line);
-            if (line.isBlank() && i != cursorLine) {
-                break;
+        return new AbstractList<>() {
+            @Override
+            public String get(int index) {
+                return area.getParagraph(index).getText();
             }
-        }
-        return lines;
+
+            @Override
+            public int size() {
+                return area.getParagraphs().size();
+            }
+        };
     }
 
     private List<String> suggestions(TypedName typed) {

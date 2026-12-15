@@ -3,7 +3,6 @@ package at.felixb.fountainizer.ui.editorui.print;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
@@ -16,7 +15,6 @@ import javafx.scene.layout.Region;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -75,11 +73,9 @@ final class ExportOptionsChoice {
         }
         parts.add(Messages.get(MessageKey.EXPORT_SUMMARY_NUMBERS, new Numbering(
                 options.pageNumbers(), options.takeNumbers(), options.numbered()).summary()));
-        Map<TextEmphasis, MessageKey> names = Map.of(TextEmphasis.BOLD, MessageKey.EXPORT_NAMES_BOLD,
-                TextEmphasis.ITALIC, MessageKey.EXPORT_NAMES_ITALIC,
-                TextEmphasis.UNDERLINE, MessageKey.EXPORT_NAMES_UNDERLINE);
-        List<String> style = List.of(TextEmphasis.values()).stream().filter(options.characterStyle()::contains)
-                .map(emphasis -> Messages.get(names.get(emphasis))).toList();
+        List<String> style = Numbering.NAME_STYLES.entrySet().stream()
+                .filter(entry -> options.characterStyle().contains(entry.getKey()))
+                .map(entry -> Messages.get(entry.getValue())).toList();
         if (!style.isEmpty()) {
             parts.add(Messages.get(MessageKey.EXPORT_SUMMARY_NAMES, String.join(", ", style)));
         }

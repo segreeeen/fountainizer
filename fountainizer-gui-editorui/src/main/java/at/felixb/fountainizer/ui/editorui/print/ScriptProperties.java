@@ -86,7 +86,7 @@ public record ScriptProperties(Map<Field, String> titlePage, Map<String, String>
     }
 
     private static List<String> activeKeys() {
-        return ParserExtensions.shared().titlePageFields().stream().map(field -> field.field().key()).toList();
+        return ParserExtensions.shared().titlePageKeys();
     }
 
     /**
