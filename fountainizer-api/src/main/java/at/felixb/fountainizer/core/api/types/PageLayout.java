@@ -1,16 +1,21 @@
 package at.felixb.fountainizer.core.api.types;
 
+import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * How the pages of a printed script look: the paper, the margins of the page and the spacing of every element of
@@ -26,9 +31,11 @@ import java.util.TreeMap;
  * @param customSpacings the spacing of types of lines that parser extensions add, by the id of the type, where it
  *                       differs from the default of the type; see {@link #spacing(Line)}
  * @param numberPlaces   where the numbers of the elements of {@link #NUMBERED} stand ({@code Options#numbered()})
+ * @param headerFooter   the bars at the top and the bottom of the pages of the script; see {@link HeaderFooter}
  */
 public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> spacings,
-                         Map<String, Spacing> customSpacings, Map<LineType, NumberPlace> numberPlaces) {
+                         Map<String, Spacing> customSpacings, Map<LineType, NumberPlace> numberPlaces,
+                         HeaderFooter headerFooter) {
 
     /** The elements of the script that have a spacing of their own. */
     public static final Set<LineType> ELEMENTS = Collections.unmodifiableSet(EnumSet.of(LineType.HEADING,
@@ -112,6 +119,256 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         }
     }
 
+    /**
+     * The header and the footer of the pages of the script, not of the title page and the character page: a bar in
+     * the top margin and one in the bottom margin, each with three places, at the left, in the middle and at the right
+     * ({@link Place}). A place holds an entry of the title page, the name of the file or the page number
+     * ({@link Field}), or nothing; what a script does not have leaves its place empty. A bar is printed only if one
+     * of its places holds something.
+     * <p>
+     * Each bar is {@link #HEIGHT} high and as wide as the text column, {@link #GAP} away from it: the header above,
+     * the footer below, so they take no room from the text; {@link #space()} is how much of the margin each needs.
+     * Lines and background are the same for both. The lines are black and lie outside a bar, one on its top edge and
+     * one on its bottom edge. The texts are in Courier Prime, 12 pt, like the script. The page number below the text,
+     * which the pages have without this, is left out where a bar holds the page number or the footer is printed
+     * ({@link #replacesPageNumber()}).
+     *
+     * @param printed    whether the pages have header and footer
+     * @param lineAbove  the width of the line above each bar; 0 for none
+     * @param lineBelow  the width of the line below each bar; 0 for none
+     * @param background the colour of the bars; null for none
+     * @param fields     what stands in each place; a place that is missing is empty
+     */
+    public record HeaderFooter(boolean printed, float lineAbove, float lineBelow, Rgb background,
+                               Map<Place, Field> fields) {
+
+        /** The height of the text of a bar. */
+        public static final float TEXT_HEIGHT = 12;
+        /** The space above and below the text in a bar. */
+        public static final float INSET = 4;
+        /** The height of a bar, without its lines. */
+        public static final float HEIGHT = TEXT_HEIGHT + 2 * INSET;
+        /** The space between a bar and the text column. */
+        public static final float GAP = 12;
+        /** How far the texts at the left and the right stand in from the ends of a bar. */
+        public static final float PADDING = 6;
+        /** The width of a character of the texts: Courier Prime, 12 pt, has the same width for every one. */
+        public static final float CHARACTER_WIDTH = 7.2F;
+        /** The least number of characters between two texts of a bar. */
+        private static final int TEXT_GAP = 2;
+        private static final String ELLIPSIS = "…";
+        /** What the places hold when header and footer are first switched on: the title and the page number. */
+        private static final Map<Place, Field> STANDARD_FIELDS = Map.of(Place.HEADER_LEFT, Field.TITLE,
+                Place.HEADER_RIGHT, Field.PAGE_NUMBER);
+        /** What is used unless set: off; once switched on, lines of 0.5 pt, no background, title and page number. */
+        public static final HeaderFooter NONE = new HeaderFooter(false, 0.5F, 0.5F, null, STANDARD_FIELDS);
+
+        /** The bar at the top of a page or the one at the bottom. */
+        public enum Bar {
+            HEADER, FOOTER
+        }
+
+        /** A place in a bar: the bar and the column (left, middle, right). */
+        public enum Place {
+            HEADER_LEFT, HEADER_CENTER, HEADER_RIGHT, FOOTER_LEFT, FOOTER_CENTER, FOOTER_RIGHT;
+
+            public Bar bar() {
+                return ordinal() < 3 ? Bar.HEADER : Bar.FOOTER;
+            }
+
+            /** 0 for the left, 1 for the middle, 2 for the right. */
+            public int column() {
+                return ordinal() % 3;
+            }
+        }
+
+        /** What a place can hold. */
+        public enum Field {
+            /** The title of the title page, its lines joined by a space; without a title the name of the file. */
+            TITLE,
+            /** The author or authors ({@code Author:} or {@code Authors:}), several lines joined by a comma. */
+            AUTHOR,
+            /** {@code Source:} of the title page. */
+            SOURCE,
+            /** {@code Draft date:} or {@code Date:} of the title page. */
+            DRAFT_DATE,
+            /** {@code Revision:} of the title page, which the title page does not print. */
+            REVISION,
+            /** {@code Copyright:} of the title page. */
+            COPYRIGHT,
+            /** The name of the file of the script without its extension ({@code Options#scriptName()}). */
+            FILE_NAME,
+            /** "Page 12", in German "Seite 12"; empty if the pages are not numbered. Never shortened. */
+            PAGE_NUMBER
+        }
+
+        /** The texts of a bar, shortened so that they fit next to each other; empty where none. */
+        public record Row(String left, String center, String right) {
+        }
+
+        public HeaderFooter {
+            if (!(lineAbove >= 0) || !(lineBelow >= 0) || Float.isInfinite(lineAbove)
+                    || Float.isInfinite(lineBelow)) {
+                throw new IllegalArgumentException("The width of a line is 0 or more: " + lineAbove + ", "
+                        + lineBelow);
+            }
+            EnumMap<Place, Field> copy = new EnumMap<>(Place.class);
+            if (fields != null) {
+                fields.forEach((place, field) -> copy.put(Objects.requireNonNull(place), Objects.requireNonNull(field)));
+            }
+            fields = Collections.unmodifiableMap(copy);
+        }
+
+        /** Whether {@code bar} is printed: header and footer are on and one of its places holds something. */
+        public boolean prints(Bar bar) {
+            return printed && fields.keySet().stream().anyMatch(place -> place.bar() == bar);
+        }
+
+        /**
+         * Whether the page number below the text is left out: header and footer are on, and a place holds the page
+         * number or the footer is printed, which stands where that page number would be.
+         */
+        public boolean replacesPageNumber() {
+            return printed && (fields.containsValue(Field.PAGE_NUMBER) || prints(Bar.FOOTER));
+        }
+
+        /** How much of its margin a bar needs: the bar, its lines and the space to the text column. */
+        public float space() {
+            return lineAbove + HEIGHT + lineBelow + GAP;
+        }
+
+        /** These header and footer switched on or off; everything else stays. */
+        public HeaderFooter withPrinted(boolean newPrinted) {
+            return new HeaderFooter(newPrinted, lineAbove, lineBelow, background, fields);
+        }
+
+        /** These header and footer with {@code newFields} in their places; everything else stays. */
+        public HeaderFooter withFields(Map<Place, Field> newFields) {
+            return new HeaderFooter(printed, lineAbove, lineBelow, background, newFields);
+        }
+
+        /**
+         * The texts of {@code bar} on page {@code page} of the script, shortened to {@code width}, the width of the
+         * bar. The texts at the left and the right get their room first, the one in the middle stays centered and
+         * gets what is left between them; a text that does not fit is cut and ends with "…", the page number never.
+         *
+         * @param content    the script, for the entries of its title page
+         * @param scriptName the name of its file without the extension; null if there is none
+         * @param page       the number of the page among the pages of the script, from 1
+         * @param numbered   whether the pages are numbered ({@code Options#printPageNumber()})
+         */
+        public Row row(Bar bar, Content content, String scriptName, int page, boolean numbered, float width) {
+            int characters = Math.max(0, (int) Math.floor((width - 2 * PADDING) / CHARACTER_WIDTH + 1e-4));
+            String[] texts = new String[3];
+            boolean[] fixed = new boolean[3];
+            fields.forEach((place, field) -> {
+                if (place.bar() == bar) {
+                    texts[place.column()] = text(field, content, scriptName, page, numbered);
+                    fixed[place.column()] = field == Field.PAGE_NUMBER;
+                }
+            });
+            return fit(texts, fixed, characters);
+        }
+
+        /** What {@code field} holds for this script and page; empty if the script does not have it. */
+        static String text(Field field, Content content, String scriptName, int page, boolean numbered) {
+            String fileName = scriptName == null ? "" : scriptName.strip();
+            return switch (field) {
+                case TITLE -> {
+                    String title = entry(content, " ", "title");
+                    yield title.isEmpty() ? fileName : title;
+                }
+                case AUTHOR -> entry(content, ", ", "author", "authors");
+                case SOURCE -> entry(content, " ", "source");
+                case DRAFT_DATE -> entry(content, " ", "draft date", "date");
+                case REVISION -> entry(content, " ", "revision");
+                case COPYRIGHT -> entry(content, " ", "copyright");
+                case FILE_NAME -> fileName;
+                case PAGE_NUMBER -> numbered ? pageLabel(page) : "";
+            };
+        }
+
+        /** The page number in a bar, in the language of the system: "Page 12", in German "Seite 12". */
+        public static String pageLabel(int page) {
+            return (CharacterPageDetail.german() ? "Seite " : "Page ") + page;
+        }
+
+        /**
+         * The value of the first of {@code keys} the title page has, its lines joined by {@code separator}, without
+         * markup and notes; empty if it has none of them.
+         */
+        private static String entry(Content content, String separator, String... keys) {
+            Map<String, List<Line>> fields = content == null ? Map.of() : content.getTitlePageFields();
+            for (String key : keys) {
+                List<Line> lines = fields.get(key);
+                if (lines != null) {
+                    String value = lines.stream().map(HeaderFooter::plainText).map(String::strip)
+                            .filter(text -> !text.isEmpty()).collect(Collectors.joining(separator));
+                    if (!value.isEmpty()) {
+                        return value;
+                    }
+                }
+            }
+            return "";
+        }
+
+        private static String plainText(Line line) {
+            if (line.getRichString() == null) {
+                return Objects.requireNonNullElse(line.getText(), "");
+            }
+            return line.getRichString().getStylizedTextParts().stream().filter(part -> !part.isComment())
+                    .map(StylizedTextPart::getText).collect(Collectors.joining());
+        }
+
+        /**
+         * The texts of a bar (left, center, right; null for none) cut so that they fit into {@code characters}
+         * characters with at least {@link #TEXT_GAP} between them. A fixed text is never cut.
+         */
+        static Row fit(String[] texts, boolean[] fixed, int characters) {
+            String left = Objects.requireNonNullElse(texts[0], "");
+            String center = Objects.requireNonNullElse(texts[1], "");
+            String right = Objects.requireNonNullElse(texts[2], "");
+            if (!center.isEmpty() && !fixed[1]) {
+                // the middle gets what the sides leave, as far from both as it is centered
+                int side = Math.max(left.length(), right.length());
+                center = cut(center, characters - 2 * (side + TEXT_GAP));
+            }
+            if (center.isEmpty()) {
+                int room = characters - TEXT_GAP;
+                if (left.length() + right.length() > room) {
+                    if (fixed[0] || fixed[2]) {
+                        left = fixed[0] ? left : cut(left, room - right.length());
+                        right = fixed[2] ? right : cut(right, room - left.length());
+                    } else if (left.length() > room / 2 && right.length() > room - room / 2) {
+                        left = cut(left, room / 2);
+                        right = cut(right, room - room / 2);
+                    } else if (left.length() > right.length()) {
+                        left = cut(left, room - right.length());
+                    } else {
+                        right = cut(right, room - left.length());
+                    }
+                }
+            } else {
+                // each side ends before the middle, which stays centered
+                int side = (characters - center.length()) / 2 - TEXT_GAP;
+                left = fixed[0] ? left : cut(left, side);
+                right = fixed[2] ? right : cut(right, side);
+            }
+            return new Row(left, center, right);
+        }
+
+        /** {@code text} if it has at most {@code characters} characters, else cut to them and ending with "…". */
+        private static String cut(String text, int characters) {
+            if (text.length() <= characters) {
+                return text;
+            }
+            if (characters < 2) {
+                return "";
+            }
+            return text.substring(0, characters - 1).stripTrailing() + ELLIPSIS;
+        }
+    }
+
     /** Margins of the page. */
     public record Margins(float top, float right, float bottom, float left) {
     }
@@ -145,6 +402,13 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
             places.put(type, Objects.requireNonNullElse(numberPlaces.get(type), NumberPlace.standard(type)));
         }
         numberPlaces = Collections.unmodifiableMap(places);
+        headerFooter = Objects.requireNonNullElse(headerFooter, HeaderFooter.NONE);
+    }
+
+    /** A layout without header and footer ({@link HeaderFooter#NONE}). */
+    public PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> spacings,
+                      Map<String, Spacing> customSpacings, Map<LineType, NumberPlace> numberPlaces) {
+        this(paper, margins, spacings, customSpacings, numberPlaces, HeaderFooter.NONE);
     }
 
     /** A layout with the numbers where they stand unless set ({@link NumberPlace#standard(LineType)}). */
@@ -239,12 +503,27 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         return numberPlaces.getOrDefault(type, NumberPlace.standard(type));
     }
 
+    /** Whether the header is printed and the top margin is too small for it ({@link HeaderFooter#space()}). */
+    public boolean headerTooHigh() {
+        return headerFooter.prints(HeaderFooter.Bar.HEADER) && margins.top() < headerFooter.space();
+    }
+
+    /** Whether the footer is printed and the bottom margin is too small for it ({@link HeaderFooter#space()}). */
+    public boolean footerTooHigh() {
+        return headerFooter.prints(HeaderFooter.Bar.FOOTER) && margins.bottom() < headerFooter.space();
+    }
+
     public PageLayout withPaper(Paper newPaper) {
-        return new PageLayout(newPaper, margins, spacings, customSpacings, numberPlaces);
+        return new PageLayout(newPaper, margins, spacings, customSpacings, numberPlaces, headerFooter);
     }
 
     public PageLayout withMargins(Margins newMargins) {
-        return new PageLayout(paper, newMargins, spacings, customSpacings, numberPlaces);
+        return new PageLayout(paper, newMargins, spacings, customSpacings, numberPlaces, headerFooter);
+    }
+
+    public PageLayout withHeaderFooter(HeaderFooter newHeaderFooter) {
+        return new PageLayout(paper, margins, spacings, customSpacings, numberPlaces,
+                Objects.requireNonNull(newHeaderFooter));
     }
 
     public PageLayout withNumberPlace(LineType type, NumberPlace place) {
@@ -253,7 +532,7 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         }
         Map<LineType, NumberPlace> changed = new EnumMap<>(numberPlaces);
         changed.put(type, Objects.requireNonNull(place));
-        return new PageLayout(paper, margins, spacings, customSpacings, changed);
+        return new PageLayout(paper, margins, spacings, customSpacings, changed, headerFooter);
     }
 
     public PageLayout withSpacing(LineType type, Spacing spacing) {
@@ -262,13 +541,13 @@ public record PageLayout(Paper paper, Margins margins, Map<LineType, Spacing> sp
         }
         Map<LineType, Spacing> changed = new EnumMap<>(spacings);
         changed.put(type, spacing);
-        return new PageLayout(paper, margins, changed, customSpacings, numberPlaces);
+        return new PageLayout(paper, margins, changed, customSpacings, numberPlaces, headerFooter);
     }
 
     /** This layout with {@code spacing} for the lines of the type of a parser extension with the id {@code typeId}. */
     public PageLayout withCustomSpacing(String typeId, Spacing spacing) {
         Map<String, Spacing> changed = new TreeMap<>(customSpacings);
         changed.put(Objects.requireNonNull(typeId), Objects.requireNonNull(spacing));
-        return new PageLayout(paper, margins, spacings, changed, numberPlaces);
+        return new PageLayout(paper, margins, spacings, changed, numberPlaces, headerFooter);
     }
 }

@@ -33,6 +33,8 @@ public abstract class Options {
 	private Map<String, Rgb> highlightedCharacters = new LinkedHashMap<>();
 	/** Paper, margins and spacing of the printed pages; Fountainizer on US Letter unless set. */
 	private PageLayout pageLayout = PageLayout.standard();
+	/** The name of the script where the title page has no title, such as the name of its file; none unless set. */
+	private String scriptName;
 	/** What the character page prints of each character besides name and takes, if noted; all unless set. */
 	private Set<CharacterPageDetail> characterPageDetails = EnumSet.allOf(CharacterPageDetail.class);
 
@@ -156,6 +158,19 @@ public abstract class Options {
 
 	public void setCustomCharacterScript(boolean customCharacterScript) {
 		this.customCharacterScript = customCharacterScript;
+	}
+
+	/**
+	 * The name of the file of the script without its extension, for header and footer of the pages
+	 * ({@link PageLayout.HeaderFooter.Field#FILE_NAME}, and {@link PageLayout.HeaderFooter.Field#TITLE} where the title
+	 * page has no title). Null if there is none.
+	 */
+	public String scriptName() {
+		return scriptName;
+	}
+
+	public void setScriptName(String scriptName) {
+		this.scriptName = scriptName;
 	}
 
 	public PageLayout pageLayout() {

@@ -66,10 +66,13 @@ public final class PdfPreview {
         return node;
     }
 
-    /** Makes the PDF of the text in the background and shows it when it is ready. */
-    public void show(String text) {
+    /**
+     * Makes the PDF of the text in the background and shows it when it is ready; {@code scriptName} is the name in
+     * the header of the pages where the script has no title, null for none.
+     */
+    public void show(String text, String scriptName) {
         long request = ++newestRequest;
-        CompletableFuture.supplyAsync(() -> makeDocument(text), pdfMaker)
+        CompletableFuture.supplyAsync(() -> makeDocument(text, scriptName), pdfMaker)
                 .whenCompleteAsync((newDocument, error) -> {
                     if (error != null) {
                         LOG.log(System.Logger.Level.WARNING, "The PDF preview could not be made", error);
@@ -92,9 +95,9 @@ public final class PdfPreview {
         }
     }
 
-    private static PdfPreviewDocument makeDocument(String text) {
+    private static PdfPreviewDocument makeDocument(String text, String scriptName) {
         try {
-            return PdfPreviewDocument.of(text);
+            return PdfPreviewDocument.of(text, scriptName);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

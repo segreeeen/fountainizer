@@ -1,7 +1,10 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
+import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.printer.html.HtmlOptions;
 import at.felixb.fountainizer.printer.html.HtmlPrinterFactory;
+import at.felixb.fountainizer.printer.pdf.PdfOptions;
 import at.felixb.fountainizer.printer.pdf.PdfPrinterFactory;
 import at.felixb.fountainizer.ui.editorui.print.ExportSettings;
 import at.felixb.fountainizer.ui.editorui.script.Parsers;
@@ -116,10 +119,23 @@ public final class Exporter {
      * @throws IllegalArgumentException if no format is chosen, or two would write the same file
      */
     public static Result export(String text, Path base, ExportSettings settings) {
-        return export(text, base, settings, PluginFormats.shared().of(settings.formats()));
+        return export(text, base, settings, (String) null);
+    }
+
+    /**
+     * As {@link #export(String, Path, ExportSettings)}; {@code scriptName} is the name in the header of the pages
+     * where the script has no title, null for none.
+     */
+    public static Result export(String text, Path base, ExportSettings settings, String scriptName) {
+        return export(text, base, settings, scriptName, PluginFormats.shared().of(settings.formats()));
     }
 
     static Result export(String text, Path base, ExportSettings settings, List<PluginFormat> formats) {
+        return export(text, base, settings, null, formats);
+    }
+
+    static Result export(String text, Path base, ExportSettings settings, String scriptName,
+                         List<PluginFormat> formats) {
         List<Path> outputs = outputs(base, settings, formats);
         if (outputs.isEmpty()) {
             throw new IllegalArgumentException("No format is chosen");
@@ -131,24 +147,28 @@ public final class Exporter {
         List<Path> written = new ArrayList<>();
         List<Failure> failures = new ArrayList<>();
         for (Copy copy : copies(base, settings)) {
-            write(script, copy, formats, written, failures);
+            write(script, copy, scriptName, formats, written, failures);
         }
         return new Result(written, failures);
     }
 
     /** Writes {@code script} as one copy in the chosen formats; adds what it wrote and the formats that failed. */
-    private static void write(ParserResult script, Copy copy, List<PluginFormat> formats, List<Path> written,
-                              List<Failure> failures) {
+    private static void write(ParserResult script, Copy copy, String scriptName, List<PluginFormat> formats,
+                              List<Path> written, List<Failure> failures) {
         ExportSettings settings = copy.settings();
         try {
             if (settings.pdf()) {
                 Path file = withExtension(copy.base(), ".pdf");
-                PdfPrinterFactory.createFilePrinter(settings.toPdfOptions()).printToFile(script, file.toString());
+                PdfOptions options = settings.toPdfOptions();
+                options.setScriptName(scriptName);
+                PdfPrinterFactory.createFilePrinter(options).printToFile(script, file.toString());
                 written.add(file);
             }
             if (settings.html()) {
                 Path file = withExtension(copy.base(), ".html");
-                HtmlPrinterFactory.createFilePrinter(settings.toHtmlOptions()).printToFile(script, file.toString());
+                HtmlOptions options = settings.toHtmlOptions();
+                options.setScriptName(scriptName);
+                HtmlPrinterFactory.createFilePrinter(options).printToFile(script, file.toString());
                 written.add(file);
             }
         } catch (IOException e) {
@@ -157,7 +177,9 @@ public final class Exporter {
         for (PluginFormat format : formats) {
             Path file = withExtension(copy.base(), "." + format.extension());
             try {
-                byte[] content = format.writer().write(script, settings.toOptions());
+                Options options = settings.toOptions();
+                options.setScriptName(scriptName);
+                byte[] content = format.writer().write(script, options);
                 writeWhole(file, Objects.requireNonNull(content, "The format gave no content"));
                 written.add(file);
             } catch (Exception e) {

@@ -40,7 +40,16 @@ public final class PreviewDocument {
 
     /** The complete page for a script parsed with {@link #previewOptions(ScriptOptions)}. */
     public static String html(ParserResult script, ScriptOptions scriptOptions) {
+        return html(script, scriptOptions, null);
+    }
+
+    /**
+     * The complete page for a script parsed with {@link #previewOptions(ScriptOptions)}; {@code scriptName} is the
+     * name in the header of the pages where the script has no title, null for none.
+     */
+    public static String html(ParserResult script, ScriptOptions scriptOptions, String scriptName) {
         HtmlOptions options = previewOptions(scriptOptions);
+        options.setScriptName(scriptName);
         String printed = HtmlPrinterFactory.createStringPrinter(options).printToString(script);
         String additions = "<style>" + PREVIEW_STYLE + "</style><script>" + PREVIEW_SCRIPT + "</script>";
         int bodyEnd = printed.lastIndexOf(BODY_END);

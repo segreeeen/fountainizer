@@ -16,6 +16,8 @@ class ParserContent implements Content {
     private final Map<LineType, List<Line>> titlePageLines;
     /** The lines of the keys of the title page of extensions, by key, in the order the keys come. */
     private final Map<String, List<Line>> customTitlePageFields = new LinkedHashMap<>();
+    /** The lines of every key of the title page with a value, by the normalized key. */
+    private final Map<String, List<Line>> titlePageFields = new LinkedHashMap<>();
     /** The markup of the parser's extensions, which every line gets. */
     private List<InlineMarkup> inlineMarkups = List.of();
 
@@ -140,6 +142,15 @@ class ParserContent implements Content {
     @Override
     public Map<String, List<Line>> getCustomTitlePageFields() {
         return Collections.unmodifiableMap(customTitlePageFields);
+    }
+
+    void addTitlePageField(String key, Line l) {
+        titlePageFields.computeIfAbsent(key, k -> new ArrayList<>()).add(l);
+    }
+
+    @Override
+    public Map<String, List<Line>> getTitlePageFields() {
+        return Collections.unmodifiableMap(titlePageFields);
     }
 
     public void addTitlePageLine(LineType t, Line l) {

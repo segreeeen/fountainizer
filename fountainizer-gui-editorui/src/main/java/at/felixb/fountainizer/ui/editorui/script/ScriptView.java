@@ -28,6 +28,7 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.concurrent.ExecutorService;
@@ -72,6 +73,8 @@ public final class ScriptView {
     private final PauseTransition pdfPreviewDelay = new PauseTransition(PDF_PREVIEW_DELAY);
 
     private PreviewMode previewMode = PreviewMode.HTML;
+    /** The name in the header of the pages of the preview where the script has no title; null for none. */
+    private String scriptName;
     /** One thread parses for all scripts, the newest text of each. */
     private static final ExecutorService PARSING = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "parser");
@@ -329,13 +332,29 @@ public final class ScriptView {
         return (int) text.chars().filter(character -> character == '\n').count() + 1;
     }
 
+    /**
+     * Uses {@code name} from now on in the header of the pages of the preview where the script has no title: the
+     * name of its file without the extension, null for none. The preview shown is made again if the name changed.
+     */
+    void useScriptName(String name) {
+        if (Objects.equals(scriptName, name)) {
+            return;
+        }
+        scriptName = name;
+        if (previewMode == PreviewMode.HTML) {
+            htmlPreviewDelay.playFromStart();
+        } else {
+            pdfPreviewDelay.playFromStart();
+        }
+    }
+
     private void updateHtmlPreview() {
-        htmlPreview.show(latest.previewHtml());
+        htmlPreview.show(latest.previewHtml(scriptName));
         htmlPreview.followLine(editor.cursorLine());
     }
 
     private void updatePdfPreview() {
-        pdfPreview.show(withBlock(editor.getText()));
+        pdfPreview.show(withBlock(editor.getText()), scriptName);
     }
 
     /** {@code text} with the block at its end that the editor does not show: as the script is in its file. */

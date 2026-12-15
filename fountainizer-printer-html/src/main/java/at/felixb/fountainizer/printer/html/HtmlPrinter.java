@@ -111,16 +111,35 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         if (options.printCharacterPage() && !characters.isEmpty()) {
             createCharacterPages(characters).forEach(document::with);
         }
+        PageLayout.HeaderFooter bars = options.pageLayout().headerFooter();
         int number = 1;
         for (List<DomContent> page : HtmlPages.fill(scriptElements(content), contentHeight())) {
             DivTag pageTag = div().withClass("page").with(page);
-            if (options.printPageNumber()) {
+            for (PageLayout.HeaderFooter.Bar bar : PageLayout.HeaderFooter.Bar.values()) {
+                if (bars.prints(bar)) {
+                    pageTag.with(bar(bars, bar, content, number));
+                }
+            }
+            if (options.printPageNumber() && !bars.replacesPageNumber()) {
                 pageTag.with(div(Integer.toString(number)).withClass("page-number"));
             }
             number++;
             document.with(pageTag);
         }
         return document;
+    }
+
+    /** The header or the footer of page {@code number} of the script, its texts already shortened. */
+    private DivTag bar(PageLayout.HeaderFooter bars, PageLayout.HeaderFooter.Bar bar, Content content, int number) {
+        PageLayout.HeaderFooter.Row row = bars.row(bar, content, options.scriptName(), number,
+                options.printPageNumber(), options.pageLayout().columnWidth());
+        return div(barText(row.left(), "left"), barText(row.center(), "center"), barText(row.right(), "right"))
+                .withClass(bar == PageLayout.HeaderFooter.Bar.HEADER ? "page-bar page-header" : "page-bar page-footer");
+    }
+
+    /** A text of a bar in its column; nothing if it is empty. */
+    private static DomContent barText(String text, String column) {
+        return iff(!text.isEmpty(), span(text).withClass("page-bar-" + column));
     }
 
     /** Height of the content of a page in px: the paper without the top and bottom margin. */

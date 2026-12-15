@@ -178,4 +178,54 @@ class PageSetupTest {
         PageSetup own = new PageSetup(null, setup.layout());
         assertEquals(WIDE, own.withPaper(PageLayout.Paper.A5).layout().customSpacings().get("radio.sound"));
     }
+
+    @Test
+    void theHeaderIsSavedAndReadBack() {
+        PageLayout.HeaderFooter header = new PageLayout.HeaderFooter(true, 1.5F, 0, new at.felixb.fountainizer.core.api.types.Rgb(
+                0xee, 0xdd, 0xcc), java.util.Map.of(PageLayout.HeaderFooter.Place.HEADER_CENTER, PageLayout.HeaderFooter.Field.TITLE,
+                PageLayout.HeaderFooter.Place.FOOTER_RIGHT, PageLayout.HeaderFooter.Field.DRAFT_DATE));
+        PageSetup setup = PageSetup.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4).withHeaderFooter(header);
+        assertEquals(PageLayout.Template.HOLLYWOOD, setup.template(), "the header does not make the values own ones");
+        Path file = directory.resolve("settings.properties");
+        setup.save(file);
+        assertEquals(setup, PageSetup.load(file));
+    }
+
+    @Test
+    void theHeaderStaysWithAnotherTemplateOrPaper() {
+        PageLayout.HeaderFooter header = PageLayout.HeaderFooter.NONE.withPrinted(true);
+        PageSetup setup = PageSetup.defaults().withHeaderFooter(header);
+        assertEquals(header, setup.withTemplate(PageLayout.Template.HOLLYWOOD).layout().headerFooter());
+        assertEquals(header, setup.withPaper(PageLayout.Paper.A5).layout().headerFooter());
+        assertEquals(header, setup.withCustomSpacing("x", new PageLayout.Spacing(0, 0, 0, 0,
+                PageLayout.Alignment.LEFT)).layout().headerFooter());
+    }
+
+    @Test
+    void anUnreadableHeaderIsNone() throws IOException {
+        Path file = Files.writeString(directory.resolve("settings.properties"), """
+                page.headerFooter=true
+                page.headerFooter.lineAbove=-3
+                page.headerFooter.background=blue
+                """);
+        assertEquals(PageLayout.HeaderFooter.NONE.withPrinted(true), PageSetup.load(file).layout().headerFooter());
+    }
+
+    @Test
+    void thePlacesOfTheHeader() throws IOException {
+        Path file = Files.writeString(directory.resolve("settings.properties"), """
+                page.headerFooter=true
+                page.header.left=none
+                page.header.center=page_number
+                page.footer.right=draft_date
+                page.footer.left=nonsense
+                """);
+        assertEquals(java.util.Map.of(PageLayout.HeaderFooter.Place.HEADER_CENTER, PageLayout.HeaderFooter.Field.PAGE_NUMBER,
+                PageLayout.HeaderFooter.Place.FOOTER_RIGHT, PageLayout.HeaderFooter.Field.DRAFT_DATE),
+                PageSetup.load(file).layout().headerFooter().fields(), "named places only; unknown contents are empty");
+        Path older = Files.writeString(directory.resolve("older.properties"), "page.headerFooter=true\n");
+        assertEquals(PageLayout.HeaderFooter.NONE.fields(), PageSetup.load(older).layout().headerFooter().fields(),
+                "without places: the title and the page number");
+    }
 }
+

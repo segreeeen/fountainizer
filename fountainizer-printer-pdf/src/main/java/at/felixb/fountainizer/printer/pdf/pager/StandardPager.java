@@ -50,6 +50,7 @@ public class StandardPager extends AbstractPager<Content> {
 
 	@Override
 	public void printContent(Content parserContent) throws IOException {
+        headerContent = parserContent;
         LineNumbers numbers = LineNumbers.of(parserContent, controller.options.numbered());
         for (int i = 0; i < parserContent.getLineCount(); i++) {
             Line line = parserContent.get(i);

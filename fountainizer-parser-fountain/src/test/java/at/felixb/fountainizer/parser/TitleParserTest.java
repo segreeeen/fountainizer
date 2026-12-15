@@ -198,4 +198,28 @@ class TitleParserTest {
         assertEquals(numbers.get(2), numbers.get(3));
         assertNotEquals(numbers.get(1), numbers.get(2));
     }
+
+    @Test
+    void everyKeyWithAValueIsThereByItsKeyPrintedOrNot() {
+        Content c = parse("""
+                Title: The Big
+                    Night
+                Authors:
+                    Ann
+                    Bob
+                Draft   Date: 1.2.2026
+                Revision: Blue
+                Contact:
+
+                INT. HOUSE - DAY
+                """);
+        java.util.Map<String, List<Line>> fields = c.getTitlePageFields();
+        assertEquals(List.of("title", "authors", "draft date", "revision"), List.copyOf(fields.keySet()),
+                "a key without a value is not there");
+        assertEquals(List.of("The Big", "Night"), fields.get("title").stream().map(Line::getText).toList());
+        assertEquals(List.of("Ann", "Bob"), fields.get("authors").stream().map(Line::getText).toList());
+        assertEquals(List.of("Blue"), fields.get("revision").stream().map(Line::getText).toList());
+        assertTrue(parse("INT. HOUSE - DAY\n").getTitlePageFields().isEmpty());
+    }
 }
+

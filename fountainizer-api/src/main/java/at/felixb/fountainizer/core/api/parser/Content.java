@@ -53,4 +53,13 @@ public interface Content extends Iterable<Line> {
         return Map.of();
     }
 
+    /**
+     * The lines of every key of the title page with a value, printed or not ({@code revision} is not printed), by the
+     * key in small letters with single spaces ({@code "draft date"}), in the order of the script. The lines of a
+     * value over several lines are together under its key. Empty if the script has no title page.
+     */
+    default Map<String, List<Line>> getTitlePageFields() {
+        return Map.of();
+    }
+
 }

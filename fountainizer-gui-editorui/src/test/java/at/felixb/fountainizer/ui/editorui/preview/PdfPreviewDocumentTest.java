@@ -22,21 +22,21 @@ class PdfPreviewDocumentTest {
 
     @Test
     void titlePageCharacterPageAndScript() throws Exception {
-        try (PdfPreviewDocument pdf = PdfPreviewDocument.of(SCRIPT)) {
+        try (PdfPreviewDocument pdf = PdfPreviewDocument.of(SCRIPT, null)) {
             assertEquals(3, pdf.pageCount());
         }
     }
 
     @Test
     void withoutTitlePageAndCharacters() throws Exception {
-        try (PdfPreviewDocument pdf = PdfPreviewDocument.of("Just some action.")) {
+        try (PdfPreviewDocument pdf = PdfPreviewDocument.of("Just some action.", null)) {
             assertEquals(1, pdf.pageCount());
         }
     }
 
     @Test
     void rendersAPortraitPage() throws Exception {
-        try (PdfPreviewDocument pdf = PdfPreviewDocument.of(SCRIPT)) {
+        try (PdfPreviewDocument pdf = PdfPreviewDocument.of(SCRIPT, null)) {
             BufferedImage page = pdf.renderPage(0, 72);
             assertTrue(page.getWidth() > 500 && page.getHeight() > page.getWidth(),
                     () -> page.getWidth() + " x " + page.getHeight());

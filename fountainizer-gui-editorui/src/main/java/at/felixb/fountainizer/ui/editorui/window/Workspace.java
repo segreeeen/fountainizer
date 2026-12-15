@@ -397,7 +397,8 @@ public final class Workspace {
         settingsSaver.execute(() -> toSave.save(EditorHome.settings()));
         document.exported(request.base());
         String text = document.text();
-        CompletableFuture.supplyAsync(() -> Exporter.export(text, request.base(), request.settings()))
+        String scriptName = document.scriptName();
+        CompletableFuture.supplyAsync(() -> Exporter.export(text, request.base(), request.settings(), scriptName))
                 .thenAcceptAsync(result -> exported(window, result, request.settings()), Platform::runLater)
                 .exceptionallyAsync(error -> {
                     showError(window, MessageKey.ERROR_EXPORT, request.base(), error);

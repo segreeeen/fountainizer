@@ -4,10 +4,12 @@ import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.ui.editorui.settings.SettingsFile;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -24,6 +26,13 @@ import java.util.TreeSet;
  * values) and every value in mm ({@code page.margin.top}, {@code page.dialogue.left}, {@code page.dialogue.align}
  * …), with where the numbers of an element stand ({@code page.action.number}: left, right or both;
  * {@code page.action.numberGap} in mm). Missing or unreadable entries have the values of the template, Fountainizer on US Letter by default.
+ * <p>
+ * Header and footer of the pages are kept with a template as well as with own values, and stay when the template or
+ * the paper changes: {@code page.headerFooter} (true or false), {@code page.headerFooter.lineAbove} and
+ * {@code page.headerFooter.lineBelow} in pt, {@code page.headerFooter.background} ({@code #rrggbb}, or {@code none}),
+ * and what each of the six places holds, {@code page.header.left}, {@code page.header.center},
+ * {@code page.header.right}, {@code page.footer.left} and so on ({@code title}, {@code page_number} … or
+ * {@code none}). Without any of these six the header holds the title and the page number.
  * <p>
  * The types of lines of parser extensions have their own entries, {@code page.custom.<id of the type>.left} and so on,
  * only for a type whose spacing the user changed. They count with a template as well as with own values, stay when
@@ -43,6 +52,9 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
     private static final String TEMPLATE = PREFIX + "template";
     private static final String CUSTOM = "custom";
     private static final String CUSTOM_PREFIX = PREFIX + "custom.";
+    private static final String HEADER_FOOTER = PREFIX + "headerFooter";
+    /** No background, or nothing in a place of header or footer. */
+    private static final String NONE = "none";
     private static final List<String> SPACING_FIELDS = List.of("left", "right", "before", "after", "align");
 
     public PageSetup {
@@ -64,12 +76,22 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
      */
     PageSetup withPaper(PageLayout.Paper paper) {
         return template == null ? new PageSetup(null, layout.withPaper(paper))
-                : of(template, paper).withCustomSpacings(layout.customSpacings());
+                : of(template, paper).withCustomSpacings(layout.customSpacings())
+                .withHeaderFooter(layout.headerFooter());
     }
 
     /** The values of {@code newTemplate} on the same paper; the spacings of types of parser extensions stay. */
     PageSetup withTemplate(PageLayout.Template newTemplate) {
-        return of(newTemplate, layout.paper()).withCustomSpacings(layout.customSpacings());
+        return of(newTemplate, layout.paper()).withCustomSpacings(layout.customSpacings())
+                .withHeaderFooter(layout.headerFooter());
+    }
+
+    /**
+     * The same setup with {@code bars} as header and footer; the template stays, header and footer do not make the
+     * values own ones.
+     */
+    PageSetup withHeaderFooter(PageLayout.HeaderFooter bars) {
+        return new PageSetup(template, layout.withHeaderFooter(bars));
     }
 
     /**
@@ -88,7 +110,7 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
 
     private PageSetup withCustomSpacings(Map<String, PageLayout.Spacing> customSpacings) {
         return new PageSetup(template, new PageLayout(layout.paper(), layout.margins(), layout.spacings(),
-                customSpacings, layout.numberPlaces()));
+                customSpacings, layout.numberPlaces(), layout.headerFooter()));
     }
 
     // ---- Settings file ----
@@ -105,7 +127,54 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
 
     static PageSetup fromProperties(Properties properties) {
         PageSetup setup = withoutCustomTypes(properties);
-        return setup.withCustomSpacings(customSpacings(properties, setup.layout().spacing(LineType.ACTION)));
+        return setup.withCustomSpacings(customSpacings(properties, setup.layout().spacing(LineType.ACTION)))
+                .withHeaderFooter(headerFooter(properties));
+    }
+
+    /**
+     * Header and footer in {@code properties}; a missing or unreadable value is that of
+     * {@link PageLayout.HeaderFooter#NONE}.
+     */
+    private static PageLayout.HeaderFooter headerFooter(Properties properties) {
+        PageLayout.HeaderFooter none = PageLayout.HeaderFooter.NONE;
+        boolean printed = Boolean.parseBoolean(properties.getProperty(HEADER_FOOTER, "false").strip());
+        Rgb background = none.background();
+        String colour = properties.getProperty(HEADER_FOOTER + ".background", "").strip();
+        if (!colour.isEmpty() && !colour.equalsIgnoreCase(NONE)) {
+            try {
+                background = Rgb.of(colour);
+            } catch (IllegalArgumentException e) {
+                LOG.log(System.Logger.Level.WARNING, "Not a colour of header and footer: " + colour);
+            }
+        }
+        return new PageLayout.HeaderFooter(printed, pointValue(properties, "headerFooter.lineAbove", none.lineAbove()),
+                pointValue(properties, "headerFooter.lineBelow", none.lineBelow()), background, fields(properties));
+    }
+
+    /** What the places of header and footer hold; the standard if the file names none of the places. */
+    private static Map<PageLayout.HeaderFooter.Place, PageLayout.HeaderFooter.Field> fields(Properties properties) {
+        Map<PageLayout.HeaderFooter.Place, PageLayout.HeaderFooter.Field> fields =
+                new EnumMap<>(PageLayout.HeaderFooter.Place.class);
+        boolean named = false;
+        for (PageLayout.HeaderFooter.Place place : PageLayout.HeaderFooter.Place.values()) {
+            String value = properties.getProperty(placeKey(place));
+            if (value == null) {
+                continue;
+            }
+            named = true;
+            if (!value.strip().equalsIgnoreCase(NONE)) {
+                PageLayout.HeaderFooter.Field field = choice(value, PageLayout.HeaderFooter.Field.class, null);
+                if (field != null) {
+                    fields.put(place, field);
+                }
+            }
+        }
+        return named ? fields : PageLayout.HeaderFooter.NONE.fields();
+    }
+
+    /** {@code HEADER_LEFT} is {@code page.header.left}, {@code FOOTER_CENTER} is {@code page.footer.center}. */
+    private static String placeKey(PageLayout.HeaderFooter.Place place) {
+        return PREFIX + place.name().toLowerCase(Locale.ROOT).replace('_', '.');
     }
 
     private static PageSetup withoutCustomTypes(Properties properties) {
@@ -204,6 +273,15 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
             entries.put(key + "number", place.side().name().toLowerCase(Locale.ROOT));
             entries.put(key + "numberGap", mm(place.gap()));
         });
+        PageLayout.HeaderFooter bars = layout.headerFooter();
+        entries.put(HEADER_FOOTER, Boolean.toString(bars.printed()));
+        entries.put(HEADER_FOOTER + ".lineAbove", String.format(Locale.ROOT, "%.2f", bars.lineAbove()));
+        entries.put(HEADER_FOOTER + ".lineBelow", String.format(Locale.ROOT, "%.2f", bars.lineBelow()));
+        entries.put(HEADER_FOOTER + ".background", bars.background() == null ? NONE : bars.background().hex());
+        for (PageLayout.HeaderFooter.Place place : PageLayout.HeaderFooter.Place.values()) {
+            PageLayout.HeaderFooter.Field field = bars.fields().get(place);
+            entries.put(placeKey(place), field == null ? NONE : field.name().toLowerCase(Locale.ROOT));
+        }
         layout.customSpacings().forEach((typeId, s) -> {
             String key = CUSTOM_PREFIX + typeId + ".";
             entries.put(key + "left", mm(s.left()));
@@ -252,6 +330,20 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
         try {
             float mm = Float.parseFloat(value.strip());
             return mm >= 0 && Float.isFinite(mm) ? toPoints(mm) : fallback;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    /** A value in pt, not in mm like the others; 0 or more. */
+    private static float pointValue(Properties properties, String key, float fallback) {
+        String value = properties.getProperty(PREFIX + key);
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        try {
+            float points = Float.parseFloat(value.strip());
+            return points >= 0 && Float.isFinite(points) ? points : fallback;
         } catch (NumberFormatException e) {
             return fallback;
         }

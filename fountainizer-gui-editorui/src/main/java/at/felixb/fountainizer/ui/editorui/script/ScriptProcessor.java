@@ -20,9 +20,13 @@ public final class ScriptProcessor {
     /** What is shown for one version of the text. */
     public record ProcessedScript(List<StyledSpan> highlighting, ParserResult parsed, ScriptOptions options) {
 
-        /** The preview page; made only when asked for, because the preview is not updated on every key. */
-        String previewHtml() {
-            return PreviewDocument.html(parsed, options);
+        /**
+         * The preview page; made only when asked for, because the preview is not updated on every key.
+         *
+         * @param scriptName the name of the script in the header where it has no title; null for none
+         */
+        String previewHtml(String scriptName) {
+            return PreviewDocument.html(parsed, options, scriptName);
         }
     }
 
