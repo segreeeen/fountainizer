@@ -1,0 +1,194 @@
+<div class="guide">
+<h1>Fountainizer-Anleitung</h1>
+<p class="lead">Fountainizer ist ein Editor für Drehbücher und Hörspiele in Fountain: Du schreibst einfachen Text,
+daneben siehst du das fertig gesetzte Skript.</p>
+
+<nav class="toc guide-toc">
+<ol>
+  <li><a href="#fountain">Fountain in fünf Minuten</a></li>
+  <li><a href="#schreiben">Schreiben im Editor</a></li>
+  <li><a href="#takes">Takes, Szenen und Figuren</a></li>
+  <li><a href="#vorschau">Vorschau</a></li>
+  <li><a href="#export">Export und Seite</a></li>
+  <li><a href="#sicherungen">Sicherungen und Versionen</a></li>
+  <li><a href="#plugins">Plugins</a></li>
+  <li><a href="#tasten">Tastenkürzel</a></li>
+</ol>
+</nav>
+
+<div class="hint">Am schnellsten lernt man Fountain am <b>Beispielskript</b>: <b>Hilfe › Beispielskript öffnen</b>.
+Jede Zeile darin sagt, was sie ist.</div>
+
+<h2 id="fountain">1. Fountain in fünf Minuten</h2>
+<p>Fountain ist reiner Text. Was eine Zeile ist, erkennt man an ihrer Form; eine <b>Leerzeile</b> trennt die
+Elemente voneinander.</p>
+<table>
+  <tr><th>Element</th><th>So schreibt man es</th></tr>
+  <tr><td>Szenenüberschrift</td><td><code>INT. KÜCHE – NACHT</code> (beginnt mit INT., EXT., EST. oder I/E),
+    oder erzwungen mit Punkt: <code>.IM TRAUM</code></td></tr>
+  <tr><td>Handlung</td><td>jeder normale Absatz</td></tr>
+  <tr><td>Figur</td><td>ein Name in Großbuchstaben in einer eigenen Zeile: <code>MIA</code>; mit Zusatz
+    <code>BEN (O.S.)</code>; ohne Großbuchstaben erzwungen mit <code>@</code>: <code>@Kaffeemaschine</code></td></tr>
+  <tr><td>Dialog</td><td>die Zeilen direkt unter der Figur</td></tr>
+  <tr><td>Regieanweisung</td><td>in Klammern unter der Figur: <code>(leise)</code></td></tr>
+  <tr><td>Dual Dialogue</td><td><code>^</code> hinter der zweiten Figur: <code>BEN ^</code>; beide stehen
+    nebeneinander</td></tr>
+  <tr><td>Gruppe</td><td><code>MIA + BEN</code>: beide sprechen gemeinsam</td></tr>
+  <tr><td>Übergang</td><td>in Großbuchstaben mit Doppelpunkt am Ende: <code>SCHNITT ZU:</code>, <code>CUT TO:</code>,
+    oder erzwungen mit <code>&gt;</code> am Anfang</td></tr>
+  <tr><td>Zentriert</td><td><code>&gt; ENDE &lt;</code></td></tr>
+  <tr><td>Liedtext</td><td>jede Zeile beginnt mit <code>~</code></td></tr>
+  <tr><td>Seitenumbruch</td><td><code>===</code> in einer eigenen Zeile</td></tr>
+  <tr><td>Notiz</td><td><code>[[ Das muss noch besser werden. ]]</code> – wird nicht gedruckt</td></tr>
+  <tr><td>Auskommentiert</td><td><code>/* … */</code> – der „Boneyard“, wird nicht gedruckt</td></tr>
+  <tr><td>Hervorhebung</td><td><code>*kursiv*</code>, <code>**fett**</code>, <code>***fett und kursiv***</code>,
+    <code>_unterstrichen_</code>; ein <code>\</code> davor hebt sie auf: <code>\*kein Stern\*</code></td></tr>
+</table>
+
+<h3>Titelseite</h3>
+<p>Ganz am Anfang, vor der ersten Leerzeile, steht die Titelseite: je Zeile ein Schlüssel mit Doppelpunkt.
+Eingerückte Zeilen setzen eine Angabe über mehrere Zeilen fort.</p>
+<pre>Title: Das Urteil
+Credit: geschrieben von
+Author: Mia Muster
+Draft date: 1. Dezember 2026
+Contact:
+    Musterweg 1
+    1010 Wien</pre>
+<p>Bekannt sind Title, Credit, Author, Source, Draft date, Contact, Notes, Copyright und Revision. Am bequemsten
+geht es mit <b>Datei › Skript-Eigenschaften…</b>.</p>
+
+<h3>Ein kleines Skript</h3>
+<pre>INT. KÜCHE – NACHT
+
+Mia sitzt vor dem Laptop. Der Kaffee ist kalt.
+
+MIA
+(murmelt)
+Noch eine Szene. Dann ist Schluss.
+
+BEN (O.S.)
+Es ist drei Uhr früh!
+
+SCHNITT ZU:</pre>
+
+<h2 id="schreiben">2. Schreiben im Editor</h2>
+<ul>
+  <li><b>Enter beginnt ein neues Element</b>: Es macht zwei Zeilenumbrüche, mit einer Leerzeile dazwischen. Nach
+    einer Figur, einer Regieanweisung, einer Zeile Handlung und auf der Titelseite macht es nur einen.
+    <kbd>Umschalt+Enter</kbd> macht immer genau einen Umbruch.</li>
+  <li><b>Vorschläge für Figuren</b>: Sobald du einen Namen in Großbuchstaben beginnst, schlägt der Editor die Figuren
+    des Skripts vor. Nach Enter in einen neuen Absatz geht die Liste von selbst auf, und oben steht meistens, wer als
+    Nächstes spricht. Mit den Pfeiltasten wählen, mit Enter übernehmen, mit Esc schließen. Abschalten kann man das
+    automatische Öffnen unter <b>Datei › Einstellungen… › Allgemein</b>.</li>
+  <li><b>Strg+Leertaste</b> öffnet die Liste in einer leeren Zeile, mitten im Namen vervollständigt es ihn sofort.</li>
+  <li><b>Titelseite</b>: Enter am Ende einer Zeile der Titelseite schlägt die Schlüssel vor, die noch fehlen
+    (Author, Draft date …). Ein zweites Enter beendet die Titelseite.</li>
+  <li><b>Zeilen und Takes verschieben</b>: <kbd>Strg+Umschalt+↑/↓</kbd> verschiebt die Zeile; in einer
+    Figurenzeile den ganzen Take.</li>
+  <li><b>Toolbar</b>: Knöpfe für Hervorhebungen und Elemente wie Szene, Figur, Übergang oder Notiz. Sie wirken auf
+    die Auswahl oder die Zeile des Cursors.</li>
+  <li><b>Suchen und Ersetzen</b>: <kbd>Strg+F</kbd> öffnet die Suchleiste, <b>Suchen/Ersetzen…</b> den
+    Dialog.</li>
+  <li><b>Tabs und Fenster</b>: Mehrere Skripte stehen in Tabs. Einen Tab zieht man in ein eigenes Fenster und wieder
+    zurück. Toolbar, Vorschau und Skript-Details lassen sich an jeden Rand andocken.</li>
+</ul>
+
+<h2 id="takes">3. Takes, Szenen und Figuren</h2>
+<ul>
+  <li><b>Takes</b>: Eine Figur mit ihrem Dialog bis zur nächsten Leerzeile ist ein Take. Jeder Take bekommt eine
+    Nummer, im Editor und im Druck. Das ist praktisch für Aufnahmen und Proben.</li>
+  <li><b>Skript-Details</b> (<b>Ansicht › Skript-Details</b>) zeigen die <b>Szenen</b>, die <b>Figuren</b> mit ihren
+    Takes und die <b>Notizen</b>. Ein Klick springt an die Stelle im Text, der Filter sucht in der Liste.</li>
+  <li><b>Strg+Klick</b> auf eine Szenenüberschrift oder Figur zeigt sie in den Skript-Details.</li>
+  <li><b>Figuren bearbeiten</b>: Klappt man eine Figur auf, ändert man ihren Namen im ganzen Skript und trägt
+    Geschlecht, Eigenschaften und Hintergrund ein. Diese Angaben stehen unsichtbar in einem Block am Ende der Datei;
+    sie bleiben gültiges Fountain.</li>
+  <li><b>Zusammenführen</b>: Mehrere Figuren mit Strg+Klick auswählen, dann <b>Zusammenführen…</b>. Sieht ein
+    Name nach einem Tippfehler aus („EDWRAD“ neben „EDWARD“), weist die Liste darauf hin.</li>
+  <li><b>Szenennummern</b>: Szenen werden durchnummeriert. <code>INT. KÜCHE – NACHT #12#</code> legt eine Nummer
+    fest; <b>Szenennummern festschreiben</b> tut das für alle Szenen, damit sie sich beim Umstellen nicht mehr
+    ändern.</li>
+</ul>
+
+<h2 id="vorschau">4. Vorschau</h2>
+<ul>
+  <li>Die Vorschau zeigt das Skript so, wie es gedruckt wird, mit Titelseite und Figurenseite. Oben schaltet man
+    zwischen <b>HTML</b> und <b>PDF</b> um: HTML ist schneller und folgt dem Cursor, PDF zeigt die echten Seiten.</li>
+  <li>Editor und Vorschau scrollen gemeinsam. Ein Klick in die Vorschau springt zur Zeile im Editor.</li>
+</ul>
+
+<h2 id="export">5. Export und Seite</h2>
+<ul>
+  <li><b>Datei › Exportieren…</b> schreibt PDF und HTML (Plugins können weitere Formate bringen). Wählbar sind
+    Titelseite, Figurenseite und die Sortierung der Figuren.</li>
+  <li><b>Export-Einstellungen…</b>: Nummern für Szenen, Handlung, Übergänge und mehr, wie Figurennamen gesetzt werden
+    (fett, kursiv, unterstrichen), und <b>Figuren markieren</b>: Die Namen einer oder mehrerer Figuren werden farbig
+    hinterlegt, auf Wunsch als eigenes Skript je Figur, für die Sprecherinnen und Schauspieler.</li>
+  <li><b>Datei › Einstellungen… › Seite</b>: Papier, Vorlage (Fountainizer oder Hollywood), Seitenränder, Abstände,
+    und die <b>Kopf- und Fußzeile</b> mit Titel, Autor, Datum, Fassung oder Seitenzahl links, in der Mitte oder
+    rechts.</li>
+  <li><b>Datei › Skript-Eigenschaften…</b> bearbeitet die Titelseite und die Optionen, die mit dem Skript
+    gespeichert werden.</li>
+</ul>
+
+<h2 id="sicherungen">6. Sicherungen und Versionen</h2>
+<p>Im Fountainizer geht nichts verloren, auch wenn du nicht speicherst.</p>
+<ul>
+  <li>Alle paar Sekunden wird jedes geänderte Skript gesichert. Die Datei selbst ändert sich erst, wenn du speicherst
+    (oder Autosave in den Einstellungen einschaltest).</li>
+  <li><b>Datei › Versionen…</b> zeigt ältere Stände eines Skripts und stellt sie wieder her.</li>
+  <li><b>Datei › Ungespeicherte Skripte…</b> findet Skripte, die nie gespeichert wurden.</li>
+  <li>Beim nächsten Start kommen auf Wunsch alle offenen Skripte und Fenster zurück.</li>
+</ul>
+
+<h2 id="plugins">7. Plugins</h2>
+<p>Plugins erweitern den Editor um Aktionen, Ansichten, Exportformate und mehr. Installiert und verwaltet werden sie
+unter <b>Datei › Einstellungen… › Plugins</b>. Was ein Plugin anbietet, erscheint im Menü <b>Plugins</b>, in der
+Toolbar oder als eigener Bereich.</p>
+
+<h2 id="tasten">8. Tastenkürzel</h2>
+<p>Die Tastenkürzel, wie der Editor sie anfangs hat; unter macOS steht ⌘ an der Stelle von Strg. Sie lassen sich unter <b>Datei › Einstellungen… › Tastenkürzel</b> ändern, und die Anleitung im Editor zeigt sie so, wie sie eingestellt sind.</p>
+<h3>Datei</h3>
+<table class="keys">
+<tr><td>Neu</td><td><kbd>Strg+N</kbd></td></tr>
+<tr><td>Öffnen</td><td><kbd>Strg+O</kbd></td></tr>
+<tr><td>Speichern</td><td><kbd>Strg+S</kbd></td></tr>
+<tr><td>Speichern unter</td><td><kbd>Strg+Umschalt+S</kbd></td></tr>
+<tr><td>Exportieren</td><td><kbd>Strg+E</kbd></td></tr>
+<tr><td>Tab schließen</td><td><kbd>Strg+W</kbd></td></tr>
+<tr><td>Einstellungen</td><td><kbd>Strg+,</kbd></td></tr>
+<tr><td>Beenden</td><td><kbd>Strg+Q</kbd></td></tr>
+</table>
+<h3>Hervorhebung</h3>
+<table class="keys">
+<tr><td>Fett</td><td><kbd>Strg+B</kbd></td></tr>
+<tr><td>Kursiv</td><td><kbd>Strg+I</kbd></td></tr>
+<tr><td>Unterstrichen</td><td><kbd>Strg+U</kbd></td></tr>
+</table>
+<h3>Editor</h3>
+<table class="keys">
+<tr><td>Figurennamen vervollständigen</td><td><kbd>Strg+Leertaste</kbd></td></tr>
+<tr><td>Vergrößern</td><td><kbd>Strg++</kbd></td></tr>
+<tr><td>Verkleinern</td><td><kbd>Strg+-</kbd></td></tr>
+<tr><td>Originalgröße (100 %)</td><td><kbd>Strg+0</kbd></td></tr>
+<tr><td>Suchen</td><td><kbd>Strg+F</kbd></td></tr>
+<tr><td>Suchen/Ersetzen</td><td><kbd>Strg+H</kbd></td></tr>
+<tr><td>Neues Element (Enter: zwei Zeilenumbrüche)</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>Neue Zeile (ein Zeilenumbruch)</td><td><kbd>Umschalt+Enter</kbd></td></tr>
+<tr><td>Zeile/Take nach oben</td><td><kbd>Strg+Umschalt+↑</kbd></td></tr>
+<tr><td>Zeile/Take nach unten</td><td><kbd>Strg+Umschalt+↓</kbd></td></tr>
+<tr><td>Eine Zeile nach oben scrollen</td><td><kbd>Strg+↑</kbd></td></tr>
+<tr><td>Eine Zeile nach unten scrollen</td><td><kbd>Strg+↓</kbd></td></tr>
+<tr><td>Szene/Figur in den Skript-Details zeigen</td><td><kbd>Strg+Enter</kbd></td></tr>
+</table>
+<h3>Hilfe</h3>
+<table class="keys">
+<tr><td>Fountainizer-Anleitung</td><td><kbd>F1</kbd></td></tr>
+</table>
+
+<h2>Mehr</h2>
+<p>Neuigkeiten und Downloads: <a href="https://segreeeen.github.io/fountainizer/de/">die Website von Fountainizer</a>.
+Die ganze Fountain-Syntax: <a href="https://fountain.io/syntax/">fountain.io</a>. Etwas klappt nicht?
+<b>Hilfe › Fehler melden…</b></p>
+</div>

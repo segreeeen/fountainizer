@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide – Fountainizer</title>
+<meta name="description" content="A free editor for screenplays and audio dramas written in Fountain, for Windows, Linux and macOS.">
+<link rel="alternate" hreflang="de" href="../de/guide/">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/icon.png" alt="">Fountainizer</a>
+  <nav>
+    <a href="../#download">Download</a>
+    <a href="../guide/" aria-current="page">Guide</a>
+    <a href="../plugins/">Plugins</a>
+    <a href="../changes/">Changes</a>
+    <a href="https://github.com/segreeeen/fountainizer">Source</a>
+    <a class="lang" href="../de/guide/" hreflang="de" lang="de">Deutsch</a>
+  </nav>
+</header>
+<main>
+<div class="guide">
+<h1>Fountainizer guide</h1>
+<p class="lead">Fountainizer is an editor for screenplays and audio dramas in Fountain: you write plain text, and
+next to it you see the finished script.</p>
+
+<nav class="toc guide-toc">
+<ol>
+  <li><a href="#fountain">Fountain in five minutes</a></li>
+  <li><a href="#writing">Writing in the editor</a></li>
+  <li><a href="#takes">Takes, scenes and characters</a></li>
+  <li><a href="#preview">Preview</a></li>
+  <li><a href="#export">Export and page</a></li>
+  <li><a href="#backups">Backups and versions</a></li>
+  <li><a href="#plugins">Plugins</a></li>
+  <li><a href="#keys">Shortcuts</a></li>
+</ol>
+</nav>
+
+<div class="hint">The quickest way to learn Fountain is the <b>example script</b>: <b>Help › Open example script</b>.
+Every line in it says what it is.</div>
+
+<h2 id="fountain">1. Fountain in five minutes</h2>
+<p>Fountain is plain text. What a line is shows in its form; an <b>empty line</b> separates the elements.</p>
+<table>
+  <tr><th>Element</th><th>How to write it</th></tr>
+  <tr><td>Scene heading</td><td><code>INT. KITCHEN - NIGHT</code> (starts with INT., EXT., EST. or I/E),
+    or forced with a dot: <code>.IN A DREAM</code></td></tr>
+  <tr><td>Action</td><td>any ordinary paragraph</td></tr>
+  <tr><td>Character</td><td>a name in capitals on a line of its own: <code>MIA</code>; with an extension
+    <code>BEN (O.S.)</code>; without capitals forced with <code>@</code>: <code>@Coffee Machine</code></td></tr>
+  <tr><td>Dialogue</td><td>the lines right below the character</td></tr>
+  <tr><td>Parenthetical</td><td>in brackets below the character: <code>(quietly)</code></td></tr>
+  <tr><td>Dual dialogue</td><td><code>^</code> after the second character: <code>BEN ^</code>; both stand side by
+    side</td></tr>
+  <tr><td>Group</td><td><code>MIA + BEN</code>: both speak together</td></tr>
+  <tr><td>Transition</td><td>in capitals, ending with a colon: <code>CUT TO:</code>, or forced with
+    <code>&gt;</code> at the start</td></tr>
+  <tr><td>Centered</td><td><code>&gt; THE END &lt;</code></td></tr>
+  <tr><td>Lyrics</td><td>every line starts with <code>~</code></td></tr>
+  <tr><td>Page break</td><td><code>===</code> on a line of its own</td></tr>
+  <tr><td>Note</td><td><code>[[ This needs work. ]]</code> – not printed</td></tr>
+  <tr><td>Commented out</td><td><code>/* … */</code> – the "boneyard", not printed</td></tr>
+  <tr><td>Emphasis</td><td><code>*italic*</code>, <code>**bold**</code>, <code>***bold italic***</code>,
+    <code>_underlined_</code>; a <code>\</code> in front cancels it: <code>\*no star\*</code></td></tr>
+</table>
+
+<h3>Title page</h3>
+<p>At the very start, before the first empty line, comes the title page: one key with a colon per line. Indented
+lines continue an entry over several lines.</p>
+<pre>Title: The Verdict
+Credit: written by
+Author: Mia Sample
+Draft date: December 1, 2026
+Contact:
+    1 Sample Street
+    London</pre>
+<p>Known keys are Title, Credit, Author, Source, Draft date, Contact, Notes, Copyright and Revision. The easiest way is
+<b>File › Script Properties…</b>.</p>
+
+<h3>A small script</h3>
+<pre>INT. KITCHEN - NIGHT
+
+Mia sits at her laptop. The coffee is cold.
+
+MIA
+(mutters)
+One more scene. Then I stop.
+
+BEN (O.S.)
+It's three in the morning!
+
+CUT TO:</pre>
+
+<h2 id="writing">2. Writing in the editor</h2>
+<ul>
+  <li><b>Enter starts a new element</b>: it makes two line breaks, with an empty line between them. After a
+    character, a parenthetical, a line of action and on the title page it makes just one. <kbd>Shift+Enter</kbd>
+    always makes exactly one.</li>
+  <li><b>Character suggestions</b>: as soon as you start a name in capitals, the editor suggests the characters of
+    the script. After Enter into a new paragraph the list opens by itself, and at the top is usually who speaks next.
+    Choose with the arrow keys, take with Enter, close with Esc. The list opening by itself can be switched off under
+    <b>File › Settings… › General</b>.</li>
+  <li><b>Ctrl+Space</b> opens the list in an empty line; in the middle of a name it completes it at once.</li>
+  <li><b>Title page</b>: Enter at the end of a line of the title page suggests the keys that are still missing
+    (Author, Draft date …). A second Enter ends the title page.</li>
+  <li><b>Moving lines and takes</b>: <kbd>Ctrl+Shift+↑/↓</kbd> moves the line; in a character line the whole
+    take.</li>
+  <li><b>Toolbar</b>: buttons for emphasis and for elements such as scene, character, transition or note. They work
+    on the selection or the line of the cursor.</li>
+  <li><b>Find and replace</b>: <kbd>Ctrl+F</kbd> opens the search bar, <b>Find/Replace…</b> the dialog.</li>
+  <li><b>Tabs and windows</b>: several scripts sit in tabs. Drag a tab into a window of its own and back. Toolbar,
+    preview and script details can be docked at any edge.</li>
+</ul>
+
+<h2 id="takes">3. Takes, scenes and characters</h2>
+<ul>
+  <li><b>Takes</b>: a character with their dialogue up to the next empty line is a take. Every take gets a number,
+    in the editor and in print. That is handy for recordings and rehearsals.</li>
+  <li><b>Script details</b> (<b>View › Script details</b>) show the <b>scenes</b>, the <b>characters</b> with their
+    takes and the <b>notes</b>. A click jumps to the place in the text; the filter searches the list.</li>
+  <li><b>Ctrl+click</b> on a scene heading or a character shows it in the script details.</li>
+  <li><b>Editing characters</b>: open a character to rename it throughout the script and to enter gender, traits and
+    background. These details are kept invisibly in a block at the end of the file; it stays valid Fountain.</li>
+  <li><b>Merging</b>: select several characters with Ctrl+click, then <b>Merge…</b>. If a name looks like a typo
+    ("EDWRAD" next to "EDWARD"), the list points it out.</li>
+  <li><b>Scene numbers</b>: scenes are numbered in order. <code>INT. KITCHEN - NIGHT #12#</code> fixes a number;
+    <b>Fix scene numbers</b> does it for every scene, so the numbers no longer change when scenes are moved.</li>
+</ul>
+
+<h2 id="preview">4. Preview</h2>
+<ul>
+  <li>The preview shows the script as it will be printed, with title page and character page. At the top you switch
+    between <b>HTML</b> and <b>PDF</b>: HTML is faster and follows the cursor, PDF shows the real pages.</li>
+  <li>Editor and preview scroll together. A click in the preview jumps to the line in the editor.</li>
+</ul>
+
+<h2 id="export">5. Export and page</h2>
+<ul>
+  <li><b>File › Export…</b> writes PDF and HTML (plugins can add more formats). You choose title page, character page
+    and how the characters are sorted.</li>
+  <li><b>Export settings…</b>: numbers for scenes, action, transitions and more, how character names are set (bold,
+    italic, underlined), and <b>marking characters</b>: the names of one or more characters get a colored background,
+    if you like as a script of its own per character, for the actors.</li>
+  <li><b>File › Settings… › Page</b>: paper, template (Fountainizer or Hollywood), margins, spacing, and the
+    <b>header and footer</b> with title, author, date, revision or page number on the left, in the middle or on the
+    right.</li>
+  <li><b>File › Script Properties…</b> edits the title page and the options that are saved with the script.</li>
+</ul>
+
+<h2 id="backups">6. Backups and versions</h2>
+<p>In Fountainizer nothing gets lost, even if you do not save.</p>
+<ul>
+  <li>Every few seconds every changed script is backed up. The file itself only changes when you save (or switch on
+    autosave in the settings).</li>
+  <li><b>File › Versions…</b> shows older states of a script and restores them.</li>
+  <li><b>File › Unsaved Scripts…</b> finds scripts that were never saved.</li>
+  <li>On the next start, all open scripts and windows come back if you like.</li>
+</ul>
+
+<h2 id="plugins">7. Plugins</h2>
+<p>Plugins add actions, views, export formats and more to the editor. They are installed and managed under
+<b>File › Settings… › Plugins</b>. What a plugin offers appears in the <b>Plugins</b> menu, in the toolbar or as a
+pane of its own.</p>
+
+<h2 id="keys">8. Shortcuts</h2>
+<p>The shortcuts as the editor has them at first; on macOS ⌘ takes the place of Ctrl. They can be changed under <b>File › Settings… › Shortcuts</b>, and the guide in the editor lists them as they are set.</p>
+<h3>File</h3>
+<table class="keys">
+<tr><td>New</td><td><kbd>Ctrl+N</kbd></td></tr>
+<tr><td>Open</td><td><kbd>Ctrl+O</kbd></td></tr>
+<tr><td>Save</td><td><kbd>Ctrl+S</kbd></td></tr>
+<tr><td>Save As</td><td><kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Export</td><td><kbd>Ctrl+E</kbd></td></tr>
+<tr><td>Close Tab</td><td><kbd>Ctrl+W</kbd></td></tr>
+<tr><td>Settings</td><td><kbd>Ctrl+,</kbd></td></tr>
+<tr><td>Quit</td><td><kbd>Ctrl+Q</kbd></td></tr>
+</table>
+<h3>Emphasis</h3>
+<table class="keys">
+<tr><td>Bold</td><td><kbd>Ctrl+B</kbd></td></tr>
+<tr><td>Italic</td><td><kbd>Ctrl+I</kbd></td></tr>
+<tr><td>Underline</td><td><kbd>Ctrl+U</kbd></td></tr>
+</table>
+<h3>Editor</h3>
+<table class="keys">
+<tr><td>Complete a character name</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Zoom in</td><td><kbd>Ctrl++</kbd></td></tr>
+<tr><td>Zoom out</td><td><kbd>Ctrl+-</kbd></td></tr>
+<tr><td>Actual size (100 %)</td><td><kbd>Ctrl+0</kbd></td></tr>
+<tr><td>Find</td><td><kbd>Ctrl+F</kbd></td></tr>
+<tr><td>Find/Replace</td><td><kbd>Ctrl+H</kbd></td></tr>
+<tr><td>New element (Enter: two line breaks)</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>New line (one line break)</td><td><kbd>Shift+Enter</kbd></td></tr>
+<tr><td>Move line/take up</td><td><kbd>Ctrl+Shift+↑</kbd></td></tr>
+<tr><td>Move line/take down</td><td><kbd>Ctrl+Shift+↓</kbd></td></tr>
+<tr><td>Scroll up one line</td><td><kbd>Ctrl+↑</kbd></td></tr>
+<tr><td>Scroll down one line</td><td><kbd>Ctrl+↓</kbd></td></tr>
+<tr><td>Show scene/character in the script details</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+</table>
+<h3>Help</h3>
+<table class="keys">
+<tr><td>Fountainizer guide</td><td><kbd>F1</kbd></td></tr>
+</table>
+
+<h2>More</h2>
+<p>News and downloads: <a href="https://segreeeen.github.io/fountainizer/">the Fountainizer website</a>. The whole
+Fountain syntax: <a href="https://fountain.io/syntax/">fountain.io</a>. Something does not work?
+<b>Help › Report a problem…</b></p>
+</div>
+
+</main>
+<footer>
+  <p>Free software under the GNU General Public License, version 2. <a href="https://github.com/segreeeen/fountainizer">GitHub</a></p>
+  <p>By Felix Batusic. Thanks to Thomas Sulzbacher for the user interface of the first versions, and to Boris Baumann for the icon.</p>
+</footer>
+</div>
+</body>
+</html>

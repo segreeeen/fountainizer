@@ -407,7 +407,33 @@ h2[id], h3[id] {
     scroll-margin-top: 1rem;
 }
 
+/* ---- the guide of the editor ---- */
+
+.guide .lead {
+    color: var(--muted);
+}
+
+.guide-toc ol {
+    columns: 2;
+}
+
+.guide .hint {
+    margin: 1.2rem 0;
+    padding: 0.7rem 1rem;
+    border-left: 2px solid var(--accent-mark);
+    background: var(--sheet);
+}
+
+.guide table.keys td:last-child {
+    width: 40%;
+    white-space: nowrap;
+}
+
 @media (max-width: 640px) {
+    .guide-toc ol {
+        columns: 1;
+    }
+
     body {
         font-size: 16px;
     }
