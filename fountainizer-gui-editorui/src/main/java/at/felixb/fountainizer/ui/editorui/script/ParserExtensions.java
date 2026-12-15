@@ -204,6 +204,11 @@ public final class ParserExtensions {
         return fields;
     }
 
+    /** The keys of {@link #titlePageFields()}, as the extensions write them. */
+    public List<String> titlePageKeys() {
+        return titlePageFields().stream().map(field -> field.field().key()).toList();
+    }
+
     /**
      * {@code listener} is called after every change of the set, on the thread that made it; that may be any thread,
      * also the one that parses, when an extension failed.

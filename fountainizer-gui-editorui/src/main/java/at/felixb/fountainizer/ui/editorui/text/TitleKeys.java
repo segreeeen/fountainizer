@@ -29,11 +29,8 @@ public final class TitleKeys {
             "Notes", "Copyright", "Revision");
     /** Keys the parser reads like one of {@link #BUILT_IN}, by the key they stand for. */
     private static final Map<String, String> SAME_AS = Map.of("authors", "author", "date", "draft date");
-    /** A line that starts an entry; same as the parser's. */
-    private static final Pattern KEY_VALUE = Pattern.compile("^([A-Za-z][A-Za-z ]{0,30}?)\\s*:.*$");
     /** What a key being typed may hold so far: letters and spaces, starting with a letter. */
     private static final Pattern TYPED_KEY = Pattern.compile("([A-Za-z][A-Za-z ]*)?");
-    private static final String BYTE_ORDER_MARK = "﻿";
 
     /**
      * The part of a key that is being typed at the cursor.
@@ -98,7 +95,7 @@ public final class TitleKeys {
      * to {@code line} is empty. The line itself may still be empty.
      */
     private static boolean inTitlePage(List<String> lines, int line) {
-        if (line >= lines.size() || !KEY_VALUE.matcher(lines.getFirst().replace(BYTE_ORDER_MARK, "")).matches()) {
+        if (line >= lines.size() || !entry(lines.getFirst()).matches()) {
             return false;
         }
         for (int i = 0; i < line; i++) { // positions in the lines
@@ -122,7 +119,7 @@ public final class TitleKeys {
             if (lines.get(i).isBlank()) {
                 break;
             }
-            Matcher matcher = KEY_VALUE.matcher(lines.get(i).replace(BYTE_ORDER_MARK, ""));
+            Matcher matcher = entry(lines.get(i));
             if (matcher.matches()) {
                 used.add(normalize(matcher.group(1)));
             }
@@ -130,8 +127,14 @@ public final class TitleKeys {
         return used;
     }
 
+    /** {@code line} matched as a line that starts an entry of the title page ("Draft date: …"). */
+    private static Matcher entry(String line) {
+        return TitlePage.KEY_VALUE.matcher(line.replace(TitlePage.BYTE_ORDER_MARK, ""));
+    }
+
+    /** The key as the parser compares it; a key that stands for another one becomes that one. */
     private static String normalize(String key) {
-        String normalized = key.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        String normalized = TitlePage.normalize(key);
         return SAME_AS.getOrDefault(normalized, normalized);
     }
 }

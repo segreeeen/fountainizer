@@ -38,11 +38,6 @@ public final class PreviewDocument {
         return scriptOptions.withoutMarks().applyTo(new HtmlOptions(false));
     }
 
-    /** The complete page for a script parsed with {@link #previewOptions(ScriptOptions)}. */
-    public static String html(ParserResult script, ScriptOptions scriptOptions) {
-        return html(script, scriptOptions, null);
-    }
-
     /**
      * The complete page for a script parsed with {@link #previewOptions(ScriptOptions)}; {@code scriptName} is the
      * name in the header of the pages where the script has no title, null for none.

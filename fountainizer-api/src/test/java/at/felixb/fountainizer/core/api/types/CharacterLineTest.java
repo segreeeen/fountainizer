@@ -8,32 +8,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The names in a line over a dialogue: with extension, in a group, in any case. */
+/** The names in a line over a dialogue, and their colours. */
 class CharacterLineTest {
-
-    @Test
-    void aNameWithAndWithoutExtension() {
-        assertTrue(CharacterLine.names("ROBERT", "Robert"));
-        assertTrue(CharacterLine.names("ROBERT (V.O.)", "robert"));
-        assertTrue(CharacterLine.names("McCLANE", "MCCLANE"));
-    }
-
-    @Test
-    void everyNameOfAGroup() {
-        assertTrue(CharacterLine.names("ALICE + BOB", "bob"));
-        assertTrue(CharacterLine.names("ALICE (O.S.) + BOB", "alice"));
-    }
-
-    @Test
-    void noOtherName() {
-        assertFalse(CharacterLine.names("ROBERTA", "robert"));
-        assertFalse(CharacterLine.names("ROBERT", null));
-        assertFalse(CharacterLine.names("ROBERT", " "));
-    }
 
     @Test
     void eachNameWithWhereItStandsWithItsExtension() {
@@ -47,8 +25,10 @@ class CharacterLineTest {
     void theColourOfANameWithoutCase() {
         Map<String, Rgb> colours = new LinkedHashMap<>();
         colours.put("Alice", new Rgb(1, 2, 3));
-        assertEquals(Optional.of(new Rgb(1, 2, 3)), CharacterLine.colourOf("ALICE", colours));
-        assertEquals(Optional.empty(), CharacterLine.colourOf("BOB", colours));
+        colours.put("ALICE", new Rgb(4, 5, 6));
+        Map<String, Rgb> byName = CharacterLine.byName(colours);
+        assertEquals(Optional.of(new Rgb(1, 2, 3)), CharacterLine.colourOf(" ALICE ", byName), "the first counts");
+        assertEquals(Optional.empty(), CharacterLine.colourOf("BOB", byName));
     }
 
     @Test

@@ -17,12 +17,12 @@ import java.util.Set;
  * <p>
  * A scene with a number written in its heading ({@code #12A#}) has that number, whether scenes are numbered or not.
  * The others, if scenes are numbered, count on from the last number that starts with digits: after {@code 12A} comes
- * 13; numbers that do not start with digits ({@code I-1-A}) are passed over. Takes are numbered by the parser
- * ({@link Line#getLineTypeNumber()}) and are not counted here.
+ * 13; numbers that do not start with digits ({@code I-1-A}) are passed over. A take, the line of its character,
+ * has the number the parser gave it ({@link Line#getLineTypeNumber()}).
  */
 public final class LineNumbers {
 
-    /** The kinds of lines this class numbers; others in the set of numbered kinds are left to the printer. */
+    /** The kinds of lines this class counts; the takes ({@link LineType#CHARACTER}) are counted by the parser. */
     public static final Set<LineType> COUNTED = Set.of(LineType.HEADING, LineType.ACTION, LineType.TRANSITION,
             LineType.CENTERED, LineType.LYRICS);
 
@@ -56,7 +56,9 @@ public final class LineNumbers {
             } else if (type != LineType.DIALOGUE && type != LineType.PARENTHETICAL && type != LineType.LYRICS) {
                 dialogue = null;
             }
-            if (type == LineType.HEADING) {
+            if (type == LineType.CHARACTER && numbered.contains(type)) {
+                numbers.put(line, Integer.toString(line.getLineTypeNumber()));
+            } else if (type == LineType.HEADING) {
                 scenes++;
                 Optional<String> written = line.getSceneNumber();
                 String number = written.orElse(Integer.toString(

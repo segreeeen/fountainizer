@@ -1,5 +1,6 @@
 package at.felixb.fountainizer.ui.editorui.settings;
 
+import at.felixb.fountainizer.ui.editorui.common.FxRgb;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
@@ -427,8 +428,7 @@ final class PageEditor {
             headerLineBelow.getValueFactory().setValue((double) header.lineBelow());
             headerBackground.setSelected(header.background() != null);
             if (header.background() != null) {
-                Rgb rgb = header.background();
-                headerColour.setValue(Color.rgb(rgb.red(), rgb.green(), rgb.blue()));
+                headerColour.setValue(FxRgb.toFx(header.background()));
             }
             headerPlaces.forEach((place, choice) -> choice.setValue(new HeaderChoice(header.fields().get(place))));
         } finally {
@@ -444,9 +444,7 @@ final class PageEditor {
             return;
         }
         Color colour = headerColour.getValue();
-        Rgb background = !headerBackground.isSelected() || colour == null ? null
-                : new Rgb((int) Math.round(colour.getRed() * 255), (int) Math.round(colour.getGreen() * 255),
-                (int) Math.round(colour.getBlue() * 255));
+        Rgb background = !headerBackground.isSelected() || colour == null ? null : FxRgb.of(colour);
         Map<PageLayout.HeaderFooter.Place, PageLayout.HeaderFooter.Field> fields =
                 new EnumMap<>(PageLayout.HeaderFooter.Place.class);
         headerPlaces.forEach((place, choice) -> {

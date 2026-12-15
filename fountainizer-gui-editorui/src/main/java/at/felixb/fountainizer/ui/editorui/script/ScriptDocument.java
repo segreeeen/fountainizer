@@ -770,9 +770,7 @@ public final class ScriptDocument {
      */
     public String scriptName() {
         if (file != null) {
-            String fileName = file.getFileName().toString();
-            int dot = fileName.lastIndexOf('.');
-            return dot > 0 ? fileName.substring(0, dot) : fileName;
+            return Exporter.withoutExtension(file.getFileName().toString());
         }
         return source != null ? source.title() : null;
     }

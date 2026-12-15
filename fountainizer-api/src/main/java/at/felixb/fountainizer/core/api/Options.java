@@ -21,14 +21,15 @@ public abstract class Options {
 
 	private boolean printPageNumbers;
 	/** The kinds of lines printed with a number beside them; {@link LineType#CHARACTER} for the takes. */
-	private Set<LineType> numbered = EnumSet.of(LineType.CHARACTER);
+	private EnumSet<LineType> numbered = EnumSet.of(LineType.CHARACTER);
 	/** How the name over a dialogue is set apart; not at all unless set. */
-	private Set<TextEmphasis> characterStyle = EnumSet.noneOf(TextEmphasis.class);
+	private EnumSet<TextEmphasis> characterStyle = EnumSet.noneOf(TextEmphasis.class);
 	private boolean printTitlePage;
 	private boolean printCharacterPage;
-	private boolean customCharacterScript;
 	private SortMode sortCharacters;
+	/** The one character of {@link #setCustomCharacter}, marked if {@link #setCustomCharacterScript} is on. */
 	private String customCharacter;
+	private boolean customCharacterScript;
 	/** The characters marked in print, by name, each with its colour, in the order they were chosen. */
 	private Map<String, Rgb> highlightedCharacters = new LinkedHashMap<>();
 	/** Paper, margins and spacing of the printed pages; Fountainizer on US Letter unless set. */
@@ -36,14 +37,12 @@ public abstract class Options {
 	/** The name of the script where the title page has no title, such as the name of its file; none unless set. */
 	private String scriptName;
 	/** What the character page prints of each character besides name and takes, if noted; all unless set. */
-	private Set<CharacterPageDetail> characterPageDetails = EnumSet.allOf(CharacterPageDetail.class);
+	private EnumSet<CharacterPageDetail> characterPageDetails = EnumSet.allOf(CharacterPageDetail.class);
 
 	public Options() {
 		this.printPageNumbers = true;
 		this.sortCharacters = SortMode.BY_NAME;
 		this.printCharacterPage = true;
-		this.customCharacter = null;
-		this.customCharacterScript = false;
 	}
 
 	public Options(boolean printTakeNumbers, boolean printPageNumbers, boolean printTitlePage,
@@ -53,9 +52,9 @@ public abstract class Options {
 		this.printPageNumbers = printPageNumbers;
 		this.printTitlePage = printTitlePage;
 		this.printCharacterPage = printCharacterPage;
-		this.customCharacterScript = customCharacterScript;
 		this.sortCharacters = sortCharacters;
 		this.customCharacter = customCharacter;
+		setCustomCharacterScript(customCharacterScript);
 	}
 
 	/** Whether the takes are numbered: whether {@link #numbered()} holds {@link LineType#CHARACTER}. */
@@ -78,21 +77,20 @@ public abstract class Options {
 	 * {@link #printPageNumber()}.
 	 */
 	public Set<LineType> numbered() {
-		return numbered.isEmpty() ? EnumSet.noneOf(LineType.class) : EnumSet.copyOf(numbered);
+		return numbered.clone();
 	}
 
 	public void setNumbered(Set<LineType> numbered) {
-		this.numbered = numbered.isEmpty() ? EnumSet.noneOf(LineType.class) : EnumSet.copyOf(numbered);
+		this.numbered = copy(numbered, LineType.class);
 	}
 
 	/** How the name over a dialogue is set apart in print: bold, italic, underlined, or a mix of them. */
 	public Set<TextEmphasis> characterStyle() {
-		return characterStyle.isEmpty() ? EnumSet.noneOf(TextEmphasis.class) : EnumSet.copyOf(characterStyle);
+		return characterStyle.clone();
 	}
 
 	public void setCharacterStyle(Set<TextEmphasis> characterStyle) {
-		this.characterStyle = characterStyle.isEmpty() ? EnumSet.noneOf(TextEmphasis.class)
-				: EnumSet.copyOf(characterStyle);
+		this.characterStyle = copy(characterStyle, TextEmphasis.class);
 	}
 
 	public boolean printPageNumber() {
@@ -127,37 +125,48 @@ public abstract class Options {
 		this.printCharacterPage = printCharacterPage;
 	}
 
+	/** The first of the {@link #highlightedCharacters()}, for those that know only one; null if none is marked. */
 	public String getCustomCharacter() {
-		return customCharacter;
+		return highlightedCharacters.isEmpty() ? null : highlightedCharacters.keySet().iterator().next();
 	}
 
+	/**
+	 * Marks {@code customCharacter} alone, in {@link Rgb#LIGHT_RED}, while {@link #setCustomCharacterScript} is on.
+	 * Replaces the {@link #highlightedCharacters()}.
+	 */
 	public void setCustomCharacter(String customCharacter) {
 		this.customCharacter = customCharacter;
+		markCustomCharacter();
 	}
 
 	/**
 	 * The characters whose names over a dialogue are marked in print, each with the colour put behind it, in the order
-	 * they were chosen. If none are set but {@link #customCharacterScript()} with {@link #getCustomCharacter()} names
-	 * one, that one in {@link Rgb#LIGHT_RED}.
+	 * they were chosen.
 	 */
 	public Map<String, Rgb> highlightedCharacters() {
-		if (highlightedCharacters.isEmpty() && customCharacterScript && customCharacter != null
-				&& !customCharacter.isBlank()) {
-			return Map.of(customCharacter.strip(), Rgb.LIGHT_RED);
-		}
-		return Collections.unmodifiableMap(new LinkedHashMap<>(highlightedCharacters));
+		return Collections.unmodifiableMap(highlightedCharacters);
 	}
 
 	public void setHighlightedCharacters(Map<String, Rgb> characters) {
 		this.highlightedCharacters = new LinkedHashMap<>(characters);
 	}
 
+	/** Whether a character is marked. */
 	public boolean customCharacterScript() {
-		return customCharacterScript;
+		return !highlightedCharacters.isEmpty();
 	}
 
+	/** Marks the character of {@link #setCustomCharacter} or none. Replaces the {@link #highlightedCharacters()}. */
 	public void setCustomCharacterScript(boolean customCharacterScript) {
 		this.customCharacterScript = customCharacterScript;
+		markCustomCharacter();
+	}
+
+	private void markCustomCharacter() {
+		highlightedCharacters = new LinkedHashMap<>();
+		if (customCharacterScript && customCharacter != null && !customCharacter.isBlank()) {
+			highlightedCharacters.put(customCharacter.strip(), Rgb.LIGHT_RED);
+		}
 	}
 
 	/**
@@ -183,12 +192,18 @@ public abstract class Options {
 
 	/** What the character page prints of each character besides name and takes, if noted. */
 	public Set<CharacterPageDetail> characterPageDetails() {
-		return EnumSet.copyOf(characterPageDetails); // in the order of the enum
+		return characterPageDetails.clone(); // in the order of the enum
 	}
 
 	public void setCharacterPageDetails(Set<CharacterPageDetail> details) {
-		this.characterPageDetails = details.isEmpty() ? EnumSet.noneOf(CharacterPageDetail.class)
-				: EnumSet.copyOf(details);
+		this.characterPageDetails = copy(details, CharacterPageDetail.class);
+	}
+
+	/** A copy of {@code values} that the caller cannot change; {@code EnumSet.copyOf} fails on an empty set. */
+	private static <E extends Enum<E>> EnumSet<E> copy(Set<E> values, Class<E> type) {
+		EnumSet<E> copy = EnumSet.noneOf(type);
+		copy.addAll(values);
+		return copy;
 	}
 
 }

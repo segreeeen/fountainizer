@@ -363,9 +363,6 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         options.setPrintPageNumbers(pageNumbers);
         options.setCharacterStyle(characterStyle);
         options.setHighlightedCharacters(marks);
-        // for formats of plugins that know only one highlighted character: the first one marked
-        options.setCustomCharacterScript(!marks.isEmpty());
-        options.setCustomCharacter(marks.isEmpty() ? null : marks.keySet().iterator().next());
         options.setCharacterPageDetails(characterDetails);
         options.setPageLayout(Theme.pageLayout()); // not an option of the script: the same for all
         return options;

@@ -1,5 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
+import java.util.EnumMap;
+import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
@@ -22,6 +24,11 @@ record Numbering(boolean pages, boolean takes, Set<LineType> numbered) {
 
     /** The kinds of lines, in the order they are offered; {@link LineType#CHARACTER} for the takes. */
     static final Map<LineType, MessageKey> KINDS = kinds();
+    /** How the names of characters can be set, with their labels, in this order. */
+    static final Map<TextEmphasis, MessageKey> NAME_STYLES = new EnumMap<>(Map.of(
+            TextEmphasis.BOLD, MessageKey.EXPORT_NAMES_BOLD,
+            TextEmphasis.ITALIC, MessageKey.EXPORT_NAMES_ITALIC,
+            TextEmphasis.UNDERLINE, MessageKey.EXPORT_NAMES_UNDERLINE));
 
     Numbering {
         numbered = Set.copyOf(numbered);

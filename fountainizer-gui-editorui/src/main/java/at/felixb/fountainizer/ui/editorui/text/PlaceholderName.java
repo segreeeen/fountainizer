@@ -12,7 +12,8 @@ public final class PlaceholderName {
     static final int MAX_LENGTH = 15;
     private static final String GAP = "...";
     /** Not allowed in file names on Windows, macOS or Linux. */
-    private static final Pattern NOT_IN_FILE_NAMES = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}]");
+    /** Characters that file systems do not allow in a file name. */
+    public static final Pattern NOT_IN_FILE_NAMES = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}]");
     private static final Pattern SPACES = Pattern.compile("\\s+");
 
     private PlaceholderName() {

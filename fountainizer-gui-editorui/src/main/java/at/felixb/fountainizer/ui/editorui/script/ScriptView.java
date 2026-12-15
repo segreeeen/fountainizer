@@ -116,9 +116,8 @@ public final class ScriptView {
         previewArea.setCenter(htmlPreview.node());
 
         editor.onTextChanged(this::show);
-        editor.completeCharacterNames(() -> latest.parsed(), () -> editor.getText().equals(latestText));
-        editor.suggestTitleKeys(() -> ParserExtensions.shared().titlePageFields().stream()
-                .map(field -> field.field().key()).toList());
+        editor.completeCharacterNames(() -> latest.parsed(), () -> editor.version() == latestVersion);
+        editor.suggestTitleKeys(() -> ParserExtensions.shared().titlePageKeys());
         editor.onCursorLineChanged(htmlPreview::followLine);
         // editor and preview scroll together; a click in the preview goes to its line
         editor.onScrolled(line -> {

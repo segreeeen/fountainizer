@@ -1,5 +1,6 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
+import at.felixb.fountainizer.ui.editorui.common.FxRgb;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
@@ -108,7 +109,7 @@ final class CharacterMarks {
         ColorPicker colour = new ColorPicker();
         colour.getStyleClass().add(ColorPicker.STYLE_CLASS_BUTTON);
         colour.setStyle("-fx-color-label-visible: false;");
-        MarkColours.PALETTE.forEach(rgb -> colour.getCustomColors().add(fx(rgb)));
+        MarkColours.PALETTE.forEach(rgb -> colour.getCustomColors().add(FxRgb.toFx(rgb)));
         HBox node = new HBox(GAP, box, colour);
         node.setAlignment(Pos.CENTER_LEFT);
         Row row = new Row(name, box, colour, node);
@@ -119,7 +120,7 @@ final class CharacterMarks {
         });
         colour.valueProperty().addListener((observable, before, value) -> {
             if (!filling && value != null && chosen.contains(name)) {
-                colours.put(name, rgb(value));
+                colours.put(name, FxRgb.of(value));
             }
         });
         list.getChildren().add(node);
@@ -153,7 +154,7 @@ final class CharacterMarks {
         row.box().setSelected(selected);
         row.colour().setDisable(!selected);
         Rgb colour = colours.get(row.name());
-        row.colour().setValue(colour == null ? Color.WHITE : fx(colour));
+        row.colour().setValue(colour == null ? Color.WHITE : FxRgb.toFx(colour));
     }
 
     /** The choice between one script and one per character counts only with a character chosen. */
@@ -211,14 +212,5 @@ final class CharacterMarks {
     /** Whether each chosen character gets a script of its own. */
     boolean perCharacter() {
         return scriptPerCharacter.isSelected();
-    }
-
-    private static Color fx(Rgb rgb) {
-        return Color.rgb(rgb.red(), rgb.green(), rgb.blue());
-    }
-
-    private static Rgb rgb(Color color) {
-        return new Rgb((int) Math.round(color.getRed() * 255), (int) Math.round(color.getGreen() * 255),
-                (int) Math.round(color.getBlue() * 255));
     }
 }

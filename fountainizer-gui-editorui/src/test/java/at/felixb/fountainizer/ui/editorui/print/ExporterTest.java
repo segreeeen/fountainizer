@@ -42,7 +42,7 @@ class ExporterTest {
         Path base = directory.resolve("test");
         ExportSettings settings = ExportSettings.of(true, true, new ScriptOptions(true, true, null, true, true, "ANNA"), false);
 
-        List<Path> written = Exporter.export(SCRIPT, base, settings).written();
+        List<Path> written = Exporter.export(SCRIPT, base, settings, null).written();
 
         assertEquals(List.of(directory.resolve("test.pdf"), directory.resolve("test.html")), written);
         assertTrue(Files.readString(directory.resolve("test.pdf"), java.nio.charset.StandardCharsets.ISO_8859_1)
@@ -79,7 +79,8 @@ class ExporterTest {
     void aFormatOfAPluginWritesItsFileWithTheOptionsOfTheExport() throws Exception {
         List<Options> given = new java.util.ArrayList<>();
         ExportSettings settings = ExportSettings.of(false, false, new ScriptOptions(false, true, null, true, true, "ANNA"), false);
-        Exporter.Result result = Exporter.export(SCRIPT, directory.resolve("test"), settings, List.of(scenes(given)));
+        Exporter.Result result = Exporter.export(SCRIPT, directory.resolve("test"), settings, null,
+                List.of(scenes(given)));
         assertEquals(List.of(directory.resolve("test.txt")), result.written());
         assertEquals("INT. HAUS - TAG\n", Files.readString(directory.resolve("test.txt")));
         assertEquals(List.of(false, "ANNA"), List.of(given.getFirst().printTitlePage(),
@@ -89,7 +90,7 @@ class ExporterTest {
     @Test
     void aFormatThatFailsLeavesNoFileAndTheOthersAreWritten() throws Exception {
         ExportSettings settings = ExportSettings.of(false, true, new ScriptOptions(true, true, null, true, true, ""), false);
-        Exporter.Result result = Exporter.export(SCRIPT, directory.resolve("test"), settings,
+        Exporter.Result result = Exporter.export(SCRIPT, directory.resolve("test"), settings, null,
                 List.of(BROKEN, scenes(new java.util.ArrayList<>())));
         assertEquals(List.of(directory.resolve("test.html"), directory.resolve("test.txt")), result.written());
         assertEquals(1, result.failures().size());
@@ -108,7 +109,7 @@ class ExporterTest {
         List<Path> outputs = Exporter.outputs(directory.resolve("x"), settings, List.of(html));
         assertEquals(List.of(directory.resolve("x.HTML")), Exporter.sameFiles(outputs));
         assertThrows(IllegalArgumentException.class,
-                () -> Exporter.export(SCRIPT, directory.resolve("x"), settings, List.of(html)));
+                () -> Exporter.export(SCRIPT, directory.resolve("x"), settings, null, List.of(html)));
         assertEquals(List.of(), Exporter.sameFiles(Exporter.outputs(directory.resolve("x"), settings, List.of())));
     }
 
@@ -133,7 +134,7 @@ class ExporterTest {
         List<Path> expected = List.of(directory.resolve("test (ANNA).html"), directory.resolve("test (YOUNG_BEN).html"));
         assertEquals(expected, Exporter.outputs(directory.resolve("test"), settings));
 
-        assertEquals(expected, Exporter.export(SCRIPT, directory.resolve("test"), settings).written());
+        assertEquals(expected, Exporter.export(SCRIPT, directory.resolve("test"), settings, null).written());
         String anna = Files.readString(expected.get(0));
         assertTrue(anna.contains("background-color: #fff59d"), anna);
         assertFalse(anna.contains("background-color: #c5e1a5"), anna);

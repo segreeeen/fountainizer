@@ -12,6 +12,7 @@ import at.felixb.fountainizer.printer.pdf.content.Paragraph;
 
 import java.awt.*;
 import java.io.IOException;
+import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -34,6 +35,14 @@ public class StandardPager extends AbstractPager<Content> {
 	private boolean italicLine;
 	protected Float nextY = null;
 	protected Float originalY;
+	/** The script being printed: the entries of its title page stand in header and footer. */
+	private Content script;
+	/** How the names over a dialogue are set apart, read once per script. */
+	private Set<TextEmphasis> characterStyle = Set.of();
+	/** The marked characters and their colours, as {@link CharacterLine#colourOf} looks them up. */
+	private Map<String, Rgb> marks = Map.of();
+	/** The texts of a bar without the page number, the same on every page, by bar: left, center, right. */
+	private final Map<PageLayout.HeaderFooter.Bar, String[]> fixedBars = new EnumMap<>(PageLayout.HeaderFooter.Bar.class);
 
 	StandardPager(PagerController controller, Class<? extends AbstractPager<?>> type) throws IOException {
 		super(controller);
@@ -42,15 +51,17 @@ public class StandardPager extends AbstractPager<Content> {
 	}
 
 	void nextLine(Paragraph p) throws IOException {
-		if (controller.options.printTakeNumber() && p.getLinetype() == LineType.CHARACTER) {
-			printTakeNumber(p.getLineTypeNumber());
+		if (p.getLinetype() == LineType.CHARACTER && p.getNumber() != null) {
+			printTakeNumber(p.getNumber());
 		}
 		super.nextLine();
 	}
 
 	@Override
 	public void printContent(Content parserContent) throws IOException {
-        headerContent = parserContent;
+        script = parserContent;
+        characterStyle = controller.options.characterStyle();
+        marks = CharacterLine.byName(controller.options.highlightedCharacters());
         LineNumbers numbers = LineNumbers.of(parserContent, controller.options.numbered());
         for (int i = 0; i < parserContent.getLineCount(); i++) {
             Line line = parserContent.get(i);
@@ -109,7 +120,8 @@ public class StandardPager extends AbstractPager<Content> {
 		List<StylizedText> lines = p.getLines();
 
 		for (StylizedText rs : lines) {
-			if (rs == lines.getFirst() && p.getNumber() != null) {
+			// a take has its number where the line of its character ends, beside the second column of a dual dialogue
+			if (rs == lines.getFirst() && p.getNumber() != null && p.getLinetype() != LineType.CHARACTER) {
 				printNumber(p);
 			}
 			setColor(null);
@@ -131,11 +143,11 @@ public class StandardPager extends AbstractPager<Content> {
 			List<? extends StylizedTextPart> formats = rs.getStylizedTextParts();
 			italicLine = p.getLinetype() == LineType.LYRICS;
 			if (p.getLinetype() == LineType.CHARACTER) {
+				formats = formats.stream().map(this::characterStyled).toList();
 				markNames(formats, super.xPos + p.getMarginLeft());
 			}
 			float currentLineWidth = 0f;
-			for (StylizedTextPart part : formats) {
-				StylizedTextPart rf = p.getLinetype() == LineType.CHARACTER ? characterStyled(part) : part;
+			for (StylizedTextPart rf : formats) {
 				if (rf.isUnderline()) { // underline line if underlined
 					printLeftAligned(rf, super.xPos + currentLineWidth + p.getMarginLeft(), super.yPos, true);
 				} else {
@@ -161,33 +173,30 @@ public class StandardPager extends AbstractPager<Content> {
 
 	/**
 	 * Puts the colour of each marked character ({@code Options#highlightedCharacters()}) behind its name in the row
-	 * {@code parts} of a line over a dialogue, with its extension, before the text is printed over it. The row begins
+	 * {@code styled} of a line over a dialogue, with its extension, before the text is printed over it. The row begins
 	 * at {@code x}.
 	 */
-	private void markNames(List<? extends StylizedTextPart> parts, float x) throws IOException {
-		Map<String, Rgb> colours = controller.options.highlightedCharacters();
-		if (colours.isEmpty()) {
+	private void markNames(List<? extends StylizedTextPart> styled, float x) throws IOException {
+		if (marks.isEmpty()) {
 			return;
 		}
-		List<StylizedTextPart> styled = parts.stream().map(this::characterStyled).toList();
 		String text = styled.stream().map(StylizedTextPart::getText).collect(Collectors.joining());
 		float bottom = getFont().getFontDescriptor().getDescent() / 1000 * getFontSize();
 		float top = getFont().getFontDescriptor().getAscent() / 1000 * getFontSize();
 		for (CharacterLine.Speaker speaker : CharacterLine.speakers(text)) {
-			Optional<Rgb> colour = CharacterLine.colourOf(speaker.name(), colours);
+			Optional<Rgb> colour = CharacterLine.colourOf(speaker.name(), marks);
 			if (colour.isEmpty()) {
 				continue;
 			}
 			float from = x + widthUpTo(styled, speaker.start()) - MARK_PADDING;
 			float to = x + widthUpTo(styled, speaker.end()) + MARK_PADDING;
-			stream.setNonStrokingColor(new Color(colour.get().red(), colour.get().green(), colour.get().blue()));
-			stream.addRect(from, yPos + bottom - MARK_PADDING, to - from, top - bottom + 2 * MARK_PADDING);
-			stream.fill();
+			fillRectangle(from, yPos + bottom - MARK_PADDING, to - from, top - bottom + 2 * MARK_PADDING,
+					color(colour.get()));
 		}
 	}
 
 	/** The width of the first {@code length} characters of {@code parts}, each in its own font. */
-	private float widthUpTo(List<StylizedTextPart> parts, int length) throws IOException {
+	private float widthUpTo(List<? extends StylizedTextPart> parts, int length) throws IOException {
 		float width = 0;
 		int left = length;
 		for (StylizedTextPart part : parts) {
@@ -268,7 +277,7 @@ public class StandardPager extends AbstractPager<Content> {
 	 * one ends from the left edge.
 	 */
 	private void printBeside(String number, PageLayout.NumberPlace place) throws IOException {
-		float width = getFont().getStringWidth(number) / 1000 * getFontSize();
+		float width = textWidth(number);
 		if (place.side() != PageLayout.NumberSide.RIGHT) {
 			printString(number, getMarginLeft() - width - place.gap(), yPos, getFont(), getFontSize(), getColor());
 		}
@@ -280,12 +289,11 @@ public class StandardPager extends AbstractPager<Content> {
 
 	/** {@code part} of a line over a dialogue, set apart as the options say ({@code Options#characterStyle()}). */
 	private StylizedTextPart characterStyled(StylizedTextPart part) {
-		Set<TextEmphasis> style = controller.options.characterStyle();
-		if (style.isEmpty()) {
+		if (characterStyle.isEmpty()) {
 			return part;
 		}
-		return new StyledPart(part, style.contains(TextEmphasis.BOLD), style.contains(TextEmphasis.ITALIC),
-				style.contains(TextEmphasis.UNDERLINE));
+		return new StyledPart(part, characterStyle.contains(TextEmphasis.BOLD),
+				characterStyle.contains(TextEmphasis.ITALIC), characterStyle.contains(TextEmphasis.UNDERLINE));
 	}
 
 	/** A part of a line with emphasis added to its own. */
@@ -298,15 +306,91 @@ public class StandardPager extends AbstractPager<Content> {
 		@Override public boolean isComment() { return part.isComment(); }
 	}
 
-	private void printTakeNumber(Integer lineNr) throws IOException {
-		if (controller.options.printTakeNumber()) {
-			if (currentDual != null && currentDual == Dual.SECOND) {
-				float nrWidth = getFont().getStringWidth(lineNr.toString()) / 1000 * getFontSize();
-				printString(lineNr.toString(), getMarginLeft() + (getPageWidth() / 2) + 30 - nrWidth, yPos, getFont(),
-						getFontSize(), getColor());
-			} else {
-				printBeside(lineNr.toString(), controller.options.pageLayout().numberPlace(LineType.CHARACTER));
-			}
+	/** The number of a take: beside the second column of a dual dialogue, else where the layout places it. */
+	private void printTakeNumber(String number) throws IOException {
+		if (currentDual == Dual.SECOND) {
+			printString(number, getMarginLeft() + (getPageWidth() / 2) + 30 - textWidth(number), yPos, getFont(),
+					getFontSize(), getColor());
+		} else {
+			printBeside(number, controller.options.pageLayout().numberPlace(LineType.CHARACTER));
+		}
+	}
+
+	/**
+	 * Prints header, footer and the page number on a finished page of the script; the title and character pages have
+	 * their own pagers, without them. The page number stands centered below the text unless header or footer take its
+	 * place ({@link PageLayout.HeaderFooter#replacesPageNumber()}).
+	 */
+	@Override
+	protected void finishPage() throws IOException {
+		PageLayout.HeaderFooter bars = controller.options.pageLayout().headerFooter();
+		// the header above the text column, the footer below it, each a gap away
+		if (bars.prints(PageLayout.HeaderFooter.Bar.HEADER)) {
+			printBar(bars, PageLayout.HeaderFooter.Bar.HEADER,
+					getPageHeight() - getMarginTop() + PageLayout.HeaderFooter.GAP + bars.lineBelow());
+		}
+		if (bars.prints(PageLayout.HeaderFooter.Bar.FOOTER)) {
+			printBar(bars, PageLayout.HeaderFooter.Bar.FOOTER, getMarginBottom() - PageLayout.HeaderFooter.GAP
+					- bars.lineAbove() - PageLayout.HeaderFooter.HEIGHT);
+		}
+		if (controller.options.printPageNumber() && !bars.replacesPageNumber()) {
+			String number = Integer.toString(document.getNumberOfPages());
+			printString(number, (getAbsoluteWidth() / 2) - (textWidth(number) / 2), getMarginBottom() - getLineHeight(),
+					getFont(), getFontSize(), getColor());
+		}
+	}
+
+	/**
+	 * Prints {@code bar} with its bottom edge at {@code bottom}: its background, the lines on its edges and its
+	 * texts at the left, centered and at the right, as {@link PageLayout.HeaderFooter#row} shortened them.
+	 */
+	private void printBar(PageLayout.HeaderFooter bars, PageLayout.HeaderFooter.Bar bar, float bottom)
+			throws IOException {
+		float left = getMarginLeft();
+		float width = getPageWidth();
+		float top = bottom + PageLayout.HeaderFooter.HEIGHT;
+		if (bars.background() != null) {
+			fillRectangle(left, bottom, width, PageLayout.HeaderFooter.HEIGHT, color(bars.background()));
+		}
+		if (bars.lineBelow() > 0) {
+			fillRectangle(left, bottom - bars.lineBelow(), width, bars.lineBelow(), Color.BLACK);
+		}
+		if (bars.lineAbove() > 0) {
+			fillRectangle(left, top, width, bars.lineAbove(), Color.BLACK);
+		}
+		float capHeight = getFont().getFontDescriptor().getCapHeight();
+		float capitals = (capHeight > 0 ? capHeight : 600) / 1000 * getFontSize();
+		// the capitals in the middle of the bar
+		float baseline = bottom + (PageLayout.HeaderFooter.HEIGHT - capitals) / 2;
+		String[] texts = barTexts(bars, bar, width);
+		printBarText(texts[0], left + PageLayout.HeaderFooter.PADDING, baseline);
+		printBarText(texts[1], left + (width - textWidth(texts[1])) / 2, baseline);
+		printBarText(texts[2], left + width - PageLayout.HeaderFooter.PADDING - textWidth(texts[2]), baseline);
+	}
+
+	/**
+	 * The texts of {@code bar} on this page as the font can print them: left, center, right. A bar without the page
+	 * number is the same on every page and is worked out once.
+	 */
+	private String[] barTexts(PageLayout.HeaderFooter bars, PageLayout.HeaderFooter.Bar bar, float width) {
+		String[] fixed = fixedBars.get(bar);
+		if (fixed != null) {
+			return fixed;
+		}
+		PageLayout.HeaderFooter.Row row = bars.row(bar, script, controller.options.scriptName(),
+				document.getNumberOfPages(), controller.options.printPageNumber(), width);
+		String[] texts = {printable(row.left()), printable(row.center()), printable(row.right())};
+		boolean withPageNumber = bars.fields().entrySet().stream().anyMatch(entry -> entry.getKey().bar() == bar
+				&& entry.getValue() == PageLayout.HeaderFooter.Field.PAGE_NUMBER);
+		if (!withPageNumber) {
+			fixedBars.put(bar, texts);
+		}
+		return texts;
+	}
+
+	private void printBarText(String text, float x, float baseline) throws IOException {
+		if (!text.isEmpty()) {
+			printString(text, x, baseline, getFont(), getFontSize(), Color.BLACK);
 		}
 	}
 

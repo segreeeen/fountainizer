@@ -74,9 +74,7 @@ final class PrintOptionsForm {
             box.setSelected(numbering.contains(type));
             numbered.put(type, box);
         });
-        nameStyle.put(TextEmphasis.BOLD, new CheckBox(Messages.get(MessageKey.EXPORT_NAMES_BOLD)));
-        nameStyle.put(TextEmphasis.ITALIC, new CheckBox(Messages.get(MessageKey.EXPORT_NAMES_ITALIC)));
-        nameStyle.put(TextEmphasis.UNDERLINE, new CheckBox(Messages.get(MessageKey.EXPORT_NAMES_UNDERLINE)));
+        Numbering.NAME_STYLES.forEach((emphasis, key) -> nameStyle.put(emphasis, new CheckBox(Messages.get(key))));
         nameStyle.forEach((emphasis, box) -> box.setSelected(options.characterStyle().contains(emphasis)));
         singleBlankLines.setSelected(options.singleBlankLines());
         singleBlankLines.setTooltip(new Tooltip(Messages.get(MessageKey.EXPORT_SINGLE_BLANK_LINES_TIP)));
