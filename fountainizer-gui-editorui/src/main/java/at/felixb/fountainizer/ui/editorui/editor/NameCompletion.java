@@ -4,10 +4,12 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.ui.editorui.settings.EditorAction;
 import at.felixb.fountainizer.ui.editorui.settings.Shortcuts;
 import at.felixb.fountainizer.ui.editorui.text.CharacterSuggestions;
+import at.felixb.fountainizer.ui.editorui.text.TitleKeys;
 import at.felixb.fountainizer.ui.editorui.text.TypedName;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyEvent;
@@ -17,13 +19,16 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.fxmisc.richtext.CodeArea;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * Completes character names in a {@link CodeArea}: a list of suggestions below the cursor
- * ({@link CharacterSuggestions}).
+ * Completes character names in a {@link CodeArea}, and on the title page its keys: a list of suggestions below the
+ * cursor ({@link CharacterSuggestions}, {@link TitleKeys}).
  * <ul>
  *   <li>The list opens by itself when a name is being typed ({@link TypedName}); typing on filters it.</li>
  *   <li>Ctrl+Space ({@link EditorAction#COMPLETE_NAME}, can be changed) at the start of an empty line opens it
@@ -36,6 +41,14 @@ import java.util.function.Supplier;
  *   Typing on suggests again.</li>
  *   <li>When Enter begins a new paragraph, the editor may open the list in its line
  *   ({@link #openForNextCharacter}).</li>
+ *   <li>On the title page the list holds the keys it does not have yet ({@code Author} …) instead of names: when
+ *   Enter starts a new line there ({@link #openForTitleKey}), while a key is typed at the start of a line, and with
+ *   Ctrl+Space, which also opens it in the first line of the text. Enter (or a click) writes the key with a colon and
+ *   a space, and the cursor stays behind it for the value. Opened by Enter, the list has no key chosen yet, so that
+ *   another Enter ends the title page as before; Down or typing chooses one.</li>
+ *   <li>The names come from the parse of the text. Right after a change it is not there yet: the list then opens
+ *   empty and gets its names as soon as the text is parsed ({@link #scriptParsed}). A list that already shows names
+ *   is filtered by what is typed meanwhile. Enter in the empty list goes to the editor.</li>
  * </ul>
  */
 public final class NameCompletion {
@@ -46,17 +59,33 @@ public final class NameCompletion {
 
     private final CodeArea area;
     private final Supplier<ParserResult> script;
+    /** Whether {@link #script} is the parse of the text as it is now. */
+    private final BooleanSupplier parsedNow;
+    /** What to do again once the text is parsed, while the list waits for names; null while it waits for none. */
+    private Runnable whenParsed;
+    /**
+     * Whether the list is to be shown as soon as the cursor has a place on the screen: a new line at the end of the
+     * text has none before the editor has laid it out.
+     */
+    private boolean waitsForCaret;
     private final ListView<String> list = new ListView<>();
     private final Popup popup = new Popup();
     /** Whether the last change of the text was taking a name; it opens no suggestions. */
     private boolean nameTaken;
+    /** Whether the list shows keys of the title page, not names. */
+    private boolean showsKeys;
+    /** The keys of the title page of the active parser extensions, suggested after the built-in ones. */
+    private Supplier<List<String>> extensionKeys = List::of;
 
     /**
-     * @param script the parsed current text; asked after a change has been parsed
+     * @param script    the latest parse of the text
+     * @param parsedNow whether {@code script} is the parse of the text as it is now; if not, the list waits for
+     *                  {@link #scriptParsed}
      */
-    NameCompletion(CodeArea area, Supplier<ParserResult> script) {
+    NameCompletion(CodeArea area, Supplier<ParserResult> script, BooleanSupplier parsedNow) {
         this.area = area;
         this.script = script;
+        this.parsedNow = parsedNow;
 
         list.getStyleClass().add(STYLE_CLASS);
         list.setFocusTraversable(false); // the keys stay with the editor
@@ -66,6 +95,7 @@ public final class NameCompletion {
                 takeSelected(true);
             }
         });
+        list.setPlaceholder(new Label()); // the list waiting for names is just empty
         popup.getContent().add(list);
         popup.setAutoHide(true);
         popup.setHideOnEscape(false); // Esc is handled below, like the other keys
@@ -75,25 +105,40 @@ public final class NameCompletion {
         // the text listener of the editor runs before the caret has moved; look a moment later
         area.textProperty().addListener((observable, oldText, newText) -> Platform.runLater(this::nameTyped));
         area.caretPositionProperty().addListener((observable, oldPosition, newPosition) -> {
-            if (popup.isShowing()) {
+            if (isOpen()) {
                 Platform.runLater(this::nameTyped);
             }
         });
         // the list stays at the cursor when the text scrolls, also when it scrolls to a new line just after it opened
         area.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> {
-            if (popup.isShowing()) {
+            if (waitsForCaret && bounds.isPresent()) {
+                waitsForCaret = false;
+                Point2D position = position(bounds.get(), list.getPrefHeight());
+                popup.show(area, position.getX(), position.getY());
+            } else if (popup.isShowing()) {
                 bounds.ifPresentOrElse(caret -> {
                     Point2D position = position(caret, list.getPrefHeight());
                     popup.setX(position.getX());
                     popup.setY(position.getY());
-                }, popup::hide);
+                }, this::hide);
             }
         });
         area.focusedProperty().addListener((observable, wasFocused, focused) -> {
             if (!focused) {
-                popup.hide();
+                hide();
             }
         });
+    }
+
+    /** Whether the list is shown, or is to be shown as soon as the cursor has a place. */
+    private boolean isOpen() {
+        return popup.isShowing() || waitsForCaret;
+    }
+
+    private void hide() {
+        waitsForCaret = false;
+        whenParsed = null;
+        popup.hide();
     }
 
     private void keyPressed(KeyEvent event) {
@@ -108,8 +153,14 @@ public final class NameCompletion {
         switch (event.getCode()) {
             case UP -> moveSelection(-1);
             case DOWN -> moveSelection(1);
-            case ENTER -> takeSelected(true);
-            case ESCAPE -> popup.hide();
+            case ENTER -> {
+                if (list.getSelectionModel().getSelectedItem() == null) {
+                    hide();
+                    return; // nothing chosen: Enter goes to the editor
+                }
+                takeSelected(true);
+            }
+            case ESCAPE -> hide();
             default -> {
                 return; // typing goes on in the editor
             }
@@ -117,7 +168,10 @@ public final class NameCompletion {
         event.consume();
     }
 
-    /** Moves the selection up or down, but never past the first or last entry: one is always selected. */
+    /**
+     * Moves the selection up or down, but never past the first or last entry; with none chosen, either key chooses
+     * the first.
+     */
     private void moveSelection(int step) {
         int index = list.getSelectionModel().getSelectedIndex() + step;
         index = Math.max(0, Math.min(index, list.getItems().size() - 1));
@@ -135,25 +189,91 @@ public final class NameCompletion {
         }
     }
 
-    /** After a change: shows the suggestions for the name at the cursor, or hides the list if there is none. */
+    /**
+     * Tells that the text as it is now has been parsed: a list that waits for names gets them, or closes if there
+     * are none.
+     */
+    void scriptParsed() {
+        Runnable waiting = whenParsed;
+        whenParsed = null;
+        if (waiting != null && isOpen()) {
+            waiting.run();
+        }
+    }
+
+    /**
+     * Whether the names can be suggested now. If not, the list opens empty, or a list of names is filtered by what
+     * is typed, and {@code again} runs once the text is parsed.
+     */
+    private boolean namesReady(TypedName typed, Runnable again) {
+        if (parsedNow.getAsBoolean()) {
+            return true;
+        }
+        if (isOpen() && !showsKeys) {
+            String prefix = typed.prefix().toLowerCase(Locale.ROOT);
+            List<String> kept = list.getItems().stream()
+                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
+            if (!kept.equals(list.getItems())) {
+                showList(kept, true);
+            }
+        } else {
+            showsKeys = false;
+            showList(List.of(), true);
+        }
+        whenParsed = again;
+        return false;
+    }
+
+    /** Suggests from now on also the keys of the title page that {@code keys} gives, after the built-in ones. */
+    void useExtensionKeys(Supplier<List<String>> keys) {
+        extensionKeys = keys;
+    }
+
+    /**
+     * After a change: shows the suggestions for the key or the name at the cursor, or hides the list if there is
+     * none.
+     */
     private void nameTyped() {
         if (nameTaken) {
             nameTaken = false;
-            popup.hide();
+            hide();
+            return;
+        }
+        Optional<TitleKeys.Typed> key = typedKey(false);
+        if (key.isPresent()) {
+            if (key.get().prefix().isEmpty() && !isOpen()) {
+                hide();
+            } else {
+                showKeys(keySuggestions(key.get()));
+            }
             return;
         }
         Optional<TypedName> typed = typedName();
-        if (typed.isEmpty() || (typed.get().prefix().isEmpty() && !popup.isShowing())) {
-            popup.hide();
+        if (typed.isEmpty() || (typed.get().prefix().isEmpty() && !isOpen())) {
+            hide();
             return;
         }
-        show(suggestions(typed.get()));
+        if (namesReady(typed.get(), this::nameTyped)) {
+            show(suggestions(typed.get()));
+        }
     }
 
-    /** What its shortcut does: completes the name typed, or shows the names to choose from. */
+    /** What its shortcut does: completes the key or the name typed, or shows the ones to choose from. */
     void completeOrOpen() {
+        Optional<TitleKeys.Typed> key = typedKey(true);
+        if (key.isPresent()) {
+            List<String> keys = keySuggestions(key.get());
+            if (popup.isShowing() && list.getSelectionModel().getSelectedItem() != null) {
+                takeSelected(false);
+            } else if (key.get().prefix().isEmpty()) {
+                showKeys(keys);
+            } else if (!keys.isEmpty()) {
+                takeKey(keys.getFirst());
+            }
+            return;
+        }
         Optional<TypedName> typed = typedName();
-        if (typed.isEmpty()) {
+        if (typed.isEmpty() || !namesReady(typed.get(), this::completeOrOpen)) {
             return;
         }
         List<String> suggestions = suggestions(typed.get());
@@ -172,23 +292,52 @@ public final class NameCompletion {
      */
     void openForNextCharacter() {
         typedName().filter(typed -> typed.prefix().isEmpty())
+                .filter(typed -> namesReady(typed, this::openForNextCharacter))
                 .ifPresent(typed -> show(suggestions(typed)));
     }
 
+    /**
+     * Opens the list of the keys the title page does not have yet, if the cursor is in an empty line of it. No key is
+     * chosen yet: Enter then goes to the editor.
+     */
+    void openForTitleKey() {
+        typedKey(false).filter(typed -> typed.prefix().isEmpty())
+                .ifPresent(typed -> {
+                    showKeys(keySuggestions(typed));
+                    list.getSelectionModel().clearSelection();
+                });
+    }
+
+    private void showKeys(List<String> keys) {
+        showsKeys = true;
+        showList(keys, false);
+    }
+
     private void show(List<String> suggestions) {
-        if (suggestions.isEmpty()) {
-            popup.hide();
+        showsKeys = false;
+        showList(suggestions, false);
+    }
+
+    /**
+     * Shows {@code suggestions} below the cursor, the first one chosen; hides the list if there are none, unless
+     * it {@code waits} for names: then it shows an empty row.
+     */
+    private void showList(List<String> suggestions, boolean waits) {
+        if (suggestions.isEmpty() && !waits) {
+            hide();
             return;
         }
         list.getItems().setAll(suggestions);
         list.getSelectionModel().selectFirst();
         list.scrollTo(0);
-        list.setPrefHeight(Math.min(suggestions.size(), VISIBLE_ROWS) * ROW_HEIGHT + 2);
+        list.setPrefHeight(Math.clamp(suggestions.size(), 1, VISIBLE_ROWS) * ROW_HEIGHT + 2);
         Optional<Bounds> caret = area.getCaretBounds(); // on the screen
         if (caret.isEmpty()) {
             popup.hide();
+            waitsForCaret = true; // shown when the cursor gets its place
             return;
         }
+        waitsForCaret = false;
         Point2D position = position(caret.get(), list.getPrefHeight());
         if (popup.isShowing()) {
             popup.setX(position.getX());
@@ -212,13 +361,33 @@ public final class NameCompletion {
         return new Point2D(x, y);
     }
 
-    /** Takes the chosen name; with {@code nextLine}, the cursor goes on in the line below it. */
+    /**
+     * Takes the chosen key or name; with {@code nextLine}, the cursor goes on in the line below a name. After a key
+     * it stays in its line, for the value.
+     */
     private void takeSelected(boolean nextLine) {
-        String name = list.getSelectionModel().getSelectedItem();
-        if (name != null) {
-            typedName().ifPresent(typed -> take(typed, name, nextLine));
+        String chosen = list.getSelectionModel().getSelectedItem();
+        if (chosen != null && showsKeys) {
+            takeKey(chosen);
+        } else if (chosen != null) {
+            typedName().ifPresent(typed -> take(typed, chosen, nextLine));
         }
-        popup.hide();
+        hide();
+    }
+
+    /** Replaces what is typed of the key by the key, a colon and a space; the cursor goes behind them. */
+    private void takeKey(String key) {
+        if (!area.isEditable()) {
+            hide();
+            return; // the script can only be read
+        }
+        int lineStart = area.getAbsolutePosition(area.getCurrentParagraph(), 0);
+        String completed = TitleKeys.complete(key);
+        nameTaken = true;
+        area.replaceText(lineStart, area.getCaretPosition(), completed);
+        area.moveTo(lineStart + completed.length());
+        area.requestFollowCaret();
+        hide();
     }
 
     /**
@@ -228,7 +397,7 @@ public final class NameCompletion {
      */
     private void take(TypedName typed, String name, boolean nextLine) {
         if (!area.isEditable()) {
-            popup.hide();
+            hide();
             return; // the script can only be read
         }
         int lineStart = area.getAbsolutePosition(area.getCurrentParagraph(), 0);
@@ -246,7 +415,7 @@ public final class NameCompletion {
             nameTaken = !before.equals(completed); // an unchanged text calls no listener
             area.replaceText(lineStart, to, completed);
         }
-        popup.hide();
+        hide();
     }
 
     private Optional<TypedName> typedName() {
@@ -255,6 +424,35 @@ public final class NameCompletion {
         int column = area.getCaretColumn();
         boolean afterEmptyLine = line == 0 || area.getParagraph(line - 1).getText().isBlank();
         return TypedName.at(text.substring(0, column), text.substring(column), afterEmptyLine);
+    }
+
+    /** What is typed of a key of the title page at the cursor; {@code asked} with the shortcut. */
+    private Optional<TitleKeys.Typed> typedKey(boolean asked) {
+        int line = area.getCurrentParagraph();
+        String text = area.getParagraph(line).getText();
+        int column = area.getCaretColumn();
+        return TitleKeys.at(lines(), line, text.substring(0, column), text.substring(column), asked);
+    }
+
+    private List<String> keySuggestions(TitleKeys.Typed typed) {
+        return TitleKeys.suggest(lines(), area.getCurrentParagraph(), typed, extensionKeys.get());
+    }
+
+    /**
+     * The first lines of the text, as far as the title page can reach: up to the first empty line other than the
+     * cursor line, which may be empty while a key is written.
+     */
+    private List<String> lines() {
+        List<String> lines = new ArrayList<>();
+        int cursorLine = area.getCurrentParagraph();
+        for (int i = 0; i < area.getParagraphs().size(); i++) { // positions in the paragraphs
+            String line = area.getParagraph(i).getText();
+            lines.add(line);
+            if (line.isBlank() && i != cursorLine) {
+                break;
+            }
+        }
+        return lines;
     }
 
     private List<String> suggestions(TypedName typed) {
