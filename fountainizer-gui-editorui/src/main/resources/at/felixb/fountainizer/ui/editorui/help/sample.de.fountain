@@ -1,0 +1,109 @@
+Title: **Beispiel**
+Credit: ein Drehbuch, das weiß, dass es eines ist
+Author: Fountainizer
+Source: Das hier ist die Titelseite. Jede Zeile beginnt mit einem Schlüssel und einem Doppelpunkt.
+Draft date: Dezember 2026
+Contact:
+    Die Kontaktangaben stehen links unten.
+    Eine eingerückte Zeile setzt die Angabe darüber fort.
+
+/* Das ist der Boneyard. Was zwischen diesen Zeichen steht, wird nicht gedruckt. Hier liegt eine Szene, die es nicht ins Beispiel geschafft hat:
+
+INT. KELLER – TAG
+
+Nichts passiert. Deshalb liegt sie hier. */
+
+INT. KÜCHE – NACHT
+
+Eine Szenenüberschrift, wie diese da oben, beginnt mit INT. oder EXT. Das hier ist Handlung: Sie beschreibt, was man sieht und hört, im Präsens.
+
+MIA (30) sitzt vor ihrem Laptop. Daneben eine Tasse Kaffee, längst kalt.
+
+MIA
+(murmelt, und das in Klammern ist eine Regieanweisung)
+So. Ein Name in Großbuchstaben, eine Zeile darunter, und schon ist das Dialog.
+
+Sie tippt. Hält inne. Schaut in die Kamera, falls es eine gibt.
+
+MIA
+Man kann Wörter *kursiv* setzen, **fett**, ***beides*** oder _unterstrichen_. Mit Sternchen und Unterstrichen, wie in einer E-Mail.
+
+[[Das ist eine Notiz. Sie steht in den Skript-Details unter „Notizen“ und wird nicht gedruckt.]]
+
+BEN (O.S.)
+Mit wem redest du?
+
+Ben spricht aus dem Off, das sagt das (O.S.) hinter seinem Namen. Dann kommt BEN (31) herein, im Bademantel.
+
+BEN
+Es ist drei Uhr früh.
+
+MIA
+Ich schreibe ein Beispiel. Jede Zeile soll sagen, was sie ist.
+
+BEN
+Und was bin ich?
+
+MIA
+Ein Take. Figur, Regieanweisung und Dialog bis zur nächsten Leerzeile. Die Nummer davor zählt mit.
+
+BEN
+Dann sag ich jetzt was gleichzeitig mit dir.
+
+MIA
+Das heißt Dual Dialogue.
+
+BEN ^
+Und steht in zwei Spalten nebeneinander.
+
+MIA + BEN
+Das sagen wir beide. Eine Gruppe, ein Take.
+
+Aus dem Laptop erklingt Musik. Mia singt mit, und weil das Liedtext ist, beginnt jede Zeile mit einer Tilde:
+
+~Ein Liedtext steht mit Tilde da,
+~wird kursiv gedruckt, ganz wunderbar.
+
+> ZENTRIERT STEHT, WAS ZWISCHEN SPITZEN KLAMMERN STEHT <
+
+SCHNITT ZU:
+
+EXT. BALKON – KURZ DARAUF
+
+Ein Übergang wie „SCHNITT ZU:“ steht rechts, in Großbuchstaben, mit Doppelpunkt am Ende. Danach: frische Luft.
+
+Mia und Ben lehnen am Geländer.
+
+@Kaffeemaschine
+(aus der Küche)
+Ich bin eine Figur, obwohl mein Name nicht in Großbuchstaben steht. Das @ davor macht's.
+
+BEN
+Die Kaffeemaschine redet.
+
+MIA
+Im Beispiel darf sie das.
+
+.IM KOPF DER AUTORIN
+
+Eine Szenenüberschrift, die mit einem Punkt erzwungen wird. Hier ist alles weiß und still.
+
+Nach dieser Zeile kommt ein Seitenumbruch, drei Gleichheitszeichen in einer eigenen Zeile.
+
+===
+
+INT. KÜCHE – MORGEN
+
+Die Sonne geht auf. Mia klappt den Laptop zu.
+
+MIA
+Fertig. Jetzt die Vorschau ansehen, dann exportieren.
+
+BEN
+(gähnt)
+Und das Beispiel?
+
+MIA
+Speichern, wenn man will. Oder schließen. Es kommt jederzeit wieder, über „Hilfe“.
+
+> ENDE <

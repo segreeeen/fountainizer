@@ -93,6 +93,8 @@ final class BuiltInParts {
             case PREVIEW -> switching(action, window -> window.paneShownProperty(DockLayout.PREVIEW));
             case DETAILS -> switching(action, window -> window.paneShownProperty(DockLayout.DETAILS));
             case RESET_LAYOUT -> running(action, EditorWindow::resetLayout);
+            case GUIDE -> running(action, window -> window.workspace().showGuide());
+            case EXAMPLE -> running(action, window -> window.workspace().openExample(window));
             case WHATS_NEW -> running(action, window -> window.workspace().showWhatsNew());
             case REPORT_PROBLEM -> running(action, window -> window.workspace().reportProblem(window));
             case LOG_FOLDER -> running(action, window -> window.workspace().openLogFolder());
@@ -171,7 +173,7 @@ final class BuiltInParts {
         add(Menus.VIEW, EditorAction.TOOLBAR, EditorAction.SEARCH, EditorAction.PREVIEW, EditorAction.DETAILS,
                 null, EditorAction.RESET_LAYOUT);
 
-        add(Menus.HELP, EditorAction.WHATS_NEW,
+        add(Menus.HELP, EditorAction.GUIDE, EditorAction.EXAMPLE, EditorAction.WHATS_NEW,
                 null, EditorAction.REPORT_PROBLEM, EditorAction.LOG_FOLDER,
                 null, EditorAction.CHECK_UPDATES, EditorAction.ABOUT);
 
