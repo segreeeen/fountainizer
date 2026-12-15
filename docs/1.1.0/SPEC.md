@@ -372,6 +372,7 @@ Nummer an der Zeile oder Szene), PDF und HTML (Druck). Eine Änderung am Parsen 
 4. Szenennummern (10), dann Export: Dialoge Nummerierung und Figuren markieren, Leerzeilen, Figurennamen (3, 4)
 5. Kopf- und Fußzeile (6)
 6. Anleitung und Beispielskript (8.2, 8.3)
-7. Auslieferung verkleinern (5): zuletzt, weil sie alles andere mit misst
+7. Auslieferung verkleinern (5): verschoben nach 1.1.1 (`docs/1.1.1/SPEC.md`), mit dem, was aus dem Review
+   von 1.1.0 offen ist
 
 Jeder Punkt auf einem eigenen Branch von `master`, wie bisher.
