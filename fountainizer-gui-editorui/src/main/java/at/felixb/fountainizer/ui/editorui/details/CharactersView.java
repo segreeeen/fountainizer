@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.event.EventHandler;
@@ -69,21 +70,8 @@ import javafx.scene.text.TextFlow;
  */
 public final class CharactersView implements DetailsContent {
 
-    /** The genders to choose, as they are kept in the script; shown in the language of the editor. */
     /** How many lines the field for the background shows before it scrolls. */
     private static final int BACKGROUND_ROWS = 4;
-    private static final List<Gender> GENDERS = List.of(
-            new Gender(CharacterNotes.MALE, MessageKey.CHARACTERS_GENDER_MALE),
-            new Gender(CharacterNotes.FEMALE, MessageKey.CHARACTERS_GENDER_FEMALE),
-            new Gender(CharacterNotes.DIVERSE, MessageKey.CHARACTERS_GENDER_DIVERSE),
-            new Gender(CharacterNotes.UNKNOWN, MessageKey.CHARACTERS_GENDER_UNKNOWN));
-
-    /** A gender to choose: as kept in the script, and its name in the editor. */
-    private record Gender(String kept, MessageKey messageKey) {
-        String shown() {
-            return Messages.get(messageKey);
-        }
-    }
 
     private final DetailsList<ScriptOutline.Character> list = new DetailsList<>("characters-list",
             Messages.get(MessageKey.CHARACTERS_NONE), CharacterEntry::new, this::goToNextTake, this::matches);
@@ -254,21 +242,6 @@ public final class CharactersView implements DetailsContent {
         String range = character.firstTake() == character.lastTake() ? Integer.toString(character.firstTake())
                 : character.firstTake() + "–" + character.lastTake();
         return count + " · " + range;
-    }
-
-    /** A gender as kept in the script, as the editor shows it: "male" is "männlich"; own words as they are. */
-    public static String shownGender(String kept) {
-        return GENDERS.stream().filter(gender -> gender.kept().equals(kept)).findFirst().map(Gender::shown)
-                .orElse(kept);
-    }
-
-    /** A gender as chosen or typed, as kept in the script: "männlich" is "male"; own words as they are. */
-    public static String keptGender(String shown) {
-        String typed = shown == null ? "" : shown.strip();
-        return GENDERS.stream()
-                .filter(gender -> typed.equalsIgnoreCase(gender.shown()) || typed.equalsIgnoreCase(gender.kept()))
-                .map(Gender::kept)
-                .findFirst().orElse(typed);
     }
 
     /**
@@ -513,7 +486,7 @@ public final class CharactersView implements DetailsContent {
 
         private void buildForm() {
             genderField.setEditable(true);
-            GENDERS.forEach(gender -> genderField.getItems().add(gender.shown()));
+            Stream.of(Gender.values()).forEach(gender -> genderField.getItems().add(gender.shown()));
             genderField.setMaxWidth(Double.MAX_VALUE);
             backgroundField.setWrapText(true);
             backgroundField.setPrefRowCount(BACKGROUND_ROWS);
@@ -581,12 +554,12 @@ public final class CharactersView implements DetailsContent {
             committedOnEnterOrLeave(traitsField, () -> note(details().withTraits(traitsField.getText())),
                     () -> details().traits());
             committedOnEnterOrLeave(genderField.getEditor(),
-                    () -> note(details().withGender(keptGender(genderField.getEditor().getText()))),
-                    () -> shownGender(details().gender()));
+                    () -> note(details().withGender(Gender.toKept(genderField.getEditor().getText()))),
+                    () -> Gender.toShown(details().gender()));
             genderField.setOnAction(event -> {
                 String chosen = genderField.getValue();
                 if (chosen != null && character != null) {
-                    note(details().withGender(keptGender(chosen)));
+                    note(details().withGender(Gender.toKept(chosen)));
                 }
             });
             // several lines: Enter is a new line; leaving the field takes it, Escape gives back what it was
@@ -716,7 +689,7 @@ public final class CharactersView implements DetailsContent {
                     fill(nameField, shown.name(), same);
                 }
                 nameLock.setDisable(!document.editor().isEditable());
-                fill(genderField.getEditor(), shownGender(details.gender()), same);
+                fill(genderField.getEditor(), Gender.toShown(details.gender()), same);
                 fill(traitsField, details.traits(), same);
                 fill(backgroundField, details.background(), same);
                 fill(notTypoOfField, String.join(", ", details.notTypoOf()), same);
