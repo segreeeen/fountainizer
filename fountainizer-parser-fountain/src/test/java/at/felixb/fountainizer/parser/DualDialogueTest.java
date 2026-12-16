@@ -45,4 +45,11 @@ class DualDialogueTest {
         Content c = parse("Some action.\n\nALICE\nHi.\n\nSome action.\n\nBRICK\nA.\n\nSTEEL ^\nB.");
         assertEquals(List.of(false, false, false, false, false, false, false, true, true, false, true, true), dual(c));
     }
+
+    @Test
+    void aCharacterWithDefinitionsCanBeTheSecondOfAPair() {
+        Content c = parse("BRICK\nA.\n\nROBERT = ROB ^\nB.");
+        assertEquals(List.of(true, true, false, true, true), dual(c));
+        assertEquals("ROBERT", c.get(3).getText());
+    }
 }

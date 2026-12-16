@@ -39,8 +39,11 @@ public interface Session {
     boolean isCharacter(Line line);
 
     /**
-     * Tells the session about a line of the body, in the order of the text, once the line has its type and its text.
-     * Notes are not passed. The text of a character line can be changed through {@code edit}, of no other line.
+     * Tells the session about a line of the body, in the order of the text, once the line has its type. Notes are not
+     * passed. A character line comes with its names as written, definitions of abbreviations included
+     * ({@code ROBERT = ROB = R}, {@code ROB (V.O.)}), without the marker of a dual dialogue; its text can be changed
+     * through {@code edit}, the text of no other line. The parser then takes the definitions out of the text and
+     * writes abbreviations as the full names. Every other line comes with its finished text.
      */
     void lineRead(Line line, CharacterEdit edit);
 

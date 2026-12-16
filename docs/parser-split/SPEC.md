@@ -207,7 +207,17 @@ unverändert.
    hinzufügt: die Figuren mit Abkürzungen, bekannten Namen und Angaben aus dem Fountainizer-Block, die Zählungen,
    die Nummern von Szenen, Absätzen und Takes, den Aufbau der Titelseite und die Sortierung der Figuren. Was im
    Ergebnis steht, kommt noch vom Parser. Ein Test vergleicht für jedes Skript der Golden-Dateien, was der Dialekt
-   ermittelt, mit dem, was der Parser liefert; beides muss gleich sein.
+   ermittelt, mit dem, was der Parser liefert; beides muss gleich sein. Erledigt. Dabei hat sich gezeigt:
+   - Die Sitzung muss eine Figurenzeile sehen, wie sie geschrieben ist, mit den Festlegungen der Abkürzungen. Der
+     Parser sagt ihr eine Figurenzeile darum nach dem Zeichen `^` und vor dem Herausnehmen der Festlegungen
+     (freigegeben 2026-12-16). Dadurch ist auch `ROBERT = ROB ^` die zweite Hälfte eines Doppeldialogs; vorher fiel
+     das `^` dort weg.
+   - Die Metadaten des Dialekts haben keine Extras: Was Erweiterungen in ein Ergebnis legen, muss der Parser beim
+     Umschalten weiter selbst halten.
+   - Haben mehrere Figuren dieselbe Abkürzung, nimmt der Dialekt die, die sie zuerst festgelegt hat; der Parser nimmt
+     eine zufällige (Reihenfolge einer `HashMap`). Das ändert sich beim Umschalten; kein Golden-Skript hat das.
+   - Der Dialekt zählt die Zeilen am Ende aus dem fertigen Ergebnis, nicht beim Lesen; so zählen Zeilen, deren Art
+     eine Erweiterung danach ändert, gleich richtig.
 6. **Umschalten:** Der Parser nimmt, was der Dialekt gibt: bekannte Namen, angezeigte Namen, deutsche Übergänge,
    Metadaten, Nummern und Plätze der Titelseite. Seine eigenen Fountainizer-Teile und `Options` werden entfernt. Die
    Golden-Dateien bleiben unverändert.

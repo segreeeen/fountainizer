@@ -50,7 +50,9 @@ public class BodyParser extends Pass<ParserObject> {
             } else {
                 setAttributes(l, parserObject);
             }
-            session.lineRead(l, edit(l));
+            if (l.getLineType() != LineType.CHARACTER) {
+                session.lineRead(l, edit(l)); // a character line was passed while its text was as written
+            }
         }
 
         // #13: the last scene ends with the last line
@@ -142,18 +144,19 @@ public class BodyParser extends Pass<ParserObject> {
         // count the linetype and set its number
         stats.considerLine(l);
 
-        // check if character is an abbreviation, if so, replace text (maybe in the future move this as well as character register into ParserContent)
         if (l.getLineType() == LineType.CHARACTER) {
-            // "ROBERT = ROB = R" defines abbreviations (registered in considerLine above); only the name is shown.
-            l.setText(ParserMetaData.withoutDefinitions(l.getText()));
-
-            // "BOB ^": second half of a dual dialogue. Check before resolving the name, which drops the "^".
+            // "BOB ^": second half of a dual dialogue, also with definitions: "ROBERT = ROB ^"
             boolean dual = ParserConstants.L_DUAL_DIALOGUE.matcher(l.getText()).matches();
             if (dual) {
                 l.setText(l.getText().replace("^", "").trim());
                 markDualPair(l);
             }
 
+            // the session sees the names as written, with their definitions: "ROBERT = ROB = R", "ROB (V.O.)"
+            session.lineRead(l, edit(l));
+
+            // "ROBERT = ROB = R" defines abbreviations (registered in considerLine above); only the name is shown.
+            l.setText(ParserMetaData.withoutDefinitions(l.getText()));
             // names as written (with extension), abbreviations replaced by the full name
             l.setText(stats.displayText(l.getText()));
             l.setLineTypeNumber(stats.getCharacterLines());
