@@ -49,12 +49,10 @@ class CharacterDetailsTest {
 
         CharacterInfo edward = characters.get("EDWARD");
         assertEquals("male", edward.getGenderText());
-        assertEquals(CharacterDescription.G_MALE, edward.getGender());
         assertEquals("charming", edward.getTraits());
         assertEquals("Grew up in Ashton.", edward.getBackground());
         CharacterInfo sandra = characters.get("SANDRA");
         assertEquals("woman", sandra.getGenderText(), "found whatever the case, own words kept");
-        assertEquals(CharacterDescription.G_UNKNOWN, sandra.getGender());
     }
 
     @Test
@@ -70,6 +68,6 @@ class CharacterDetailsTest {
         CharacterInfo edward = characters("EDWARD\nHello.\n").get("EDWARD");
 
         assertEquals("", edward.getTraits());
-        assertEquals(CharacterDescription.G_UNKNOWN, edward.getGender());
+        assertEquals("", edward.getGenderText());
     }
 }

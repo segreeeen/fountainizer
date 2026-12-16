@@ -1,9 +1,8 @@
 package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.types.HeadingType;
-import at.felixb.fountainizer.core.api.parser.Scene;
 
-public class SceneDescription implements Comparable<SceneDescription>, Scene {
+public class SceneDescription implements Comparable<SceneDescription> {
 	private final ParserLine parserLine;
 	private final int sceneStart;
 	private int sceneEnd = -1;
