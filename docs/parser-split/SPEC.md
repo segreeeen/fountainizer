@@ -234,7 +234,8 @@ unverändert.
      Golden-Dateien liegen im Editor; die Golden-Dateien blieben Byte für Byte gleich. Die Druckertests, die Nummern
      brauchen, haben einen kleinen Dialekt, der nur zählt. Weggefallen ist der Test der Szenenenden
      (`SceneDescription`), die keiner außerhalb des Parsers sah.
-7. **Aufräumen:** Entwicklerhandbuch (`docs/DEVELOPERS.md`) nachziehen. Vorab entfernt (2026-12-16, freigegeben):
+7. **Aufräumen:** Entwicklerhandbuch (`docs/DEVELOPERS.md`) nachziehen: erledigt (2026-12-16), mit eigenen Abschnitten
+   „Dialects and extensions“ und „Change the Fountainizer dialect“. Vorab entfernt (2026-12-16, freigegeben):
    `Options.sortCharacters()` mit `SortMode` aus der API und `Parsing.parse(String, Options)` aus der Plugin-API;
    beide änderten seit 6b nichts mehr. Die Reihenfolge der Figuren heißt im Editor und in der Plugin-API
    `CharacterOrder` (`BY_NAME`, `BY_TAKES`).

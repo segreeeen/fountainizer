@@ -20,6 +20,7 @@ two you can find the place for anything.
 | give the editor or the printers a new piece of information about the script | [Add information to the parser result](#add-information-to-the-parser-result) |
 | add a key to the title page | [Add a title page key](#add-a-title-page-key) |
 | add a whole new step to the parser | [Add a pass to the parser](#add-a-pass-to-the-parser) |
+| change what Fountainizer adds to Fountain (abbreviations, numbers, the characters) | [Change the Fountainizer dialect](#change-the-fountainizer-dialect) |
 | store something in the script file that only Fountainizer reads | [Store something in the Fountainizer block](#store-something-in-the-fountainizer-block) |
 | show a text in the user interface | [Add a text of the user interface](#add-a-text-of-the-user-interface) |
 | add a menu entry, a toolbar button or a shortcut | [Add an action](#add-an-action) |
@@ -40,13 +41,20 @@ character, a line starting with `INT.` is a scene heading, and so on. Fountainiz
 **parser** and gets a **result**: every line with its type (heading, character, dialogue, …), the characters with
 their takes, the scenes, the notes. Everything else works with that result.
 
+The parser reads **pure Fountain**. What Fountainizer adds to Fountain (abbreviations like `ROBERT = ROB`, German
+transitions, the block at the end of a script, the takes and the numbers of the lines, where the title page puts
+its entries) is a **dialect**, and the Fountainizer dialect lives in the editor. The parser asks the dialect at
+fixed points while it reads; see [Dialects and extensions](#dialects-and-extensions).
+
 ```
             the text of the script
                      │
                      ▼
    ┌──────────────────────────────────┐
    │ parser (fountainizer-parser-     │   reads Fountain, decides what every line is,
-   │         fountain)                │   counts, numbers, collects characters and notes
+   │         fountain)                │   collects the notes
+   │   asks: the Fountainizer dialect │   characters, takes, numbers, title page places
+   │         (in the editor)          │
    └──────────────────────────────────┘
                      │  ParserResult (interfaces of fountainizer-api)
        ┌─────────────┼───────────────┬──────────────────┐
@@ -63,10 +71,10 @@ exactly what will be printed: it never guesses on its own what a line is, it ask
 
 | Module | What it is |
 |---|---|
-| `fountainizer-api` | The language the modules speak with each other: **only interfaces and plain enums**. `Line`, `Content`, `MetaData`, `ParserResult`, `Options`, `PageLayout`, the interfaces of parser extensions. No code at all. |
-| `fountainizer-parser-fountain` | The parser. Reads Fountain and gives a `ParserResult`. Also reads and writes the Fountainizer block at the end of a script, and builds and checks parser extensions. |
+| `fountainizer-api` | The language the modules speak with each other: **only interfaces and plain enums**. `Line`, `Content`, `MetaData`, `ParserResult`, `Options`, `PageLayout`, the interfaces of parser extensions and of dialects. No code at all. |
+| `fountainizer-parser-fountain` | The parser. Reads pure Fountain and gives a `ParserResult`; asks a dialect where one is given. Builds and checks parser extensions. |
 | `fountainizer-printer-pdf`, `-html`, `-json` | The printers. Turn a `ParserResult` into a PDF, an HTML page or JSON. Not covered here. |
-| `fountainizer-gui-editorui` | The editor: windows, tabs, the text area, previews, script details, settings, export, backups, plugins. |
+| `fountainizer-gui-editorui` | The editor: windows, tabs, the text area, previews, script details, settings, export, backups, plugins, and the Fountainizer dialect. |
 | `fountainizer-plugin-api` | What plugins compile against. Interfaces and building blocks; the editor implements them. |
 | `fountainizer-plugin-api-fx` | The JavaFX part of the plugin API, for plugins that are allowed to use JavaFX. |
 | `fountainizer-plugin-example` | An example plugin; a template for plugin authors and a test of the plugin API. |
@@ -79,9 +87,12 @@ all of them. The parser never knows the editor exists.
 
 One rule decides where code goes: **code lives with its real owner**, the module whose job it is.
 
-- What a piece of Fountain *means* (is this a transition? what number has this scene?) is the parser's job. It goes
-  into the parser, and the result offers it through a getter of an API interface. The editor and the printers read
-  it there and never work it out again on their own.
+- What a piece of Fountain *means* (is this a heading? is this a transition?) is the parser's job. It goes into the
+  parser, and the result offers it through a getter of an API interface. The editor and the printers read it there
+  and never work it out again on their own.
+- What Fountainizer *adds* to Fountain (abbreviations, takes, the numbers of scenes and paragraphs, the block at the
+  end of a script) belongs to the Fountainizer dialect in the editor. It reaches the result the same way: through
+  the API's getters, which the dialect fills while the parser reads.
 - How something is *printed* belongs to the printer that prints it.
 - Everything about *editing*, settings, windows, templates and files belongs to the editor.
 - What plugins can do is offered by the plugin API and carried out by the editor.
@@ -97,21 +108,25 @@ All in `fountainizer-parser-fountain`, package `at.felixb.fountainizer.parser`:
 
 | Class | What it does |
 |---|---|
-| `FountainParserFactory` | The way in: `create(options)` or `create(options, extensions)` gives a parser. |
+| `FountainParserFactory` | The way in: `create()` (pure Fountain), `create(extensions)`, or `create(dialect, extensions)` gives a parser. |
 | `FountainParser` | Runs the steps one after the other (see [How the parser works](#how-the-parser-works)). |
-| `ParserObject` | What travels through the steps: the text, the lines (`ParserContent`) and the counts (`ParserMetaData`). It is the `ParserResult` in the end. |
+| `ParserObject` | What travels through the steps: the text, the lines (`ParserContent`) and what the parser collects (`ParserMetaData`). |
 | `ParserContent` | The list of lines. |
 | `ParserLine` | One line: its text, type, number, take number, and its neighbours. Implements the API's `Line`. |
-| `ParserMetaData` | Counts and collections: the characters with their takes, scenes, notes, the count of every line type. Implements `MetaData`. |
+| `ParserMetaData` | What the parser itself collects: the notes, where the body starts, and what parser extensions put into the result. |
+| `DialectMetaData` | The `MetaData` of the result: the dialect's metadata with the parser's notes and extras. |
+| `NoDialect` | The dialect of pure Fountain: it adds nothing. Used when no dialect is given. |
+| `LineNumbering` | How a dialect sets numbers on the lines; it checks that only lines of this result and only numbered kinds get one. |
 | `LineClassifier` | Decides the type of a line of the body: heading? lyrics? transition? character? … |
 | `ParserConstants` | The regular expressions of Fountain's markup (`INT.`, `@NAME`, `> TO:`, `#12#`, …). |
 | `Formatter` | Turns the written text into the printed text: removes the markup (`@`, `>`, `~`), capitals for headings. |
 | `EmphasizedText` | Bold, italic, underline and the markup of extensions inside a line. |
 | `PreProcessing`, `CommentParser`, `Internalizer`, `TitleParser`, `BodyParser` | The steps of the parser (`Pass`es). |
-| `LineCounter` | Gives lines their numbers: scenes, takes, paragraphs. |
 | `ResultProcessing`, `LineRules` | Run what parser extensions add. |
-| `block.FountainizerBlock`, `block.CharacterNotes` | The block at the end of a script with what only Fountainizer reads. |
 | `extension.*` | Builders for parser extensions, the rules every extension must keep, `ParserExtensionException`. |
+
+The interfaces of dialects are in `fountainizer-api`, package `at.felixb.fountainizer.core.api.parser.dialect`:
+`Dialect`, `Session`, `Numbering`, `CharacterEdit`, `TitlePlace`.
 
 ### Where things are in the editor
 
@@ -121,12 +136,13 @@ All in `fountainizer-gui-editorui`, under `at.felixb.fountainizer.ui.editorui`:
 |---|---|
 | (top) | `EditorUi` starts the program. |
 | `window` | The windows: `Workspace` (everything that is open), `EditorWindow` (one window), `Menus`, `Extensions` (the places that can be extended), `BuiltInParts` (the editor's own menus, buttons and panes), `WindowAction`. |
-| `script` | One open script: `ScriptDocument` (the script in a tab, its file), `ScriptView` (editor plus preview, parses after every change), `ScriptProcessor` (parse once, highlight), `Parsers` (the one place the editor gets a parser from). |
+| `script` | One open script: `ScriptDocument` (the script in a tab, its file), `ScriptView` (editor plus preview, parses after every change), `ScriptProcessor` (parse once, highlight), `Parsers` (the one place the editor gets a parser from, always with the Fountainizer dialect). |
+| `parser.dialect` | The Fountainizer dialect: `FountainizerDialect`, `FountainizerSession` (one parse), `Characters`, `FountainizerMetaData`, `LineNumbers`, and the block at the end of a script (`FountainizerBlock`, `CharacterNotes`). |
 | `editor` | The text area: `ScriptEditor`, highlighting (`ScriptHighlighter`), layout (`ScriptLayout`), undo, marks in the text, name completion, the bar under the editor. |
 | `text` | Pure text work without JavaFX: renaming characters, scene numbers, search, emphasis on and off, line moves, the title page. Easy to test. |
 | `details` | The script details pane and its views: scenes, characters, notes. |
 | `preview` | The HTML and PDF previews. |
-| `print` | What a script prints and how: `ScriptOptions` (stored in the script), `PrintOptions` (handed to parser and printers), the export, its dialogs. |
+| `print` | What a script prints and how: `ScriptOptions` (stored in the script), `PrintOptions` (handed to the printers), the export, its dialogs. |
 | `settings` | The settings: `EditorSettings`, `SettingsDialog`, shortcuts (`EditorAction`, `Shortcuts`), the page layout (`PageSetup`, `ScriptPageLayout`). |
 | `theme` | Colours and stylesheets: `Palette`, `PaletteRole`, `Theme` (also holds the current values of settings that change things live). |
 | `dock` | Panes docked around the editor, floating windows, the toolbar, dragging tabs. |
@@ -164,31 +180,36 @@ to feel whether something is fast enough.
 2. **`CommentParser`** takes out what is never printed: boneyard (`/* … */`) and notes (`[[ … ]]`). It remembers
    where each was, for the editor's list of notes.
 3. **`Internalizer`** splits the text into lines and cleans each one (tabs, stray characters).
-4. **`TitleParser`** reads the title page at the start (`Title:`, `Author:`, …) up to the first empty line.
+4. **`TitleParser`** reads the title page at the start (`Title:`, `Author:`, …) up to the first empty line. Where
+   an entry is printed comes from the dialect (`Session.titlePlace`), else from Fountain's own keys.
 5. **`BodyParser`** goes through the rest line by line. For each line it asks the rules of parser extensions
    first, then `LineClassifier`, sets the type, lets `Formatter` make the printed text, takes off a written scene
-   number (`#12#`), counts the line in `ParserMetaData`, and handles characters (abbreviations like
-   `ROBERT = ROB`, dual dialogue with `^`).
+   number (`#12#`) and the marker of a dual dialogue (`^`), and tells the dialect about the line
+   (`Session.lineRead`).
 
 After the steps:
 
-6. The details of the characters in the Fountainizer block are given to the characters.
+6. **`Session.bodyRead`**: the dialect gives the character lines their take numbers and returns the metadata of
+   the script (characters, counts). The result has them from now on.
 7. The **result processors** of parser extensions work on the finished result.
-8. **`LineCounter`** numbers the lines: scenes (as written, or counted on from the scene before), takes, and the
-   paragraphs of action, transitions, centered text and lyrics. It numbers everything; whether a number is printed
+8. **`Session.finish`**: the dialect numbers the lines (in the Fountainizer dialect: scenes, takes, and the
+   paragraphs of action, transitions, centered text and lyrics). It numbers everything; whether a number is printed
    is decided by the printer from the options.
+
+Every session belongs to one parse: `Dialect.start(text)` makes a new one for each text, so a session may keep what
+it learns while reading (the characters named so far, for example).
 
 The order in `LineClassifier.getType` matters: the first test that says yes wins.
 
 ```java
-static LineType getType(ParserLine l, ParserObject parserObject) {
+static LineType getType(ParserLine l, Session session) {
     if (l.getText() == null || l.getText().isBlank()) return LineType.EMPTY;
     if (isHeading(l)) return LineType.HEADING;
     if (isLyrics(l)) return LineType.LYRICS;
     if (isCentered(l)) return LineType.CENTERED;
     if (isPagebreak(l)) return LineType.PAGEBREAK;
-    if (isTransition(l)) return LineType.TRANSITION;
-    if (isCharacter(l, parserObject.metaData())) return LineType.CHARACTER;
+    if (isTransition(l, session)) return LineType.TRANSITION;
+    if (isCharacter(l, session)) return LineType.CHARACTER;
     if (isParenthetical(l)) return LineType.PARENTHETICAL;
     if (isDialogue(l)) return LineType.DIALOGUE;
     return LineType.ACTION;
@@ -197,11 +218,15 @@ static LineType getType(ParserLine l, ParserObject parserObject) {
 
 A line can look at its neighbours: `l.hasEmptyLineBefore()`, `l.hasEmptyLineAfter()`, `l.prevSkippingComments()`,
 `l.nextSkippingComments()`. The line before already has its type when a line is classified; the line after does
-not yet.
+not yet. `isTransition` and `isCharacter` ask the dialect too, when Fountain's own rule says no: that is how the
+Fountainizer dialect makes `KÜCHE ZU:` a transition and a known name in capitals a character.
 
 ### Change how lines are recognised
 
 Example: "`FADE OUT.`" on its own line should be a transition, not action.
+
+First decide whose rule it is. If Fountain says so for every script, it goes into the parser, as below. If only
+Fountainizer reads it so, it goes into the dialect: see [Change the Fountainizer dialect](#change-the-fountainizer-dialect).
 
 1. Add the pattern to `ParserConstants`, with a comment that says what it matches:
 
@@ -213,12 +238,12 @@ Example: "`FADE OUT.`" on its own line should be a transition, not action.
 2. Use it in the test of `LineClassifier`:
 
    ```java
-   private static boolean isTransition(ParserLine l) {
+   private static boolean isTransition(ParserLine l, Session session) {
        if (l.hasEmptyLineBefore() && l.hasEmptyLineAfter()) {
            return ParserConstants.L_TRANSITION_2.matcher(l.getText()).matches()
                    || ParserConstants.L_TRANSITION_1.matcher(l.getText()).matches()
-                   || ParserConstants.L_TRANSITION_DE.matcher(l.getText()).matches()
-                   || ParserConstants.L_TRANSITION_END.matcher(l.getText()).matches();
+                   || ParserConstants.L_TRANSITION_END.matcher(l.getText()).matches()
+                   || session.isTransition(l);
        }
        return false;
    }
@@ -227,8 +252,8 @@ Example: "`FADE OUT.`" on its own line should be a transition, not action.
 3. If the written text has markup that is not printed, take it off in `Formatter.formatLineType`, in the `case`
    of its type.
 4. Write a test in the style of `TransitionCenteredTest` (parse a small script, check the type of one line).
-5. Run the parser's tests. The [golden files](#golden-files) show every line of the sample scripts whose result
-   changed. Look at each: are they all intended? Then update the golden files.
+5. Run all tests. The [golden files](#golden-files) show every line of the sample scripts whose result changed.
+   Look at each: are they all intended? Then update the golden files.
 
 Nothing else is needed: the editor colours the line, lays it out and lists it, and the printers print it, all
 because they read the type from the result.
@@ -241,11 +266,12 @@ whether a [parser extension](#built-in-or-parser-extension) is enough.
 The steps, for a type `SHOT` (a line like `ANGLE ON THE DOOR`):
 
 1. `fountainizer-api`: add `SHOT` to `LineType`, with a comment of what it is.
-2. Parser: a pattern in `ParserConstants`, a test in `LineClassifier.getType` at the right place in the order, the
-   printed text in `Formatter`, a branch in `ParserMetaData.considerLine` if it is counted, and in `LineCounter` if
-   it is numbered.
-3. The printers: each printer has to know how to place it.
-4. Editor:
+2. Parser: a pattern in `ParserConstants`, a test in `LineClassifier.getType` at the right place in the order, and
+   the printed text in `Formatter`.
+3. The Fountainizer dialect: in `FountainizerMetaData` if it is counted, in `LineNumbers` if it is numbered. A type
+   that is numbered must also be allowed in the parser's `LineNumbering`.
+4. The printers: each printer has to know how to place it.
+5. Editor:
    - Highlighting: the line gets the style class `line-shot` by itself (`ScriptHighlighter.styleClassOf`). Give it a
      rule in `theme/editor.css`. For a colour of its own, see
      [Change the highlighting and the colours](#change-the-highlighting-and-the-colours).
@@ -255,7 +281,7 @@ The steps, for a type `SHOT` (a line like `ANGLE ON THE DOOR`):
    - Search by element: `text.TextSearch` has an enum of the elements one can search in; add it there.
    - The names of elements shown to the user are texts (`element.shot`, see
      [Add a text](#add-a-text-of-the-user-interface)).
-5. Tests and golden files as above.
+6. Tests and golden files as above.
 
 The compiler helps: every `switch` over `LineType` without a `default` fails until the new value is handled.
 
@@ -279,10 +305,49 @@ ParserExtension radio = ParserExtensionBuilder.extension("radio")
         .titlePageField("Narrator", TitlePageField.Place.CENTERED)
         .build();
 
-ParserResult result = FountainParserFactory.create(new TestOptions(), List.of(radio)).parse(text);
+ParserResult result = FountainParserFactory.create(List.of(radio)).parse(text);
 ```
 
 A line of the extension's type has `LineType.CUSTOM` and its type in `line.getCustomType()`.
+
+### Dialects and extensions
+
+Both change how a script is read, but they may do different things:
+
+| | Parser extension | Dialect |
+|---|---|---|
+| What it may do | add new things: its own kinds of lines, title page keys, markup | change what Fountain's own things mean: when a line is a character or a transition, what a character's name is, the numbers, where title page entries go |
+| Effect on the rest of the script | none: without it, every other line means the same | on the whole script |
+| Who turns it on | the user, with a plugin | the program: every parser of the editor reads with the Fountainizer dialect |
+| Example | "Sounds" in the example plugin | Fountainizer itself |
+
+An extension never decides that a line is a character: if it could, turning on a plugin would change the meaning
+of a script for every other plugin, printer and export. A dialect may, because every reader of a script sees the
+same dialect. At most one dialect reads a script.
+
+The parser's tests read pure Fountain (`FountainParserFactory.create()`); the editor reads with
+`FountainizerDialect.INSTANCE` through `script.Parsers`.
+
+### Change the Fountainizer dialect
+
+The dialect is in the editor, package `parser.dialect`. `FountainizerSession` is one parse; the parser asks it at
+the points named in `Session`:
+
+- **Is this line a transition, a character?** `isTransition` and `isCharacter`, asked only where Fountain's own
+  rule says no. The German transitions (`KÜCHE ZU:`) and known names in capitals are here.
+- **A line was read:** `lineRead` sees every line of the body in order. A character line comes with its names as
+  written (`ROBERT = ROB`), and the session may change its text: that is how abbreviations are defined and resolved
+  (`Characters`).
+- **The body is read:** `bodyRead` sets the take numbers and returns the metadata (`FountainizerMetaData`): the
+  characters in the order the script's options give, with what the block at the end notes about them.
+- **The parse is finished:** `finish` numbers the lines (`LineNumbers`).
+- **Where does a title page entry go?** `titlePlace` gives the place and the order within it.
+
+Example: a German transition that ends with `ÜBER:`. Change the pattern in `FountainizerSession`, add a line to
+`GermanTransitionTest`, run all tests and read the diff of the golden files.
+
+The session sees lines through the API's `Line`, so it cannot change their types; only the text of a character
+line, through `CharacterEdit`, and numbers, through `Numbering`.
 
 ### Add information to the parser result
 
@@ -297,51 +362,48 @@ Example: the editor should show how many page breaks a script has.
    int getPageBreaks();
    ```
 
-2. **The parser** works it out and implements the method:
+2. **The Fountainizer dialect** works it out: `FountainizerMetaData` counts the lines of the body when asked, so a
+   line a parser extension changes afterwards is counted right.
 
    ```java
-   // ParserMetaData.java
-   private int pageBreaks;
-
-   public void considerLine(ParserLine l) {
-       LineType t = l.getLineType();
-       if (t == LineType.HEADING) {
-           this.sceneMetaData.inc(l);
-       } else if (t == LineType.PAGEBREAK) {
-           this.pageBreaks++;
-       } else if …
-   }
-
+   // FountainizerMetaData.java
    @Override
    public int getPageBreaks() {
-       return pageBreaks;
+       return count(LineType.PAGEBREAK);
    }
    ```
 
-   Notice what this example changes: page breaks went to the last branch before and were counted as action, so
-   `getAction()` changes too. The golden files show it; decide whether that is right.
+   Notice what this example changes: `counted` gives every type it does not name to action, so page breaks were
+   counted as action before and `getAction()` changes too, unless you name `PAGEBREAK` there. The golden files show
+   it; decide whether that is right.
 
-3. **Everyone else who implements the interface** has to implement the new method too: test stubs in the printers'
+3. **The parser** passes it on and has a value for pure Fountain: `DialectMetaData` hands the call to the dialect's
+   metadata, and `NoDialect.EmptyMetaData` gives the empty value (0, an empty list).
+4. **Everyone else who implements the interface** has to implement the new method too: test stubs in the printers'
    tests and the editor's tests. The compiler lists them. Give the stubs the simplest correct value.
-4. **The editor** reads it: `document.parsedScript().parsed().metaData().getPageBreaks()`, or, for something shown, in the
+5. **The editor** reads it: `document.parsedScript().parsed().metaData().getPageBreaks()`, or, for something shown, in the
    listener that runs after every parse (see [Add a view](#add-a-view-to-the-script-details)).
 
-Never compute something in the editor or a printer that the parser could give. If two places compute the same
+Never compute something in the editor or a printer that the result could give. If two places compute the same
 meaning, they will one day disagree.
 
-For information about one line, the same steps go through `Line` and `ParserLine` instead of `MetaData` and
-`ParserMetaData`.
+For information about one line, the steps go through `Line` and `ParserLine` instead; a number on a line is set by
+the dialect through `Numbering`.
 
 ### Add a title page key
 
-The known keys are in `TitleParser.KEYS` with where they are printed, and their order within a place in `RANKS`.
+The parser knows Fountain's keys in `TitleParser.KEYS`, with where Fountain prints them; a key mapped to
+`Optional.empty()` is known but not printed. Without a dialect, entries keep the order of the script within their
+place.
+
+Where Fountainizer prints an entry, and in which order, is the dialect's: `FountainizerSession.TITLE_PLACES`.
 
 ```java
-Map.entry("episode", Optional.of(LineType.TITLEPAGE_CENTERED)),   // in KEYS
-Map.entry("episode", 3),                                         // in RANKS: after the source
+"episode", new Place(LineType.TITLEPAGE_CENTERED, 3),   // after the source
 ```
 
-A key mapped to `Optional.empty()` is known but not printed.
+A key the dialect places is known to the parser even if `KEYS` lacks it. A place of `LineType.TITLEPAGE` means the
+key belongs to the title page but is not printed.
 
 The editor knows the keys in two more places, and they have to be kept in step by hand: `text.TitleKeys.BUILT_IN`
 (the keys it suggests while typing) and `text.TitlePage.KNOWN` (the keys the script properties dialog reads).
@@ -369,14 +431,15 @@ ParserObject pObj = pipeline
         .add(new PreProcessing())
         .add(new CommentParser())
         .add(new Internalizer())
-        .add(new TitleParser(extensions))
-        .add(new BodyParser(extensions))
+        .add(new TitleParser(extensions, session))
+        .add(new BodyParser(extensions, session))
         .add(new ContinuedDialogue())
-        .apply(new ParserObject(fountainText, content(), new ParserMetaData(options)));
+        .apply(new ParserObject(fountainText, content(), new ParserMetaData()));
 ```
 
 Before you add a pass, check whether the work belongs into an existing one: a pass that walks all lines again
-costs time on every key the user types.
+costs time on every key the user types. And check whether it is Fountain at all: what only Fountainizer does goes
+into the dialect.
 
 ### Store something in the Fountainizer block
 
@@ -395,8 +458,9 @@ Traits: storyteller, charming
 */
 ```
 
-`block.FountainizerBlock` reads it (`split(text)` gives the script, the entries and the characters) and writes it
-(`join(script, entries, characters)`). Every entry is a line `Key: value`. Entries it does not know are kept as
+`parser.dialect.FountainizerBlock` in the editor reads it (`split(text)` gives the script, the entries and the
+characters) and writes it (`join(script, entries, characters)`). The Fountainizer dialect reads the characters'
+details and the options from it while it parses. Every entry is a line `Key: value`. Entries it does not know are kept as
 they are, so a newer version's entries survive an older editor.
 
 To store something new, choose a key and read and write it where it is used. The print options show how:
@@ -672,7 +736,8 @@ The steps, for an option of the first kind, "no notes" (the print leaves out not
    `ScriptOptionsPrintTest` checks that what is written is read back the same; add your option there.
 
 2. **Carry it out**: where the text for the print is made (`printedText`), or, for the second kind, in
-   `toOptions()`, which makes the `PrintOptions` the parser and printers get.
+   `toOptions()`, which makes the `PrintOptions` the printers get. The parser gets no options: what changes how a
+   script is read (the order of the characters, for example) the dialect reads from the block itself.
 3. **The form** `print.PrintOptionsForm` shows the options in the script properties and the export settings: a
    control, filled from the options, read back in the method that makes the new `ScriptOptions`.
 4. **The short summary** beside the export settings button, `print.ExportOptionsChoice`, if it should mention it.
@@ -858,11 +923,11 @@ Tests are JUnit 5, next to the code they test (`src/test/java`, same package). T
 gives for an input. They do not open windows or fire keys; the user interface is tried by hand. Keep the suite
 fast.
 
-**Parser tests** parse a small script and check the result:
+**Parser tests** parse a small script in pure Fountain and check the result:
 
 ```java
 private static Line lineOf(String text, int index) {
-    return FountainParserFactory.create(new TestOptions()).parse(text).content().get(index);
+    return FountainParserFactory.create().parse(text).content().get(index);
 }
 
 @Test
@@ -871,31 +936,35 @@ void fadeOutIsATransition() {
 }
 ```
 
-`TestOptions` (in the parser's tests) is a set of options with setters, for tests that need other options.
+Tests of the Fountainizer dialect (abbreviations, takes, numbers, the block) are in the editor, package
+`parser.dialect`, and parse with `FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of())`.
+
+`TestOptions` (in the parser's tests) gives fixed options to the JSON printer.
 
 #### Golden files
 
-`GoldenParserTest` parses the sample scripts, prints the results as JSON, and compares them with stored files in
-`src/test/resources/golden/`. If any line of any sample is parsed differently, it fails and shows where. This
+`GoldenParserTest` (in the editor, package `parser.dialect`) parses the sample scripts in the Fountainizer dialect,
+prints the results as JSON, and compares them with stored files in
+`fountainizer-gui-editorui/src/test/resources/golden/`. If any line of any sample is parsed differently, it fails and shows where. This
 catches changes nobody intended. After an intended change, write the files anew and read the diff:
 
 ```bash
-FOUNTAINIZER_UPDATE_GOLDEN=1 ./gradlew :fountainizer-parser-fountain:test --rerun
-git diff fountainizer-parser-fountain/src/test/resources/golden/
+FOUNTAINIZER_UPDATE_GOLDEN=1 ./gradlew :fountainizer-gui-editorui:test --tests '*GoldenParserTest' --rerun
+git diff fountainizer-gui-editorui/src/test/resources/golden/
 ```
 
 **Editor tests** test the pure parts: the functions in `text`, the records of settings and options (written and
 read back), what the processor gives for a text. To get a parsed script in an editor test:
 
 ```java
-ParserResult parsed = Parsers.create(ScriptOptions.DEFAULTS.toOptions()).parse(text);
+ParserResult parsed = Parsers.create().parse(text);
 ```
 
 ```java
 @Test
 void everyNoteGoes() {
     String text = "Jim sits. [[check this]]\n\nHe stands.";
-    ParserResult parsed = Parsers.create(ScriptOptions.DEFAULTS.toOptions()).parse(text);
+    ParserResult parsed = Parsers.create().parse(text);
     List<CharacterRenaming.Edit> edits = NoteRemoval.edits(text, parsed.metaData().getNotes());
     assertEquals(List.of(new CharacterRenaming.Edit(10, 24, "")), edits);
 }
