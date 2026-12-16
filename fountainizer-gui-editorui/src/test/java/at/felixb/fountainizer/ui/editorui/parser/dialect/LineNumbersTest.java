@@ -56,8 +56,8 @@ class LineNumbersTest {
     @Test
     void everyKindCountsOnItsOwnAndAParagraphOnce() {
         assertEquals(List.of("INT. A - DAY = 1", "Jim sits. = 1", "Ann comes in. = 2", "CUT TO: = 1",
-                        "INT. B - DAY = 12A", "THE END = 1", "La la la = 1", "JIM = 1", "INT. C - DAY = 13",
-                        "INT. D - DAY = I-1-A", "INT. E - DAY = 14"),
+                        "INT. B - DAY = 12A", "THE END = 1", "La la la = 1", "JIM = 1", "INT. C - DAY = 3",
+                        "INT. D - DAY = I-1-A", "INT. E - DAY = 5"),
                 numbered());
     }
 }

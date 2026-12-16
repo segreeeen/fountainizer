@@ -447,8 +447,8 @@ public final class ScriptDocument {
     }
 
     /**
-     * Writes the counted number into the heading of every scene without one of its own, as one step to undo;
-     * nothing if all scenes have their numbers.
+     * Writes the place of every scene into its heading, replacing a number written there, as one step to undo;
+     * nothing if every heading has its place written already.
      */
     public void fixSceneNumbers() {
         String text = editorText();

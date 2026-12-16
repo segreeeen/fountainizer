@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.window;
 import at.felixb.fountainizer.ui.editorui.common.Icon;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
+import at.felixb.fountainizer.ui.editorui.common.Question;
 import at.felixb.fountainizer.ui.editorui.details.DetailsView;
 import at.felixb.fountainizer.ui.editorui.details.ScriptDetailsPane;
 import at.felixb.fountainizer.ui.editorui.dock.DockLayout;
@@ -82,7 +83,13 @@ final class BuiltInParts {
             case UNDERLINE -> showingEmphasis(action, Kind.UNDERLINE);
             case NOTE, BONEYARD, HEADING, CHARACTER, TRANSITION, CENTERED, LYRICS,
                  PAGE_BREAK -> onScript(action, (window, script) -> script.run(action));
-            case FIX_SCENE_NUMBERS -> onScript(action, (window, script) -> script.fixSceneNumbers());
+            case FIX_SCENE_NUMBERS -> onScript(action, (window, script) -> {
+                if (Question.of(window.stage(), Messages.get(MessageKey.FIX_SCENE_NUMBERS_HEADER),
+                        Messages.get(MessageKey.FIX_SCENE_NUMBERS_TEXT))
+                        .yes(Messages.get(MessageKey.FIX_SCENE_NUMBERS_DO)).ask()) {
+                    script.fixSceneNumbers();
+                }
+            });
             case ZOOM_IN -> running(action, window -> Theme.useEditorZoom(EditorZoom.larger(zoom())));
             case ZOOM_OUT -> running(action, window -> Theme.useEditorZoom(EditorZoom.smaller(zoom())));
             case ZOOM_RESET -> running(action, window -> Theme.useEditorZoom(EditorZoom.DEFAULT));

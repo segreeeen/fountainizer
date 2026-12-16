@@ -8,7 +8,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Scenes without a number of their own count on from the last written one; fixing writes them into the text. */
+/** Scenes without a number of their own have their place among the scenes; fixing writes the place into every heading. */
 class SceneNumberingTest {
 
     private static List<ScriptOutline.Scene> scenes(String text) {
@@ -25,7 +25,7 @@ class SceneNumberingTest {
     }
 
     @Test
-    void scenesCountOnFromTheLastWrittenNumber() {
+    void scenesWithoutAWrittenNumberHaveTheirPlace() {
         List<ScriptOutline.Scene> scenes = scenes("""
                 INT. A - DAY
 
@@ -37,7 +37,7 @@ class SceneNumberingTest {
 
                 INT. E - DAY
                 """);
-        assertEquals(List.of("1", "12A", "13", "I-1-A", "14"),
+        assertEquals(List.of("1", "12A", "3", "I-1-A", "5"),
                 scenes.stream().map(ScriptOutline.Scene::sceneNumber).toList());
         assertEquals(List.of(false, true, false, true, false),
                 scenes.stream().map(ScriptOutline.Scene::written).toList());
@@ -54,9 +54,9 @@ class SceneNumberingTest {
 
                 Jim sits.
 
-                INT. B - DAY #7#
+                INT. B - DAY #2#
 
-                .FLASHBACK #8#
+                .FLASHBACK #3#
                 """, fixed("""
                 Action.
 
@@ -71,7 +71,31 @@ class SceneNumberingTest {
     }
 
     @Test
-    void withEveryNumberWrittenNothingChanges() {
-        assertTrue(SceneNumbering.fixed("INT. A - DAY #1#\n", scenes("INT. A - DAY #1#\n")).isEmpty());
+    void aLowerWrittenNumberDoesNotRestartTheCount() {
+        List<ScriptOutline.Scene> scenes = scenes("""
+                INT. A - DAY
+
+                INT. B - DAY
+
+                INT. C - DAY
+
+                INT. D - DAY #1#
+
+                INT. E - DAY
+                """);
+        assertEquals(List.of("1", "2", "3", "1", "5"),
+                scenes.stream().map(ScriptOutline.Scene::sceneNumber).toList());
+    }
+
+    @Test
+    void fixingReplacesEveryWrittenNumberByThePlace() {
+        assertEquals("INT. A - DAY #1#\n\nINT. B - DAY #2#\n\nINT. C - DAY #3#\n",
+                fixed("INT. A - DAY #4#\n\nINT. B - DAY #2a#  \n\nINT. C - DAY #I-1-A#\n"));
+    }
+
+    @Test
+    void withEveryPlaceWrittenNothingChanges() {
+        String text = "INT. A - DAY #1#\n\nINT. B - DAY #2#\n";
+        assertTrue(SceneNumbering.fixed(text, scenes(text)).isEmpty());
     }
 }

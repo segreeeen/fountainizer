@@ -28,8 +28,8 @@ public record Outline(List<Scene> scenes, List<CharacterEntry> characters) {
      * @param heading     the heading as written, without the dot of a forced heading and without its scene number
      * @param characters  the names of who speaks in it, as first written, in the order they first speak
      * @param sceneNumber the number of the scene as the script shows it: the one written at the end of its heading
-     *                    ({@code #12A#} gives {@code 12A}), or else the counted one, which goes on from the last
-     *                    written number (after {@code 12A} comes {@code 13})
+     *                    ({@code #12A#} gives {@code 12A}), or else its place among the scenes, counted from 1
+     *                    without regard to written numbers (the same as {@code number})
      * @param written     whether {@code sceneNumber} is written in the script
      */
     public record Scene(int number, int line, String heading, List<String> characters, String sceneNumber,

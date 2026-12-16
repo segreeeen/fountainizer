@@ -34,8 +34,8 @@ public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
      * @param line        of its heading, from 0
      * @param heading     as written, without the dot of a forced heading and without its scene number
      * @param characters  who speaks in it, in the order they first speak
-     * @param sceneNumber as the script shows it: written at the end of the heading, or else counted on from the
-     *                    last written number
+     * @param sceneNumber as the script shows it: written at the end of the heading, or else its place among the
+     *                    scenes, counted from 1 without regard to written numbers
      * @param written     whether {@code sceneNumber} is written in the script
      */
     public record Scene(int number, int line, String heading, List<SceneCharacter> characters, String sceneNumber,

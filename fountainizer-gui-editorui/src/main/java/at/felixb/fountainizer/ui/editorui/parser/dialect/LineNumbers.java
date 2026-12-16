@@ -7,8 +7,6 @@ import at.felixb.fountainizer.core.api.types.LineType;
 
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 
 /**
@@ -17,9 +15,9 @@ import java.util.Set;
  * its first line; lines of the same kind one after the other, without an empty line between them, are one paragraph,
  * as are the lines of one song. Notes do not break a paragraph.
  * <p>
- * A scene with a number written in its heading ({@code #12A#}) has that number. The others count on from the last
- * number that starts with digits: after {@code 12A} comes 13; numbers that do not start with digits ({@code I-1-A})
- * are passed over. A take, the line of its character, has its take number.
+ * A scene with a number written in its heading ({@code #12A#}) has that number. The others have their place among
+ * the scenes of the script, counted from 1; written numbers do not change this count, so the fourth scene is 4 even
+ * if the third has {@code #1#} or {@code #12A#}. A take, the line of its character, has its take number.
  */
 final class LineNumbers {
 
@@ -37,7 +35,6 @@ final class LineNumbers {
     static void number(Content content, Map<Line, Integer> takes, Numbering numbering) {
         Map<LineType, Integer> counts = new EnumMap<>(LineType.class);
         int scenes = 0;
-        OptionalInt lastDigits = OptionalInt.empty(); // the start of the last scene number that starts with digits
         LineType previous = null; // the type of the line before, notes passed over
         boolean inDialogue = false;
         for (int i = 0; i < content.getLineCount(); i++) {
@@ -55,27 +52,11 @@ final class LineNumbers {
                 numbering.setNumber(line, Integer.toString(takes.get(line)));
             } else if (type == LineType.HEADING) {
                 scenes++;
-                Optional<String> written = line.getSceneNumber();
-                String number = written.orElse(Integer.toString(
-                        lastDigits.isPresent() ? lastDigits.getAsInt() + 1 : scenes));
-                OptionalInt digits = leadingNumber(number);
-                if (digits.isPresent()) {
-                    lastDigits = digits;
-                }
-                numbering.setNumber(line, number);
+                numbering.setNumber(line, line.getSceneNumber().orElse(Integer.toString(scenes)));
             } else if (PARAGRAPHS.contains(type) && previous != type && !(type == LineType.LYRICS && inDialogue)) {
                 numbering.setNumber(line, Integer.toString(counts.merge(type, 1, Integer::sum)));
             }
             previous = type;
         }
-    }
-
-    /** The number {@code number} starts with, of at most nine digits; empty if it starts with none. */
-    private static OptionalInt leadingNumber(String number) {
-        int end = 0;
-        while (end < number.length() && end < 9 && Character.isDigit(number.charAt(end))) {
-            end++;
-        }
-        return end == 0 ? OptionalInt.empty() : OptionalInt.of(Integer.parseInt(number.substring(0, end)));
     }
 }

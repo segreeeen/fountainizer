@@ -7,6 +7,7 @@ import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
 import at.felixb.fountainizer.ui.editorui.text.EmphasisScanner;
 import at.felixb.fountainizer.ui.editorui.text.MarkupScanner;
+import at.felixb.fountainizer.ui.editorui.text.SceneNumbering;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -34,7 +34,6 @@ public final class ScriptHighlighter {
     static final String COMMENT = "comment";
     /** The style of the number at the end of a scene heading: shown dimmed, as it is printed beside the heading. */
     static final String SCENE_NUMBER = "scene-number";
-    private static final Pattern SCENE_NUMBER_AT_END = Pattern.compile("(#[\\p{L}\\p{N}.\\-]+#)\\s*$");
 
     /**
      * Same rule as the parser's CommentParser: boneyard and notes are not printed. Both must be closed; boneyard may
@@ -154,8 +153,7 @@ public final class ScriptHighlighter {
         if (!"line-heading".equals(lineClass)) {
             return -1;
         }
-        Matcher number = SCENE_NUMBER_AT_END.matcher(line);
-        return number.find() ? number.start(1) : -1;
+        return SceneNumbering.numberStart(line);
     }
 
     private static boolean containsTrue(boolean[] values, int from, int to) {
