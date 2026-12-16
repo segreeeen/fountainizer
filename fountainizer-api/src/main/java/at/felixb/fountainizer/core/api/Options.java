@@ -36,7 +36,10 @@ public interface Options {
 	/** Whether the script is printed with its title page. */
 	boolean printTitlePage();
 
-	/** Whether the script is printed with the page of its characters. */
+	/**
+	 * Whether the user wants the script printed with the page of its characters. The printers do not read it: whoever
+	 * adds that page to a print reads it, as does an export format that prints such a page itself.
+	 */
 	boolean printCharacterPage();
 
 	/**
@@ -55,6 +58,9 @@ public interface Options {
 	/** Paper, margins and spacing of the printed pages. The printers need one. */
 	PageLayout pageLayout();
 
-	/** What the character page prints of each character besides name and takes, if noted. */
+	/**
+	 * What the user wants the character page to show of each character besides name and takes, if noted. Like
+	 * {@link #printCharacterPage()}, it is read by whoever prints that page, not by the printers.
+	 */
 	Set<CharacterPageDetail> characterPageDetails();
 }

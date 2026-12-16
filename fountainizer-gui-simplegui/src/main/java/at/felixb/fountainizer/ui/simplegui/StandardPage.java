@@ -24,8 +24,9 @@ final class StandardPage implements PageLayout {
     private record NumberPlace(NumberSide side, float gap) implements PageLayout.NumberPlace {
     }
 
+    /** Header and footer; this window never prints them, so the page word is always English. */
     private record HeaderFooter(boolean printed, float lineAbove, float lineBelow, Rgb background,
-                                Map<Place, Field> fields) implements PageLayout.HeaderFooter {
+                                Map<Place, Field> fields, String pageWord) implements PageLayout.HeaderFooter {
     }
 
     private static final Margins MARGINS = new Margins(60, 40, 80, 80);
@@ -34,7 +35,7 @@ final class StandardPage implements PageLayout {
     private static final float NUMBER_GAP = 24;
     private static final HeaderFooter NO_HEADER_FOOTER = new HeaderFooter(false, 0.5F, 0.5F, null,
             Map.of(PageLayout.HeaderFooter.Place.HEADER_LEFT, PageLayout.HeaderFooter.Field.TITLE,
-                    PageLayout.HeaderFooter.Place.HEADER_RIGHT, PageLayout.HeaderFooter.Field.PAGE_NUMBER));
+                    PageLayout.HeaderFooter.Place.HEADER_RIGHT, PageLayout.HeaderFooter.Field.PAGE_NUMBER), "Page");
 
     @Override
     public Paper paper() {

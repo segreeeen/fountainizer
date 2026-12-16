@@ -6,10 +6,11 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageTree;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDTrueTypeFont;
 import org.apache.pdfbox.pdmodel.font.encoding.Encoding;
@@ -20,8 +21,6 @@ public class PagerController {
 		public static final Class<TitlePager> TITLE_PAGER = TitlePager.class;
 
 		public static final Class<StandardPager> STANDARD_PAGER = StandardPager.class;
-
-		public static final Class<CharacterPager> CHARACTER_PAGER = CharacterPager.class;
 	}
 
 	static final Color STANDARD_TEXT_COLOR = Color.BLACK;
@@ -41,6 +40,9 @@ public class PagerController {
 	private final PDDocument doc;
 
 	private final HashMap<Class<? extends AbstractPager<?>>, AbstractPager<?>> pagers;
+
+	/** Every pager, in the order its pages go into the document: the order they were asked for. */
+	private final List<AbstractPager<?>> printOrder = new ArrayList<>();
 
 	final PDFont font;
 
@@ -79,7 +81,18 @@ public class PagerController {
 			return PAGER_TYPE.cast(this.pagers.get(PAGER_TYPE));
 		AbstractPager<?> p = PagerFactory.getPager(PAGER_TYPE, this);
 		this.pagers.put(PAGER_TYPE, p);
+		this.printOrder.add(p);
 		return PAGER_TYPE.cast(p);
+	}
+
+	/**
+	 * A new pager for pages the caller of the printer adds. Unlike the others there can be several, one for each
+	 * place in the print; its pages go into the document after those of the pagers asked for before it.
+	 */
+	public AddedPager addedPager() throws IOException {
+		AddedPager pager = new AddedPager(this);
+		this.printOrder.add(pager);
+		return pager;
 	}
 
     public byte[] createPDF() throws IOException {
@@ -98,35 +111,19 @@ public class PagerController {
         closePagers();
     }
 
+	/** Puts the pages of every pager into the document, in the order the pagers were asked for. */
 	private void finalizeDocument() throws IOException {
-		if (this.pagers.isEmpty())
+		if (this.printOrder.isEmpty())
 			throw new IllegalStateException("There are no pagers to be written.");
-		if (this.pagers.containsKey(PagerType.TITLE_PAGER) && this.options.printTitlePage()) {
-			TitlePager pager = (TitlePager)this.pagers.get(PagerType.TITLE_PAGER);
+		for (AbstractPager<?> pager : this.printOrder) {
 			pager.closeStream();
-			PDPageTree pages = ((AbstractPager)this.pagers.get(PagerType.TITLE_PAGER)).getPages();
-			for (PDPage p : pages)
+			for (PDPage p : pager.getPages())
 				this.doc.addPage(p);
 		}
-		if (this.pagers.containsKey(PagerType.CHARACTER_PAGER) && this.options.printCharacterPage()) {
-			CharacterPager pager = (CharacterPager)this.pagers.get(PagerType.CHARACTER_PAGER);
-			pager.closeStream();
-			PDPageTree pages = ((AbstractPager)this.pagers.get(PagerType.CHARACTER_PAGER)).getPages();
-			for (PDPage p : pages)
-				this.doc.addPage(p);
-		}
-		if (this.pagers.containsKey(PagerType.STANDARD_PAGER)) {
-			StandardPager pager = (StandardPager)this.pagers.get(PagerType.STANDARD_PAGER);
-			pager.closeStream();
-			PDPageTree pages = ((AbstractPager)this.pagers.get(PagerType.STANDARD_PAGER)).getPages();
-			for (PDPage p : pages)
-				this.doc.addPage(p);
-		}
-
 	}
 
 	private void closePagers() throws IOException {
-		for (AbstractPager<?> p : this.pagers.values())
+		for (AbstractPager<?> p : this.printOrder)
 			p.close();
 	}
 }

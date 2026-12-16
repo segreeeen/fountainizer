@@ -1,8 +1,8 @@
 package at.felixb.fountainizer.ui.editorui.preview;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.printer.html.HtmlPrinterFactory;
 import at.felixb.fountainizer.ui.editorui.print.PrintOptions;
+import at.felixb.fountainizer.ui.editorui.print.Printers;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 
 import java.io.IOException;
@@ -44,7 +44,7 @@ public final class PreviewDocument {
      */
     public static String html(ParserResult script, ScriptOptions scriptOptions, String scriptName) {
         PrintOptions options = previewOptions(scriptOptions).withScriptName(scriptName);
-        String printed = HtmlPrinterFactory.createStringPrinter(options).printToString(script);
+        String printed = Printers.htmlString(options).printToString(script);
         String additions = "<style>" + PREVIEW_STYLE + "</style><script>" + PREVIEW_SCRIPT + "</script>";
         int bodyEnd = printed.lastIndexOf(BODY_END);
         return bodyEnd < 0

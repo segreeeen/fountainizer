@@ -326,7 +326,7 @@ public class StandardPager extends AbstractPager<Content> {
 	}
 
 	/**
-	 * Prints header, footer and the page number on a finished page of the script; the title and character pages have
+	 * Prints header, footer and the page number on a finished page of the script; the title page and added pages have
 	 * their own pagers, without them. The page number stands centered below the text unless header or footer take its
 	 * place ({@link PdfHeaderFooter#replacesPageNumber}).
 	 */

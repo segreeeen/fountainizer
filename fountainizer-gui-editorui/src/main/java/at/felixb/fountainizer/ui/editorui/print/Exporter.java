@@ -1,8 +1,6 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.printer.html.HtmlPrinterFactory;
-import at.felixb.fountainizer.printer.pdf.PdfPrinterFactory;
 import at.felixb.fountainizer.ui.editorui.print.ExportSettings;
 import at.felixb.fountainizer.ui.editorui.script.Parsers;
 import at.felixb.fountainizer.ui.editorui.text.PlaceholderName;
@@ -147,13 +145,13 @@ public final class Exporter {
             if (settings.pdf()) {
                 Path file = withExtension(copy.base(), ".pdf");
                 PrintOptions options = settings.toOptions().withScriptName(scriptName);
-                PdfPrinterFactory.createFilePrinter(options).printToFile(script, file.toString());
+                Printers.pdfFile(options).printToFile(script, file.toString());
                 written.add(file);
             }
             if (settings.html()) {
                 Path file = withExtension(copy.base(), ".html");
                 PrintOptions options = settings.toOptions().withScriptName(scriptName);
-                HtmlPrinterFactory.createFilePrinter(options).printToFile(script, file.toString());
+                Printers.htmlFile(options).printToFile(script, file.toString());
                 written.add(file);
             }
         } catch (IOException e) {
