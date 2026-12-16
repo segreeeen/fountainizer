@@ -119,7 +119,6 @@ The main modules:
 | `fountainizer-plugin-api`, `fountainizer-plugin-api-fx` | the API for plugins |
 | `fountainizer-gradle-plugin` | the Gradle plugin for plugin authors |
 | `fountainizer-plugin-example` | an example plugin |
-| `fountainizer-gui-simplegui` | the older, simple converter from Fountain to PDF and HTML |
 
 ## License
 
