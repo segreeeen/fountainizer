@@ -1,5 +1,7 @@
 package at.felixb.fountainizer.parser;
 
+import at.felixb.fountainizer.core.api.parser.dialect.CharacterEdit;
+import at.felixb.fountainizer.core.api.parser.dialect.Session;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
 import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
@@ -7,6 +9,7 @@ import at.felixb.fountainizer.core.api.types.LineType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 
@@ -14,6 +17,8 @@ public class BodyParser extends Pass<ParserObject> {
 
     /** The line rules of the extensions; none without. */
     private final LineRules rules;
+    /** The session of the dialect, asked while the lines get their types and told about every line. */
+    private final Session session;
 
     /** Parses the body as Fountain is, without extensions. */
     public BodyParser() {
@@ -22,7 +27,13 @@ public class BodyParser extends Pass<ParserObject> {
 
     /** Parses the body with the line types of {@code extensions}. */
     public BodyParser(List<ParserExtension> extensions) {
+        this(extensions, NoDialect.INSTANCE.start(""));
+    }
+
+    /** Parses the body with the line types of {@code extensions}, in the dialect of {@code session}. */
+    public BodyParser(List<ParserExtension> extensions, Session session) {
         this.rules = new LineRules(extensions);
+        this.session = session;
     }
 
     @Override
@@ -36,10 +47,10 @@ public class BodyParser extends Pass<ParserObject> {
             if (l.getText() == null || l.getText().isBlank()) {
                 l.setLineType(LineType.EMPTY);
                 parserObject.metaData().considerLine(l);
-                continue;
+            } else {
+                setAttributes(l, parserObject);
             }
-
-            setAttributes(l, parserObject);
+            session.lineRead(l, edit(l));
         }
 
         // #13: the last scene ends with the last line
@@ -49,6 +60,17 @@ public class BodyParser extends Pass<ParserObject> {
         }
 
         return parserObject;
+    }
+
+    /** The one change the session may make on {@code line}: the text, if it is a character line. */
+    private static CharacterEdit edit(ParserLine line) {
+        return text -> {
+            if (line.getLineType() != LineType.CHARACTER) {
+                throw new IllegalStateException("Only the text of a character line can be changed, not of "
+                        + line.getLineType() + ": '" + line.getText() + "'");
+            }
+            line.setText(Objects.requireNonNull(text));
+        };
     }
 
     /** Lines after the character that belong to its block: dialogue, parentheticals and lyrics sung there. */
@@ -85,7 +107,7 @@ public class BodyParser extends Pass<ParserObject> {
 
         // the rules of extensions come before the built-in types, or instead of action
         Optional<Match> custom = rules.test(LineRule.Place.BEFORE_BUILTIN, l);
-        LineType type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, parserObject);
+        LineType type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, parserObject, session);
         if (type == LineType.ACTION) {
             custom = rules.test(LineRule.Place.INSTEAD_OF_ACTION, l);
             if (custom.isPresent()) {

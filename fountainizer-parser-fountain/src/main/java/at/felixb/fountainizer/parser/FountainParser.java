@@ -6,6 +6,8 @@ package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.*;
+import at.felixb.fountainizer.core.api.parser.dialect.Dialect;
+import at.felixb.fountainizer.core.api.parser.dialect.Session;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.parser.extension.Extensions;
@@ -19,11 +21,15 @@ import java.util.Objects;
  */
 class FountainParser implements Parser {
     private final Options options;
+    /** The dialect of every script this parser reads; {@link NoDialect} for Fountain as it is. */
+    private final Dialect dialect;
     /** The extensions, in the order of their ids; none can be changed, so parsing may run anywhere. */
     private final List<ParserExtension> extensions;
 
-    FountainParser(Options options, List<ParserExtension> extensions) {
+    /** A parser with {@code dialect}, or without one if it is null. */
+    FountainParser(Options options, Dialect dialect, List<ParserExtension> extensions) {
         this.options = options;
+        this.dialect = dialect == null ? NoDialect.INSTANCE : dialect;
         this.extensions = sorted(extensions);
     }
 
@@ -62,19 +68,23 @@ class FountainParser implements Parser {
     public ParserResult parse(String fountainText) {
         Objects.requireNonNull(fountainText);
 
+        Session session = dialect.start(fountainText);
         Pipeline<ParserObject> pipeline = new Pipeline<>();
         ParserObject pObj = pipeline
                 .add(new PreProcessing())
                 .add(new CommentParser())
                 .add(new Internalizer())
-                .add(new TitleParser(extensions))
-                .add(new BodyParser(extensions))
+                .add(new TitleParser(extensions, session))
+                .add(new BodyParser(extensions, session))
                 .apply(new ParserObject(fountainText, content(), new ParserMetaData(options)));
         // the block at the end stays a boneyard for the passes above; its details go to the characters
         pObj.metaData().applyCharacterDetails(FountainizerBlock.split(fountainText).details());
-        // last, the extensions work on the finished result
+        session.bodyRead(pObj.content());
+        // the extensions work on the finished result
         ResultProcessing.run(extensions, pObj);
         LineCounter.count(pObj.content());
+        // the session may set numbers over those of the parser; the metadata of the result are the parser's own
+        session.finish(pObj.content(), pObj.metaData().getNotes(), new LineNumbering(pObj.content()));
         return pObj;
     }
 

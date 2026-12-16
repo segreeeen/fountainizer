@@ -1,6 +1,8 @@
 package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.dialect.Session;
+import at.felixb.fountainizer.core.api.parser.dialect.TitlePlace;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
 import at.felixb.fountainizer.core.api.types.LineType;
@@ -91,6 +93,9 @@ public class TitleParser extends Pass<ParserObject> {
     private record Printed(LineType place, int rank, Line line) {
     }
 
+    /** The session of the dialect, which may give the built-in keys other places. */
+    private final Session session;
+
     /** Parses the title page as Fountain has it, without extensions. */
     public TitleParser() {
         this(List.of());
@@ -98,6 +103,15 @@ public class TitleParser extends Pass<ParserObject> {
 
     /** Parses the title page with the keys of {@code extensions} too. */
     public TitleParser(List<ParserExtension> extensions) {
+        this(extensions, NoDialect.INSTANCE.start(""));
+    }
+
+    /**
+     * Parses the title page with the keys of {@code extensions} too; {@code session} places the other keys where it
+     * gives them a place.
+     */
+    public TitleParser(List<ParserExtension> extensions, Session session) {
+        this.session = session;
         extensions.stream().sorted(Comparator.comparing(ParserExtension::id))
                 .flatMap(extension -> extension.titlePageFields().stream())
                 .filter(field -> !KEYS.containsKey(key(field.key())))
@@ -145,9 +159,18 @@ public class TitleParser extends Pass<ParserObject> {
             if (m.matches()) {
                 currentKey = key(m.group(1));
                 currentCustom = customKeys.get(currentKey);
-                currentType = currentCustom != null ? typeOf(currentCustom.place()) : typeOfKey(currentKey);
-                currentRank = currentCustom != null ? customRanks.get(currentKey)
-                        : RANKS.getOrDefault(currentKey, CUSTOM_RANKS);
+                Optional<TitlePlace> placed = currentCustom != null ? Optional.empty()
+                        : session.titlePlace(currentKey);
+                if (currentCustom != null) {
+                    currentType = typeOf(currentCustom.place());
+                    currentRank = customRanks.get(currentKey);
+                } else if (placed.isPresent()) {
+                    currentType = checked(placed.get().place());
+                    currentRank = placed.get().rank();
+                } else {
+                    currentType = typeOfKey(currentKey);
+                    currentRank = RANKS.getOrDefault(currentKey, CUSTOM_RANKS);
+                }
                 value = m.group(2).trim();
                 if (currentType != null) {
                     entries.merge(currentType, 1, Integer::sum);
@@ -185,6 +208,15 @@ public class TitleParser extends Pass<ParserObject> {
         }
         content.setTitleOffset(titleLines + (emptyLineFollows ? 1 : 0));
         return parserObject;
+    }
+
+    /** {@code place}, if it is a place on the title page. */
+    private static LineType checked(LineType place) {
+        if (place != LineType.TITLEPAGE_TITLE && place != LineType.TITLEPAGE_CENTERED
+                && place != LineType.TITLEPAGE_LEFT && place != LineType.TITLEPAGE_RIGHT) {
+            throw new IllegalArgumentException("Not a place on the title page: " + place);
+        }
+        return place;
     }
 
     /** Whether {@code key}, as the parser compares keys, is a built-in key or one of an extension. */

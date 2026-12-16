@@ -8,6 +8,7 @@ import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerDialect;
 import at.felixb.fountainizer.parser.extension.Extensions;
 import at.felixb.fountainizer.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.ui.editorui.editor.CustomMarkupLook;
@@ -220,15 +221,15 @@ public final class ParserExtensions {
     }
 
     /**
-     * {@code text} parsed with {@code options} and the active extensions. If one of them throws, it is taken away,
-     * whoever added it is told, and the text is parsed again without it.
+     * {@code text} parsed with {@code options}, the Fountainizer dialect and the active extensions. If one of the
+     * extensions throws, it is taken away, whoever added it is told, and the text is parsed again without it.
      */
     public ParserResult parse(Options options, String text) {
         while (true) {
             List<Entry> entries = active;
             try {
-                return FountainParserFactory.create(options, entries.stream().map(Entry::extension).toList())
-                        .parse(text);
+                return FountainParserFactory.create(options, FountainizerDialect.INSTANCE,
+                        entries.stream().map(Entry::extension).toList()).parse(text);
             } catch (ParserExtensionException e) {
                 Entry failed = find(e.extensionId(), entries).orElseThrow(() -> e);
                 if (remove(failed)) {
