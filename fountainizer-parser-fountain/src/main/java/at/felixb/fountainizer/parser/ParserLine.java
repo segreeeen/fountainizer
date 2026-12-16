@@ -26,7 +26,7 @@ public class ParserLine implements Line {
     private CustomLineType customType;
     /** The number of a scene heading as written in the script, without the #; null for none. */
     private String sceneNumber;
-    /** The number {@link LineCounter} gave the line; null for none. */
+    /** The number the dialect gave the line; null for none. */
     private String number;
     /** The markup of the parser's extensions, in the order it is tried. */
     private List<InlineMarkup> inlineMarkups = List.of();

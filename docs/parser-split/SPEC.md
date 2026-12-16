@@ -220,9 +220,24 @@ unverändert.
      eine Erweiterung danach ändert, gleich richtig.
 6. **Umschalten:** Der Parser nimmt, was der Dialekt gibt: bekannte Namen, angezeigte Namen, deutsche Übergänge,
    Metadaten, Nummern und Plätze der Titelseite. Seine eigenen Fountainizer-Teile und `Options` werden entfernt. Die
-   Golden-Dateien bleiben unverändert.
-7. **Aufräumen:** Tests und Golden-Dateien an ihren Platz (Abschnitt 8), der Test „ohne Dialekt reines Fountain“,
-   Entwicklerhandbuch (`docs/DEVELOPERS.md`) nachziehen.
+   Golden-Dateien bleiben unverändert. Erledigt in zwei Teilen (2026-12-16):
+   - **6a:** Der Editor liest mit der Fountainizer-Sitzung. Die Schnittstelle änderte sich dafür: `bodyRead` gibt die
+     Metadaten und setzt die Takenummern, damit Erweiterungen sie wie bisher beim Verarbeiten des Ergebnisses sehen;
+     `finish` setzt nur noch die Nummern neben den Zeilen. Was Erweiterungen ins Ergebnis legen (Extras), hält der
+     Parser und gibt es zu den Metadaten des Dialekts. `TitlePlace` darf `TITLEPAGE` nennen: ein Schlüssel der
+     Titelseite, der nicht gedruckt wird (die Optionen älterer Skripte).
+   - **6b:** Der Parser hat keine Fountainizer-Teile und kein `Options` mehr. Ohne Dialekt druckt er die Titelseite,
+     wie fountain.io es empfiehlt (Titel, Credit, Autor und Quelle in der Mitte, Kontakt und Entwurfsdatum unten
+     links, in der Reihenfolge des Skripts); Notes, Copyright und Revision gehören zur Titelseite, werden ohne Dialekt
+     aber nicht gedruckt. Eine Erweiterung kann keinen Schlüssel nehmen, den der Dialekt setzt. Der
+     Fountainizer-Block liegt im Paket des Dialekts im Editor. Die Tests der Funktionen aus Abschnitt 4 und die
+     Golden-Dateien liegen im Editor; die Golden-Dateien blieben Byte für Byte gleich. Die Druckertests, die Nummern
+     brauchen, haben einen kleinen Dialekt, der nur zählt. Weggefallen ist der Test der Szenenenden
+     (`SceneDescription`), die keiner außerhalb des Parsers sah.
+7. **Aufräumen:** Entwicklerhandbuch (`docs/DEVELOPERS.md`) nachziehen. Vorab entfernt (2026-12-16, freigegeben):
+   `Options.sortCharacters()` mit `SortMode` aus der API und `Parsing.parse(String, Options)` aus der Plugin-API;
+   beide änderten seit 6b nichts mehr. Die Reihenfolge der Figuren heißt im Editor und in der Plugin-API
+   `CharacterOrder` (`BY_NAME`, `BY_TAKES`).
 
 *Geändert 2026-12-16:* Die früheren Schritte 5 bis 7 (Block und Figurenangaben, dann Metadaten und Nummern, dann
 Abkürzungen, bekannte Namen und Übergänge) sind zu den Schritten 5 und 6 geworden. Figurenangaben, Abkürzungen und

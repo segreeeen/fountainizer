@@ -1,10 +1,11 @@
-package at.felixb.fountainizer.parser;
+package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
+import at.felixb.fountainizer.parser.FountainParserFactory;
 import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.printer.json.JsonPrinterFactory;
+import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -50,12 +51,12 @@ class GoldenParserTest {
         return SAMPLES.stream().map(name -> DynamicTest.dynamicTest(name, () -> {
             String text = readResource(name + ".txt");
             assertEquals(print(parse(text)),
-                    print(FountainParserFactory.create(new TestOptions(), extensions).parse(text)));
+                    print(FountainParserFactory.create(FountainizerDialect.INSTANCE, extensions).parse(text)));
         }));
     }
 
     private static String print(ParserResult result) {
-        return JsonPrinterFactory.createStringPrinter(new TestOptions()).printToString(result);
+        return JsonPrinterFactory.createStringPrinter(ScriptOptions.DEFAULTS.toOptions()).printToString(result);
     }
 
     private static void check(String name) throws IOException {
@@ -81,7 +82,7 @@ class GoldenParserTest {
     }
 
     static ParserResult parse(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse(text);
+        return FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of()).parse(text);
     }
 
     static String readResource(String fileName) throws IOException {

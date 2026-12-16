@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 
@@ -20,7 +19,7 @@ class ParserExtensionOrderTest {
 
     @Test
     void extensionsRunInTheOrderOfTheirIds() {
-        FountainParser parser = new FountainParser(new TestOptions(), null,
+        FountainParser parser = new FountainParser(null,
                 List.of(extension("c.radio"), extension("a.notes"), extension("b.music")));
         assertEquals(List.of("a.notes", "b.music", "c.radio"),
                 parser.extensions().stream().map(ParserExtension::id).toList());
@@ -28,7 +27,6 @@ class ParserExtensionOrderTest {
 
     @Test
     void twoExtensionsMayNotHaveTheSameId() {
-        assertThrows(IllegalArgumentException.class, () -> FountainParserFactory.create(new TestOptions(),
-                List.of(extension("a.notes"), extension("a.notes"))));
+        assertThrows(IllegalArgumentException.class, () -> FountainParserFactory.create(                List.of(extension("a.notes"), extension("a.notes"))));
     }
 }

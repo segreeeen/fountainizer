@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PagerControllerTest {
 
     private static StandardPager printScript(PagerController controller) throws IOException {
-        ParserResult parsed = FountainParserFactory.create(new TestOptions()).parse("Just some action.");
+        ParserResult parsed = FountainParserFactory.create().parse("Just some action.");
         StandardPager pager = controller.getPager(PagerController.PagerType.STANDARD_PAGER);
         pager.printContent(parsed.content());
         return pager;

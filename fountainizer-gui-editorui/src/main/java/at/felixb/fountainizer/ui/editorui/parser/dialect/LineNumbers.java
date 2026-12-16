@@ -30,7 +30,10 @@ final class LineNumbers {
     private LineNumbers() {
     }
 
-    /** Numbers the lines of the body of {@code content}; {@code takes} has the take number of every character line. */
+    /**
+     * Gives the lines of the body of {@code content} the numbers printed beside them; {@code takes} has the take
+     * number of every character line.
+     */
     static void number(Content content, Map<Line, Integer> takes, Numbering numbering) {
         Map<LineType, Integer> counts = new EnumMap<>(LineType.class);
         int scenes = 0;
@@ -49,9 +52,7 @@ final class LineNumbers {
                 inDialogue = false;
             }
             if (type == LineType.CHARACTER) {
-                int take = takes.get(line);
-                numbering.setTakeNumber(line, take);
-                numbering.setNumber(line, Integer.toString(take));
+                numbering.setNumber(line, Integer.toString(takes.get(line)));
             } else if (type == LineType.HEADING) {
                 scenes++;
                 Optional<String> written = line.getSceneNumber();

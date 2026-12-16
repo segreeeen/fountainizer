@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
@@ -26,7 +25,7 @@ class JsonCustomLineTypeTest {
                         ? Optional.of(line.match(sound, 6)) : Optional.empty())
                 .build();
         String json = JsonPrinterFactory.createStringPrinter(new TestOptions()).printToString(
-                FountainParserFactory.create(new TestOptions(), List.of(radio)).parse("Jim sits.\n\nSOUND: A door."));
+                FountainParserFactory.create(List.of(radio)).parse("Jim sits.\n\nSOUND: A door."));
         List<String> lines = json.lines().filter(line -> line.contains("\"kind\":\"line\"")).toList();
         assertEquals(List.of(false, false, true), lines.stream().map(line -> line.contains("\"custom\":")).toList());
         assertEquals(true, lines.get(2).contains("\"custom\":\"radio.sound\""));

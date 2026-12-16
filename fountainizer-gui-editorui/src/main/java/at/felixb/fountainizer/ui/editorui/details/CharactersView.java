@@ -1,7 +1,5 @@
 package at.felixb.fountainizer.ui.editorui.details;
 
-import at.felixb.fountainizer.parser.block.CharacterNotes;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
 import at.felixb.fountainizer.ui.editorui.common.Icon;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
@@ -9,21 +7,14 @@ import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.common.Question;
 import at.felixb.fountainizer.ui.editorui.details.DetailsList;
 import at.felixb.fountainizer.ui.editorui.details.OpenEntries;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.script.ScriptDocument;
 import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
 import at.felixb.fountainizer.ui.editorui.text.CharacterTypos;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.event.EventHandler;
@@ -55,6 +46,16 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * The view "Figuren" of the script details: the characters of the script in front, as the character

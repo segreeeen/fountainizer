@@ -2,9 +2,10 @@ package at.felixb.fountainizer.ui.editorui.text;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.parser.FountainParserFactory;
-import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerDialect;
 import at.felixb.fountainizer.ui.editorui.text.CharacterSuggestions;
 import at.felixb.fountainizer.ui.editorui.text.TypedName;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -53,7 +54,7 @@ class CharacterSuggestionsTest {
     }
 
     private static List<String> suggest(String script, int cursorLine, TypedName typed) {
-        ParserResult parsed = FountainParserFactory.create(PreviewDocument.previewOptions()).parse(script);
+        ParserResult parsed = FountainParserFactory.create(FountainizerDialect.INSTANCE, java.util.List.of()).parse(script);
         return CharacterSuggestions.suggest(parsed, cursorLine, typed);
     }
 

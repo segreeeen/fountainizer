@@ -1,6 +1,6 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
-import at.felixb.fountainizer.parser.block.CharacterNotes;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes;
 import at.felixb.fountainizer.ui.editorui.text.CharacterTypos;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 

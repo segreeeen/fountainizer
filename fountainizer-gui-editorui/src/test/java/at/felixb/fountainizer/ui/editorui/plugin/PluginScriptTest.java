@@ -4,6 +4,7 @@ import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.plugin.script.CharacterOrder;
 import at.felixb.fountainizer.plugin.script.Outline;
 import at.felixb.fountainizer.plugin.script.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.Parsers;
@@ -24,7 +25,7 @@ class PluginScriptTest {
     private static final String TEXT = "INT. KITCHEN - DAY\n\nJIM\nHi.\n\nANNA\nHo.\n\nJIM\nBye.\n";
 
     private static ParserResult parse(String text) {
-        return Parsers.create(at.felixb.fountainizer.ui.editorui.print.ScriptOptions.DEFAULTS.toOptions()).parse(text);
+        return Parsers.create().parse(text);
     }
 
     @Test
@@ -59,7 +60,7 @@ class PluginScriptTest {
                 Map.of("Options", "no title page, characters by takes, highlight JIM, characters without gender",
                         "Plugins", "at.example.sounds")));
 
-        assertEquals(new ScriptOptions(false, true, Options.SortMode.BY_TAKE_COUNT, true, true, Optional.of("JIM"),
+        assertEquals(new ScriptOptions(false, true, CharacterOrder.BY_TAKES, true, true, Optional.of("JIM"),
                 Set.of(CharacterPageDetail.TRAITS, CharacterPageDetail.BACKGROUND), Set.of("at.example.sounds")),
                 options);
         assertEquals(Optional.empty(), PluginScript.toPlugin(

@@ -8,7 +8,6 @@ import at.felixb.fountainizer.parser.FountainParserFactory;
 import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
 import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
-import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.ScriptProcessor;
 import at.felixb.fountainizer.ui.editorui.text.LineTypes;
 import at.felixb.fountainizer.ui.editorui.text.TextSearch;
@@ -112,7 +111,7 @@ class TextSearchTest {
 
     private static List<String> findInRadio(Set<TextSearch.Element> elements, Set<String> customTypes) {
         Map<Integer, LineTypes.Kind> kinds = LineTypes.kinds(
-                FountainParserFactory.create(ScriptOptions.DEFAULTS.toOptions(), List.of(RADIO)).parse(RADIO_SCRIPT)
+                FountainParserFactory.create(List.of(RADIO)).parse(RADIO_SCRIPT)
                         .content());
         return TextSearch.find(RADIO_SCRIPT, new TextSearch.Query("will", false, false, elements, customTypes), kinds)
                 .stream().map(m -> RADIO_SCRIPT.substring(m.start(), m.end()) + "@" + m.start()).toList();

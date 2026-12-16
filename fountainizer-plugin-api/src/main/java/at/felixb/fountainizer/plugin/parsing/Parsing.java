@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.plugin.parsing;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.plugin.Registration;
@@ -73,9 +72,9 @@ public interface Parsing {
      */
     LineTypeBuilder lineType(String id, String name);
 
-    /** {@code text} parsed with the editor's options and every active parser extension. */
+    /**
+     * {@code text} parsed as the editor parses it, with every active parser extension. What the result depends on
+     * besides the text, such as the order of the characters, the script names in the block at its end.
+     */
     ParserResult parse(String text);
-
-    /** {@code text} parsed with {@code options} and every active parser extension. */
-    ParserResult parse(String text, Options options);
 }

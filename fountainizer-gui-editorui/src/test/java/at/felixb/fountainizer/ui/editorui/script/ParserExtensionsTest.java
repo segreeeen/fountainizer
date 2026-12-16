@@ -64,11 +64,11 @@ class ParserExtensionsTest {
         extensions.onChange(changes::incrementAndGet);
 
         Registration added = extensions.add(sounds("radio"), e -> { });
-        assertEquals(LineType.CUSTOM, types(extensions.parse(OPTIONS, SCRIPT)).get(2));
+        assertEquals(LineType.CUSTOM, types(extensions.parse(SCRIPT)).get(2));
         added.close();
         added.close();
 
-        assertEquals(LineType.ACTION, types(extensions.parse(OPTIONS, SCRIPT)).get(2));
+        assertEquals(LineType.ACTION, types(extensions.parse(SCRIPT)).get(2));
         assertEquals(2, changes.get());
     }
 
@@ -91,13 +91,13 @@ class ParserExtensionsTest {
         extensions.add(broken("broken"), failures::add);
         extensions.onChange(changes::incrementAndGet);
 
-        ParserResult result = extensions.parse(OPTIONS, SCRIPT);
+        ParserResult result = extensions.parse(SCRIPT);
 
         assertEquals(LineType.CUSTOM, types(result).get(2));
         assertEquals(List.of("broken"), failures.stream().map(ParserExtensionException::extensionId).toList());
         assertEquals(List.of("radio"), extensions.active().stream().map(ParserExtension::id).toList());
         assertEquals(1, changes.get());
-        extensions.parse(OPTIONS, SCRIPT);
+        extensions.parse(SCRIPT);
         assertEquals(1, failures.size());
     }
 
@@ -158,11 +158,9 @@ class ParserExtensionsTest {
                 .inlineMarkup("at.unused.loud", "^^", "^^", InlineMarkup.Style.BOLD).build(), Map.of(), e -> { });
         extensions.add(sounds("other"), e -> { }); // no plugin added it
 
-        assertEquals(Set.of("at.sounds"), extensions.usedPlugins(extensions.parse(OPTIONS, SCRIPT)));
-        assertEquals(Set.of("at.radio"), extensions.usedPlugins(extensions.parse(OPTIONS,
-                "Title: Radio\nNarrator: Anna\n\nJim sits.\n")));
-        assertEquals(Set.of("at.radio"), extensions.usedPlugins(extensions.parse(OPTIONS,
-                "Jim sits {{slowly}}.\n")));
-        assertEquals(Set.of(), extensions.usedPlugins(extensions.parse(OPTIONS, "Jim sits.\n")));
+        assertEquals(Set.of("at.sounds"), extensions.usedPlugins(extensions.parse(SCRIPT)));
+        assertEquals(Set.of("at.radio"), extensions.usedPlugins(extensions.parse(                "Title: Radio\nNarrator: Anna\n\nJim sits.\n")));
+        assertEquals(Set.of("at.radio"), extensions.usedPlugins(extensions.parse(                "Jim sits {{slowly}}.\n")));
+        assertEquals(Set.of(), extensions.usedPlugins(extensions.parse("Jim sits.\n")));
     }
 }

@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
@@ -31,7 +30,7 @@ class InlineMarkupTest {
     }
 
     private static ParserResult parse(String text, ParserExtension... extensions) {
-        return FountainParserFactory.create(new TestOptions(), List.of(extensions)).parse(text);
+        return FountainParserFactory.create(List.of(extensions)).parse(text);
     }
 
     /** Each part as its text, with b, i, u for its emphasis and its markup after a colon. */

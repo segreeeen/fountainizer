@@ -4,12 +4,10 @@
 
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.*;
 import at.felixb.fountainizer.core.api.parser.dialect.Dialect;
 import at.felixb.fountainizer.core.api.parser.dialect.Session;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.parser.extension.Extensions;
 
 import java.util.Comparator;
@@ -20,15 +18,13 @@ import java.util.Objects;
  * @author Felix Batusic
  */
 class FountainParser implements Parser {
-    private final Options options;
     /** The dialect of every script this parser reads; {@link NoDialect} for Fountain as it is. */
     private final Dialect dialect;
     /** The extensions, in the order of their ids; none can be changed, so parsing may run anywhere. */
     private final List<ParserExtension> extensions;
 
     /** A parser with {@code dialect}, or without one if it is null. */
-    FountainParser(Options options, Dialect dialect, List<ParserExtension> extensions) {
-        this.options = options;
+    FountainParser(Dialect dialect, List<ParserExtension> extensions) {
         this.dialect = dialect == null ? NoDialect.INSTANCE : dialect;
         this.extensions = sorted(extensions);
     }
@@ -53,7 +49,7 @@ class FountainParser implements Parser {
 
     /** Content whose lines get the markup of the extensions, in the order of their ids. */
     private ParserContent content() {
-        ParserContent content = new ParserContent(options);
+        ParserContent content = new ParserContent();
         content.setInlineMarkups(extensions.stream().flatMap(extension -> extension.inlineMarkups().stream())
                 .toList());
         return content;
@@ -76,18 +72,21 @@ class FountainParser implements Parser {
                 .add(new Internalizer())
                 .add(new TitleParser(extensions, session))
                 .add(new BodyParser(extensions, session))
-                .apply(new ParserObject(fountainText, content(), new ParserMetaData(options)));
-        // the block at the end stays a boneyard for the passes above; its details go to the characters
-        pObj.metaData().applyCharacterDetails(FountainizerBlock.split(fountainText).details());
-        session.bodyRead(pObj.content());
+                .apply(new ParserObject(fountainText, content(), new ParserMetaData()));
+        LineNumbering numbering = new LineNumbering(pObj.content());
+        MetaData metaData = session.bodyRead(pObj.content(), pObj.metaData().getNotes(), numbering);
+        // the result has the metadata of the dialect and what extensions put into it
+        ParserResult result = new Result(pObj.content(), new DialectMetaData(metaData, pObj.metaData()));
         // the extensions work on the finished result
-        ResultProcessing.run(extensions, pObj);
-        LineCounter.count(pObj.content());
-        // the session may set numbers over those of the parser; the metadata of the result are the parser's own
-        session.finish(pObj.content(), pObj.metaData().getNotes(), new LineNumbering(pObj.content()));
-        return pObj;
+        ResultProcessing.run(extensions, pObj, result);
+        session.finish(pObj.content(), numbering);
+        return result;
     }
 
 
 
+
+    /** The content of the parser with the metadata of the dialect. */
+    private record Result(Content content, MetaData metaData) implements ParserResult {
+    }
 }

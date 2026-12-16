@@ -8,44 +8,27 @@ import at.felixb.fountainizer.core.api.parser.Note;
 import at.felixb.fountainizer.core.api.types.LineType;
 
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 /**
  * The metadata of a script in the Fountainizer dialect: the lines of the body counted by their type, the characters
- * in the order of the script's options, and the notes. Extras are what parser extensions put into a result; the
- * dialect has none.
+ * in the order of the script's options, and the notes. The lines are counted when asked, so a line that a parser
+ * extension gives another type counts as that. Extras are what parser extensions put into a result; the dialect has
+ * none.
  */
 final class FountainizerMetaData implements MetaData {
 
-    private final Map<LineType, Integer> counts = new EnumMap<>(LineType.class);
-    /** The lines of each type of an extension, by its id. */
-    private final Map<String, Integer> customCounts = new TreeMap<>();
+    private final Content content;
     private final int characterLines;
     private final List<FountainizerCharacter> characters;
     private final Characters register;
     private final List<? extends Note> notes;
 
-    /**
-     * Counts the lines of the body of {@code content}; notes are not counted, a type the counts do not name counts
-     * as action.
-     */
     FountainizerMetaData(Content content, Characters register, List<FountainizerCharacter> characters,
             List<? extends Note> notes) {
-        for (int i = 0; i < content.getLineCount(); i++) {
-            Line line = content.get(i);
-            LineType type = line.getLineType();
-            if (type == LineType.COMMENT) {
-                continue;
-            }
-            if (type == LineType.CUSTOM) {
-                line.getCustomType().ifPresent(custom -> customCounts.merge(custom.id(), 1, Integer::sum));
-            } else {
-                counts.merge(counted(type), 1, Integer::sum);
-            }
-        }
+        this.content = content;
         this.characterLines = register.takes();
         this.register = register;
         this.characters = List.copyOf(characters);
@@ -60,8 +43,16 @@ final class FountainizerMetaData implements MetaData {
         };
     }
 
+    /** The lines of the body of type {@code type}; notes are not counted, a type the counts do not name is action. */
     private int count(LineType type) {
-        return counts.getOrDefault(type, 0);
+        int count = 0;
+        for (int i = 0; i < content.getLineCount(); i++) {
+            LineType own = content.get(i).getLineType();
+            if (own != LineType.COMMENT && own != LineType.CUSTOM && counted(own) == type) {
+                count++;
+            }
+        }
+        return count;
     }
 
     @Override
@@ -124,9 +115,17 @@ final class FountainizerMetaData implements MetaData {
         return notes;
     }
 
+    /** The lines of each type of an extension, by its id. */
     @Override
     public Map<String, Integer> getCustomCounts() {
-        return Collections.unmodifiableMap(customCounts);
+        Map<String, Integer> counts = new TreeMap<>();
+        for (int i = 0; i < content.getLineCount(); i++) {
+            Line line = content.get(i);
+            if (line.getLineType() == LineType.CUSTOM) {
+                line.getCustomType().ifPresent(custom -> counts.merge(custom.id(), 1, Integer::sum));
+            }
+        }
+        return Collections.unmodifiableMap(counts);
     }
 
     @Override

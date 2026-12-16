@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
@@ -17,7 +16,7 @@ class HeadingTest {
 
     /** Parses "Action.\n\n" + heading + "\n\nMore action." and returns the heading line. */
     private static Line heading(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse("Action.\n\n" + text + "\n\nMore action.")
+        return FountainParserFactory.create().parse("Action.\n\n" + text + "\n\nMore action.")
                 .content().get(2);
     }
 
@@ -74,7 +73,7 @@ class HeadingTest {
 
     @Test
     void headingNeedsAnEmptyLineBefore() {
-        Line l = FountainParserFactory.create(new TestOptions()).parse("Action.\nINT. HOUSE - DAY\n\nMore.")
+        Line l = FountainParserFactory.create().parse("Action.\nINT. HOUSE - DAY\n\nMore.")
                 .content().get(1);
         assertEquals(LineType.ACTION, l.getLineType());
     }

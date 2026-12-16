@@ -1,10 +1,10 @@
-package at.felixb.fountainizer.parser;
+package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.FountainParserFactory;
 
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CharacterNameTest {
 
     private static ParserResult parse(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse(text);
+        return FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of()).parse(text);
     }
 
     private static Content content(String text) {

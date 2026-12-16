@@ -40,42 +40,30 @@ public class TitleParser extends Pass<ParserObject> {
     private static final Pattern KEY_VALUE = Pattern.compile("^([A-Za-z][A-Za-z ]{0,30}?)\\s*:\\s*(.*)$");
 
     /**
-     * Known keys and where they are printed. Keys mapped to an empty Optional are valid Fountain keys
-     * that are not printed. Unknown keys are not printed either.
+     * The keys Fountain names and where the parser prints them, as fountain.io recommends: the title, credit, author
+     * and source in the middle, contact and draft date at the bottom left. Keys mapped to an empty Optional are
+     * keys of the title page that the parser does not print; unknown keys are not printed either. A dialect can give
+     * a key another place ({@link Session#titlePlace}).
      */
     private static final Map<String, Optional<LineType>> KEYS = Map.ofEntries(
             Map.entry("title", Optional.of(LineType.TITLEPAGE_TITLE)),
             Map.entry("credit", Optional.of(LineType.TITLEPAGE_CENTERED)),
             Map.entry("author", Optional.of(LineType.TITLEPAGE_CENTERED)),
             Map.entry("source", Optional.of(LineType.TITLEPAGE_CENTERED)),
-            // the draft at the bottom right, contact, notes and copyright at the bottom left (as screenplays have it)
-            Map.entry("draft date", Optional.of(LineType.TITLEPAGE_RIGHT)),
             Map.entry("contact", Optional.of(LineType.TITLEPAGE_LEFT)),
-            Map.entry("notes", Optional.of(LineType.TITLEPAGE_LEFT)),
-            Map.entry("copyright", Optional.of(LineType.TITLEPAGE_LEFT)),
-            Map.entry("revision", Optional.empty()),
-            // the options of the script for editors (Fountainizer's editor writes them): not printed
-            Map.entry("fountainizer", Optional.empty())
+            Map.entry("draft date", Optional.of(LineType.TITLEPAGE_LEFT)),
+            Map.entry("notes", Optional.empty()),
+            Map.entry("copyright", Optional.empty()),
+            Map.entry("revision", Optional.empty())
     );
 
     /** Other names of keys that Fountain allows, and the key each stands for. */
     private static final Map<String, String> SAME_AS = Map.of("authors", "author", "date", "draft date");
 
     /**
-     * The order of the printed built-in keys within their place, whatever the order in the script: the credit
-     * before the author and the source, contact, notes and copyright at the bottom left. Keys of the same rank
-     * keep the order of the script. Keys of extensions come after these ({@link #CUSTOM_RANKS}).
+     * Where the keys of extensions start in the order of their place: after the keys the parser places itself, which
+     * keep the order of the script, and after the ranks below it that a dialect gives.
      */
-    private static final Map<String, Integer> RANKS = Map.ofEntries(
-            Map.entry("title", 0),
-            Map.entry("credit", 0),
-            Map.entry("author", 1),
-            Map.entry("source", 2),
-            Map.entry("contact", 0),
-            Map.entry("notes", 1),
-            Map.entry("copyright", 2),
-            Map.entry("draft date", 0));
-    /** Where the keys of extensions start in the order of their place: after every built-in key. */
     private static final int CUSTOM_RANKS = 100;
 
     /**
@@ -108,13 +96,14 @@ public class TitleParser extends Pass<ParserObject> {
 
     /**
      * Parses the title page with the keys of {@code extensions} too; {@code session} places the other keys where it
-     * gives them a place.
+     * gives them a place. An extension cannot take a key the parser knows or the session places.
      */
     public TitleParser(List<ParserExtension> extensions, Session session) {
         this.session = session;
         extensions.stream().sorted(Comparator.comparing(ParserExtension::id))
                 .flatMap(extension -> extension.titlePageFields().stream())
-                .filter(field -> !KEYS.containsKey(key(field.key())))
+                .filter(field -> !KEYS.containsKey(key(field.key()))
+                        && session.titlePlace(key(field.key())).isEmpty())
                 .forEach(field -> {
                     if (customKeys.putIfAbsent(Extensions.normalizedKey(field.key()), field) == null) {
                         customRanks.put(Extensions.normalizedKey(field.key()), CUSTOM_RANKS + customRanks.size());
@@ -165,11 +154,12 @@ public class TitleParser extends Pass<ParserObject> {
                     currentType = typeOf(currentCustom.place());
                     currentRank = customRanks.get(currentKey);
                 } else if (placed.isPresent()) {
-                    currentType = checked(placed.get().place());
+                    LineType place = checked(placed.get().place());
+                    currentType = place == LineType.TITLEPAGE ? null : place;
                     currentRank = placed.get().rank();
                 } else {
                     currentType = typeOfKey(currentKey);
-                    currentRank = RANKS.getOrDefault(currentKey, CUSTOM_RANKS);
+                    currentRank = 0;
                 }
                 value = m.group(2).trim();
                 if (currentType != null) {
@@ -210,18 +200,19 @@ public class TitleParser extends Pass<ParserObject> {
         return parserObject;
     }
 
-    /** {@code place}, if it is a place on the title page. */
+    /** {@code place}, if it is a place on the title page, or {@link LineType#TITLEPAGE} for not printed. */
     private static LineType checked(LineType place) {
         if (place != LineType.TITLEPAGE_TITLE && place != LineType.TITLEPAGE_CENTERED
-                && place != LineType.TITLEPAGE_LEFT && place != LineType.TITLEPAGE_RIGHT) {
+                && place != LineType.TITLEPAGE_LEFT && place != LineType.TITLEPAGE_RIGHT
+                && place != LineType.TITLEPAGE) {
             throw new IllegalArgumentException("Not a place on the title page: " + place);
         }
         return place;
     }
 
-    /** Whether {@code key}, as the parser compares keys, is a built-in key or one of an extension. */
+    /** Whether {@code key}, as the parser compares keys, is a built-in key, one of an extension or of the dialect. */
     private boolean isKnown(String key) {
-        return KEYS.containsKey(key) || customKeys.containsKey(key);
+        return KEYS.containsKey(key) || customKeys.containsKey(key) || session.titlePlace(key).isPresent();
     }
 
     /** Where the value of a key of an extension is printed; null for not printed. */

@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.ui.editorui.script;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Parser;
 
 /**
@@ -19,10 +18,10 @@ public final class Parsers {
     }
 
     /**
-     * A parser that reads Fountain with {@code options} and the parser extensions active in the editor. It takes the
-     * extensions that are active when it parses, so a parser kept for long also uses those added later.
+     * A parser that reads Fountain in the Fountainizer dialect with the parser extensions active in the editor. It
+     * takes the extensions that are active when it parses, so a parser kept for long also uses those added after it.
      */
-    public static Parser create(Options options) {
-        return text -> ParserExtensions.shared().parse(options, text);
+    public static Parser create() {
+        return text -> ParserExtensions.shared().parse(text);
     }
 }

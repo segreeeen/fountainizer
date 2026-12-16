@@ -1,10 +1,12 @@
-package at.felixb.fountainizer.parser;
+package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.FountainParserFactory;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -13,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 class GermanTransitionTest {
 
     private static Content parse(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse(text).content();
+        return FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of()).parse(text).content();
     }
 
     @Test

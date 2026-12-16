@@ -48,7 +48,7 @@ class PdfAddedPagesTest {
         TestOptions options = new TestOptions();
         options.setPrintTitlePage(titlePage);
         options.setPrintPageNumbers(false);
-        ParserResult parsed = FountainParserFactory.create(options).parse(script);
+        ParserResult parsed = FountainParserFactory.create().parse(script);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options, added)
                 .printToBytes(parsed))) {
             List<Run> runs = new ArrayList<>();

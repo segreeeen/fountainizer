@@ -6,15 +6,15 @@ import at.felixb.fountainizer.parser.FountainParserFactory;
 import at.felixb.fountainizer.parser.extension.Extensions;
 import at.felixb.fountainizer.ui.editorui.editor.ScriptHighlighter;
 import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
-import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerDialect;
 
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Highlighting uses the parser's line types, adds emphasis and comments, and always covers the whole text. */
 class ScriptHighlighterTest {
@@ -22,7 +22,7 @@ class ScriptHighlighterTest {
     private final ScriptHighlighter highlighter = new ScriptHighlighter();
 
     private List<StyledSpan> highlight(String text) {
-        Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions());
+        Parser parser = FountainParserFactory.create(FountainizerDialect.INSTANCE, java.util.List.of());
         return highlighter.highlight(text, parser.parse(text).content());
     }
 
@@ -146,7 +146,7 @@ class ScriptHighlighterTest {
         InlineMarkup aside = Extensions.markup("radio.aside", "<<", ">>", InlineMarkup.Style.HIDDEN);
         InlineMarkup loud = Extensions.markup("radio.loud", "^^", "^^", InlineMarkup.Style.UPPERCASE);
         String text = "Anna {{slowly}} <<cut?>> ^^now^^ [[a <<b>>]]";
-        Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions());
+        Parser parser = FountainParserFactory.create(FountainizerDialect.INSTANCE, java.util.List.of());
         List<StyledSpan> spans = highlighter.highlight(text, parser.parse(text).content(),
                 List.of(direction, aside, loud));
 

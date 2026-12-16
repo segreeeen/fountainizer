@@ -5,8 +5,8 @@ import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.common.Colour;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.text.BlankLines;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
@@ -48,7 +48,7 @@ import java.util.stream.Stream;
  * @param scriptPerCharacter export one script for each marked character, with only that one marked, instead of one
  *                           script with all of them
  */
-public record ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
+public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterOrder sort, boolean takeNumbers,
                      boolean pageNumbers, Map<String, Rgb> marks, Set<CharacterPageDetail> characterDetails,
                      Set<String> plugins, Set<LineType> numbered, Set<TextEmphasis> characterStyle,
                      boolean singleBlankLines, boolean scriptPerCharacter) {
@@ -60,7 +60,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
     /** The key of the entry with the plugins in the block at the end. */
     public static final String PLUGINS_ENTRY = "Plugins";
     public static final ScriptOptions DEFAULTS =
-            new ScriptOptions(true, true, Options.SortMode.BY_NAME, true, true, "");
+            new ScriptOptions(true, true, CharacterOrder.BY_NAME, true, true, "");
     /** "characters without gender" …: a detail not printed on the character page; all are, unless so. */
     private static final String WITHOUT = "characters without ";
 
@@ -83,7 +83,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
     private static final Map<TextEmphasis, String> STYLE_WORDS = styleWords();
 
     public ScriptOptions {
-        sort = sort == null ? Options.SortMode.BY_NAME : sort;
+        sort = sort == null ? CharacterOrder.BY_NAME : sort;
         marks = marks == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(marks));
         characterDetails = characterDetails == null || characterDetails.isEmpty()
                 ? Set.of() : Set.copyOf(EnumSet.copyOf(characterDetails));
@@ -97,7 +97,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
      * Without numbered lines besides takes and pages, plain names, the empty lines as written and one script; the
      * character {@code highlight} marked in the first colour, none if it is empty.
      */
-    public ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
+    public ScriptOptions(boolean titlePage, boolean characterPage, CharacterOrder sort, boolean takeNumbers,
                          boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails,
                          Set<String> plugins) {
         this(titlePage, characterPage, sort, takeNumbers, pageNumbers, marked(highlight), characterDetails, plugins,
@@ -128,7 +128,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
     }
 
     /** Options without plugins. */
-    public ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
+    public ScriptOptions(boolean titlePage, boolean characterPage, CharacterOrder sort, boolean takeNumbers,
                          boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails) {
         this(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, characterDetails, Set.of());
     }
@@ -139,7 +139,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
     }
 
     /** With all details on the character page, as by default. */
-    public ScriptOptions(boolean titlePage, boolean characterPage, Options.SortMode sort, boolean takeNumbers,
+    public ScriptOptions(boolean titlePage, boolean characterPage, CharacterOrder sort, boolean takeNumbers,
                   boolean pageNumbers, String highlight) {
         this(titlePage, characterPage, sort, takeNumbers, pageNumbers, highlight, allDetails());
     }
@@ -229,7 +229,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         }
         boolean titlePage = true;
         boolean characterPage = true;
-        Options.SortMode sort = Options.SortMode.BY_NAME;
+        CharacterOrder sort = CharacterOrder.BY_NAME;
         boolean takeNumbers = true;
         boolean pageNumbers = true;
         Map<String, Rgb> marks = new LinkedHashMap<>();
@@ -245,7 +245,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
             switch (lower) {
                 case NO_TITLE_PAGE -> titlePage = false;
                 case NO_CHARACTER_PAGE -> characterPage = false;
-                case BY_TAKES -> sort = Options.SortMode.BY_TAKE_COUNT;
+                case BY_TAKES -> sort = CharacterOrder.BY_TAKES;
                 case NO_TAKE_NUMBERS -> takeNumbers = false;
                 case NO_PAGE_NUMBERS -> pageNumbers = false;
                 case SINGLE_BLANK_LINES -> singleBlankLines = true;
@@ -315,7 +315,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         if (!characterPage) {
             parts.add(NO_CHARACTER_PAGE);
         }
-        if (sort == Options.SortMode.BY_TAKE_COUNT) {
+        if (sort == CharacterOrder.BY_TAKES) {
             parts.add(BY_TAKES);
         }
         if (!takeNumbers) {
@@ -357,7 +357,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
             kinds.add(LineType.CHARACTER);
         }
         // the page layout is not an option of the script: the same for all
-        return new PrintOptions(kinds, characterStyle, pageNumbers, sort, titlePage, characterPage, marks, null,
+        return new PrintOptions(kinds, characterStyle, pageNumbers, titlePage, characterPage, marks, null,
                 Theme.pageLayout(), characterDetails);
     }
 }

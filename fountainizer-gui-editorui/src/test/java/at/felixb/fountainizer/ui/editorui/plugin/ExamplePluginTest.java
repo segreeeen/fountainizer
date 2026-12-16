@@ -11,6 +11,7 @@ import at.felixb.fountainizer.ui.editorui.window.Extensions;
 import at.felixb.fountainizer.ui.editorui.window.ToolbarEntry;
 import at.felixb.fountainizer.ui.editorui.window.WindowAction;
 
+import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -23,7 +24,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
-import javafx.application.Platform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -137,7 +137,7 @@ class ExamplePluginTest {
                     "the tab in the settings");
 
             // the lines and the title page
-            ParserResult parsed = ParserExtensions.shared().parse(OPTIONS, SCRIPT);
+            ParserResult parsed = ParserExtensions.shared().parse(SCRIPT);
             assertEquals(List.of("TITLEPAGE_TITLE", "TITLEPAGE_CENTERED", "HEADING", SOUND, MUSIC, "ACTION"),
                     types(parsed), "Sprecher is printed centered under the title");
             assertEquals("Tür knarrt", firstOf(parsed, SOUND).getText().strip(), "without the prefix");
@@ -156,9 +156,9 @@ class ExamplePluginTest {
             // a prefix changed in the settings is used at once, the old one no longer
             plugin.thread().execute(() -> plugin.settings().stringSetting("prefix.sound", "GERÄUSCH:")
                     .set("SFX:"));
-            waitFor(() -> types(ParserExtensions.shared().parse(OPTIONS, "INT. HAUS\n\nSFX: Donner\n"))
+            waitFor(() -> types(ParserExtensions.shared().parse("INT. HAUS\n\nSFX: Donner\n"))
                     .contains(SOUND));
-            assertFalse(types(ParserExtensions.shared().parse(OPTIONS, "INT. HAUS\n\nGERÄUSCH: Donner\n"))
+            assertFalse(types(ParserExtensions.shared().parse("INT. HAUS\n\nGERÄUSCH: Donner\n"))
                     .contains(SOUND));
         } finally {
             fx(() -> {

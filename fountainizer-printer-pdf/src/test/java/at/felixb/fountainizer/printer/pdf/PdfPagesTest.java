@@ -34,7 +34,7 @@ class PdfPagesTest {
             throws IOException {
         TestOptions options = new TestOptions();
         options.setPrintTitlePage(titlePage);
-        ParserResult parsed = FountainParserFactory.create(options).parse(script);
+        ParserResult parsed = FountainParserFactory.create().parse(script);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options, added)
                 .printToBytes(parsed))) {
             return pdf.getNumberOfPages();
@@ -60,7 +60,7 @@ class PdfPagesTest {
     void theOnlyPageIsTheScript() throws IOException {
         TestOptions options = new TestOptions();
         options.setPrintTitlePage(true);
-        ParserResult parsed = FountainParserFactory.create(options).parse(WITHOUT_TITLE);
+        ParserResult parsed = FountainParserFactory.create().parse(WITHOUT_TITLE);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
             assertTrue(new PDFTextStripper().getText(pdf).contains("Just some action."));
         }

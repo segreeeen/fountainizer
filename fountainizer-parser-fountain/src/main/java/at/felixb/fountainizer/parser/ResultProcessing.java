@@ -1,6 +1,7 @@
 package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
@@ -31,11 +32,12 @@ final class ResultProcessing {
     }
 
     /**
-     * Runs the processors of {@code extensions}, which are in the order of their ids, on {@code result}.
+     * Runs the processors of {@code extensions}, which are in the order of their ids, on {@code result}; they see it
+     * as {@code shown}, which has the same content.
      *
      * @throws ParserExtensionException if a processor throws, or makes a change its editor refuses
      */
-    static void run(List<ParserExtension> extensions, ParserObject result) {
+    static void run(List<ParserExtension> extensions, ParserObject result, ParserResult shown) {
         if (extensions.stream().allMatch(extension -> extension.resultProcessors().isEmpty())) {
             return;
         }
@@ -50,7 +52,7 @@ final class ResultProcessing {
             Editor editor = new Editor(extension, result, lines);
             for (ResultProcessor processor : extension.resultProcessors()) {
                 try {
-                    processor.process(result, editor);
+                    processor.process(shown, editor);
                 } catch (ParserExtensionException e) {
                     throw e;
                 } catch (RuntimeException e) {
@@ -80,12 +82,10 @@ final class ResultProcessing {
                 throw new IllegalArgumentException("The marker is longer than the line: " + match.markerLength()
                         + " in '" + written + "'");
             }
-            result.metaData().forgetLine(own);
             own.setLineType(LineType.CUSTOM);
             own.setCustomType(match.type());
             own.setTextAsWritten(written);
             own.setText(Formatter.formatCustom(written, match));
-            result.metaData().considerLine(own);
         }
 
         @Override
@@ -95,14 +95,12 @@ final class ResultProcessing {
                 throw new IllegalArgumentException("Only lines of a type of an extension can become action again, "
                         + "not one of " + own.getLineType() + ": '" + own.getText() + "'");
             }
-            result.metaData().forgetLine(own);
             own.setLineType(LineType.ACTION);
             own.setCustomType(null);
             if (own.getTextAsWritten() != null) {
                 own.setText(Formatter.format(own.getTextAsWritten(), LineType.ACTION));
                 own.setTextAsWritten(null);
             }
-            result.metaData().considerLine(own);
         }
 
         @Override

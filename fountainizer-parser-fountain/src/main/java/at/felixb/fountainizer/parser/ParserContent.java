@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
@@ -159,7 +158,7 @@ class ParserContent implements Content {
     }
 
 
-    ParserContent(Options options) {
+    ParserContent() {
         this.getPreviousLineFunction = (line ->
                 (ParserLine) getPrev(line).orElse(null));
         this.getNextLineFunction = (line ->

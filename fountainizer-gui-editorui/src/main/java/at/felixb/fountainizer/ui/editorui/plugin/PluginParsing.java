@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.ui.editorui.plugin;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.parser.extension.ParserExtensionException;
@@ -10,8 +9,6 @@ import at.felixb.fountainizer.plugin.parsing.ExtensionBuilder;
 import at.felixb.fountainizer.plugin.parsing.LineTypeBuilder;
 import at.felixb.fountainizer.plugin.parsing.Marker;
 import at.felixb.fountainizer.plugin.parsing.Parsing;
-import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
-import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.ParserExtensions;
 
 import java.util.HashMap;
@@ -82,14 +79,9 @@ final class PluginParsing implements Parsing {
         return new PluginLineTypeBuilder(Objects.requireNonNull(id), Objects.requireNonNull(name));
     }
 
-    /** Parsed with the options the text names in the block at its end ({@link ScriptOptions#of(String)}). */
+    /** Parsed in the Fountainizer dialect, which reads the options the text names in the block at its end. */
     @Override
     public ParserResult parse(String text) {
-        return parse(text, PreviewDocument.previewOptions(ScriptOptions.of(text)));
-    }
-
-    @Override
-    public ParserResult parse(String text, Options options) {
-        return extensions.parse(Objects.requireNonNull(options), Objects.requireNonNull(text));
+        return extensions.parse(Objects.requireNonNull(text));
     }
 }

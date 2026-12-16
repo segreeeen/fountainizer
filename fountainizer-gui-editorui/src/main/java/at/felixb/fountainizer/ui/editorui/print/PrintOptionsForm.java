@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
@@ -8,6 +7,7 @@ import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.print.CharacterDetailsChoice;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
+
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
@@ -65,7 +65,7 @@ final class PrintOptionsForm {
             button.setToggleGroup(sort);
             button.disableProperty().bind(characterPage.selectedProperty().not());
         });
-        sort.selectToggle(options.sort() == Options.SortMode.BY_TAKE_COUNT ? sortByTakes : sortByName);
+        sort.selectToggle(options.sort() == CharacterOrder.BY_TAKES ? sortByTakes : sortByName);
         characterDetails.select(options.characterDetails());
         Numbering numbering = new Numbering(options.pageNumbers(), options.takeNumbers(), options.numbered());
         pageNumbers.setSelected(numbering.pages());
@@ -127,7 +127,7 @@ final class PrintOptionsForm {
         Set<LineType> lines = numbered.entrySet().stream().filter(entry -> entry.getKey() != LineType.CHARACTER)
                 .filter(entry -> entry.getValue().isSelected()).map(Map.Entry::getKey).collect(Collectors.toSet());
         return new ScriptOptions(titlePage.isSelected(), characterPage.isSelected(),
-                sortByTakes.isSelected() ? Options.SortMode.BY_TAKE_COUNT : Options.SortMode.BY_NAME,
+                sortByTakes.isSelected() ? CharacterOrder.BY_TAKES : CharacterOrder.BY_NAME,
                 numbered.get(LineType.CHARACTER).isSelected(), pageNumbers.isSelected(), marks.marks(),
                 characterDetails.selected(), shown.plugins(), lines, style, singleBlankLines.isSelected(),
                 marks.perCharacter());

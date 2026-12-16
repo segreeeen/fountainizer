@@ -9,6 +9,7 @@ import at.felixb.fountainizer.plugin.script.Anchor;
 import at.felixb.fountainizer.plugin.script.Change;
 import at.felixb.fountainizer.plugin.script.ChangeOrigin;
 import at.felixb.fountainizer.plugin.script.ChangeSet;
+import at.felixb.fountainizer.plugin.script.CharacterOrder;
 import at.felixb.fountainizer.plugin.script.Composition;
 import at.felixb.fountainizer.plugin.script.Gravity;
 import at.felixb.fountainizer.plugin.script.ManualMark;
@@ -32,6 +33,10 @@ import at.felixb.fountainizer.ui.editorui.script.ScriptDocument;
 import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
@@ -43,9 +48,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.StreamSupport;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 
 /**
  * One open script as one plugin sees it. Reading takes what the editor published last; changes
@@ -82,7 +84,11 @@ final class PluginScript implements ScriptHandle {
 
     /** The options as a plugin sees them. */
     static ScriptOptions toPlugin(at.felixb.fountainizer.ui.editorui.print.ScriptOptions options) {
-        return new ScriptOptions(options.titlePage(), options.characterPage(), options.sort(), options.takeNumbers(),
+        CharacterOrder sort = switch (options.sort()) {
+            case BY_NAME -> CharacterOrder.BY_NAME;
+            case BY_TAKES -> CharacterOrder.BY_TAKES;
+        };
+        return new ScriptOptions(options.titlePage(), options.characterPage(), sort, options.takeNumbers(),
                 options.pageNumbers(), options.marks().keySet().stream().findFirst(),
                 options.characterDetails(), options.plugins());
     }
@@ -465,7 +471,7 @@ final class PluginScript implements ScriptHandle {
     public CompletableFuture<Void> setCharacterDetails(CharacterDetails details) {
         Objects.requireNonNull(details);
         return onFx(() -> null, () -> {
-            document.noteCharacterDetails(at.felixb.fountainizer.parser.block.CharacterNotes.of(details));
+            document.noteCharacterDetails(at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes.of(details));
             return null;
         });
     }

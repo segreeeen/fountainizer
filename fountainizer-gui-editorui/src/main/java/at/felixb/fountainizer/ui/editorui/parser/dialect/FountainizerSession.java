@@ -9,7 +9,6 @@ import at.felixb.fountainizer.core.api.parser.dialect.Numbering;
 import at.felixb.fountainizer.core.api.parser.dialect.Session;
 import at.felixb.fountainizer.core.api.parser.dialect.TitlePlace;
 import at.felixb.fountainizer.core.api.types.LineType;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 
 import java.util.IdentityHashMap;
@@ -29,15 +28,20 @@ import java.util.regex.Pattern;
  *     order the script's options give;</li>
  *     <li>the numbers of scenes, paragraphs and takes;</li>
  *     <li>where the entries of the title page are printed: the title on top, credit, author and source in the
- *     middle, the draft date at the bottom right, contact, notes and copyright at the bottom left.</li>
+ *     middle, the draft date at the bottom right, contact, notes and copyright at the bottom left; the options
+ *     older versions wrote there are not printed.</li>
  * </ul>
  */
 final class FountainizerSession implements Session {
 
     private static final Pattern GERMAN_TRANSITION = Pattern.compile("[^\\p{Ll}]*\\s(ZU|AUF):");
 
-    /** Where the entries of the keys of the title page are printed, and their order within the place. */
+    /**
+     * Where the entries of the keys of the title page are printed, and their order within the place. The options
+     * that older versions wrote on the title page ({@code Fountainizer: …}) belong to it, but are not printed.
+     */
     private static final Map<String, TitlePlace> TITLE_PLACES = Map.of(
+            "fountainizer", new Place(LineType.TITLEPAGE, 0),
             "title", new Place(LineType.TITLEPAGE_TITLE, 0),
             "credit", new Place(LineType.TITLEPAGE_CENTERED, 0),
             "author", new Place(LineType.TITLEPAGE_CENTERED, 1),
@@ -99,13 +103,14 @@ final class FountainizerSession implements Session {
     }
 
     @Override
-    public void bodyRead(Content content) {
+    public MetaData bodyRead(Content content, List<? extends Note> notes, Numbering numbering) {
+        characters.note(FountainizerBlock.split(text).details());
+        takes.forEach(numbering::setTakeNumber);
+        return new FountainizerMetaData(content, characters, characters.sorted(ScriptOptions.of(text).sort()), notes);
     }
 
     @Override
-    public MetaData finish(Content content, List<? extends Note> notes, Numbering numbering) {
-        characters.note(FountainizerBlock.split(text).details());
+    public void finish(Content content, Numbering numbering) {
         LineNumbers.number(content, takes, numbering);
-        return new FountainizerMetaData(content, characters, characters.sorted(ScriptOptions.of(text).sort()), notes);
     }
 }

@@ -44,7 +44,7 @@ class CharacterPageTest {
 
     private static List<? extends PageContent> pages(String text) {
         PrintOptions options = ScriptOptions.of(text).toOptions();
-        return new CharacterPage(options).pages(Parsers.create(options).parse(text));
+        return new CharacterPage(options).pages(Parsers.create().parse(text));
     }
 
     private static List<String> texts(Block block) {

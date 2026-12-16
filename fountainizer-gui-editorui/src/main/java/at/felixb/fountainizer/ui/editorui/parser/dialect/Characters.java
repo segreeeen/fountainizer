@@ -1,8 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.types.CharacterDetails;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
+import at.felixb.fountainizer.ui.editorui.print.CharacterOrder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -119,9 +118,9 @@ final class Characters {
     }
 
     /** The characters by name, or by takes, the most first and the same number by name. */
-    List<FountainizerCharacter> sorted(Options.SortMode sort) {
+    List<FountainizerCharacter> sorted(CharacterOrder sort) {
         Comparator<FountainizerCharacter> byNameOrder = Comparator.comparing(FountainizerCharacter::getName);
-        Comparator<FountainizerCharacter> order = sort == Options.SortMode.BY_TAKE_COUNT
+        Comparator<FountainizerCharacter> order = sort == CharacterOrder.BY_TAKES
                 ? Comparator.comparingInt(FountainizerCharacter::getTakes).reversed().thenComparing(byNameOrder)
                 : byNameOrder;
         return byName.values().stream().sorted(order).toList();
@@ -133,7 +132,7 @@ final class Characters {
     }
 
     /** A character line without definitions: {@code ALICE = A + BOB} gives {@code ALICE + BOB}. */
-    private static String withoutDefinitions(String line) {
+    static String withoutDefinitions(String line) {
         if (!line.contains(DEFINITION)) {
             return line;
         }

@@ -6,8 +6,6 @@ import at.felixb.fountainizer.core.api.parser.Note;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.Rgb;
-import at.felixb.fountainizer.parser.block.CharacterNotes;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.plugin.internal.Scope;
 import at.felixb.fountainizer.ui.editorui.backup.BackupStore;
 import at.felixb.fountainizer.ui.editorui.common.Icon;
@@ -19,7 +17,8 @@ import at.felixb.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.felixb.fountainizer.ui.editorui.editor.StatusItem;
 import at.felixb.fountainizer.ui.editorui.editor.UndoHook;
 import at.felixb.fountainizer.ui.editorui.extension.Register;
-import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.print.Exporter;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.print.ScriptProperties;
@@ -31,6 +30,16 @@ import at.felixb.fountainizer.ui.editorui.text.PlaceholderName;
 import at.felixb.fountainizer.ui.editorui.text.SceneNumbering;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
+
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -45,15 +54,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.scene.Node;
-import javafx.scene.control.Label;
-import javafx.scene.control.Tab;
-import javafx.scene.control.Tooltip;
-import javafx.scene.layout.HBox;
 
 /**
  * One open script: its editor in a tab, its preview ({@link ScriptView}), and the file it belongs to.
@@ -396,7 +396,7 @@ public final class ScriptDocument {
      */
     public void namePluginsUsed(Set<String> running) {
         ScriptOptions options = options();
-        ParserResult parsed = Parsers.create(PreviewDocument.previewOptions(options)).parse(text());
+        ParserResult parsed = Parsers.create().parse(text());
         useOptions(options.withPlugins(pluginsToName(options.plugins(), running,
                 ParserExtensions.shared().usedPlugins(parsed))));
     }

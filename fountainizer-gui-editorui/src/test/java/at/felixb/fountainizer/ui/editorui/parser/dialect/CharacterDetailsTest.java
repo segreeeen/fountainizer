@@ -1,11 +1,12 @@
-package at.felixb.fountainizer.parser;
+package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.parser.FountainParserFactory;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CharacterDetailsTest {
 
     private static Map<String, CharacterInfo> characters(String text) {
-        ParserResult result = FountainParserFactory.create(new TestOptions()).parse(text);
+        ParserResult result = FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of()).parse(text);
         return result.metaData().getCharacters().stream()
                 .collect(Collectors.toMap(CharacterInfo::getDisplayName, Function.identity()));
     }

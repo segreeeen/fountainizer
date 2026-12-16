@@ -11,7 +11,6 @@ import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
 import at.felixb.fountainizer.parser.extension.Extensions;
 import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.printer.pdf.PdfLayout;
-import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.settings.PageSetup;
 import at.felixb.fountainizer.ui.editorui.settings.ScriptPageLayout;
 
@@ -40,7 +39,7 @@ class CustomTypeStylesTest {
     private static final String TEXT = "Anna kommt.\n\nSOUND: Tür knarrt.";
 
     private static Content parse(String text) {
-        return FountainParserFactory.create(ScriptOptions.DEFAULTS.toOptions(), List.of(RADIO)).parse(text).content();
+        return FountainParserFactory.create(List.of(RADIO)).parse(text).content();
     }
 
     @Test

@@ -4,21 +4,26 @@ import at.felixb.fountainizer.core.api.parser.dialect.Session;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
 
+import java.util.regex.Pattern;
+
 
 /**
  * @author Felix Batusic
  */
 class LineClassifier {
 
+    /** Bold and italic stars anywhere, underline marks around a name (https://fountain.io/syntax#emphasis). */
+    private static final Pattern EMPHASIS_MARKS = Pattern.compile("\\*+|^_+|_+$");
+
     /** The built-in type of {@code l}; {@code session} is asked about transitions and characters. */
-    static LineType getType(ParserLine l, ParserObject parserObject, Session session) {
+    static LineType getType(ParserLine l, Session session) {
         if (l.getText() == null || l.getText().isBlank()) return LineType.EMPTY;
         if (isHeading(l)) return LineType.HEADING;
         if (isLyrics(l)) return LineType.LYRICS;
         if (isCentered(l)) return LineType.CENTERED;
         if (isPagebreak(l)) return LineType.PAGEBREAK;
         if (isTransition(l, session)) return LineType.TRANSITION;
-        if (isCharacter(l, parserObject.metaData(), session)) return LineType.CHARACTER;
+        if (isCharacter(l, session)) return LineType.CHARACTER;
         if (isParenthetical(l)) return LineType.PARENTHETICAL;
         if (isDialogue(l)) return LineType.DIALOGUE;
 
@@ -48,7 +53,7 @@ class LineClassifier {
         }
     }
 
-    private static boolean isCharacter(ParserLine l, ParserMetaData stats, Session session) {
+    private static boolean isCharacter(ParserLine l, Session session) {
         if (ParserConstants.L_CHARACTER.matcher(l.getText()).matches()) {
             return true;
         }
@@ -60,14 +65,8 @@ class LineClassifier {
         boolean isUpper = !name.isBlank() && name.chars().noneMatch(Character::isLowerCase);
 
         // a name never ends with a colon: "FADE IN:" or "LATER:" followed by text is action, not a character
-        if (ParserMetaData.withoutEmphasis(name).endsWith(":")) {
+        if (EMPHASIS_MARKS.matcher(name.strip()).replaceAll("").strip().endsWith(":")) {
             return false;
-        }
-
-        // a known name or abbreviation, but only in uppercase: "Will (6) sits on the floor." is action. Not right
-        // after a character or its parenthetical, where dialogue must come: in "FELIX" over "FELIX" he says his name.
-        if (isUpper && stats.resolveCharacterAbbreviation(text) != null && !awaitsDialogue(l.prevSkippingComments())) {
-            return true;
         }
         if (session.isCharacter(l)) {
             return true;
@@ -78,12 +77,6 @@ class LineClassifier {
         boolean textFollows = next != null && !next.emptyText();
         return isUpper && l.hasEmptyLineBefore() && textFollows;
 
-    }
-
-    /** Whether the line after {@code prev} must be dialogue: {@code prev} is a character or a parenthetical. */
-    private static boolean awaitsDialogue(ParserLine prev) {
-        return prev != null
-                && (prev.getLineType() == LineType.CHARACTER || prev.getLineType() == LineType.PARENTHETICAL);
     }
 
     private static boolean isDialogue(ParserLine l) {
@@ -114,7 +107,7 @@ class LineClassifier {
     private static boolean isTransition(ParserLine l, Session session) {
         if (l.hasEmptyLineBefore() && l.hasEmptyLineAfter()) {
             return ParserConstants.L_TRANSITION_2.matcher(l.getText()).matches() || ParserConstants.L_TRANSITION_1.matcher(l.getText()).matches()
-                    || ParserConstants.L_TRANSITION_DE.matcher(l.getText()).matches() || session.isTransition(l);
+                    || session.isTransition(l);
         }
         return false;
     }
