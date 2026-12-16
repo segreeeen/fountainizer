@@ -1,14 +1,15 @@
 package at.felixb.fountainizer.printer.html;
 
 import at.felixb.fountainizer.core.api.Options;
-import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.printer.FilePrinter;
 import at.felixb.fountainizer.core.api.printer.StringPrinter;
-import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
+import at.felixb.fountainizer.core.api.printer.page.AddedPages;
+import at.felixb.fountainizer.core.api.printer.page.PageContent;
+import at.felixb.fountainizer.core.api.printer.page.Place;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
@@ -42,9 +43,17 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     private Set<LineType> numbered = Set.of();
     /** The marked characters of the script being printed, as {@link CharacterLine#colourOf} looks them up. */
     private Map<String, Rgb> marks = Map.of();
+    /** The pages the caller adds, in the order they were given. */
+    private final List<? extends AddedPages> added;
 
+    /** A printer without added pages. */
     HtmlPrinter(Options options) {
+        this(options, List.of());
+    }
+
+    HtmlPrinter(Options options, List<? extends AddedPages> added) {
         this.options = Objects.requireNonNull(options);
+        this.added = List.copyOf(added);
     }
 
     @Override
@@ -83,21 +92,17 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /**
-     * The pages, set here: title page, character pages and the script on pages, in the order of the
-     * PDF; the browser only shows them, no script runs in the page.
+     * The pages, set here in the order of the PDF: the title page, the added pages that go after it, the script on
+     * pages, then the added pages that go after the script. The browser only shows them, no script runs in the page.
      */
     private DomContent createPages(ParserResult result) {
         Content content = result.content();
-        List<? extends CharacterInfo> characters = result.metaData() == null ? List.of()
-                : result.metaData().getCharacters();
         DivTag document = div().withId("document").withClass("document")
                 .attr("data-page-numbers", options.printPageNumber());
         if (options.printTitlePage() && !content.getTitlepageLines().isEmpty()) {
             document.with(div(createTitlePage(content.getTitlepageLines())).withClass("page titlepage"));
         }
-        if (options.printCharacterPage() && !characters.isEmpty()) {
-            createCharacterPages(characters).forEach(document::with);
-        }
+        addedPages(Place.AFTER_TITLE_PAGE, result).forEach(document::with);
         PageLayout.HeaderFooter bars = options.pageLayout().headerFooter();
         int number = 1;
         for (List<DomContent> page : HtmlPages.fill(scriptElements(content), contentHeight())) {
@@ -113,7 +118,19 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
             number++;
             document.with(pageTag);
         }
+        addedPages(Place.AFTER_SCRIPT, result).forEach(document::with);
         return document;
+    }
+
+    /** The pages of the added pages that go at {@code place}, set as {@link HtmlAddedPages} describes. */
+    private List<DomContent> addedPages(Place place, ParserResult result) {
+        List<PageContent> pages = new ArrayList<>();
+        for (AddedPages pagesOfCaller : added) {
+            if (pagesOfCaller.place() == place) {
+                pages.addAll(pagesOfCaller.pages(result));
+            }
+        }
+        return HtmlAddedPages.pages(pages, contentWidth(), contentHeight());
     }
 
     /** The header or the footer of page {@code number} of the script, its texts already shortened. */
@@ -146,134 +163,6 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         return points * HtmlPages.PX_PER_POINT;
     }
 
-
-    /**
-     * The character page as in the PDF, on one sheet: the heading, then every character as a block of
-     * name, takes and the details chosen in the options.
-     */
-    private DomContent createCharacterPage(List<? extends CharacterInfo> characters) {
-        List<DomContent> blocks = new ArrayList<>();
-        for (CharacterInfo character : characters) {
-            blocks.add(characterBlock(characterRows(character)));
-        }
-        return characterBox(true, CharacterPageText.anyNoted(characters, options.characterPageDetails()), blocks);
-    }
-
-    /** One line or several of a character's block, as HTML, and how many lines it takes. */
-    private record CharacterRow(DomContent tag, int lines) {
-    }
-
-    /**
-     * The character pages: the characters as a list of blocks, as in the PDF. A block that does not fit
-     * goes to the next page; only one longer than a page is split. When any character has details printed, an empty
-     * line stands between two blocks.
-     */
-    private List<DomContent> createCharacterPages(List<? extends CharacterInfo> characters) {
-        double available = contentHeight();
-        double heading = HtmlPages.LINE_HEIGHT + 2.6 * HtmlPages.FONT_SIZE; // margin-bottom: 2.6em
-        boolean spaced = CharacterPageText.anyNoted(characters, options.characterPageDetails());
-        double gap = spaced ? HtmlPages.LINE_HEIGHT : 0;
-        List<DomContent> pages = new ArrayList<>();
-        List<DomContent> blocks = new ArrayList<>();
-        boolean withHeading = true;
-        double used = heading;
-        for (CharacterInfo character : characters) {
-            List<CharacterRow> rows = characterRows(character);
-            double height = rows.stream().mapToInt(CharacterRow::lines).sum() * HtmlPages.LINE_HEIGHT;
-            double before = blocks.isEmpty() ? 0 : gap;
-            if (!blocks.isEmpty() && used + before + height > available) {
-                pages.add(characterPage(withHeading, spaced, blocks));
-                withHeading = false;
-                blocks = new ArrayList<>();
-                used = 0;
-                before = 0;
-            }
-            used += before;
-            if (used + height <= available) {
-                blocks.add(characterBlock(rows));
-                used += height;
-                continue;
-            }
-            // longer than a page: it runs on
-            List<CharacterRow> part = new ArrayList<>();
-            for (CharacterRow row : rows) {
-                double rowHeight = row.lines() * HtmlPages.LINE_HEIGHT;
-                if ((!part.isEmpty() || !blocks.isEmpty()) && used + rowHeight > available) {
-                    if (!part.isEmpty()) {
-                        blocks.add(characterBlock(part));
-                    }
-                    pages.add(characterPage(withHeading, spaced, blocks));
-                    withHeading = false;
-                    blocks = new ArrayList<>();
-                    part = new ArrayList<>();
-                    used = 0;
-                }
-                part.add(row);
-                used += rowHeight;
-            }
-            blocks.add(characterBlock(part));
-        }
-        pages.add(characterPage(withHeading, spaced, blocks));
-        return pages;
-    }
-
-    /**
-     * The lines of a character's block: its name (bold, wrapped beside its takes), then each detail chosen and noted,
-     * its name in italics and its text wrapped beside it.
-     */
-    private List<CharacterRow> characterRows(CharacterInfo character) {
-        boolean german = CharacterPageText.german();
-        int width = HtmlPages.charactersIn(contentWidth());
-        String takes = character.getTakes() + (character.getTakes() == 1 ? " Take" : " Takes");
-        Wrapped name = wrapped(List.of(new PlainPart(character.getDisplayName())), width - takes.length() - 2, false);
-        List<CharacterRow> rows = new ArrayList<>();
-        rows.add(new CharacterRow(div(
-                strong(each(name.parts(), part -> part)).withClass("character_name_text"),
-                span(takes).withClass("character_takes")
-        ).withClass("character_name"), name.lines()));
-        Set<CharacterPageDetail> details = options.characterPageDetails();
-        int labelWidth = details.stream().mapToInt(detail -> CharacterPageText.label(detail, german).length() + 1).max()
-                .orElse(0) + 2;
-        for (CharacterPageDetail detail : details) {
-            String value = CharacterPageText.value(detail, character, german);
-            if (value.isBlank()) {
-                continue;
-            }
-            List<DomContent> parts = new ArrayList<>();
-            int lines = 0;
-            for (String paragraph : value.split("\n", -1)) {
-                Wrapped wrapped = wrapped(List.of(new PlainPart(paragraph.strip())), width - labelWidth, false);
-                if (lines > 0) {
-                    parts.add(br());
-                }
-                parts.addAll(wrapped.parts());
-                lines += wrapped.lines();
-            }
-            rows.add(new CharacterRow(div(
-                    span(CharacterPageText.label(detail, german) + ":").withClass("character_label")
-                            .withStyle("width: " + labelWidth + "ch"),
-                    span(each(parts, part -> part)).withClass("character_value")
-            ).withClass("character_detail"), lines));
-        }
-        return rows;
-    }
-
-    private static DomContent characterBlock(List<CharacterRow> rows) {
-        return div(each(rows, CharacterRow::tag)).withClass("character");
-    }
-
-    private static DomContent characterPage(boolean withHeading, boolean spaced, List<DomContent> blocks) {
-        return div(characterBox(withHeading, spaced, blocks)).withClass("page characterpage");
-    }
-
-    /** With an empty line between the characters if {@code spaced}: when any of them has details printed. */
-    private static DomContent characterBox(boolean withHeading, boolean spaced, List<DomContent> blocks) {
-        boolean german = CharacterPageText.german();
-        return div(
-                iff(withHeading, h1(german ? "Figuren" : "Characters").withClass("characterpage_heading")),
-                div(each(blocks, block -> block)).withClass(spaced ? "characterpage_list spaced" : "characterpage_list")
-        ).withClass("characterpage");
-    }
 
     private List<DomContent> createScript(Content content) {
         return scriptElements(content).stream().map(HtmlPages.Element::tag).toList();

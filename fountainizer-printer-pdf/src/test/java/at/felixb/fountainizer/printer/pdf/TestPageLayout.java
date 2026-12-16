@@ -106,9 +106,10 @@ public record TestPageLayout(Paper paper, Margins margins, Map<LineType, Spacing
      * @param lineBelow  the width of the line below each bar; 0 for none
      * @param background the colour of the bars; null for none
      * @param fields     what stands in each place; a place that is missing is empty
+     * @param pageWord   the word before the page number
      */
     public record HeaderFooter(boolean printed, float lineAbove, float lineBelow, Rgb background,
-                               Map<Place, Field> fields) implements PageLayout.HeaderFooter {
+                               Map<Place, Field> fields, String pageWord) implements PageLayout.HeaderFooter {
 
         /** What the places hold when header and footer are first switched on: the title and the page number. */
         private static final Map<Place, Field> STANDARD_FIELDS = Map.of(Place.HEADER_LEFT, Field.TITLE,
@@ -129,6 +130,13 @@ public record TestPageLayout(Paper paper, Margins margins, Map<LineType, Spacing
                         Objects.requireNonNull(field)));
             }
             fields = Collections.unmodifiableMap(copy);
+            pageWord = Objects.requireNonNullElse(pageWord, "Page");
+        }
+
+        /** Header and footer with "Page" before the page number. */
+        public HeaderFooter(boolean printed, float lineAbove, float lineBelow, Rgb background,
+                            Map<Place, Field> fields) {
+            this(printed, lineAbove, lineBelow, background, fields, "Page");
         }
 
         /** {@code headerFooter} as a value of this layout. */
@@ -137,17 +145,22 @@ public record TestPageLayout(Paper paper, Margins margins, Map<LineType, Spacing
                 return own;
             }
             return new HeaderFooter(headerFooter.printed(), headerFooter.lineAbove(), headerFooter.lineBelow(),
-                    headerFooter.background(), headerFooter.fields());
+                    headerFooter.background(), headerFooter.fields(), headerFooter.pageWord());
         }
 
         /** These header and footer switched on or off; everything else stays. */
         public HeaderFooter withPrinted(boolean newPrinted) {
-            return new HeaderFooter(newPrinted, lineAbove, lineBelow, background, fields);
+            return new HeaderFooter(newPrinted, lineAbove, lineBelow, background, fields, pageWord);
         }
 
         /** These header and footer with {@code newFields} in their places; everything else stays. */
         public HeaderFooter withFields(Map<Place, Field> newFields) {
-            return new HeaderFooter(printed, lineAbove, lineBelow, background, newFields);
+            return new HeaderFooter(printed, lineAbove, lineBelow, background, newFields, pageWord);
+        }
+
+        /** These header and footer with {@code newPageWord} before the page number; everything else stays. */
+        public HeaderFooter withPageWord(String newPageWord) {
+            return new HeaderFooter(printed, lineAbove, lineBelow, background, fields, newPageWord);
         }
     }
 

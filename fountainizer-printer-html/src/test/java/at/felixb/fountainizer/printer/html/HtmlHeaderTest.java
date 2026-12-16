@@ -5,8 +5,6 @@ import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -20,19 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HtmlHeaderTest {
 
     private static final TestPageLayout.HeaderFooter ON = TestPageLayout.HeaderFooter.NONE.withPrinted(true);
-
-    private Locale locale;
-
-    @BeforeEach
-    void english() {
-        locale = Locale.getDefault();
-        Locale.setDefault(Locale.ENGLISH);
-    }
-
-    @AfterEach
-    void restore() {
-        Locale.setDefault(locale);
-    }
 
     private static String print(TestPageLayout.HeaderFooter header, boolean pageNumbers, String scriptName) {
         List<HtmlDualDialogueTest.DualLine> all = new ArrayList<>();
@@ -49,6 +34,11 @@ class HtmlHeaderTest {
         String html = new HtmlPrinter(options).printToString(
                 new HtmlLineNrTest.StubResult(new HtmlDualDialogueTest.DualContent(new ArrayList<Line>(all))));
         return html.substring(html.indexOf("<body")); // the pages, without the style sheet
+    }
+
+    @Test
+    void thePageWordStandsBeforeTheNumber() {
+        assertTrue(print(ON.withPageWord("Seite"), true, null).contains(">Seite 1</span>"));
     }
 
     @Test

@@ -10,7 +10,7 @@ import java.util.Map;
  * <p>
  * The spacing of an element is measured from the text column, the paper less the margins: an indent left and right,
  * space before and after, and where its lines stand between the indents. Font (Courier Prime, 12 pt) and line
- * height are fixed. Title page and character page follow paper and margins.
+ * height are fixed. The title page and added pages follow paper and margins.
  */
 public interface PageLayout {
 
@@ -75,7 +75,7 @@ public interface PageLayout {
     }
 
     /**
-     * The header and the footer of the pages of the script, not of the title page and the character page: a bar in
+     * The header and the footer of the pages of the script, not of the title page and added pages: a bar in
      * the top margin and one in the bottom margin, each with three places, at the left, in the middle and at the right
      * ({@link Place}). A place holds an entry of the title page, the name of the file or the page number
      * ({@link Field}), or nothing; what a script does not have leaves its place empty. A bar is printed only if one
@@ -122,6 +122,12 @@ public interface PageLayout {
 
         /** What stands in each place; a place that is missing is empty. */
         Map<Place, Field> fields();
+
+        /**
+         * The word before the page number in a bar, such as "Page" or "Seite"; the printer puts a space and the number
+         * after it.
+         */
+        String pageWord();
     }
 
     /** The size of the pages. */

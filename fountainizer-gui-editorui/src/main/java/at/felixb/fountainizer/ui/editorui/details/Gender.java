@@ -10,7 +10,7 @@ import java.util.stream.Stream;
  * The genders a character can be given from a list. The script keeps a gender as an English word, so it reads the
  * same in every language; the editor shows it in its own language. Own words are kept and shown as they are.
  */
-enum Gender {
+public enum Gender {
     MALE(CharacterNotes.MALE, MessageKey.CHARACTERS_GENDER_MALE),
     FEMALE(CharacterNotes.FEMALE, MessageKey.CHARACTERS_GENDER_FEMALE),
     DIVERSE(CharacterNotes.DIVERSE, MessageKey.CHARACTERS_GENDER_DIVERSE),
@@ -38,7 +38,7 @@ enum Gender {
      * A gender from the script, as the editor shows it: "male" is "männlich". The script holds what the editor wrote,
      * so only the exact word counts.
      */
-    static String toShown(String kept) {
+    public static String toShown(String kept) {
         return Stream.of(values()).filter(gender -> gender.kept.equals(kept)).findFirst().map(Gender::shown)
                 .orElse(kept);
     }

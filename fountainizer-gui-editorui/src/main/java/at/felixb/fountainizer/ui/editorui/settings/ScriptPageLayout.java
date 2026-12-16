@@ -6,6 +6,8 @@ import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.printer.pdf.PdfHeaderFooter;
+import at.felixb.fountainizer.ui.editorui.common.MessageKey;
+import at.felixb.fountainizer.ui.editorui.common.Messages;
 
 import java.util.Collections;
 import java.util.EnumMap;
@@ -157,6 +159,15 @@ public record ScriptPageLayout(Paper paper, Margins margins, Map<LineType, Spaci
         /** These header and footer with {@code newFields} in their places; everything else stays. */
         public HeaderFooter withFields(Map<Place, Field> newFields) {
             return new HeaderFooter(printed, lineAbove, lineBelow, background, newFields);
+        }
+
+        /**
+         * The word before the page number, in the language of the editor: "Page", in German "Seite". It is not a
+         * setting, so the print is always in the language the editor shows.
+         */
+        @Override
+        public String pageWord() {
+            return Messages.get(MessageKey.PAGE_HEADER_PAGE_WORD);
         }
     }
 

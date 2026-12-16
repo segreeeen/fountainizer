@@ -1,5 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.script;
 
+import at.felixb.fountainizer.ui.editorui.common.MessageKey;
+import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
 
 import org.junit.jupiter.api.Test;
@@ -50,9 +52,11 @@ class ScriptProcessorTest {
     void previewAlwaysHasTitlePageAndCharacterPage() {
         String html = processor.process(SCRIPT).previewHtml(null);
         assertTrue(html.contains("Big Fish"), html);
-        assertTrue(html.contains("<h1 class=\"characterpage_heading\">"), html);
-        int anna = html.indexOf(">ANNA</strong>");
-        assertTrue(anna >= 0 && anna < html.indexOf(">JIM</strong>"), "characters sorted by name: " + html);
+        int page = html.indexOf("<div class=\"page addedpage\">");
+        String heading = Messages.get(MessageKey.CHARACTERS_PAGE_HEADING).toUpperCase(Messages.locale());
+        assertTrue(page >= 0 && html.indexOf("<strong>" + heading + "</strong>") > page, html);
+        int anna = html.indexOf("<strong>ANNA</strong>");
+        assertTrue(anna > page && anna < html.indexOf("<strong>JIM</strong>"), "characters sorted by name: " + html);
     }
 
     @Test

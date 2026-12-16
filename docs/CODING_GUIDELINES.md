@@ -54,8 +54,8 @@ Lieber eine **Komponente** als eine Subklasse (Komposition vor Vererbung).
   - Alle sichtbaren Texte stehen in `ResourceBundle`-Dateien (`messages.properties` für Englisch,
     `messages_de.properties` für Deutsch), nie als String im Code.
   - Ein neuer Text kommt immer in beide Dateien.
-  - Inhalte von Dokumenten (z. B. „Character Index“ im PDF/HTML) sind keine Oberfläche und bleiben vorerst
-    Englisch.
+  - Gedruckte Wörter (Figurenseite, „Seite 12“ in Kopf- und Fußzeile) stehen ebenso dort. Die Drucker haben keine
+    eigenen Wörter und fragen nicht nach der Systemsprache: Sie drucken, was der Editor ihnen gibt.
 
 ## 2. Formatierung
 

@@ -7,7 +7,6 @@ import at.felixb.fountainizer.core.api.types.PageLayout.HeaderFooter.Place;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -99,15 +98,19 @@ final class HtmlHeaderFooter {
         boolean[] fixed = new boolean[3];
         bars.fields().forEach((place, field) -> {
             if (bar(place) == bar) {
-                texts[column(place)] = text(field, content, scriptName, page, numbered);
+                texts[column(place)] = text(field, content, scriptName, page, numbered, bars.pageWord());
                 fixed[column(place)] = field == Field.PAGE_NUMBER;
             }
         });
         return fit(texts, fixed, characters);
     }
 
-    /** What {@code field} holds for this script and page; empty if the script does not have it. */
-    static String text(Field field, Content content, String scriptName, int page, boolean numbered) {
+    /**
+     * What {@code field} holds for this script and page; empty if the script does not have it. The page number is
+     * {@code pageWord}, a space and the number.
+     */
+    static String text(Field field, Content content, String scriptName, int page, boolean numbered,
+                       String pageWord) {
         String fileName = scriptName == null ? "" : scriptName.strip();
         return switch (field) {
             case TITLE -> {
@@ -120,13 +123,8 @@ final class HtmlHeaderFooter {
             case REVISION -> entry(content, " ", "revision");
             case COPYRIGHT -> entry(content, " ", "copyright");
             case FILE_NAME -> fileName;
-            case PAGE_NUMBER -> numbered ? pageLabel(page) : "";
+            case PAGE_NUMBER -> numbered ? pageWord + " " + page : "";
         };
-    }
-
-    /** The page number in a bar, in the language of the system: "Page 12", in German "Seite 12". */
-    static String pageLabel(int page) {
-        return (Locale.getDefault().getLanguage().equals(Locale.GERMAN.getLanguage()) ? "Seite " : "Page ") + page;
     }
 
     /**

@@ -8,14 +8,11 @@ import at.felixb.fountainizer.parser.FountainParserFactory;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The header of the pages of the script: the name at the left, the page number at the right, in the top margin; not
- * on the title page and the character page, and with it no page number at the bottom.
+ * on the title page and added pages, and with it no page number at the bottom. Every print has an added page after
+ * the title page, so the script starts on page 3.
  */
 class PdfHeaderTest {
 
@@ -43,21 +41,8 @@ class PdfHeaderTest {
 
     private static final TestPageLayout.HeaderFooter ON = TestPageLayout.HeaderFooter.NONE.withPrinted(true);
 
-    private Locale locale;
-
     /** A run of text on a page: its text and where its first letter stands, from the top of the page. */
     private record Run(int page, String text, float x, float y) {
-    }
-
-    @BeforeEach
-    void english() {
-        locale = Locale.getDefault();
-        Locale.setDefault(Locale.ENGLISH);
-    }
-
-    @AfterEach
-    void restore() {
-        Locale.setDefault(locale);
     }
 
     private static List<Run> print(String script, TestPageLayout.HeaderFooter header, boolean pageNumbers,
@@ -65,13 +50,13 @@ class PdfHeaderTest {
             throws IOException {
         TestOptions options = new TestOptions();
         options.setPrintTitlePage(true);
-        options.setPrintCharacterPage(true);
         options.setPrintTakeNumbers(false);
         options.setPrintPageNumbers(pageNumbers);
         options.setScriptName(scriptName);
         options.setPageLayout(TestPageLayout.standard().withHeaderFooter(header));
         ParserResult parsed = FountainParserFactory.create(options).parse(script);
-        try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
+        try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options, TestPages.onePage())
+                .printToBytes(parsed))) {
             List<Run> runs = new ArrayList<>();
             PDFTextStripper stripper = new PDFTextStripper() {
                 @Override
@@ -138,7 +123,7 @@ class PdfHeaderTest {
     }
 
     @Test
-    void titleAndCharacterPagesHaveNoHeader() throws IOException {
+    void titleAndAddedPagesHaveNoHeader() throws IOException {
         List<Run> runs = print(TITLED, ON, true, "file");
         for (int page = 1; page <= 2; page++) {
             assertTrue(onPage(runs, page).stream().noneMatch(run -> run.text().startsWith("Page")
@@ -172,9 +157,8 @@ class PdfHeaderTest {
     }
 
     @Test
-    void germanSaysSeite() throws IOException {
-        Locale.setDefault(Locale.GERMAN);
-        find(print("INT. HOUSE - DAY\n", ON, true, null), "Seite 1");
+    void thePageWordStandsBeforeTheNumber() throws IOException {
+        find(print("INT. HOUSE - DAY\n", ON.withPageWord("Seite"), true, null), "Seite 1");
     }
 
     @Test
@@ -212,7 +196,7 @@ class PdfHeaderTest {
                 PageLayout.HeaderFooter.Place.HEADER_RIGHT, PageLayout.HeaderFooter.Field.REVISION,
                 PageLayout.HeaderFooter.Place.FOOTER_LEFT, PageLayout.HeaderFooter.Field.AUTHOR,
                 PageLayout.HeaderFooter.Place.FOOTER_RIGHT, PageLayout.HeaderFooter.Field.DRAFT_DATE));
-        List<Run> scriptPage = onPage(print(script, header, true, "file"), 2);
+        List<Run> scriptPage = onPage(print(script, header, true, "file"), 3);
         Run title = find(scriptPage, "The Big Night");
         Run page = find(scriptPage, "Page 1");
         Run revision = find(scriptPage, "Blue");
