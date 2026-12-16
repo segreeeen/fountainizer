@@ -1,13 +1,8 @@
 package at.felixb.fountainizer.core.api.parser;
 
-
+/** A character of a script, as the parser found it: its names, its takes and what the script notes about it. */
 public interface CharacterInfo {
-    int getGender();
-
-    boolean isEmpty();
-
-    int getAge();
-
+    /** How many times the character speaks. */
     int getTakes();
 
     /** Normalized name (lowercase, without extension): identifies the character, e.g. for sorting. */
@@ -31,8 +26,10 @@ public interface CharacterInfo {
     /** The background noted in the script's block of characters, maybe several lines; empty if none. */
     String getBackground();
 
+    /** The number of the first take of the character. */
     Integer getFirstTake();
 
+    /** The number of the last take of the character. */
     Integer getLastTake();
 
 }
