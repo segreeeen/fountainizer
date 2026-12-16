@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.plugin;
 import at.felixb.fountainizer.plugin.Registration;
 import at.felixb.fountainizer.plugin.component.Web;
 import at.felixb.fountainizer.plugin.internal.WebAccess;
+import at.felixb.fountainizer.ui.editorui.common.BrowserAddress;
 import at.felixb.fountainizer.ui.editorui.settings.EditorHome;
 import at.felixb.fountainizer.ui.editorui.theme.Palette;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
@@ -20,7 +21,6 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
@@ -209,19 +209,7 @@ final class WebNode extends StackPane {
         if (closed) {
             return;
         }
-        address(address).ifPresent(openElsewhere);
-    }
-
-    /** {@code address} if the browser can open it: on the net or an e-mail address. */
-    static Optional<URI> address(String address) {
-        try {
-            URI uri = new URI(address);
-            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.ROOT);
-            return scheme.equals("https") || scheme.equals("http") || scheme.equals("mailto")
-                    ? Optional.of(uri) : Optional.empty();
-        } catch (java.net.URISyntaxException | NullPointerException e) {
-            return Optional.empty();
-        }
+        BrowserAddress.of(address).ifPresent(openElsewhere);
     }
 
     /** Stops the page and its messages. */

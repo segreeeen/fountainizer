@@ -718,10 +718,6 @@ public final class ScriptEditor {
         takeNumbers.show(numbers);
     }
 
-    /**
-     * The paddings of the layout depend on the width of the editor, the space below the text on its height: a
-     * stylesheet of its own. The take numbers go before the names, or into the margin without the layout.
-     */
     /** The first size at once, before anything is shown; later ones once they settled. */
     private void sizeChanged(double oldSize) {
         if (oldSize <= 0) {
@@ -741,6 +737,10 @@ public final class ScriptEditor {
         updateLayoutStylesheet();
     }
 
+    /**
+     * The paddings of the layout depend on the width of the editor, the space below the text on its height: a
+     * stylesheet of its own. The take numbers go before the names, or into the margin without the layout.
+     */
     private void updateLayoutStylesheet() {
         String css = ScriptLayout.endSpaceCss(endSpace.get());
         if (Theme.screenplayLayoutProperty().get() && codeArea.getWidth() > 0) {
@@ -824,10 +824,6 @@ public final class ScriptEditor {
     }
 
     /**
-     * Publishes the text, its version, the cursor and the selection together. The text is read anew only after a
-     * change: a long script is not copied on every move of the cursor.
-     */
-    /**
      * Makes {@code changes} one after the other as one step, with {@code changeOrigin}: for undo and redo. The cursor
      * goes behind the text of the last one, as with the history of RichTextFX.
      */
@@ -896,6 +892,10 @@ public final class ScriptEditor {
         codeArea.selectRange(anchor, caret);
     }
 
+    /**
+     * Publishes the text, its version, the cursor and the selection together. The text is read anew only after a
+     * change: a long script is not copied on every move of the cursor.
+     */
     private void publishSnapshot() {
         TextSnapshot last = snapshot;
         String text = last.version() == version ? last.text() : codeArea.getText();

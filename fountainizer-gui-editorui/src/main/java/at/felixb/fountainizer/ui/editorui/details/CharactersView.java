@@ -16,7 +16,6 @@ import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -400,11 +399,6 @@ public final class CharactersView implements DetailsContent {
         showCharacters(); // the outline stays the same: the hints are found again here
     }
 
-    /** The names typed into "Kein Tippfehler von", separated by commas. */
-    public static List<String> typedNames(String typed) {
-        return Arrays.stream(typed.split(",")).map(String::strip).filter(name -> !name.isEmpty()).toList();
-    }
-
     /**
      * Arrow, name and takes; below, while going through its takes, which one it is at; when open, the fields of the
      * character.
@@ -548,9 +542,9 @@ public final class CharactersView implements DetailsContent {
                 }
             });
             committedOnEnterOrLeave(notTypoOfField, () -> {
-                note(details().withNotTypoOf(typedNames(notTypoOfField.getText())));
+                note(details().withNotTypoOf(CharacterTypos.typedNames(notTypoOfField.getText())));
                 showCharacters(); // a name taken out: the hint comes back
-            }, () -> String.join(", ", details().notTypoOf()));
+            }, () -> CharacterTypos.shownNames(details().notTypoOf()));
             committedOnEnterOrLeave(traitsField, () -> note(details().withTraits(traitsField.getText())),
                     () -> details().traits());
             committedOnEnterOrLeave(genderField.getEditor(),
@@ -692,7 +686,7 @@ public final class CharactersView implements DetailsContent {
                 fill(genderField.getEditor(), Gender.toShown(details.gender()), same);
                 fill(traitsField, details.traits(), same);
                 fill(backgroundField, details.background(), same);
-                fill(notTypoOfField, String.join(", ", details.notTypoOf()), same);
+                fill(notTypoOfField, CharacterTypos.shownNames(details.notTypoOf()), same);
                 boolean anyIgnored = !details.notTypoOf().isEmpty() || same && notTypoOfField.isFocused();
                 notTypoOfLabel.setVisible(anyIgnored);
                 notTypoOfLabel.setManaged(anyIgnored);
