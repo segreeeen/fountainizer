@@ -111,8 +111,8 @@ er nicht nebenbei mitläuft, sondern die Sprache des ganzen Skripts ist und ausd
 
 ## 6. Die Schnittstelle eines Dialekts
 
-1. **Wo sie liegt:** in einem eigenen Paket des Parsers, `at.felixb.fountainizer.parser.dialect`, für alle sichtbar
-   und beschrieben wie die Erweiterungen. Sie muss nicht versteckt werden: Wer sich selbst einen Parser mit einem
+1. **Wo sie liegt:** in der API, `at.felixb.fountainizer.core.api.parser.dialect`, neben den Erweiterungen und wie
+   sie nur aus Schnittstellen (geändert 2026-12-16: Sie ist ein Vertrag zwischen Editor und Parser). Sie muss nicht versteckt werden: Wer sich selbst einen Parser mit einem
    Dialekt baut, ändert nur sein eigenes Lesen. Entscheidend ist, dass der Parser des Editors nur den Dialekt
    bekommt, den das Programm (später: das Skript) wählt.
 2. **Gewählt beim Bauen des Parsers:** `FountainParserFactory.create(dialect, extensions)`; höchstens ein Dialekt.
@@ -138,6 +138,32 @@ er nicht nebenbei mitläuft, sondern die Sprache des ganzen Skripts ist und ausd
    leer (Entscheidung 1).
 7. **Ein Dialekt kann auf einem anderen aufbauen:** Die Schnittstelle wird so gebaut, dass ein späterer Dialekt den
    Fountainizer-Dialekt übernehmen und an einzelnen Stellen ändern kann (Abschnitt 11).
+
+### 6.8 Die Schnittstelle in Java (freigegeben 2026-12-16)
+
+Im Paket `at.felixb.fountainizer.core.api.parser.dialect`, nur Schnittstellen nach den Regeln der API:
+
+- `Dialect`: `Session start(String text)`, mit dem ganzen Skript, wie es geschrieben ist. Unveränderlich.
+- `Session`, ohne Standardmethoden:
+  - `Optional<TitlePlace> titlePlace(String key)`: Platz und Rang eines Schlüssels der Titelseite; nicht für
+    Schlüssel von Erweiterungen.
+  - `boolean isTransition(Line line)`: gefragt, wo Fountain einen Übergang sucht und nein sagt.
+  - `boolean isCharacter(Line line)`: gefragt vor Fountains eigener Regel für Figuren.
+  - `void lineRead(Line line, CharacterEdit edit)`: jede Zeile des Texts mit Art und Text; nur der Text einer
+    Figurenzeile lässt sich ändern.
+  - `void bodyRead(Content content)`: nach dem Text, vor den Ergebnisverarbeitungen der Erweiterungen.
+  - `MetaData finish(Content content, List<? extends Note> notes, Numbering numbering)`: ganz am Ende; setzt die
+    Nummern und gibt die Metadaten.
+- `CharacterEdit`: `setText(String)`, nur für Figurenzeilen.
+- `Numbering`: `setTakeNumber(Line, int)` für Figurenzeilen, `setNumber(Line, String)` für Szenen, Figuren,
+  Handlung, Übergänge, zentrierten Text und Liedtext; nur Zeilen des eigenen Ergebnisses.
+- `TitlePlace`: `LineType place()`, `int rank()`; der Parser lehnt einen Platz außerhalb der Titelseite ab.
+
+Im Parser liegt `NoDialect`: Sitzungen, die nichts ändern, mit leeren Metadaten. Ein Parser ohne Dialekt liest damit;
+der leere Fountainizer-Dialekt nimmt dessen Sitzungen.
+
+Die Sitzung sieht die Zeilen nur als `Line`, die sich nicht ändern lässt; ändern kann sie nur über `CharacterEdit`
+und `Numbering`. Gebaut wird mit `FountainParserFactory.create(options, dialect, extensions)`.
 
 ## 7. Folgen für die API
 
@@ -171,12 +197,15 @@ unverändert.
    Aufteilung nur noch reines Fountain drucken. Mit ihr gehen ihre Einträge in `build.gradle`,
    `settings.gradle.kts`, README und den Dokumenten. Erledigt.
 2. **Aufräumen vorab:** `getGender()`, `getAge()`, `isEmpty()` und `Scene` entfernen; die Golden-Dateien verlieren
-   diese Felder, sonst ändert sich nichts.
-3. **Sortierung und `Options` aus dem Parser.**
+   diese Felder, sonst ändert sich nichts. Erledigt.
+3. *Entfällt (2026-12-16):* Sortierung und `Options` gehen mit Schritt 6 aus dem Parser. Vorher gäbe es keinen
+   Dialekt, der die Optionen des Skripts kennt; der Parser könnte nur eine feste Reihenfolge liefern, und ein Skript
+   mit „Figuren nach Takes“ gäbe Plugins und Exportformaten seine Figuren bis Schritt 6 nach Namen.
 4. **Die Schnittstelle:** Der Parser fragt an den Stellen aus Abschnitt 6; der Fountainizer-Dialekt im Editor ist
-   noch leer, alle Funktionen sind noch im Parser.
+   noch leer, alle Funktionen sind noch im Parser. Erledigt.
 5. **Fountainizer-Block und Figurenangaben** in den Dialekt.
-6. **Metadaten und Nummern** in den Dialekt, mit der Sortierung der Figuren und dem Aufbau der Titelseite.
+6. **Metadaten und Nummern** in den Dialekt, mit der Sortierung der Figuren und dem Aufbau der Titelseite;
+   `Options` kommt dabei aus dem Parser heraus.
 7. **Abkürzungen, bekannte Namen und deutsche Übergänge** in den Dialekt: der heikelste Schritt, weil er in das
    Einordnen eingreift.
 8. **Aufräumen:** Tests und Golden-Dateien an ihren Platz (Abschnitt 8), der Test „ohne Dialekt reines Fountain“,
@@ -209,8 +238,8 @@ Nicht Teil dieser Spec; ein eigener Punkt, der danach gebaut wird und eine neue 
 2. **Aufbau der Titelseite:** in den Dialekt. Der Parser liest nur `Schlüssel: Wert`.
 3. **Alte Teile ohne Nutzen:** werden entfernt (Schritt 2).
 4. **Sortierung der Figuren:** der Dialekt; er kennt die Optionen des Skripts.
-5. **Begriff und Paket:** Dialekt, nicht Erweiterung: Er ändert Fountains eigene Dinge. Im Parser
-   `at.felixb.fountainizer.parser.dialect`, im Editor `at.felixb.fountainizer.ui.editorui.parser.dialect`.
+5. **Begriff und Paket:** Dialekt, nicht Erweiterung: Er ändert Fountains eigene Dinge. In der API
+   `at.felixb.fountainizer.core.api.parser.dialect`, im Editor `at.felixb.fountainizer.ui.editorui.parser.dialect`.
 6. **Dialekte aus Plugins:** erlaubt, aber nur vom Skript gewählt; ein eigener Punkt nach dieser Spec
    (Abschnitt 11).
 7. **Reihenfolge zu Spec 1.1.1:** zuerst Punkt 7 (Figurenseite und Texte der Drucker), dann diese Aufteilung, dann Punkt 3

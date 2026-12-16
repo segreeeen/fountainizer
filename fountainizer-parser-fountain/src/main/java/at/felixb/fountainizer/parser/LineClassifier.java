@@ -1,5 +1,6 @@
 package at.felixb.fountainizer.parser;
 
+import at.felixb.fountainizer.core.api.parser.dialect.Session;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
 
@@ -9,14 +10,15 @@ import at.felixb.fountainizer.core.api.types.LineType;
  */
 class LineClassifier {
 
-    static LineType getType(ParserLine l, ParserObject parserObject) {
+    /** The built-in type of {@code l}; {@code session} is asked about transitions and characters. */
+    static LineType getType(ParserLine l, ParserObject parserObject, Session session) {
         if (l.getText() == null || l.getText().isBlank()) return LineType.EMPTY;
         if (isHeading(l)) return LineType.HEADING;
         if (isLyrics(l)) return LineType.LYRICS;
         if (isCentered(l)) return LineType.CENTERED;
         if (isPagebreak(l)) return LineType.PAGEBREAK;
-        if (isTransition(l)) return LineType.TRANSITION;
-        if (isCharacter(l, parserObject.metaData())) return LineType.CHARACTER;
+        if (isTransition(l, session)) return LineType.TRANSITION;
+        if (isCharacter(l, parserObject.metaData(), session)) return LineType.CHARACTER;
         if (isParenthetical(l)) return LineType.PARENTHETICAL;
         if (isDialogue(l)) return LineType.DIALOGUE;
 
@@ -46,7 +48,7 @@ class LineClassifier {
         }
     }
 
-    private static boolean isCharacter(ParserLine l, ParserMetaData stats) {
+    private static boolean isCharacter(ParserLine l, ParserMetaData stats, Session session) {
         if (ParserConstants.L_CHARACTER.matcher(l.getText()).matches()) {
             return true;
         }
@@ -65,6 +67,9 @@ class LineClassifier {
         // a known name or abbreviation, but only in uppercase: "Will (6) sits on the floor." is action. Not right
         // after a character or its parenthetical, where dialogue must come: in "FELIX" over "FELIX" he says his name.
         if (isUpper && stats.resolveCharacterAbbreviation(text) != null && !awaitsDialogue(l.prevSkippingComments())) {
+            return true;
+        }
+        if (session.isCharacter(l)) {
             return true;
         }
 
@@ -105,10 +110,11 @@ class LineClassifier {
 
     }
 
-    private static boolean isTransition(ParserLine l) {
+    /** A transition as the parser knows it, or as {@code session} says where the parser says no. */
+    private static boolean isTransition(ParserLine l, Session session) {
         if (l.hasEmptyLineBefore() && l.hasEmptyLineAfter()) {
             return ParserConstants.L_TRANSITION_2.matcher(l.getText()).matches() || ParserConstants.L_TRANSITION_1.matcher(l.getText()).matches()
-                    || ParserConstants.L_TRANSITION_DE.matcher(l.getText()).matches();
+                    || ParserConstants.L_TRANSITION_DE.matcher(l.getText()).matches() || session.isTransition(l);
         }
         return false;
     }

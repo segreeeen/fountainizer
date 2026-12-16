@@ -20,7 +20,7 @@ class ParserExtensionOrderTest {
 
     @Test
     void extensionsRunInTheOrderOfTheirIds() {
-        FountainParser parser = new FountainParser(new TestOptions(),
+        FountainParser parser = new FountainParser(new TestOptions(), null,
                 List.of(extension("c.radio"), extension("a.notes"), extension("b.music")));
         assertEquals(List.of("a.notes", "b.music", "c.radio"),
                 parser.extensions().stream().map(ParserExtension::id).toList());
