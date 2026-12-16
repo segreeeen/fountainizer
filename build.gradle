@@ -73,11 +73,6 @@ subprojects {
     }
 }
 
-// Configure specific subprojects
-project(':fountainizer-gui-simplegui') {
-    apply plugin: 'application'
-}
-
 // Applying the Java Library plugin specifically to library projects
 project(':fountainizer-api') {
     apply plugin: 'java-library'

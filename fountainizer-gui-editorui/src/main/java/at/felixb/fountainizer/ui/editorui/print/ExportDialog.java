@@ -41,8 +41,7 @@ import java.util.TreeSet;
 import static at.felixb.fountainizer.ui.editorui.common.DialogParts.GAP;
 
 /**
- * Asks how a script is exported: formats, where to, and what the output contains. The same options as
- * simplegui.
+ * Asks how a script is exported: formats, where to, and what the output contains.
  */
 public final class ExportDialog {
 

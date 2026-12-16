@@ -164,7 +164,7 @@ warum. Das sind vor allem:
 
 - **Logik ohne JavaFX:** Alles, was sich ohne Oberfläche testen lässt (Parsen, Export, Einstellungen, Backups,
   Autocomplete-Vorschläge, Platzhalternamen …), liegt in Klassen ohne JavaFX-Abhängigkeit und hat Tests.
-  Vorbild: `Converter` und `SettingsStore` in simplegui.
+  Vorbild: `Exporter` und `ScriptOptions` im Editor.
 - Die JavaFX-Klassen verbinden nur Oberfläche und Logik.
 - **Nichts Langsames im FX-Thread:** Dateizugriffe, PDF-Erzeugung und Backups laufen im Hintergrund; Ergebnisse
   kommen über `Platform.runLater` zurück. Parsen und HTML-Erzeugung sind schnell genug für den FX-Thread
@@ -195,7 +195,7 @@ Die Regeln aus `CLAUDE.md` gelten (Feature-Branches von `master`, vor jedem Comm
 - **Commit-Message:** `<modul>: <was sich ändert>` auf Deutsch, aus Sicht des Verhaltens, nicht der Umsetzung.
   Issue-Nummer in Klammern, wenn es eins gibt.
   Beispiel: `parser: BY_TAKE_COUNT sortiert absteigend, bei Gleichstand nach Name (#16)`
-- Modulnamen im Präfix: `api`, `parser`, `printer-pdf`, `printer-html`, `printer-json`, `simplegui`, `editorui`,
+- Modulnamen im Präfix: `api`, `parser`, `printer-pdf`, `printer-html`, `printer-json`, `editorui`,
   `service-ui`, `build`, `repo`, `docs`.
 - **Ein Thema pro Commit.** Formatierung, Refactoring und Verhaltensänderung nicht mischen.
 - Kein `Co-Authored-By`-Trailer.

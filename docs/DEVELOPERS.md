@@ -67,7 +67,6 @@ exactly what will be printed: it never guesses on its own what a line is, it ask
 | `fountainizer-parser-fountain` | The parser. Reads Fountain and gives a `ParserResult`. Also reads and writes the Fountainizer block at the end of a script, and builds and checks parser extensions. |
 | `fountainizer-printer-pdf`, `-html`, `-json` | The printers. Turn a `ParserResult` into a PDF, an HTML page or JSON. Not covered here. |
 | `fountainizer-gui-editorui` | The editor: windows, tabs, the text area, previews, script details, settings, export, backups, plugins. |
-| `fountainizer-gui-simplegui` | The small converter window (pick a file, get a PDF). |
 | `fountainizer-plugin-api` | What plugins compile against. Interfaces and building blocks; the editor implements them. |
 | `fountainizer-plugin-api-fx` | The JavaFX part of the plugin API, for plugins that are allowed to use JavaFX. |
 | `fountainizer-plugin-example` | An example plugin; a template for plugin authors and a test of the plugin API. |
