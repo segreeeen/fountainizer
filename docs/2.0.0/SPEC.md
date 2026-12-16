@@ -1,4 +1,4 @@
-# Fountainizer 1.1.1 – Spezifikation
+# Fountainizer 2.0.0 – Spezifikation
 
 Was aus 1.1.0 übrig ist: die kleinere Auslieferung (1), die Anleitung auf der Website (2), zwei Lücken im Parser,
 die beim Beispielskript aufgefallen sind (3), und die Vereinfachungen aus dem Review von 1.1.0, die noch offen sind

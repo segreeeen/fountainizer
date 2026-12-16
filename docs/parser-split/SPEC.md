@@ -77,7 +77,7 @@ er nicht nebenbei mitläuft, sondern die Sprache des ganzen Skripts ist und ausd
    `.`) und ihre Nummern `#12A#`, Handlung, Figuren (in Großbuchstaben oder mit `@`) mit Zusätzen wie `(V.O.)`,
    Doppeldialog `^`, Dialog, Klammern, Liedtext `~`, Übergänge (`… TO:`, erzwungen mit `>`), zentrierter Text `>…<`,
    Hervorhebungen `*`, `**`, `_`, Notizen `[[…]]`, Boneyard `/*…*/`, Seitenumbrüche `===`.
-2. **Die Lücken aus Spec 1.1.1, Punkt 3:** Abschnitte `#`, Synopsen `=` und erzwungene Handlung `!` gehören zu
+2. **Die Lücken aus Spec 2.0.0, Punkt 3:** Abschnitte `#`, Synopsen `=` und erzwungene Handlung `!` gehören zu
    Fountain und kommen in den Parser, nach der Aufteilung in den reinen Parser.
 3. **Die Erweiterungen, unverändert:** Zeilenregeln, Schlüssel der Titelseite, Markup in Zeilen,
    Ergebnisverarbeitung; `ParserExtensionBuilder`, `CustomLineTypeBuilder`, die Prüfungen in `Extensions`,
@@ -275,6 +275,6 @@ Nicht Teil dieser Spec; ein eigener Punkt, der danach gebaut wird und eine neue 
    `at.felixb.fountainizer.core.api.parser.dialect`, im Editor `at.felixb.fountainizer.ui.editorui.parser.dialect`.
 6. **Dialekte aus Plugins:** erlaubt, aber nur vom Skript gewählt; ein eigener Punkt nach dieser Spec
    (Abschnitt 11).
-7. **Reihenfolge zu Spec 1.1.1:** zuerst Punkt 7 (Figurenseite und Texte der Drucker), dann diese Aufteilung, dann Punkt 3
+7. **Reihenfolge zu Spec 2.0.0:** zuerst Punkt 7 (Figurenseite und Texte der Drucker), dann diese Aufteilung, dann Punkt 3
    (Abschnitte, Synopsen, `!`) im reinen Parser, dann Punkt 5 (Vereinfachungen im Editor), zuletzt Punkt 1
    (Auslieferung).
