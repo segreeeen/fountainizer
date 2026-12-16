@@ -69,13 +69,13 @@ class DialectTest {
         }
 
         @Override
-        public void bodyRead(Content content) {
-            none.bodyRead(content);
+        public MetaData bodyRead(Content content, List<? extends Note> notes, Numbering numbering) {
+            return none.bodyRead(content, notes, numbering);
         }
 
         @Override
-        public MetaData finish(Content content, List<? extends Note> notes, Numbering numbering) {
-            return none.finish(content, notes, numbering);
+        public void finish(Content content, Numbering numbering) {
+            none.finish(content, numbering);
         }
     }
 
@@ -96,14 +96,20 @@ class DialectTest {
         throw new AssertionError("No line " + text);
     }
 
+    /** The lines and the title page; the metadata of a result with a dialect are the session's. */
     @Test
-    void aSessionThatChangesNothingChangesNothing() {
-        String plain = JsonPrinterFactory.createStringPrinter(new TestOptions())
-                .printToString(FountainParserFactory.create(new TestOptions()).parse(SCRIPT));
-        String inDialect = JsonPrinterFactory.createStringPrinter(new TestOptions())
-                .printToString(parse(SCRIPT, text -> new Quiet() {
-                }));
-        assertEquals(plain, inDialect);
+    void aSessionThatChangesNothingChangesNoLine() {
+        ParserResult plain = FountainParserFactory.create(new TestOptions()).parse(SCRIPT);
+        ParserResult inDialect = parse(SCRIPT, text -> new Quiet() {
+        });
+        assertEquals(print(plain), print(new Result(inDialect.content(), plain.metaData())));
+    }
+
+    private static String print(ParserResult result) {
+        return JsonPrinterFactory.createStringPrinter(new TestOptions()).printToString(result);
+    }
+
+    private record Result(Content content, MetaData metaData) implements ParserResult {
     }
 
     @Test
@@ -126,20 +132,20 @@ class DialectTest {
                 }
 
                 @Override
-                public void bodyRead(Content content) {
-                    calls.add("body");
+                public MetaData bodyRead(Content content, List<? extends Note> notes, Numbering numbering) {
+                    calls.add("body " + notes.size());
+                    return super.bodyRead(content, notes, numbering);
                 }
 
                 @Override
-                public MetaData finish(Content content, List<? extends Note> notes, Numbering numbering) {
-                    calls.add("finish " + notes.size());
-                    return super.finish(content, notes, numbering);
+                public void finish(Content content, Numbering numbering) {
+                    calls.add("finish");
                 }
             };
         }, last);
         assertEquals(List.of("start " + SCRIPT.length(), "title title", "title source", "line HEADING", "line EMPTY",
                 "line ACTION", "line ACTION", "line EMPTY", "line ACTION", "line EMPTY", "line CHARACTER",
-                "line DIALOGUE", "body", "extension", "finish 1"), calls);
+                "line DIALOGUE", "body 1", "extension", "finish"), calls);
     }
 
     @Test
@@ -206,7 +212,7 @@ class DialectTest {
         Line[] foreign = {FountainParserFactory.create(new TestOptions()).parse("INT. CAR - DAY\n").content().getFirst()};
         ParserResult result = parse(SCRIPT, text -> new Quiet() {
             @Override
-            public MetaData finish(Content content, List<? extends Note> notes, Numbering numbering) {
+            public void finish(Content content, Numbering numbering) {
                 for (Line line : content) {
                     if (line.getLineType() == LineType.HEADING) {
                         numbering.setNumber(line, "7B");
@@ -220,7 +226,6 @@ class DialectTest {
                     }
                 }
                 assertThrows(IllegalArgumentException.class, () -> numbering.setNumber(foreign[0], "1"));
-                return super.finish(content, notes, numbering);
             }
         });
         assertEquals(Optional.of("7B"), line(result, "INT. HOUSE - DAY").getNumber());
@@ -229,8 +234,28 @@ class DialectTest {
 
     @Test
     void withoutADialectTheMetadataOfTheSessionAreEmpty() {
-        MetaData empty = NoDialect.INSTANCE.start("").finish(null, List.of(), null);
+        MetaData empty = NoDialect.INSTANCE.start("").bodyRead(null, List.of(), null);
         assertTrue(empty.getCharacters().isEmpty());
         assertEquals(0, empty.getCharacterLines());
+    }
+
+    @Test
+    void theResultHasTheMetadataOfTheSessionAndTheExtrasOfExtensions() {
+        MetaData own = NoDialect.INSTANCE.start("").bodyRead(null, List.of(), null);
+        List<MetaData> seen = new ArrayList<>();
+        ParserExtension extension = ParserExtensionBuilder.extension("test.extra")
+                .resultProcessor((result, editor) -> {
+                    seen.add(result.metaData());
+                    editor.putExtra("test.extra.count", 7);
+                }).build();
+        ParserResult result = parse(SCRIPT, text -> new Quiet() {
+            @Override
+            public MetaData bodyRead(Content content, List<? extends Note> notes, Numbering numbering) {
+                return own;
+            }
+        }, extension);
+        assertEquals(0, result.metaData().getCharacterLines(), "the session's, not the parser's 2");
+        assertEquals(java.util.Map.of("test.extra.count", 7), result.metaData().getExtras());
+        assertEquals(0, seen.getFirst().getCharacterLines(), "the extension sees the session's metadata too");
     }
 }

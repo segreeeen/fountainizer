@@ -2,7 +2,7 @@ package at.felixb.fountainizer.core.api.parser.dialect;
 
 import at.felixb.fountainizer.core.api.parser.Line;
 
-/** Sets the numbers of the lines of the body when the parse is finished. */
+/** Sets the numbers of the lines of the body: the take numbers once the body is read, the others at the end. */
 public interface Numbering {
 
     /**

@@ -12,7 +12,7 @@ import java.util.Optional;
  * What a dialect does during one parse. The parser asks it in this order: {@link #titlePlace} for the keys of the
  * title page; {@link #isTransition} and {@link #isCharacter} while it gives a line of the body its type, then
  * {@link #lineRead} for that line; {@link #bodyRead} once the body is read, before the result processors of parser
- * extensions; and {@link #finish} at the very end.
+ * extensions, for the metadata; and {@link #finish} at the very end, for the numbers.
  */
 public interface Session {
 
@@ -47,15 +47,19 @@ public interface Session {
      */
     void lineRead(Line line, CharacterEdit edit);
 
-    /** The body is read; the result processors of parser extensions run next and see what the session did here. */
-    void bodyRead(Content content);
-
     /**
-     * The parse is finished, the result processors of parser extensions included. The session may set numbers of
-     * lines through {@code numbering} and gives the metadata of the script.
+     * The body is read. The session gives the character lines their take numbers through {@code numbering} and
+     * returns the metadata of the script: the result has them from now on, and the result processors of parser
+     * extensions, which run next, see them and the take numbers. The metadata must follow what the processors change
+     * in {@code content}: a line they give another type counts as that type.
      *
      * @param notes the notes of the body, as the parser found them
-     * @return the metadata of the script
      */
-    MetaData finish(Content content, List<? extends Note> notes, Numbering numbering);
+    MetaData bodyRead(Content content, List<? extends Note> notes, Numbering numbering);
+
+    /**
+     * The parse is finished, the result processors of parser extensions included. The session gives the lines the
+     * numbers printed beside them through {@code numbering}.
+     */
+    void finish(Content content, Numbering numbering);
 }

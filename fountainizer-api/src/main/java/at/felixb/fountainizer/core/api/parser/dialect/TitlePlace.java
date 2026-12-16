@@ -10,7 +10,8 @@ public interface TitlePlace {
 
     /**
      * The place: one of {@link LineType#TITLEPAGE_TITLE}, {@link LineType#TITLEPAGE_CENTERED},
-     * {@link LineType#TITLEPAGE_LEFT} and {@link LineType#TITLEPAGE_RIGHT}; the parser refuses any other.
+     * {@link LineType#TITLEPAGE_LEFT} and {@link LineType#TITLEPAGE_RIGHT}, or {@link LineType#TITLEPAGE} for a key
+     * that belongs to the title page but is not printed; the parser refuses any other.
      */
     LineType place();
 

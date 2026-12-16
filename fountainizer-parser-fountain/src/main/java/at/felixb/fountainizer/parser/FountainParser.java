@@ -79,15 +79,23 @@ class FountainParser implements Parser {
                 .apply(new ParserObject(fountainText, content(), new ParserMetaData(options)));
         // the block at the end stays a boneyard for the passes above; its details go to the characters
         pObj.metaData().applyCharacterDetails(FountainizerBlock.split(fountainText).details());
-        session.bodyRead(pObj.content());
+        LineNumbering numbering = new LineNumbering(pObj.content());
+        MetaData metaData = session.bodyRead(pObj.content(), pObj.metaData().getNotes(), numbering);
+        // with a dialect, the result has its metadata and what extensions put into it; without, the parser's own
+        ParserResult result = dialect == NoDialect.INSTANCE ? pObj
+                : new Result(pObj.content(), new DialectMetaData(metaData, pObj.metaData()));
         // the extensions work on the finished result
-        ResultProcessing.run(extensions, pObj);
+        ResultProcessing.run(extensions, pObj, result);
         LineCounter.count(pObj.content());
-        // the session may set numbers over those of the parser; the metadata of the result are the parser's own
-        session.finish(pObj.content(), pObj.metaData().getNotes(), new LineNumbering(pObj.content()));
-        return pObj;
+        // the numbers of the session are set over those of the parser
+        session.finish(pObj.content(), numbering);
+        return result;
     }
 
 
 
+
+    /** A result with other metadata than the parser's own. */
+    private record Result(Content content, MetaData metaData) implements ParserResult {
+    }
 }

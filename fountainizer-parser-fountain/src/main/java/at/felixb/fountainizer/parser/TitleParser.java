@@ -165,7 +165,8 @@ public class TitleParser extends Pass<ParserObject> {
                     currentType = typeOf(currentCustom.place());
                     currentRank = customRanks.get(currentKey);
                 } else if (placed.isPresent()) {
-                    currentType = checked(placed.get().place());
+                    LineType place = checked(placed.get().place());
+                    currentType = place == LineType.TITLEPAGE ? null : place;
                     currentRank = placed.get().rank();
                 } else {
                     currentType = typeOfKey(currentKey);
@@ -210,18 +211,19 @@ public class TitleParser extends Pass<ParserObject> {
         return parserObject;
     }
 
-    /** {@code place}, if it is a place on the title page. */
+    /** {@code place}, if it is a place on the title page, or {@link LineType#TITLEPAGE} for not printed. */
     private static LineType checked(LineType place) {
         if (place != LineType.TITLEPAGE_TITLE && place != LineType.TITLEPAGE_CENTERED
-                && place != LineType.TITLEPAGE_LEFT && place != LineType.TITLEPAGE_RIGHT) {
+                && place != LineType.TITLEPAGE_LEFT && place != LineType.TITLEPAGE_RIGHT
+                && place != LineType.TITLEPAGE) {
             throw new IllegalArgumentException("Not a place on the title page: " + place);
         }
         return place;
     }
 
-    /** Whether {@code key}, as the parser compares keys, is a built-in key or one of an extension. */
+    /** Whether {@code key}, as the parser compares keys, is a built-in key, one of an extension or of the dialect. */
     private boolean isKnown(String key) {
-        return KEYS.containsKey(key) || customKeys.containsKey(key);
+        return KEYS.containsKey(key) || customKeys.containsKey(key) || session.titlePlace(key).isPresent();
     }
 
     /** Where the value of a key of an extension is printed; null for not printed. */

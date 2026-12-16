@@ -79,10 +79,8 @@ class FountainizerSessionTest {
         Dialect dialect = start -> recorder;
         ParserResult inDialect = FountainParserFactory.create(options, dialect, List.of()).parse(text);
 
-        // what the session says while the parser reads, and the numbers it sets, change nothing
+        // what the session says while the parser reads, the numbers it sets and its metadata are the parser's
         assertEquals(print(options, plain), print(options, inDialect));
-        // its metadata are the parser's
-        assertEquals(print(options, plain), print(options, new Result(inDialect.content(), recorder.metaData)));
         MetaData own = recorder.metaData;
         assertEquals(texts(plain.metaData().getNotes()), texts(own.getNotes()));
         assertEquals(plain.metaData().getCustomCounts(), own.getCustomCounts());
@@ -186,9 +184,6 @@ class FountainizerSessionTest {
         return JsonPrinterFactory.createStringPrinter(options).printToString(result);
     }
 
-    private record Result(Content content, MetaData metaData) implements ParserResult {
-    }
-
     /**
      * Passes everything to a session and notes what it does: what it would call a character or a transition, asked
      * when the parser passes the line, what it would show a character line as, and its metadata. The numbers it sets
@@ -239,14 +234,14 @@ class FountainizerSessionTest {
         }
 
         @Override
-        public void bodyRead(Content content) {
-            session.bodyRead(content);
+        public MetaData bodyRead(Content content, List<? extends Note> notes, Numbering numbering) {
+            metaData = session.bodyRead(content, notes, numbering);
+            return metaData;
         }
 
         @Override
-        public MetaData finish(Content content, List<? extends Note> notes, Numbering numbering) {
-            metaData = session.finish(content, notes, numbering);
-            return metaData;
+        public void finish(Content content, Numbering numbering) {
+            session.finish(content, numbering);
         }
     }
 }

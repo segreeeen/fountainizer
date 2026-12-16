@@ -58,12 +58,12 @@ public final class NoDialect implements Dialect {
         }
 
         @Override
-        public void bodyRead(Content content) {
+        public MetaData bodyRead(Content content, List<? extends Note> notes, Numbering numbering) {
+            return EmptyMetaData.INSTANCE;
         }
 
         @Override
-        public MetaData finish(Content content, List<? extends Note> notes, Numbering numbering) {
-            return EmptyMetaData.INSTANCE;
+        public void finish(Content content, Numbering numbering) {
         }
     }
 
