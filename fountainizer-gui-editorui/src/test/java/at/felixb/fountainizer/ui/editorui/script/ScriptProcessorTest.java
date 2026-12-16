@@ -1,6 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.script;
 
 import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -81,7 +82,7 @@ class ScriptProcessorTest {
     @Test
     void theOptionsComeFromTheBlockTheEditorDoesNotShow() {
         String text = "INT. A - DAY\n\nJim sits.\n";
-        String file = at.felixb.fountainizer.core.api.types.FountainizerBlock.join(text,
+        String file = at.felixb.fountainizer.parser.block.FountainizerBlock.join(text,
                 java.util.Map.of("Options", "numbered action"), java.util.List.of());
         ScriptProcessor.ProcessedScript processed = new ScriptProcessor().process(text, file);
         assertEquals(java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.ACTION),

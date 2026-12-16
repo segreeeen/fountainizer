@@ -6,6 +6,7 @@ import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MetaDataTest {
 
     private static ParserResult parse(String text) {
-        return FountainParserFactory.create(new Options() {}).parse(text);
+        return FountainParserFactory.create(new TestOptions()).parse(text);
     }
 
     private static Map<String, CharacterInfo> characters(ParserResult r) {
@@ -83,7 +84,7 @@ class MetaDataTest {
 
     @Test
     void sortByTakeCountPutsMostTakesFirst() {
-        Options byTakes = new Options() {};
+        TestOptions byTakes = new TestOptions();
         byTakes.setSortCharacters(Options.SortMode.BY_TAKE_COUNT);
         ParserResult r = FountainParserFactory.create(byTakes).parse(
                 "Action.\n\nBOB\nA.\n\nCAROL\nB.\n\nALICE\nC.\n\nCAROL\nD.\n\nALICE\nE.\n\nCAROL\nF.");
@@ -94,7 +95,7 @@ class MetaDataTest {
 
     @Test
     void equalTakeCountsAreSortedByName() {
-        Options byTakes = new Options() {};
+        TestOptions byTakes = new TestOptions();
         byTakes.setSortCharacters(Options.SortMode.BY_TAKE_COUNT);
         ParserResult r = FountainParserFactory.create(byTakes).parse(
                 "Action.\n\nZOE\nA.\n\nANNA\nB.\n\nMIA\nC.");

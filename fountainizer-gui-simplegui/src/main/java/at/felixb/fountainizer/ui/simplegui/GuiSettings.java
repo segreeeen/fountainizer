@@ -1,12 +1,14 @@
 package at.felixb.fountainizer.ui.simplegui;
 
 import at.felixb.fountainizer.core.api.Options;
-import at.felixb.fountainizer.printer.html.HtmlOptions;
-import at.felixb.fountainizer.printer.pdf.PdfOptions;
+import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.core.api.types.Rgb;
+
+import java.util.Map;
+import java.util.Set;
 
 /**
- * Everything the user can check in the window. The PDF options are passed to the parser and the PDF printer; the
- * HTML printer does not use them (yet).
+ * Everything the user can check in the window; {@link #toOptions()} hands it to the parser and the printers.
  *
  * @param pdf                write a PDF
  * @param html               write an HTML file
@@ -15,11 +17,18 @@ import at.felixb.fountainizer.printer.pdf.PdfOptions;
  * @param sort               order of the character index
  * @param takeNumbers        print take numbers next to character lines
  * @param pageNumbers        print page numbers
- * @param highlight          print the lines of {@code highlightCharacter} in red
+ * @param highlight          mark the name of {@code highlightCharacter} in light red
  * @param highlightCharacter name of the highlighted character ("" if none)
  */
 record GuiSettings(boolean pdf, boolean html, boolean titlePage, boolean characterPage, Options.SortMode sort,
                    boolean takeNumbers, boolean pageNumbers, boolean highlight, String highlightCharacter) {
+
+    /** The colour behind the name of the marked character: light red. */
+    static final Rgb LIGHT_RED = new Colour(0xff, 0xcd, 0xd2);
+
+    /** A colour for the printers. */
+    record Colour(int red, int green, int blue) implements Rgb {
+    }
 
     GuiSettings {
         sort = sort == null ? Options.SortMode.BY_NAME : sort;
@@ -35,23 +44,11 @@ record GuiSettings(boolean pdf, boolean html, boolean titlePage, boolean charact
         return pdf || html;
     }
 
-    PdfOptions toPdfOptions() {
-        return applyTo(new PdfOptions());
-    }
-
-    HtmlOptions toHtmlOptions() {
-        return applyTo(new HtmlOptions(false));
-    }
-
-    private <T extends Options> T applyTo(T o) {
-        o.setPrintTitlePage(titlePage);
-        o.setPrintCharacterPage(characterPage);
-        o.setSortCharacters(sort);
-        o.setPrintTakeNumbers(takeNumbers);
-        o.setPrintPageNumbers(pageNumbers);
+    /** The options of these settings for parser and printers; a marked character is light red. */
+    SimpleOptions toOptions() {
         boolean highlightOn = highlight && !highlightCharacter.isEmpty();
-        o.setCustomCharacterScript(highlightOn);
-        o.setCustomCharacter(highlightOn ? highlightCharacter : null);
-        return o;
+        return new SimpleOptions(titlePage, characterPage, sort,
+                takeNumbers ? Set.of(LineType.CHARACTER) : Set.of(), pageNumbers,
+                highlightOn ? Map.of(highlightCharacter, LIGHT_RED) : Map.of());
     }
 }

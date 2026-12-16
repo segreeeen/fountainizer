@@ -1,17 +1,24 @@
 package at.felixb.fountainizer.ui.editorui.settings;
 
-import at.felixb.fountainizer.ui.editorui.common.FxRgb;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.LineType;
-import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
+import at.felixb.fountainizer.printer.pdf.PdfHeaderFooter;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
+import at.felixb.fountainizer.ui.editorui.common.FxRgb;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.editor.CustomTypeLook;
 import at.felixb.fountainizer.ui.editorui.extension.Registration;
 import at.felixb.fountainizer.ui.editorui.script.ParserExtensions;
 import at.felixb.fountainizer.ui.editorui.settings.PageSetup;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -30,13 +37,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.paint.Color;
 import javafx.util.StringConverter;
-
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
 
 import static at.felixb.fountainizer.ui.editorui.common.DialogParts.GAP;
 
@@ -97,11 +97,11 @@ final class PageEditor {
             return messageKey;
         }
 
-        PageLayout.Template template() {
-            return this == CUSTOM ? null : PageLayout.Template.valueOf(name());
+        ScriptPageLayout.Template template() {
+            return this == CUSTOM ? null : ScriptPageLayout.Template.valueOf(name());
         }
 
-        static Choice of(PageLayout.Template template) {
+        static Choice of(ScriptPageLayout.Template template) {
             return template == null ? CUSTOM : valueOf(template.name());
         }
     }
@@ -121,14 +121,14 @@ final class PageEditor {
 
     /** The fields of one element. */
     private record ElementFields(Spinner<Double> left, Spinner<Double> right, Spinner<Double> before,
-                                 Spinner<Double> after, ChoiceBox<PageLayout.Alignment> alignment) {
+                                 Spinner<Double> after, ChoiceBox<ScriptPageLayout.Alignment> alignment) {
 
-        PageLayout.Spacing spacing() {
-            return new PageLayout.Spacing(points(left), points(right), points(before), points(after),
+        ScriptPageLayout.Spacing spacing() {
+            return new ScriptPageLayout.Spacing(points(left), points(right), points(before), points(after),
                     alignment.getValue());
         }
 
-        void show(PageLayout.Spacing spacing) {
+        void show(ScriptPageLayout.Spacing spacing) {
             set(left, spacing.left());
             set(right, spacing.right());
             set(before, spacing.before());
@@ -138,25 +138,25 @@ final class PageEditor {
     }
 
     /** Where the number of an element stands: in which margin, how far from the text column. */
-    private record NumberFields(ChoiceBox<PageLayout.NumberSide> side, Spinner<Double> gap) {
+    private record NumberFields(ChoiceBox<ScriptPageLayout.NumberSide> side, Spinner<Double> gap) {
 
-        PageLayout.NumberPlace place() {
-            return new PageLayout.NumberPlace(side.getValue(), points(gap));
+        ScriptPageLayout.NumberPlace place() {
+            return new ScriptPageLayout.NumberPlace(side.getValue(), points(gap));
         }
 
-        void show(PageLayout.NumberPlace place) {
+        void show(ScriptPageLayout.NumberPlace place) {
             side.setValue(place.side());
             set(gap, place.gap());
         }
     }
 
     /** A choice for a place of header or footer: what it holds, or nothing (null). */
-    private record HeaderChoice(PageLayout.HeaderFooter.Field field) {
+    private record HeaderChoice(ScriptPageLayout.HeaderFooter.Field field) {
 
         static List<HeaderChoice> all() {
             List<HeaderChoice> all = new ArrayList<>();
             all.add(new HeaderChoice(null));
-            for (PageLayout.HeaderFooter.Field field : PageLayout.HeaderFooter.Field.values()) {
+            for (ScriptPageLayout.HeaderFooter.Field field : ScriptPageLayout.HeaderFooter.Field.values()) {
                 all.add(new HeaderChoice(field));
             }
             return all;
@@ -184,12 +184,12 @@ final class PageEditor {
     }
 
     private final GridPane node = new GridPane();
-    private final ChoiceBox<PageLayout.Paper> paper =
-            new ChoiceBox<>(FXCollections.observableArrayList(PageLayout.Paper.values()));
+    private final ChoiceBox<ScriptPageLayout.Paper> paper =
+            new ChoiceBox<>(FXCollections.observableArrayList(ScriptPageLayout.Paper.values()));
     private final ChoiceBox<Choice> template = new ChoiceBox<>(FXCollections.observableArrayList(Choice.values()));
     private final Map<Side, Spinner<Double>> margins = new EnumMap<>(Side.class);
     private final Map<LineType, ElementFields> elements = new EnumMap<>(LineType.class);
-    /** The places of the numbers of the elements of {@link PageLayout#NUMBERED}. */
+    /** The places of the numbers of the elements of {@link ScriptPageLayout#NUMBERED}. */
     private final Map<LineType, NumberFields> numbers = new EnumMap<>(LineType.class);
     private final CheckBox headerPrinted = new CheckBox(Messages.get(MessageKey.PAGE_HEADER_PRINT));
     private final Spinner<Double> headerLineAbove = field(this::headerChanged, MAX_LINE_PT, STEP_LINE_PT);
@@ -199,8 +199,8 @@ final class PageEditor {
     /** Says when the top or the bottom margin is too small for header or footer; hidden otherwise. */
     private final Label headerTooHigh = new Label();
     /** What each place of header and footer holds. */
-    private final Map<PageLayout.HeaderFooter.Place, ChoiceBox<HeaderChoice>> headerPlaces =
-            new EnumMap<>(PageLayout.HeaderFooter.Place.class);
+    private final Map<ScriptPageLayout.HeaderFooter.Place, ChoiceBox<HeaderChoice>> headerPlaces =
+            new EnumMap<>(ScriptPageLayout.HeaderFooter.Place.class);
     /** By the ids of the types, in the order they are shown. */
     private final Map<String, CustomRow> customRows = new LinkedHashMap<>();
     /** What the group of the parser extensions and the note below it put into {@link #node}. */
@@ -265,9 +265,9 @@ final class PageEditor {
             node.add(fields.before(), 3, row);
             node.add(fields.after(), 4, row);
             node.add(fields.alignment(), 5, row);
-            if (PageLayout.NUMBERED.contains(type)) {
-                ChoiceBox<PageLayout.NumberSide> side =
-                        new ChoiceBox<>(FXCollections.observableArrayList(PageLayout.NumberSide.values()));
+            if (ScriptPageLayout.NUMBERED.contains(type)) {
+                ChoiceBox<ScriptPageLayout.NumberSide> side =
+                        new ChoiceBox<>(FXCollections.observableArrayList(ScriptPageLayout.NumberSide.values()));
                 side.setConverter(names(PageEditor::messageKey));
                 side.valueProperty().addListener((observable, oldValue, value) -> valuesChanged());
                 NumberFields number = new NumberFields(side, field());
@@ -336,12 +336,12 @@ final class PageEditor {
         places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_RIGHT)), 3, 0);
         places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_BAR_HEADER)), 0, 1);
         places.add(new Label(Messages.get(MessageKey.PAGE_HEADER_BAR_FOOTER)), 0, 2);
-        for (PageLayout.HeaderFooter.Place place : PageLayout.HeaderFooter.Place.values()) {
+        for (ScriptPageLayout.HeaderFooter.Place place : ScriptPageLayout.HeaderFooter.Place.values()) {
             ChoiceBox<HeaderChoice> choice = new ChoiceBox<>(FXCollections.observableArrayList(HeaderChoice.all()));
             choice.setConverter(names(HeaderChoice::messageKey));
             choice.valueProperty().addListener((observable, before, value) -> headerChanged());
             headerPlaces.put(place, choice);
-            places.add(choice, place.column() + 1, place.bar().ordinal() + 1);
+            places.add(choice, PdfHeaderFooter.column(place) + 1, PdfHeaderFooter.bar(place).ordinal() + 1);
         }
         return places;
     }
@@ -412,17 +412,17 @@ final class PageEditor {
     private void fill() {
         filling = true;
         try {
-            PageLayout layout = setup.layout();
+            ScriptPageLayout layout = setup.layout();
             paper.setValue(layout.paper());
             template.setValue(Choice.of(setup.template()));
-            PageLayout.Margins m = layout.margins();
+            ScriptPageLayout.Margins m = layout.margins();
             set(margins.get(Side.TOP), m.top());
             set(margins.get(Side.BOTTOM), m.bottom());
             set(margins.get(Side.LEFT), m.left());
             set(margins.get(Side.RIGHT), m.right());
             elements.forEach((type, fields) -> fields.show(layout.spacing(type)));
             numbers.forEach((type, fields) -> fields.show(layout.numberPlace(type)));
-            PageLayout.HeaderFooter header = layout.headerFooter();
+            ScriptPageLayout.HeaderFooter header = layout.headerFooter();
             headerPrinted.setSelected(header.printed());
             headerLineAbove.getValueFactory().setValue((double) header.lineAbove());
             headerLineBelow.getValueFactory().setValue((double) header.lineBelow());
@@ -445,14 +445,14 @@ final class PageEditor {
         }
         Color colour = headerColour.getValue();
         Rgb background = !headerBackground.isSelected() || colour == null ? null : FxRgb.of(colour);
-        Map<PageLayout.HeaderFooter.Place, PageLayout.HeaderFooter.Field> fields =
-                new EnumMap<>(PageLayout.HeaderFooter.Place.class);
+        Map<ScriptPageLayout.HeaderFooter.Place, ScriptPageLayout.HeaderFooter.Field> fields =
+                new EnumMap<>(ScriptPageLayout.HeaderFooter.Place.class);
         headerPlaces.forEach((place, choice) -> {
             if (choice.getValue() != null && choice.getValue().field() != null) {
                 fields.put(place, choice.getValue().field());
             }
         });
-        setup = setup.withHeaderFooter(new PageLayout.HeaderFooter(headerPrinted.isSelected(),
+        setup = setup.withHeaderFooter(new ScriptPageLayout.HeaderFooter(headerPrinted.isSelected(),
                 headerLineAbove.getValue().floatValue(), headerLineBelow.getValue().floatValue(), background, fields));
         showHeaderState();
     }
@@ -463,7 +463,7 @@ final class PageEditor {
      * footer.
      */
     private void showHeaderState() {
-        PageLayout layout = setup.layout();
+        ScriptPageLayout layout = setup.layout();
         boolean printed = layout.headerFooter().printed();
         headerLineAbove.setDisable(!printed);
         headerLineBelow.setDisable(!printed);
@@ -471,7 +471,7 @@ final class PageEditor {
         headerColour.setDisable(!printed || !headerBackground.isSelected());
         headerPlaces.values().forEach(choice -> choice.setDisable(!printed));
         String needed = String.format(Messages.locale(), "%.1f",
-                Math.ceil(PageSetup.toMm(layout.headerFooter().space()) * 10) / 10);
+                Math.ceil(PageSetup.toMm(PdfHeaderFooter.space(layout.headerFooter())) * 10) / 10);
         List<String> notes = new ArrayList<>();
         if (layout.headerTooHigh()) {
             notes.add(Messages.get(MessageKey.PAGE_HEADER_TOO_HIGH, needed));
@@ -491,7 +491,7 @@ final class PageEditor {
         boolean wasFilling = filling;
         filling = true;
         try {
-            PageLayout layout = setup.layout();
+            ScriptPageLayout layout = setup.layout();
             customRows.forEach((id, row) -> {
                 row.fields().show(PageSetup.spacing(layout, row.type()));
                 row.useDefault().setDisable(!layout.customSpacings().containsKey(id));
@@ -506,7 +506,7 @@ final class PageEditor {
         if (filling) {
             return;
         }
-        PageLayout layout = setup.layout().withMargins(new PageLayout.Margins(points(margins.get(Side.TOP)),
+        ScriptPageLayout layout = setup.layout().withMargins(new ScriptPageLayout.Margins(points(margins.get(Side.TOP)),
                 points(margins.get(Side.RIGHT)), points(margins.get(Side.BOTTOM)), points(margins.get(Side.LEFT))));
         for (Map.Entry<LineType, ElementFields> entry : elements.entrySet()) { // each step builds on the layout before
             layout = layout.withSpacing(entry.getKey(), entry.getValue().spacing());
@@ -544,8 +544,8 @@ final class PageEditor {
 
     /** The fields of one element; {@code changed} is called when the user changes one of them. */
     private ElementFields fields(Runnable changed) {
-        ChoiceBox<PageLayout.Alignment> alignment =
-                new ChoiceBox<>(FXCollections.observableArrayList(PageLayout.Alignment.values()));
+        ChoiceBox<ScriptPageLayout.Alignment> alignment =
+                new ChoiceBox<>(FXCollections.observableArrayList(ScriptPageLayout.Alignment.values()));
         alignment.setConverter(names(PageEditor::messageKey));
         alignment.valueProperty().addListener((observable, oldValue, value) -> changed.run());
         return new ElementFields(field(changed), field(changed), field(changed), field(changed), alignment);
@@ -591,7 +591,7 @@ final class PageEditor {
     }
 
 
-    private static MessageKey messageKey(PageLayout.Paper paper) {
+    private static MessageKey messageKey(ScriptPageLayout.Paper paper) {
         return switch (paper) {
             case LETTER -> MessageKey.PAGE_PAPER_LETTER;
             case A4 -> MessageKey.PAGE_PAPER_A4;
@@ -600,7 +600,7 @@ final class PageEditor {
         };
     }
 
-    private static MessageKey messageKey(PageLayout.Alignment alignment) {
+    private static MessageKey messageKey(ScriptPageLayout.Alignment alignment) {
         return switch (alignment) {
             case LEFT -> MessageKey.PAGE_ALIGN_LEFT;
             case CENTER -> MessageKey.PAGE_ALIGN_CENTER;
@@ -608,7 +608,7 @@ final class PageEditor {
         };
     }
 
-    private static MessageKey messageKey(PageLayout.NumberSide side) {
+    private static MessageKey messageKey(ScriptPageLayout.NumberSide side) {
         return switch (side) {
             case LEFT -> MessageKey.PAGE_NUMBER_LEFT;
             case RIGHT -> MessageKey.PAGE_NUMBER_RIGHT;

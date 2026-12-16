@@ -4,12 +4,6 @@ import java.util.List;
 import java.util.Map;
 
 public interface MetaData {
-    /** @deprecated same as {@link #getCharacters()}; use that. */
-    @Deprecated
-    default List<? extends CharacterInfo> getCharacterStats() {
-        return getCharacters();
-    }
-
     int getCharacterLines();
 
     int getHeading();
@@ -29,12 +23,6 @@ public interface MetaData {
     /** Number of empty lines in the body. */
     int getEmpty();
 
-    /** @deprecated misspelled; use {@link #getEmpty()}. */
-    @Deprecated
-    default int getEmtpy() {
-        return getEmpty();
-    }
-
     List<? extends CharacterInfo> getCharacters();
 
     String resolveCharacterAbbreviation(String text);
@@ -43,23 +31,17 @@ public interface MetaData {
      * The notes ({@code [[ … ]]}) in the body of the script, in their order; not those on the title page. Boneyard
      * ({@code /* … *}{@code /}) is not a note.
      */
-    default List<? extends Note> getNotes() {
-        return List.of();
-    }
+    List<? extends Note> getNotes();
 
     /**
      * The number of lines of each type of an extension, by the id of the type; only types that
      * have lines, empty without extensions. Lines of these types are not counted as action.
      */
-    default Map<String, Integer> getCustomCounts() {
-        return Map.of();
-    }
+    Map<String, Integer> getCustomCounts();
 
     /**
      * What extensions put into the result while working on it, by key; each key starts with the
      * id of its extension. Empty without extensions.
      */
-    default Map<String, Object> getExtras() {
-        return Map.of();
-    }
+    Map<String, Object> getExtras();
 }

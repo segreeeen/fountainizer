@@ -4,7 +4,6 @@ import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.parser.FountainParserFactory;
 import at.felixb.fountainizer.printer.html.HtmlPrinterFactory;
-import at.felixb.fountainizer.printer.pdf.PdfOptions;
 import at.felixb.fountainizer.printer.pdf.PdfPrinterFactory;
 
 import java.io.IOException;
@@ -55,7 +54,7 @@ final class Converter {
 
     /** The characters of a script, as written in it ("McCLANE"), sorted by name. */
     static List<String> characters(Path script) throws IOException {
-        ParserResult result = FountainParserFactory.create(new PdfOptions()).parse(read(script));
+        ParserResult result = FountainParserFactory.create(GuiSettings.defaults().toOptions()).parse(read(script));
         return result.metaData().getCharacters().stream().map(CharacterInfo::getDisplayName).toList();
     }
 
@@ -66,19 +65,19 @@ final class Converter {
         String text = read(script);
 
         long start = System.nanoTime();
-        ParserResult result = FountainParserFactory.create(settings.toPdfOptions()).parse(text);
+        ParserResult result = FountainParserFactory.create(settings.toOptions()).parse(text);
         Duration parseTime = Duration.ofNanos(System.nanoTime() - start);
 
         start = System.nanoTime();
         List<Path> written = new ArrayList<>();
         if (settings.pdf()) {
             Path pdf = pdfFile(base);
-            PdfPrinterFactory.createFilePrinter(settings.toPdfOptions()).printToFile(result, pdf.toString());
+            PdfPrinterFactory.createFilePrinter(settings.toOptions()).printToFile(result, pdf.toString());
             written.add(pdf);
         }
         if (settings.html()) {
             Path html = htmlFile(base);
-            HtmlPrinterFactory.createFilePrinter(settings.toHtmlOptions()).printToFile(result, html.toString());
+            HtmlPrinterFactory.createFilePrinter(settings.toOptions()).printToFile(result, html.toString());
             written.add(html);
         }
         Duration printTime = Duration.ofNanos(System.nanoTime() - start);

@@ -1,6 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
 import at.felixb.fountainizer.core.api.types.Rgb;
+import at.felixb.fountainizer.ui.editorui.common.Colour;
 
 import java.util.Collection;
 import java.util.List;
@@ -12,8 +13,9 @@ import java.util.List;
 public final class MarkColours {
 
     /** Yellow, green, blue, pink, orange, violet, turquoise, light grey: in the order characters get them. */
-    public static final List<Rgb> PALETTE = List.of(Rgb.of("#fff59d"), Rgb.of("#c5e1a5"), Rgb.of("#b3e5fc"),
-            Rgb.of("#f8bbd0"), Rgb.of("#ffcc80"), Rgb.of("#d1c4e9"), Rgb.of("#b2dfdb"), Rgb.of("#e0e0e0"));
+    public static final List<Rgb> PALETTE = List.of(Colour.of("#fff59d"), Colour.of("#c5e1a5"), Colour.of("#b3e5fc"),
+            Colour.of("#f8bbd0"), Colour.of("#ffcc80"), Colour.of("#d1c4e9"), Colour.of("#b2dfdb"),
+                    Colour.of("#e0e0e0"));
 
     private MarkColours() {
     }

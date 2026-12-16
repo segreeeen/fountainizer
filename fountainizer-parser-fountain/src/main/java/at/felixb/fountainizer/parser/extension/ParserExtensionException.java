@@ -1,4 +1,4 @@
-package at.felixb.fountainizer.core.api.parser.extension;
+package at.felixb.fountainizer.parser.extension;
 
 /**
  * An extension failed while parsing: one of its rules threw, or gave a marker longer than the line. It tells which

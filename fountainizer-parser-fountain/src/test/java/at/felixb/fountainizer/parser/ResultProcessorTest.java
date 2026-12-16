@@ -6,11 +6,13 @@ import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
-import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.core.api.parser.extension.ResultProcessor;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionException;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -25,14 +27,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Extensions that work on the finished result, with a radio play. */
 class ResultProcessorTest {
 
-    private static final CustomLineType SOUND = CustomLineType.builder("radio.sound", "Sound").uppercase().build();
+    private static final CustomLineType SOUND = CustomLineTypeBuilder.lineType("radio.sound", "Sound").uppercase()
+            .build();
 
     private static ParserExtension radio(ResultProcessor processor) {
-        return ParserExtension.builder("radio").lineType(SOUND).resultProcessor(processor).build();
+        return ParserExtensionBuilder.extension("radio").lineType(SOUND).resultProcessor(processor).build();
     }
 
     private static ParserResult parse(String text, ParserExtension... extensions) {
-        return FountainParserFactory.create(new Options() {}, List.of(extensions)).parse(text);
+        return FountainParserFactory.create(new TestOptions(), List.of(extensions)).parse(text);
     }
 
     /** The lines of the body, in order. */
@@ -49,7 +52,7 @@ class ResultProcessorTest {
         // every line of action that starts with "SOUND:" is a sound, but found afterwards
         ParserResult r = parse("Anna waits.\n\nSOUND: a door creaks", radio((result, editor) -> lines(result).stream()
                 .filter(line -> line.getLineType() == LineType.ACTION && line.getText().startsWith("SOUND:"))
-                .forEach(line -> editor.retype(line, Match.of(SOUND, 6)))));
+                .forEach(line -> editor.retype(line, SOUND, 6))));
         Line sound = r.content().get(2);
         assertEquals(LineType.CUSTOM, sound.getLineType());
         assertEquals(Optional.of(SOUND), sound.getCustomType());
@@ -60,9 +63,9 @@ class ResultProcessorTest {
 
     @Test
     void aLineOfATypeOfAnExtensionBecomesActionAgainAsItWasWritten() {
-        ParserExtension radio = ParserExtension.builder("radio").lineType(SOUND)
+        ParserExtension radio = ParserExtensionBuilder.extension("radio").lineType(SOUND)
                 .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("SOUND:")
-                        ? Optional.of(Match.of(SOUND, 6)) : Optional.empty())
+                        ? Optional.of(line.match(SOUND, 6)) : Optional.empty())
                 .resultProcessor((result, editor) -> editor.retypeAsAction(result.content().get(0)))
                 .build();
         ParserResult r = parse("SOUND: a door creaks", radio);
@@ -101,9 +104,9 @@ class ResultProcessorTest {
     @Test
     void processorsRunInTheOrderOfTheIdsOfTheirExtensions() {
         List<String> ran = new ArrayList<>();
-        ParserExtension second = ParserExtension.builder("b").resultProcessor((result, editor) -> ran.add("b"))
+        ParserExtension second = ParserExtensionBuilder.extension("b").resultProcessor((result, editor) -> ran.add("b"))
                 .build();
-        ParserExtension first = ParserExtension.builder("a").resultProcessor((result, editor) -> ran.add("a"))
+        ParserExtension first = ParserExtensionBuilder.extension("a").resultProcessor((result, editor) -> ran.add("a"))
                 .resultProcessor((result, editor) -> ran.add("a2")).build();
         parse("Anna waits.", second, first);
         assertEquals(List.of("a", "a2", "b"), ran);
@@ -112,15 +115,15 @@ class ResultProcessorTest {
     @Test
     void whatWouldBreakTheResultIsRefusedNamingTheExtension() {
         String script = "INT. HOUSE - DAY\n\nANNA\nHello.\n\nAnna waits.";
-        CustomLineType foreign = CustomLineType.builder("other.sound", "Sound").build();
+        CustomLineType foreign = CustomLineTypeBuilder.lineType("other.sound", "Sound").build();
         List<ResultProcessor> refused = List.of(
-                (result, editor) -> editor.retype(result.content().get(2), Match.of(SOUND)), // a character
-                (result, editor) -> editor.retype(result.content().get(5), Match.of(foreign)), // not its type
+                (result, editor) -> editor.retype(result.content().get(2), SOUND, 0), // a character
+                (result, editor) -> editor.retype(result.content().get(5), foreign, 0), // not its type
                 (result, editor) -> editor.retypeAsAction(result.content().get(5)), // already action
                 (result, editor) -> editor.setText(result.content().get(2), "BERT"), // a character
                 (result, editor) -> editor.setText(result.content().get(0), "EXT. GARDEN"), // a scene heading
                 (result, editor) -> editor.putExtra("minutes", 3), // without the id of the extension
-                (result, editor) -> editor.retype(parse("Other.").content().get(0), Match.of(SOUND)), // other result
+                (result, editor) -> editor.retype(parse("Other.").content().get(0), SOUND, 0), // other result
                 (result, editor) -> {
                     throw new IllegalStateException("oops");
                 });

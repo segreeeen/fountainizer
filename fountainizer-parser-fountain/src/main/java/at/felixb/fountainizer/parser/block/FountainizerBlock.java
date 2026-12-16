@@ -1,4 +1,6 @@
-package at.felixb.fountainizer.core.api.types;
+package at.felixb.fountainizer.parser.block;
+
+import at.felixb.fountainizer.core.api.types.CharacterDetails;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,7 +69,7 @@ public final class FountainizerBlock {
      * @param entries the entries before the characters, by their key as written, in the order of the block
      * @param details by the name of the character, upper case, in the order of the block
      */
-    public record Split(String script, Map<String, String> entries, Map<String, CharacterDetails> details) {
+    public record Split(String script, Map<String, String> entries, Map<String, CharacterNotes> details) {
     }
 
     /**
@@ -98,7 +100,8 @@ public final class FountainizerBlock {
      * {@code script} with the block of {@code entries} and {@code details} at its end; as it is if there are no
      * entries and no details (or only empty ones). Entries with an empty value are left out.
      */
-    public static String join(String script, Map<String, String> entries, Collection<CharacterDetails> details) {
+    public static String join(String script, Map<String, String> entries,
+            Collection<? extends CharacterDetails> details) {
         String block = write(entries, details);
         if (block.isEmpty()) {
             return script;
@@ -136,8 +139,8 @@ public final class FountainizerBlock {
     }
 
     /** The entries of a block's content (what is between the header line and its end). */
-    static Map<String, CharacterDetails> read(String content) {
-        Map<String, CharacterDetails> details = new LinkedHashMap<>();
+    static Map<String, CharacterNotes> read(String content) {
+        Map<String, CharacterNotes> details = new LinkedHashMap<>();
         List<String> lines = content.lines().toList();
         int i = 0;
         while (i < lines.size()) {
@@ -183,7 +186,7 @@ public final class FountainizerBlock {
                     default -> other.add(entry);
                 }
             }
-            details.put(key(name), new CharacterDetails(name, gender, traits, background, notTypoOf, other));
+            details.put(key(name), new CharacterNotes(name, gender, traits, background, notTypoOf, other));
         }
         return details;
     }
@@ -196,7 +199,7 @@ public final class FountainizerBlock {
      * The block of {@code entries} and {@code details}, ending with a line break; empty if there are no entries with
      * a value and all details are empty.
      */
-    public static String write(Map<String, String> entries, Collection<CharacterDetails> details) {
+    public static String write(Map<String, String> entries, Collection<? extends CharacterDetails> details) {
         StringBuilder head = new StringBuilder();
         entries.forEach((key, value) -> appendValue(head, key, value, false));
         String characters = writeCharacters(details);
@@ -214,9 +217,10 @@ public final class FountainizerBlock {
     }
 
     /** The characters with their details, each after an empty line; empty if all are empty. */
-    private static String writeCharacters(Collection<CharacterDetails> details) {
+    private static String writeCharacters(Collection<? extends CharacterDetails> details) {
         StringBuilder block = new StringBuilder();
-        for (CharacterDetails character : details) {
+        for (CharacterDetails written : details) {
+            CharacterNotes character = CharacterNotes.of(written);
             if (character.isEmpty()) {
                 continue;
             }

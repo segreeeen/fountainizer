@@ -1,13 +1,13 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
-import java.util.EnumMap;
-import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,10 +18,13 @@ import java.util.Set;
  *
  * @param pages    the pages
  * @param takes    the takes, beside the names over the dialogues
- * @param numbered the other kinds of lines: of {@code LineNumbers#COUNTED}
+ * @param numbered the other kinds of lines: of {@link #COUNTED}
  */
 record Numbering(boolean pages, boolean takes, Set<LineType> numbered) {
 
+    /** The kinds of lines that can be numbered besides takes and pages. */
+    static final Set<LineType> COUNTED = Set.of(LineType.HEADING, LineType.ACTION, LineType.TRANSITION,
+            LineType.CENTERED, LineType.LYRICS);
     /** The kinds of lines, in the order they are offered; {@link LineType#CHARACTER} for the takes. */
     static final Map<LineType, MessageKey> KINDS = kinds();
     /** How the names of characters can be set, with their labels, in this order. */

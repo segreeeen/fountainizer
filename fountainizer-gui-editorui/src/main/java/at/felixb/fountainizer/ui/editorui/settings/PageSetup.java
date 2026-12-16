@@ -3,8 +3,8 @@ package at.felixb.fountainizer.ui.editorui.settings;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.LineType;
-import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
+import at.felixb.fountainizer.ui.editorui.common.Colour;
 import at.felixb.fountainizer.ui.editorui.settings.SettingsFile;
 
 import java.io.IOException;
@@ -42,7 +42,7 @@ import java.util.TreeSet;
  * @param template the template the values are from; null if the user changed them (own values)
  * @param layout   the layout used for preview, export and the editor
  */
-public record PageSetup(PageLayout.Template template, PageLayout layout) {
+public record PageSetup(ScriptPageLayout.Template template, ScriptPageLayout layout) {
 
     static final float POINTS_PER_MM = 72 / 25.4F;
 
@@ -63,25 +63,25 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
 
     /** Fountainizer on US Letter: what Fountainizer has always printed. */
     public static PageSetup defaults() {
-        return of(PageLayout.Template.FOUNTAINIZER, PageLayout.Paper.LETTER);
+        return of(ScriptPageLayout.Template.FOUNTAINIZER, ScriptPageLayout.Paper.LETTER);
     }
 
-    static PageSetup of(PageLayout.Template template, PageLayout.Paper paper) {
-        return new PageSetup(template, PageLayout.of(template, paper));
+    static PageSetup of(ScriptPageLayout.Template template, ScriptPageLayout.Paper paper) {
+        return new PageSetup(template, ScriptPageLayout.of(template, paper));
     }
 
     /**
      * On other paper: a template is laid out for it anew, own values stay. The spacings of types of parser
      * extensions stay in both cases.
      */
-    PageSetup withPaper(PageLayout.Paper paper) {
+    PageSetup withPaper(ScriptPageLayout.Paper paper) {
         return template == null ? new PageSetup(null, layout.withPaper(paper))
                 : of(template, paper).withCustomSpacings(layout.customSpacings())
                 .withHeaderFooter(layout.headerFooter());
     }
 
     /** The values of {@code newTemplate} on the same paper; the spacings of types of parser extensions stay. */
-    PageSetup withTemplate(PageLayout.Template newTemplate) {
+    PageSetup withTemplate(ScriptPageLayout.Template newTemplate) {
         return of(newTemplate, layout.paper()).withCustomSpacings(layout.customSpacings())
                 .withHeaderFooter(layout.headerFooter());
     }
@@ -90,7 +90,7 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
      * The same setup with {@code bars} as header and footer; the template stays, header and footer do not make the
      * values own ones.
      */
-    PageSetup withHeaderFooter(PageLayout.HeaderFooter bars) {
+    PageSetup withHeaderFooter(ScriptPageLayout.HeaderFooter bars) {
         return new PageSetup(template, layout.withHeaderFooter(bars));
     }
 
@@ -98,8 +98,8 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
      * The same setup with {@code spacing} for the type of a parser extension with the id {@code typeId}; null takes
      * the user's spacing of the type away, so its default counts again. The template stays.
      */
-    PageSetup withCustomSpacing(String typeId, PageLayout.Spacing spacing) {
-        Map<String, PageLayout.Spacing> changed = new TreeMap<>(layout.customSpacings());
+    PageSetup withCustomSpacing(String typeId, ScriptPageLayout.Spacing spacing) {
+        Map<String, ScriptPageLayout.Spacing> changed = new TreeMap<>(layout.customSpacings());
         if (spacing == null) {
             changed.remove(typeId);
         } else {
@@ -108,8 +108,8 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
         return withCustomSpacings(changed);
     }
 
-    private PageSetup withCustomSpacings(Map<String, PageLayout.Spacing> customSpacings) {
-        return new PageSetup(template, new PageLayout(layout.paper(), layout.margins(), layout.spacings(),
+    private PageSetup withCustomSpacings(Map<String, ScriptPageLayout.Spacing> customSpacings) {
+        return new PageSetup(template, new ScriptPageLayout(layout.paper(), layout.margins(), layout.spacings(),
                 customSpacings, layout.numberPlaces(), layout.headerFooter()));
     }
 
@@ -133,77 +133,81 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
 
     /**
      * Header and footer in {@code properties}; a missing or unreadable value is that of
-     * {@link PageLayout.HeaderFooter#NONE}.
+     * {@link ScriptPageLayout.HeaderFooter#NONE}.
      */
-    private static PageLayout.HeaderFooter headerFooter(Properties properties) {
-        PageLayout.HeaderFooter none = PageLayout.HeaderFooter.NONE;
+    private static ScriptPageLayout.HeaderFooter headerFooter(Properties properties) {
+        ScriptPageLayout.HeaderFooter none = ScriptPageLayout.HeaderFooter.NONE;
         boolean printed = Boolean.parseBoolean(properties.getProperty(HEADER_FOOTER, "false").strip());
         Rgb background = none.background();
         String colour = properties.getProperty(HEADER_FOOTER + ".background", "").strip();
         if (!colour.isEmpty() && !colour.equalsIgnoreCase(NONE)) {
             try {
-                background = Rgb.of(colour);
+                background = Colour.of(colour);
             } catch (IllegalArgumentException e) {
                 LOG.log(System.Logger.Level.WARNING, "Not a colour of header and footer: " + colour);
             }
         }
-        return new PageLayout.HeaderFooter(printed, pointValue(properties, "headerFooter.lineAbove", none.lineAbove()),
+        return new ScriptPageLayout.HeaderFooter(printed,
+                pointValue(properties, "headerFooter.lineAbove", none.lineAbove()),
                 pointValue(properties, "headerFooter.lineBelow", none.lineBelow()), background, fields(properties));
     }
 
     /** What the places of header and footer hold; the standard if the file names none of the places. */
-    private static Map<PageLayout.HeaderFooter.Place, PageLayout.HeaderFooter.Field> fields(Properties properties) {
-        Map<PageLayout.HeaderFooter.Place, PageLayout.HeaderFooter.Field> fields =
-                new EnumMap<>(PageLayout.HeaderFooter.Place.class);
+    private static Map<ScriptPageLayout.HeaderFooter.Place, ScriptPageLayout.HeaderFooter.Field> fields(
+            Properties properties) {
+        Map<ScriptPageLayout.HeaderFooter.Place, ScriptPageLayout.HeaderFooter.Field> fields =
+                new EnumMap<>(ScriptPageLayout.HeaderFooter.Place.class);
         boolean named = false;
-        for (PageLayout.HeaderFooter.Place place : PageLayout.HeaderFooter.Place.values()) {
+        for (ScriptPageLayout.HeaderFooter.Place place : ScriptPageLayout.HeaderFooter.Place.values()) {
             String value = properties.getProperty(placeKey(place));
             if (value == null) {
                 continue;
             }
             named = true;
             if (!value.strip().equalsIgnoreCase(NONE)) {
-                PageLayout.HeaderFooter.Field field = choice(value, PageLayout.HeaderFooter.Field.class, null);
+                ScriptPageLayout.HeaderFooter.Field field = choice(value, ScriptPageLayout.HeaderFooter.Field.class,
+                        null);
                 if (field != null) {
                     fields.put(place, field);
                 }
             }
         }
-        return named ? fields : PageLayout.HeaderFooter.NONE.fields();
+        return named ? fields : ScriptPageLayout.HeaderFooter.NONE.fields();
     }
 
     /** {@code HEADER_LEFT} is {@code page.header.left}, {@code FOOTER_CENTER} is {@code page.footer.center}. */
-    private static String placeKey(PageLayout.HeaderFooter.Place place) {
+    private static String placeKey(ScriptPageLayout.HeaderFooter.Place place) {
         return PREFIX + place.name().toLowerCase(Locale.ROOT).replace('_', '.');
     }
 
     private static PageSetup withoutCustomTypes(Properties properties) {
-        PageLayout.Paper paper = choice(properties.getProperty(PAPER), PageLayout.Paper.class,
-                PageLayout.Paper.LETTER);
+        ScriptPageLayout.Paper paper = choice(properties.getProperty(PAPER), ScriptPageLayout.Paper.class,
+                ScriptPageLayout.Paper.LETTER);
         String templateName = properties.getProperty(TEMPLATE, "").strip();
         if (!templateName.equalsIgnoreCase(CUSTOM)) {
-            return of(choice(templateName, PageLayout.Template.class, PageLayout.Template.FOUNTAINIZER), paper);
+            return of(choice(templateName, ScriptPageLayout.Template.class, ScriptPageLayout.Template.FOUNTAINIZER),
+                    paper);
         }
         // own values: on top of the standard, so a missing one is not 0
-        PageLayout layout = PageLayout.of(PageLayout.Template.FOUNTAINIZER, paper);
-        PageLayout.Margins m = layout.margins();
-        layout = layout.withMargins(new PageLayout.Margins(
+        ScriptPageLayout layout = ScriptPageLayout.of(ScriptPageLayout.Template.FOUNTAINIZER, paper);
+        ScriptPageLayout.Margins m = layout.margins();
+        layout = layout.withMargins(new ScriptPageLayout.Margins(
                 points(properties, "margin.top", m.top()), points(properties, "margin.right", m.right()),
                 points(properties, "margin.bottom", m.bottom()), points(properties, "margin.left", m.left())));
-        for (LineType type : PageLayout.ELEMENTS) { // each step builds on the layout before
+        for (LineType type : ScriptPageLayout.ELEMENTS) { // each step builds on the layout before
             String key = name(type) + ".";
-            PageLayout.Spacing s = layout.spacing(type);
-            layout = layout.withSpacing(type, new PageLayout.Spacing(
+            ScriptPageLayout.Spacing s = layout.spacing(type);
+            layout = layout.withSpacing(type, new ScriptPageLayout.Spacing(
                     points(properties, key + "left", s.left()), points(properties, key + "right", s.right()),
                     points(properties, key + "before", s.before()), points(properties, key + "after", s.after()),
-                    choice(properties.getProperty(PREFIX + key + "align"), PageLayout.Alignment.class,
+                    choice(properties.getProperty(PREFIX + key + "align"), ScriptPageLayout.Alignment.class,
                             s.alignment())));
         }
-        for (LineType type : PageLayout.NUMBERED) { // each step builds on the layout before
+        for (LineType type : ScriptPageLayout.NUMBERED) { // each step builds on the layout before
             String key = name(type) + ".";
-            PageLayout.NumberPlace place = layout.numberPlace(type);
-            layout = layout.withNumberPlace(type, new PageLayout.NumberPlace(
-                    choice(properties.getProperty(PREFIX + key + "number"), PageLayout.NumberSide.class,
+            ScriptPageLayout.NumberPlace place = layout.numberPlace(type);
+            layout = layout.withNumberPlace(type, new ScriptPageLayout.NumberPlace(
+                    choice(properties.getProperty(PREFIX + key + "number"), ScriptPageLayout.NumberSide.class,
                             place.side()),
                     points(properties, key + "numberGap", place.gap())));
         }
@@ -214,7 +218,8 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
      * The spacings of types of parser extensions in {@code properties}, by the ids of the types. A value that is
      * missing or unreadable is that of {@code fallback}, the spacing of action.
      */
-    private static Map<String, PageLayout.Spacing> customSpacings(Properties properties, PageLayout.Spacing fallback) {
+    private static Map<String, ScriptPageLayout.Spacing> customSpacings(Properties properties,
+            ScriptPageLayout.Spacing fallback) {
         Set<String> typeIds = new TreeSet<>();
         for (String key : properties.stringPropertyNames()) {
             if (!key.startsWith(CUSTOM_PREFIX)) {
@@ -227,15 +232,15 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
                 }
             }
         }
-        Map<String, PageLayout.Spacing> spacings = new TreeMap<>();
+        Map<String, ScriptPageLayout.Spacing> spacings = new TreeMap<>();
         for (String typeId : typeIds) {
             String key = "custom." + typeId + ".";
-            spacings.put(typeId, new PageLayout.Spacing(
+            spacings.put(typeId, new ScriptPageLayout.Spacing(
                     points(properties, key + "left", fallback.left()),
                     points(properties, key + "right", fallback.right()),
                     points(properties, key + "before", fallback.before()),
                     points(properties, key + "after", fallback.after()),
-                    choice(properties.getProperty(PREFIX + key + "align"), PageLayout.Alignment.class,
+                    choice(properties.getProperty(PREFIX + key + "align"), ScriptPageLayout.Alignment.class,
                             fallback.alignment())));
         }
         return spacings;
@@ -253,33 +258,33 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
         Map<String, String> entries = new LinkedHashMap<>();
         entries.put(PAPER, layout.paper().name().toLowerCase(Locale.ROOT));
         entries.put(TEMPLATE, template == null ? CUSTOM : template.name().toLowerCase(Locale.ROOT));
-        PageLayout.Margins m = layout.margins();
+        ScriptPageLayout.Margins m = layout.margins();
         entries.put(PREFIX + "margin.top", mm(m.top()));
         entries.put(PREFIX + "margin.right", mm(m.right()));
         entries.put(PREFIX + "margin.bottom", mm(m.bottom()));
         entries.put(PREFIX + "margin.left", mm(m.left()));
-        PageLayout.ELEMENTS.forEach(type -> {
+        ScriptPageLayout.ELEMENTS.forEach(type -> {
             String key = PREFIX + name(type) + ".";
-            PageLayout.Spacing s = layout.spacing(type);
+            ScriptPageLayout.Spacing s = layout.spacing(type);
             entries.put(key + "left", mm(s.left()));
             entries.put(key + "right", mm(s.right()));
             entries.put(key + "before", mm(s.before()));
             entries.put(key + "after", mm(s.after()));
             entries.put(key + "align", s.alignment().name().toLowerCase(Locale.ROOT));
         });
-        PageLayout.NUMBERED.forEach(type -> {
+        ScriptPageLayout.NUMBERED.forEach(type -> {
             String key = PREFIX + name(type) + ".";
-            PageLayout.NumberPlace place = layout.numberPlace(type);
+            ScriptPageLayout.NumberPlace place = layout.numberPlace(type);
             entries.put(key + "number", place.side().name().toLowerCase(Locale.ROOT));
             entries.put(key + "numberGap", mm(place.gap()));
         });
-        PageLayout.HeaderFooter bars = layout.headerFooter();
+        ScriptPageLayout.HeaderFooter bars = layout.headerFooter();
         entries.put(HEADER_FOOTER, Boolean.toString(bars.printed()));
         entries.put(HEADER_FOOTER + ".lineAbove", String.format(Locale.ROOT, "%.2f", bars.lineAbove()));
         entries.put(HEADER_FOOTER + ".lineBelow", String.format(Locale.ROOT, "%.2f", bars.lineBelow()));
-        entries.put(HEADER_FOOTER + ".background", bars.background() == null ? NONE : bars.background().hex());
-        for (PageLayout.HeaderFooter.Place place : PageLayout.HeaderFooter.Place.values()) {
-            PageLayout.HeaderFooter.Field field = bars.fields().get(place);
+        entries.put(HEADER_FOOTER + ".background", bars.background() == null ? NONE : Colour.hex(bars.background()));
+        for (ScriptPageLayout.HeaderFooter.Place place : ScriptPageLayout.HeaderFooter.Place.values()) {
+            ScriptPageLayout.HeaderFooter.Field field = bars.fields().get(place);
             entries.put(placeKey(place), field == null ? NONE : field.name().toLowerCase(Locale.ROOT));
         }
         layout.customSpacings().forEach((typeId, s) -> {
@@ -294,15 +299,16 @@ public record PageSetup(PageLayout.Template template, PageLayout layout) {
     }
 
     /**
-     * The spacing of the lines of {@code type} in the print, the same as {@link PageLayout#spacing(Line)} gives for
+     * The spacing of the lines of {@code type} in the print, the same as {@link ScriptPageLayout#spacing(Line)} gives
+     * for
      * them: the spacing the layout has for the type, else the default of the type, else the spacing of action.
      */
-    public static PageLayout.Spacing spacing(PageLayout layout, CustomLineType type) {
-        PageLayout.Spacing changed = layout.customSpacings().get(type.id());
+    public static ScriptPageLayout.Spacing spacing(ScriptPageLayout layout, CustomLineType type) {
+        ScriptPageLayout.Spacing changed = layout.customSpacings().get(type.id());
         if (changed != null) {
             return changed;
         }
-        return type.spacing().orElseGet(() -> layout.spacing(LineType.ACTION));
+        return type.spacing().map(ScriptPageLayout.Spacing::of).orElseGet(() -> layout.spacing(LineType.ACTION));
     }
 
     /** {@code HEADING} is {@code heading}; in keys and messages. */

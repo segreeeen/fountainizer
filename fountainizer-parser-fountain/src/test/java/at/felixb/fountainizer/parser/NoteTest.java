@@ -4,6 +4,7 @@ import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.Note;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -15,11 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class NoteTest {
 
     private static Content parse(String text) {
-        return FountainParserFactory.create(new Options() {}).parse(text).content();
+        return FountainParserFactory.create(new TestOptions()).parse(text).content();
     }
 
     private static List<? extends Note> notes(String text) {
-        return FountainParserFactory.create(new Options() {}).parse(text).metaData().getNotes();
+        return FountainParserFactory.create(new TestOptions()).parse(text).metaData().getNotes();
     }
 
     /** Text, line, column, end line, end column. */

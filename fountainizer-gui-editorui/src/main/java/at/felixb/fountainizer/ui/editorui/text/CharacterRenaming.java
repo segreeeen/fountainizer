@@ -1,7 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 
 import java.util.ArrayList;

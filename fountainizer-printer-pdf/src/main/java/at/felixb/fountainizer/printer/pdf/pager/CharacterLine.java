@@ -1,4 +1,4 @@
-package at.felixb.fountainizer.core.api.types;
+package at.felixb.fountainizer.printer.pdf.pager;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -7,11 +7,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import at.felixb.fountainizer.core.api.types.Rgb;
+
 /**
  * The names in the line over a dialogue: {@code "ROBERT (V.O.)"} names ROBERT, {@code "ALICE + BOB"} names ALICE and
  * BOB. Names are compared without their extension and case.
  */
-public final class CharacterLine {
+final class CharacterLine {
 
     /**
      * A name in the line.
@@ -20,14 +22,14 @@ public final class CharacterLine {
      * @param start where it begins in the line, with its extension
      * @param end   where it ends in the line, after its extension
      */
-    public record Speaker(String name, int start, int end) {
+    record Speaker(String name, int start, int end) {
     }
 
     private CharacterLine() {
     }
 
     /** The names in {@code line}, in their order; none for null. Empty pieces between two {@code +} are left out. */
-    public static List<Speaker> speakers(String line) {
+    static List<Speaker> speakers(String line) {
         List<Speaker> speakers = new ArrayList<>();
         if (line == null) {
             return speakers;
@@ -62,14 +64,14 @@ public final class CharacterLine {
      * {@code colours} by their names as {@link #colourOf} looks them up: once for a whole script, not for every line.
      * Of two names that differ only in case, the first counts.
      */
-    public static Map<String, Rgb> byName(Map<String, Rgb> colours) {
+    static Map<String, Rgb> byName(Map<String, Rgb> colours) {
         Map<String, Rgb> byName = new HashMap<>();
         colours.forEach((name, colour) -> byName.putIfAbsent(key(name), colour));
         return byName;
     }
 
     /** The colour of {@code name} in colours made by {@link #byName}, compared without case. */
-    public static Optional<Rgb> colourOf(String name, Map<String, Rgb> byName) {
+    static Optional<Rgb> colourOf(String name, Map<String, Rgb> byName) {
         return Optional.ofNullable(byName.get(key(name)));
     }
 

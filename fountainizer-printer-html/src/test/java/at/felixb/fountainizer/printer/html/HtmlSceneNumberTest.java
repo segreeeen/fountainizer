@@ -2,8 +2,10 @@ package at.felixb.fountainizer.printer.html;
 
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.StylizedText;
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HtmlSceneNumberTest {
 
     record Heading(String text, String number) implements Line {
+        @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return LineType.HEADING; }
         @Override public HeadingType getHeadingType() { return HeadingType.INT; }
         @Override public int getLineNr() { return 0; }
@@ -29,6 +32,8 @@ class HtmlSceneNumberTest {
         @Override public boolean hasPrev() { return false; }
         @Override public StylizedText getRichString() { return StubText.plain(text); }
         @Override public Optional<String> getSceneNumber() { return Optional.ofNullable(number); }
+        /** The parser counts a heading without a number of its own as scene 1 here. */
+        @Override public Optional<String> getNumber() { return Optional.of(number == null ? "1" : number); }
     }
 
     private static String print(Line line) {
@@ -36,7 +41,7 @@ class HtmlSceneNumberTest {
     }
 
     private static String print(Line line, java.util.Set<LineType> numbered) {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setNumbered(numbered);
         return new HtmlPrinter(options).printToString(
                 new HtmlLineNrTest.StubResult(new HtmlDualDialogueTest.DualContent(List.of(line))));
@@ -56,7 +61,7 @@ class HtmlSceneNumberTest {
     }
 
     @Test
-    void numberedScenesWithoutTheirOwnNumberAreCounted() {
+    void numberedScenesShowTheCountedNumber() {
         String html = print(new Heading("INT. HOUSE - DAY", null), java.util.Set.of(LineType.HEADING));
         assertTrue(html.contains("\">1</span>"), html);
     }

@@ -1,8 +1,8 @@
 package at.felixb.fountainizer.ui.editorui.preview;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.printer.html.HtmlOptions;
 import at.felixb.fountainizer.printer.html.HtmlPrinterFactory;
+import at.felixb.fountainizer.ui.editorui.print.PrintOptions;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 
 import java.io.IOException;
@@ -26,7 +26,7 @@ public final class PreviewDocument {
     }
 
     /** Options for parsing a script without options of its own: the defaults, with the page layout of the settings. */
-    public static HtmlOptions previewOptions() {
+    public static PrintOptions previewOptions() {
         return previewOptions(ScriptOptions.DEFAULTS);
     }
 
@@ -34,8 +34,8 @@ public final class PreviewDocument {
      * Options for parsing and printing the preview of a script with these options. The preview marks no characters:
      * which ones a file marks is decided only by the export, one script or one for each character.
      */
-    public static HtmlOptions previewOptions(ScriptOptions scriptOptions) {
-        return scriptOptions.withoutMarks().applyTo(new HtmlOptions(false));
+    public static PrintOptions previewOptions(ScriptOptions scriptOptions) {
+        return scriptOptions.withoutMarks().toOptions();
     }
 
     /**
@@ -43,8 +43,7 @@ public final class PreviewDocument {
      * name in the header of the pages where the script has no title, null for none.
      */
     public static String html(ParserResult script, ScriptOptions scriptOptions, String scriptName) {
-        HtmlOptions options = previewOptions(scriptOptions);
-        options.setScriptName(scriptName);
+        PrintOptions options = previewOptions(scriptOptions).withScriptName(scriptName);
         String printed = HtmlPrinterFactory.createStringPrinter(options).printToString(script);
         String additions = "<style>" + PREVIEW_STYLE + "</style><script>" + PREVIEW_SCRIPT + "</script>";
         int bodyEnd = printed.lastIndexOf(BODY_END);

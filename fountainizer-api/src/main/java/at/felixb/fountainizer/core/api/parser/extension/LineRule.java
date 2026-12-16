@@ -3,8 +3,8 @@ package at.felixb.fountainizer.core.api.parser.extension;
 import java.util.Optional;
 
 /**
- * Tells whether a line is of a type of an extension. Where it is asked is given when it is
- * added to the extension ({@link ParserExtension.Builder#lineRule}): before the built-in types, or only for lines that
+ * Tells whether a line is of a type of an extension. Where it is asked is given with it
+ * ({@link ParserExtension.Rule#place()}): before the built-in types, or only for lines that
  * would else be action. The first rule that matches wins, in the order of the extensions' ids.
  * <p>
  * A rule sees only the line and its neighbors, and must give the same answer for the same text: the parser runs it in
@@ -21,6 +21,9 @@ public interface LineRule {
         INSTEAD_OF_ACTION
     }
 
-    /** The type of {@code line} and the length of its marker, or nothing if it is not one of the extension's. */
+    /**
+     * The type of {@code line} and the length of its marker, made with {@link LineContext#match}, or nothing if it is
+     * not one of the extension's.
+     */
     Optional<Match> test(LineContext line);
 }

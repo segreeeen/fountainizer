@@ -1,14 +1,11 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
-import at.felixb.fountainizer.ui.editorui.text.PlaceholderName;
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.printer.html.HtmlOptions;
 import at.felixb.fountainizer.printer.html.HtmlPrinterFactory;
-import at.felixb.fountainizer.printer.pdf.PdfOptions;
 import at.felixb.fountainizer.printer.pdf.PdfPrinterFactory;
 import at.felixb.fountainizer.ui.editorui.print.ExportSettings;
 import at.felixb.fountainizer.ui.editorui.script.Parsers;
+import at.felixb.fountainizer.ui.editorui.text.PlaceholderName;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -133,7 +130,7 @@ public final class Exporter {
         if (!sameFiles(outputs).isEmpty()) {
             throw new IllegalArgumentException("Two formats would write " + sameFiles(outputs));
         }
-        ParserResult script = Parsers.create(settings.toPdfOptions()).parse(settings.scriptOptions().printedText(text));
+        ParserResult script = Parsers.create(settings.toOptions()).parse(settings.scriptOptions().printedText(text));
         List<Path> written = new ArrayList<>();
         List<Failure> failures = new ArrayList<>();
         for (Copy copy : copies(base, settings)) {
@@ -149,15 +146,13 @@ public final class Exporter {
         try {
             if (settings.pdf()) {
                 Path file = withExtension(copy.base(), ".pdf");
-                PdfOptions options = settings.toPdfOptions();
-                options.setScriptName(scriptName);
+                PrintOptions options = settings.toOptions().withScriptName(scriptName);
                 PdfPrinterFactory.createFilePrinter(options).printToFile(script, file.toString());
                 written.add(file);
             }
             if (settings.html()) {
                 Path file = withExtension(copy.base(), ".html");
-                HtmlOptions options = settings.toHtmlOptions();
-                options.setScriptName(scriptName);
+                PrintOptions options = settings.toOptions().withScriptName(scriptName);
                 HtmlPrinterFactory.createFilePrinter(options).printToFile(script, file.toString());
                 written.add(file);
             }
@@ -167,8 +162,7 @@ public final class Exporter {
         for (PluginFormat format : formats) {
             Path file = withExtension(copy.base(), "." + format.extension());
             try {
-                Options options = settings.toOptions();
-                options.setScriptName(scriptName);
+                PrintOptions options = settings.toOptions().withScriptName(scriptName);
                 byte[] content = format.writer().write(script, options);
                 writeWhole(file, Objects.requireNonNull(content, "The format gave no content"));
                 written.add(file);

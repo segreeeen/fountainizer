@@ -4,16 +4,17 @@ import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.Note;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.plugin.internal.Scope;
 import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
-import at.felixb.fountainizer.core.api.types.CharacterDetails;
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
-import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.core.api.types.Rgb;
+import at.felixb.fountainizer.parser.block.CharacterNotes;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
+import at.felixb.fountainizer.plugin.internal.Scope;
 import at.felixb.fountainizer.ui.editorui.backup.BackupStore;
 import at.felixb.fountainizer.ui.editorui.common.Icon;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
+import at.felixb.fountainizer.ui.editorui.details.CharacterEdits;
 import at.felixb.fountainizer.ui.editorui.dock.TabDragging;
 import at.felixb.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.felixb.fountainizer.ui.editorui.editor.StatusItem;
@@ -31,15 +32,6 @@ import at.felixb.fountainizer.ui.editorui.text.PlaceholderName;
 import at.felixb.fountainizer.ui.editorui.text.SceneNumbering;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
-import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.scene.Node;
-import javafx.scene.control.Label;
-import javafx.scene.control.Tab;
-import javafx.scene.control.Tooltip;
-import javafx.scene.layout.HBox;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -51,9 +43,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Function;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
 
 /**
  * One open script: its editor in a tab, its preview ({@link ScriptView}), and the file it belongs to.
@@ -90,7 +91,7 @@ public final class ScriptDocument {
      * What is noted about the characters, by {@link FountainizerBlock#key}. It is not in the editor: the block at the
      * end is taken from the text when it comes in and added again when it goes out.
      */
-    private final Map<String, CharacterDetails> characterDetails = new LinkedHashMap<>();
+    private final Map<String, CharacterNotes> characterDetails = new LinkedHashMap<>();
     /**
      * The entries of the block at the end, by their key as written: the options of the script
      * ({@link ScriptOptions#entries()}) and those this version does not know, which are kept. Not in the editor
@@ -98,7 +99,7 @@ public final class ScriptDocument {
      */
     private final Map<String, String> blockEntries = new LinkedHashMap<>();
     /** The details of the characters as a list, new after every change; for those that follow them. */
-    private final ReadOnlyObjectWrapper<List<CharacterDetails>> characterDetailsList =
+    private final ReadOnlyObjectWrapper<List<CharacterNotes>> characterDetailsList =
             new ReadOnlyObjectWrapper<>(List.of());
     /** The options of the script, new after every change; for those that follow them. */
     private final ReadOnlyObjectWrapper<ScriptOptions> optionsValue = new ReadOnlyObjectWrapper<>(ScriptOptions.DEFAULTS);
@@ -221,7 +222,7 @@ public final class ScriptDocument {
     }
 
     /** The details of the characters, in the order of the block; a new list after every change. */
-    public ReadOnlyObjectProperty<List<CharacterDetails>> characterDetailsProperty() {
+    public ReadOnlyObjectProperty<List<CharacterNotes>> characterDetailsProperty() {
         return characterDetailsList.getReadOnlyProperty();
     }
 
@@ -261,13 +262,13 @@ public final class ScriptDocument {
     }
 
     /** What is noted about the character {@code name}; empty details if nothing. */
-    public CharacterDetails characterDetails(String name) {
-        CharacterDetails details = characterDetails.get(FountainizerBlock.key(name));
-        return details != null ? details : CharacterDetails.empty(name);
+    public CharacterNotes characterDetails(String name) {
+        CharacterNotes details = characterDetails.get(FountainizerBlock.key(name));
+        return details != null ? details : CharacterNotes.empty(name);
     }
 
     /** Notes {@code details} for its character; the script counts as changed. */
-    public void noteCharacterDetails(CharacterDetails details) {
+    public void noteCharacterDetails(CharacterNotes details) {
         String key = FountainizerBlock.key(details.name());
         if (details.equals(characterDetails.get(key)) || details.isEmpty() && !characterDetails.containsKey(key)) {
             return;
@@ -284,17 +285,17 @@ public final class ScriptDocument {
      * {@code details} with those of {@code from} moved to {@code to}, merged into those it has (when renaming
      * or merging characters), and {@code from} replaced by {@code to} where a character is noted as not a typo of it.
      */
-    private static Map<String, CharacterDetails> movedDetails(Map<String, CharacterDetails> details, String from,
+    private static Map<String, CharacterNotes> movedDetails(Map<String, CharacterNotes> details, String from,
                                                              String to) {
-        Map<String, CharacterDetails> moved = new LinkedHashMap<>(details);
-        CharacterDetails taken = moved.remove(FountainizerBlock.key(from));
+        Map<String, CharacterNotes> moved = new LinkedHashMap<>(details);
+        CharacterNotes taken = moved.remove(FountainizerBlock.key(from));
         if (taken != null) {
             String key = FountainizerBlock.key(to);
-            CharacterDetails existing = moved.get(key);
-            moved.put(key, existing == null ? taken.withName(to) : existing.mergedWith(taken));
+            CharacterNotes existing = moved.get(key);
+            moved.put(key, existing == null ? taken.withName(to) : CharacterEdits.merged(existing, taken));
         }
-        moved.replaceAll((key, character) -> character.withNotTypoOfRenamed(from, to));
-        moved.values().removeIf(CharacterDetails::isEmpty);
+        moved.replaceAll((key, character) -> CharacterEdits.withNotTypoOfRenamed(character, from, to));
+        moved.values().removeIf(CharacterNotes::isEmpty);
         return moved;
     }
 
@@ -307,12 +308,12 @@ public final class ScriptDocument {
     public void renameCharacters(List<String> names, String to) {
         Set<String> keys = new HashSet<>();
         names.forEach(name -> keys.add(FountainizerBlock.key(name)));
-        Map<String, CharacterDetails> before = new LinkedHashMap<>(characterDetails);
-        Map<String, CharacterDetails> after = before;
+        Map<String, CharacterNotes> before = new LinkedHashMap<>(characterDetails);
+        Map<String, CharacterNotes> after = before;
         for (String name : names) { // each step builds on the details before
             after = movedDetails(after, name, to);
         }
-        Map<String, CharacterDetails> moved = after;
+        Map<String, CharacterNotes> moved = after;
         ScriptOptions optionsBefore = options();
         Map<String, Rgb> marks = new LinkedHashMap<>();
         optionsBefore.marks().forEach((name, colour) ->
@@ -324,7 +325,7 @@ public final class ScriptDocument {
     }
 
     /** Puts these details and options in place of those noted; the script counts as changed if they differ. */
-    private void useDetails(Map<String, CharacterDetails> details, ScriptOptions options) {
+    private void useDetails(Map<String, CharacterNotes> details, ScriptOptions options) {
         if (!details.equals(characterDetails)) {
             characterDetails.clear();
             characterDetails.putAll(details);

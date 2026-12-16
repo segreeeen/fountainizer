@@ -1,7 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.details;
 
-import at.felixb.fountainizer.core.api.types.CharacterDetails;
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
+import at.felixb.fountainizer.parser.block.CharacterNotes;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.common.DialogParts;
 import at.felixb.fountainizer.ui.editorui.common.Icon;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
@@ -14,8 +14,19 @@ import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
 import at.felixb.fountainizer.ui.editorui.text.CharacterTypos;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
+import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -33,7 +44,6 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
-import javafx.event.EventHandler;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
@@ -45,16 +55,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * The view "Figuren" of the script details: the characters of the script in front, as the character
@@ -73,10 +73,10 @@ public final class CharactersView implements DetailsContent {
     /** How many lines the field for the background shows before it scrolls. */
     private static final int BACKGROUND_ROWS = 4;
     private static final List<Gender> GENDERS = List.of(
-            new Gender(CharacterDetails.MALE, MessageKey.CHARACTERS_GENDER_MALE),
-            new Gender(CharacterDetails.FEMALE, MessageKey.CHARACTERS_GENDER_FEMALE),
-            new Gender(CharacterDetails.DIVERSE, MessageKey.CHARACTERS_GENDER_DIVERSE),
-            new Gender(CharacterDetails.UNKNOWN, MessageKey.CHARACTERS_GENDER_UNKNOWN));
+            new Gender(CharacterNotes.MALE, MessageKey.CHARACTERS_GENDER_MALE),
+            new Gender(CharacterNotes.FEMALE, MessageKey.CHARACTERS_GENDER_FEMALE),
+            new Gender(CharacterNotes.DIVERSE, MessageKey.CHARACTERS_GENDER_DIVERSE),
+            new Gender(CharacterNotes.UNKNOWN, MessageKey.CHARACTERS_GENDER_UNKNOWN));
 
     /** A gender to choose: as kept in the script, and its name in the editor. */
     private record Gender(String kept, MessageKey messageKey) {
@@ -420,7 +420,7 @@ public final class CharactersView implements DetailsContent {
 
     /** {@code character} is not a typo of {@code other}: noted with it, the hint goes. */
     private void ignoreTypo(ScriptOutline.Character character, ScriptOutline.Character other) {
-        CharacterDetails details = document.characterDetails(character.name());
+        CharacterNotes details = document.characterDetails(character.name());
         List<String> names = new ArrayList<>(details.notTypoOf());
         names.add(other.name());
         document.noteCharacterDetails(details.withNotTypoOf(names));
@@ -666,11 +666,11 @@ public final class CharactersView implements DetailsContent {
             return label;
         }
 
-        private CharacterDetails details() {
+        private CharacterNotes details() {
             return document.characterDetails(character.name());
         }
 
-        private void note(CharacterDetails details) {
+        private void note(CharacterNotes details) {
             if (document != null && character != null) {
                 document.noteCharacterDetails(details);
             }
@@ -711,7 +711,7 @@ public final class CharactersView implements DetailsContent {
             boolean opened = document != null && open.isOpen(key);
             if (opened) {
                 // a field being typed in keeps what is typed, as long as it is the same character
-                CharacterDetails details = details();
+                CharacterNotes details = details();
                 if (renaming == null || renaming.entry() != this) {
                     fill(nameField, shown.name(), same);
                 }

@@ -4,7 +4,7 @@ import at.felixb.fountainizer.ui.editorui.extension.Register;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.theme.Palettes;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
-import javafx.application.Platform;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import javafx.application.Platform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -166,8 +167,8 @@ class FountainizerBlockDocumentTest {
             document.optionsProperty().addListener((observable, before, options) -> told.add(options));
         });
 
-        at.felixb.fountainizer.core.api.types.CharacterDetails jim =
-                at.felixb.fountainizer.core.api.types.CharacterDetails.empty("JIM").withGender("male");
+        at.felixb.fountainizer.parser.block.CharacterNotes jim =
+                at.felixb.fountainizer.parser.block.CharacterNotes.empty("JIM").withGender("male");
         fx(() -> document.noteCharacterDetails(jim));
         ScriptOptions options = ScriptOptions.of(Map.of("Options", "no title page"));
         fx(() -> document.apply(document.properties().withOptions(options), false));

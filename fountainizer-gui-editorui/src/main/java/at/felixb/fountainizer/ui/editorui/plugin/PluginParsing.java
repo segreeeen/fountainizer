@@ -3,9 +3,11 @@ package at.felixb.fountainizer.ui.editorui.plugin;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtensionException;
+import at.felixb.fountainizer.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.plugin.Registration;
 import at.felixb.fountainizer.plugin.component.Color;
+import at.felixb.fountainizer.plugin.parsing.ExtensionBuilder;
+import at.felixb.fountainizer.plugin.parsing.LineTypeBuilder;
 import at.felixb.fountainizer.plugin.parsing.Marker;
 import at.felixb.fountainizer.plugin.parsing.Parsing;
 import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
@@ -68,6 +70,16 @@ final class PluginParsing implements Parsing {
 
     private boolean belongsToPlugin(String id) {
         return id.equals(pluginId) || id.startsWith(pluginId + ".");
+    }
+
+    @Override
+    public ExtensionBuilder extension(String id) {
+        return new PluginExtensionBuilder(Objects.requireNonNull(id));
+    }
+
+    @Override
+    public LineTypeBuilder lineType(String id, String name) {
+        return new PluginLineTypeBuilder(Objects.requireNonNull(id), Objects.requireNonNull(name));
     }
 
     /** Parsed with the options the text names in the block at its end ({@link ScriptOptions#of(String)}). */

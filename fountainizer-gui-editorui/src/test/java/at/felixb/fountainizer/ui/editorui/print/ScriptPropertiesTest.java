@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.print;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.print.ScriptProperties;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
@@ -152,7 +153,7 @@ class ScriptPropertiesTest {
         assertEquals("characters without gender, characters without background", options.format(),
                 "in a fixed order");
         assertEquals(options.characterDetails(),
-                options.applyTo(new at.felixb.fountainizer.printer.pdf.PdfOptions()).characterPageDetails());
+                options.toOptions().characterPageDetails());
     }
 
     private static final List<String> RADIO_KEYS = List.of("Narrator", "Studio");

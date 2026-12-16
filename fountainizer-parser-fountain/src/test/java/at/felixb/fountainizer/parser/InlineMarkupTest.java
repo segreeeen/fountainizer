@@ -7,6 +7,8 @@ import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup.Style;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InlineMarkupTest {
 
     /** {@code {{…}}}: directions for the speakers, printed bold; {@code <<…>>}: notes, not printed. */
-    private static final ParserExtension RADIO = ParserExtension.builder("radio")
+    private static final ParserExtension RADIO = ParserExtensionBuilder.extension("radio")
             .inlineMarkup("radio.direction", "{{", "}}", Style.BOLD)
             .inlineMarkup("radio.note", "<<", ">>", Style.HIDDEN)
             .build();
@@ -29,7 +31,7 @@ class InlineMarkupTest {
     }
 
     private static ParserResult parse(String text, ParserExtension... extensions) {
-        return FountainParserFactory.create(new Options() {}, List.of(extensions)).parse(text);
+        return FountainParserFactory.create(new TestOptions(), List.of(extensions)).parse(text);
     }
 
     /** Each part as its text, with b, i, u for its emphasis and its markup after a colon. */
@@ -76,7 +78,8 @@ class InlineMarkupTest {
 
     @Test
     void markupInCapitals() {
-        ParserExtension loud = ParserExtension.builder("radio").inlineMarkup("radio.loud", "!!", "!!", Style.UPPERCASE)
+        ParserExtension loud = ParserExtensionBuilder.extension("radio").inlineMarkup("radio.loud", "!!", "!!",
+                Style.UPPERCASE)
                 .build();
         assertEquals(List.of("Anna |", "SHOUTS|:radio.loud"), described(partsOf("Anna !!shouts!!", loud)));
     }
@@ -91,7 +94,7 @@ class InlineMarkupTest {
 
     @Test
     void whereTwoCouldStartTheFirstExtensionByIdWins() {
-        ParserExtension other = ParserExtension.builder("a-other")
+        ParserExtension other = ParserExtensionBuilder.extension("a-other")
                 .inlineMarkup("a-other.mark", "{{", "}}", Style.ITALIC).build();
         assertEquals(List.of("x|i:a-other.mark"), described(partsOf("{{x}}", RADIO, other)));
     }

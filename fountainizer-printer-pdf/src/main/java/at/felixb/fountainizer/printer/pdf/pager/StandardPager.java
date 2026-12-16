@@ -1,14 +1,13 @@
 package at.felixb.fountainizer.printer.pdf.pager;
 
 import at.felixb.fountainizer.core.api.parser.*;
-import at.felixb.fountainizer.core.api.types.CharacterLine;
-import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
-import at.felixb.fountainizer.printer.pdf.content.PdfLineWrapper;
+import at.felixb.fountainizer.printer.pdf.PdfHeaderFooter;
 import at.felixb.fountainizer.printer.pdf.content.Paragraph;
+import at.felixb.fountainizer.printer.pdf.content.PdfLineWrapper;
 
 import java.awt.*;
 import java.io.IOException;
@@ -41,13 +40,22 @@ public class StandardPager extends AbstractPager<Content> {
 	private Set<TextEmphasis> characterStyle = Set.of();
 	/** The marked characters and their colours, as {@link CharacterLine#colourOf} looks them up. */
 	private Map<String, Rgb> marks = Map.of();
+	/** The kinds of lines whose numbers are printed, read once per script. */
+	private Set<LineType> numbered = Set.of();
 	/** The texts of a bar without the page number, the same on every page, by bar: left, center, right. */
-	private final Map<PageLayout.HeaderFooter.Bar, String[]> fixedBars = new EnumMap<>(PageLayout.HeaderFooter.Bar.class);
+	private final Map<PdfHeaderFooter.Bar, String[]> fixedBars = new EnumMap<>(PdfHeaderFooter.Bar.class);
 
 	StandardPager(PagerController controller, Class<? extends AbstractPager<?>> type) throws IOException {
 		super(controller);
 		super.type = type;
 		this.fontSize = null;
+	}
+
+	/** The number printed beside {@code line}: the parser's, if its kind is numbered; a scene's own number always. */
+	private Optional<String> numberOf(Line line) {
+		LineType type = line.getLineType();
+		boolean printed = numbered.contains(type) || type == LineType.HEADING && line.getSceneNumber().isPresent();
+		return printed ? line.getNumber() : Optional.empty();
 	}
 
 	void nextLine(Paragraph p) throws IOException {
@@ -62,7 +70,7 @@ public class StandardPager extends AbstractPager<Content> {
         script = parserContent;
         characterStyle = controller.options.characterStyle();
         marks = CharacterLine.byName(controller.options.highlightedCharacters());
-        LineNumbers numbers = LineNumbers.of(parserContent, controller.options.numbered());
+        numbered = controller.options.numbered();
         for (int i = 0; i < parserContent.getLineCount(); i++) {
             Line line = parserContent.get(i);
             if (line.getLineType() == LineType.COMMENT) {
@@ -71,7 +79,7 @@ public class StandardPager extends AbstractPager<Content> {
             PdfLineWrapper pdfLine = new PdfLineWrapper(line, controller.options.pageLayout());
             LinkedList<Paragraph> paragraphs = pdfLine.getParagraphForPDF();
             if (paragraphs != null && !paragraphs.isEmpty()) {
-                paragraphs.getFirst().setNumber(numbers.of(line).orElse(null));
+                paragraphs.getFirst().setNumber(numberOf(line).orElse(null));
             }
             if (paragraphs != null) {
                 for (Paragraph p : paragraphs) {
@@ -304,6 +312,7 @@ public class StandardPager extends AbstractPager<Content> {
 		@Override public boolean isItalic() { return italic || part.isItalic(); }
 		@Override public boolean isUnderline() { return underline || part.isUnderline(); }
 		@Override public boolean isComment() { return part.isComment(); }
+		@Override public Optional<String> getMarkupId() { return part.getMarkupId(); }
 	}
 
 	/** The number of a take: beside the second column of a dual dialogue, else where the layout places it. */
@@ -319,21 +328,21 @@ public class StandardPager extends AbstractPager<Content> {
 	/**
 	 * Prints header, footer and the page number on a finished page of the script; the title and character pages have
 	 * their own pagers, without them. The page number stands centered below the text unless header or footer take its
-	 * place ({@link PageLayout.HeaderFooter#replacesPageNumber()}).
+	 * place ({@link PdfHeaderFooter#replacesPageNumber}).
 	 */
 	@Override
 	protected void finishPage() throws IOException {
 		PageLayout.HeaderFooter bars = controller.options.pageLayout().headerFooter();
 		// the header above the text column, the footer below it, each a gap away
-		if (bars.prints(PageLayout.HeaderFooter.Bar.HEADER)) {
-			printBar(bars, PageLayout.HeaderFooter.Bar.HEADER,
-					getPageHeight() - getMarginTop() + PageLayout.HeaderFooter.GAP + bars.lineBelow());
+		if (PdfHeaderFooter.prints(bars, PdfHeaderFooter.Bar.HEADER)) {
+			printBar(bars, PdfHeaderFooter.Bar.HEADER,
+					getPageHeight() - getMarginTop() + PdfHeaderFooter.GAP + bars.lineBelow());
 		}
-		if (bars.prints(PageLayout.HeaderFooter.Bar.FOOTER)) {
-			printBar(bars, PageLayout.HeaderFooter.Bar.FOOTER, getMarginBottom() - PageLayout.HeaderFooter.GAP
-					- bars.lineAbove() - PageLayout.HeaderFooter.HEIGHT);
+		if (PdfHeaderFooter.prints(bars, PdfHeaderFooter.Bar.FOOTER)) {
+			printBar(bars, PdfHeaderFooter.Bar.FOOTER, getMarginBottom() - PdfHeaderFooter.GAP
+					- bars.lineAbove() - PdfHeaderFooter.HEIGHT);
 		}
-		if (controller.options.printPageNumber() && !bars.replacesPageNumber()) {
+		if (controller.options.printPageNumber() && !PdfHeaderFooter.replacesPageNumber(bars)) {
 			String number = Integer.toString(document.getNumberOfPages());
 			printString(number, (getAbsoluteWidth() / 2) - (textWidth(number) / 2), getMarginBottom() - getLineHeight(),
 					getFont(), getFontSize(), getColor());
@@ -342,15 +351,15 @@ public class StandardPager extends AbstractPager<Content> {
 
 	/**
 	 * Prints {@code bar} with its bottom edge at {@code bottom}: its background, the lines on its edges and its
-	 * texts at the left, centered and at the right, as {@link PageLayout.HeaderFooter#row} shortened them.
+	 * texts at the left, centered and at the right, as {@link PdfHeaderFooter#row} shortened them.
 	 */
-	private void printBar(PageLayout.HeaderFooter bars, PageLayout.HeaderFooter.Bar bar, float bottom)
+	private void printBar(PageLayout.HeaderFooter bars, PdfHeaderFooter.Bar bar, float bottom)
 			throws IOException {
 		float left = getMarginLeft();
 		float width = getPageWidth();
-		float top = bottom + PageLayout.HeaderFooter.HEIGHT;
+		float top = bottom + PdfHeaderFooter.HEIGHT;
 		if (bars.background() != null) {
-			fillRectangle(left, bottom, width, PageLayout.HeaderFooter.HEIGHT, color(bars.background()));
+			fillRectangle(left, bottom, width, PdfHeaderFooter.HEIGHT, color(bars.background()));
 		}
 		if (bars.lineBelow() > 0) {
 			fillRectangle(left, bottom - bars.lineBelow(), width, bars.lineBelow(), Color.BLACK);
@@ -361,26 +370,27 @@ public class StandardPager extends AbstractPager<Content> {
 		float capHeight = getFont().getFontDescriptor().getCapHeight();
 		float capitals = (capHeight > 0 ? capHeight : 600) / 1000 * getFontSize();
 		// the capitals in the middle of the bar
-		float baseline = bottom + (PageLayout.HeaderFooter.HEIGHT - capitals) / 2;
+		float baseline = bottom + (PdfHeaderFooter.HEIGHT - capitals) / 2;
 		String[] texts = barTexts(bars, bar, width);
-		printBarText(texts[0], left + PageLayout.HeaderFooter.PADDING, baseline);
+		printBarText(texts[0], left + PdfHeaderFooter.PADDING, baseline);
 		printBarText(texts[1], left + (width - textWidth(texts[1])) / 2, baseline);
-		printBarText(texts[2], left + width - PageLayout.HeaderFooter.PADDING - textWidth(texts[2]), baseline);
+		printBarText(texts[2], left + width - PdfHeaderFooter.PADDING - textWidth(texts[2]), baseline);
 	}
 
 	/**
 	 * The texts of {@code bar} on this page as the font can print them: left, center, right. A bar without the page
 	 * number is the same on every page and is worked out once.
 	 */
-	private String[] barTexts(PageLayout.HeaderFooter bars, PageLayout.HeaderFooter.Bar bar, float width) {
+	private String[] barTexts(PageLayout.HeaderFooter bars, PdfHeaderFooter.Bar bar, float width) {
 		String[] fixed = fixedBars.get(bar);
 		if (fixed != null) {
 			return fixed;
 		}
-		PageLayout.HeaderFooter.Row row = bars.row(bar, script, controller.options.scriptName(),
+		PdfHeaderFooter.Row row = PdfHeaderFooter.row(bars, bar, script, controller.options.scriptName(),
 				document.getNumberOfPages(), controller.options.printPageNumber(), width);
 		String[] texts = {printable(row.left()), printable(row.center()), printable(row.right())};
-		boolean withPageNumber = bars.fields().entrySet().stream().anyMatch(entry -> entry.getKey().bar() == bar
+		boolean withPageNumber = bars.fields().entrySet().stream().anyMatch(entry ->
+				PdfHeaderFooter.bar(entry.getKey()) == bar
 				&& entry.getValue() == PageLayout.HeaderFooter.Field.PAGE_NUMBER);
 		if (!withPageNumber) {
 			fixedBars.put(bar, texts);

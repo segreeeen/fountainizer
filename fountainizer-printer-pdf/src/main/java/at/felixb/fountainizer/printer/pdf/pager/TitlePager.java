@@ -6,6 +6,7 @@ import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.printer.pdf.content.Paragraph;
 import at.felixb.fountainizer.printer.pdf.content.PdfLineWrapper;
+
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.io.IOException;
@@ -64,7 +65,7 @@ public class TitlePager extends AbstractPager<Map<LineType, List<Line>>> {
 				entries.add(new ArrayList<>());
 				entryNumber = line.getLineTypeNumber();
 			}
-			for (Paragraph paragraph : new PdfLineWrapper(line).getParagraphForPDF()) {
+			for (Paragraph paragraph : new PdfLineWrapper(line, controller.options.pageLayout()).getParagraphForPDF()) {
 				paragraph.setMargin(0, 0, 0, 0); // the whole width between the margins of the page
 				paragraph.setUppercase(capitals);
 				paragraph.initForPager(this);

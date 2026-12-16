@@ -5,6 +5,7 @@ import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Text for test lines, made of parts with emphasis; {@link #plain(String)} for text without emphasis. */
@@ -12,6 +13,7 @@ record StubText(List<Part> getStylizedTextParts) implements StylizedText {
 
     record Part(String getText, boolean isBold, boolean isItalic, boolean isUnderline, boolean isComment)
             implements StylizedTextPart {
+                @Override public Optional<String> getMarkupId() { return Optional.empty(); }
     }
 
     static StubText plain(String text) {

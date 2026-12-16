@@ -5,11 +5,12 @@ import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.plugin.parsing.Marker;
 import at.felixb.fountainizer.plugin.script.Mark;
+import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.ParserExtensions;
 import at.felixb.fountainizer.ui.editorui.window.Extensions;
 import at.felixb.fountainizer.ui.editorui.window.ToolbarEntry;
 import at.felixb.fountainizer.ui.editorui.window.WindowAction;
-import javafx.application.Platform;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -22,6 +23,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import javafx.application.Platform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -38,8 +40,7 @@ class ExamplePluginTest {
     private static final String ID = "at.example.sounds";
     private static final String SOUND = ID + ".sound";
     private static final String MUSIC = ID + ".music";
-    private static final Options OPTIONS = new Options() {
-    };
+    private static final Options OPTIONS = ScriptOptions.DEFAULTS.toOptions();
     private static final String SCRIPT = """
             Title: Die Tür
             Sprecher: Anna, Bert

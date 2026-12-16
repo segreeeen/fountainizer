@@ -9,6 +9,7 @@ import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -22,13 +23,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** A line of the type of a parser extension is printed as a paragraph of its own, with its spacing. */
 class HtmlCustomLineTypeTest {
 
-    private static final CustomLineType MUSIC = CustomLineType.builder("radio.music", "Music")
-            .spacing(new PageLayout.Spacing(30, 0, 6, 0, PageLayout.Alignment.CENTER)).build();
+    /** A type of line of a parser extension, as the printer gets it. */
+    private record Type(String id, String name, Optional<PageLayout.Spacing> spacing, boolean uppercase,
+                        boolean bold, boolean italic, boolean underlined, boolean printMarker)
+            implements CustomLineType {
+    }
+
+    private static final CustomLineType MUSIC = new Type("radio.music", "Music",
+            Optional.of(new TestPageLayout.Spacing(30, 0, 6, 0, PageLayout.Alignment.CENTER)),
+            false, false, false, false, false);
 
     /** The one line of the script: music. */
     private static final Line MUSIC_LINE = new Line() {
+        @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
         @Override public LineType getLineType() { return LineType.CUSTOM; }
         @Override public Optional<CustomLineType> getCustomType() { return Optional.of(MUSIC); }
+        @Override public Optional<String> getNumber() { return Optional.empty(); }
         @Override public HeadingType getHeadingType() { return null; }
         @Override public int getLineNr() { return 0; }
         @Override public boolean emptyText() { return false; }
@@ -43,9 +53,11 @@ class HtmlCustomLineTypeTest {
     };
 
     private static String print() {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(false);
         Content content = new Content() {
+            @Override public Map<String, List<Line>> getCustomTitlePageFields() { return Map.of(); }
+            @Override public Map<String, List<Line>> getTitlePageFields() { return Map.of(); }
             @Override public Line get(int i) { return i == 0 ? MUSIC_LINE : null; }
             @Override public Line getFirst() { return MUSIC_LINE; }
             @Override public Optional<Line> getNext(Line l) { return Optional.empty(); }

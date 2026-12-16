@@ -5,6 +5,7 @@ import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CharacterNameTest {
 
     private static ParserResult parse(String text) {
-        return FountainParserFactory.create(new Options() {}).parse(text);
+        return FountainParserFactory.create(new TestOptions()).parse(text);
     }
 
     private static Content content(String text) {

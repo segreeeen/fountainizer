@@ -1,10 +1,13 @@
 package at.felixb.fountainizer.parser;
 
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.LineContext;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
 import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtensionException;
+import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.Extensions;
+import at.felixb.fountainizer.parser.extension.ParserExtensionException;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,10 +53,11 @@ final class LineRules {
         LineContext context = context(line);
         for (Entry entry : entries) {
             Optional<Match> match = ask(entry, context);
-            if (match.isPresent() && entry.extension().hasLineType(match.get().type())) {
-                if (match.get().markerLength() > context.text().length()) {
-                    throw new ParserExtensionException(entry.extension().id(), "the marker of a line is longer than "
-                            + "the line: " + match.get().markerLength() + " in '" + context.text() + "'", null);
+            if (match.isPresent() && Extensions.hasLineType(entry.extension(), match.get().type())) {
+                if (match.get().markerLength() < 0 || match.get().markerLength() > context.text().length()) {
+                    throw new ParserExtensionException(entry.extension().id(), "the marker of a line is negative or "
+                            + "longer than the line: " + match.get().markerLength() + " in '" + context.text() + "'",
+                                    null);
                 }
                 return match;
             }
@@ -78,9 +82,24 @@ final class LineRules {
     private static LineContext context(ParserLine line) {
         ParserLine previous = line.prevSkippingComments();
         ParserLine next = line.nextSkippingComments();
-        return new LineContext(textOf(line),
+        return new Context(textOf(line),
                 previous == null ? Optional.empty() : Optional.ofNullable(previous.getLineType()),
                 textOf(previous), textOf(next), line.hasEmptyLineBefore(), line.hasEmptyLineAfter());
+    }
+
+    /** What a rule sees of a line, and the answers it can give. */
+    private record Context(String text, Optional<LineType> previousType, String previousText, String nextText,
+                           boolean emptyLineBefore, boolean emptyLineAfter) implements LineContext {
+
+        @Override
+        public Match match(CustomLineType type) {
+            return Extensions.match(type, 0);
+        }
+
+        @Override
+        public Match match(CustomLineType type, int markerLength) {
+            return Extensions.match(type, markerLength);
+        }
     }
 
     private static String textOf(ParserLine line) {

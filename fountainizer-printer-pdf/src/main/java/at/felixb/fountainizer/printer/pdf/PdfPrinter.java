@@ -13,20 +13,17 @@ import at.felixb.fountainizer.printer.pdf.pager.PagerController;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class PdfPrinter implements FilePrinter, ByteArrayPrinter {
     Options options;
 
-    PdfPrinter(PdfOptions options) {
-        this.options = options;
-        if (options == null)
-            this.options = new PdfOptions();
+    PdfPrinter(Options options) {
+        this.options = Objects.requireNonNull(options);
     }
 
     public void setOptions(Options options) {
-        this.options = options;
-        if (options == null)
-            this.options = new PdfOptions();
+        this.options = Objects.requireNonNull(options);
     }
 
     @Override

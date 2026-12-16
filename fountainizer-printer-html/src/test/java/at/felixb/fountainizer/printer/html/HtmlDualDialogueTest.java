@@ -2,13 +2,16 @@ package at.felixb.fountainizer.printer.html;
 
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.StylizedText;
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -20,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HtmlDualDialogueTest {
 
     record DualLine(LineType type, boolean dual, int lineNr, String text, List<DualLine> all) implements Line {
+        @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
+        @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return type; }
         @Override public HeadingType getHeadingType() { return null; }
         @Override public int getLineNr() { return lineNr; }
@@ -32,6 +37,19 @@ class HtmlDualDialogueTest {
         @Override public boolean hasNext() { return all.indexOf(this) < all.size() - 1; }
         @Override public boolean hasPrev() { return all.indexOf(this) > 0; }
         @Override public StylizedText getRichString() { return StubText.plain(text); }
+        /** A take has number 0; a paragraph of action and the like the count of its kind, as the parser numbers it. */
+        @Override public Optional<String> getNumber() {
+            if (type == LineType.CHARACTER) {
+                return Optional.of("0");
+            }
+            int index = all.indexOf(this);
+            if (type != LineType.ACTION || index > 0 && all.get(index - 1).type() == type) {
+                return Optional.empty();
+            }
+            long before = all.subList(0, index).stream().filter(line -> line.type() == type)
+                    .filter(line -> line.getNumber().isPresent()).count();
+            return Optional.of(Long.toString(before + 1));
+        }
     }
 
     private static String print(Object... typeDualText) {
@@ -40,13 +58,15 @@ class HtmlDualDialogueTest {
             all.add(new DualLine((LineType) typeDualText[i], (Boolean) typeDualText[i + 1], all.size(),
                     (String) typeDualText[i + 2], all));
         }
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintTakeNumbers(false);
         List<Line> lines = new ArrayList<>(all);
         return new HtmlPrinter(options).printToString(new HtmlLineNrTest.StubResult(new DualContent(lines)));
     }
 
     record DualContent(List<Line> lines) implements at.felixb.fountainizer.core.api.parser.Content {
+        @Override public Map<String, List<Line>> getCustomTitlePageFields() { return Map.of(); }
+        @Override public Map<String, List<Line>> getTitlePageFields() { return Map.of(); }
         @Override public Line get(int i) { return i < lines.size() ? lines.get(i) : null; }
         @Override public Line getFirst() { return lines.isEmpty() ? null : lines.get(0); }
         @Override public java.util.Optional<Line> getNext(Line l) { return java.util.Optional.ofNullable(l.getNext()); }

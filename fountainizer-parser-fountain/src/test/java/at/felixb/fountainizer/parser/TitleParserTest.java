@@ -4,6 +4,7 @@ import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -20,7 +21,7 @@ class TitleParserTest {
     private static Content parse(String text) {
         // A hanging parser was the original bug, so never wait forever.
         return assertTimeoutPreemptively(Duration.ofSeconds(5),
-                () -> FountainParserFactory.create(new Options() {}).parse(text).content());
+                () -> FountainParserFactory.create(new TestOptions()).parse(text).content());
     }
 
     private static List<String> title(Content c, LineType type) {

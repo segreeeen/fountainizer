@@ -6,6 +6,8 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.parser.extension.TitlePageField.Place;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,13 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Keys of the title page an extension adds, with a radio play. */
 class CustomTitlePageFieldTest {
 
-    private static final ParserExtension RADIO = ParserExtension.builder("radio")
+    private static final ParserExtension RADIO = ParserExtensionBuilder.extension("radio")
             .titlePageField("Narrator", Place.LEFT)
             .titlePageField("Studio", Place.HIDDEN)
             .build();
 
     private static ParserResult parse(String text, ParserExtension... extensions) {
-        return FountainParserFactory.create(new Options() {}, List.of(extensions)).parse(text);
+        return FountainParserFactory.create(new TestOptions(), List.of(extensions)).parse(text);
     }
 
     private static List<String> texts(List<Line> lines) {
@@ -63,7 +65,7 @@ class CustomTitlePageFieldTest {
 
     @Test
     void aBuiltInKeyWinsOverOneOfAnExtension() {
-        ParserExtension notes = ParserExtension.builder("radio").titlePageField("Notes", Place.HIDDEN).build();
+        ParserExtension notes = ParserExtensionBuilder.extension("radio").titlePageField("Notes", Place.HIDDEN).build();
         ParserResult r = parse("Title: The Door\nNotes: read slowly\n\nAnna waits.", notes);
         assertEquals(List.of("read slowly"), texts(r.content().getTitlepageLines().get(LineType.TITLEPAGE_LEFT)));
         assertTrue(r.content().getCustomTitlePageFields().isEmpty());
@@ -71,7 +73,8 @@ class CustomTitlePageFieldTest {
 
     @Test
     void ofTwoExtensionsWithTheSameKeyTheFirstByIdWins() {
-        ParserExtension right = ParserExtension.builder("a-radio").titlePageField("NARRATOR", Place.RIGHT).build();
+        ParserExtension right = ParserExtensionBuilder.extension("a-radio").titlePageField("NARRATOR", Place.RIGHT)
+                .build();
         ParserResult r = parse("Title: The Door\nnarrator: Anna\n\nAnna waits.", RADIO, right);
         assertEquals(List.of("Anna"), texts(r.content().getTitlepageLines().get(LineType.TITLEPAGE_RIGHT)));
         assertNull(r.content().getTitlepageLines().get(LineType.TITLEPAGE_LEFT));
@@ -80,7 +83,7 @@ class CustomTitlePageFieldTest {
 
     @Test
     void keysOfExtensionsComeAfterTheBuiltInOnesInTheOrderTheExtensionsGiveThem() {
-        ParserExtension cast = ParserExtension.builder("cast")
+        ParserExtension cast = ParserExtensionBuilder.extension("cast")
                 .titlePageField("Speaker", Place.LEFT)
                 .titlePageField("Music", Place.LEFT)
                 .build();

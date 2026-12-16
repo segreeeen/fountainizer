@@ -15,7 +15,7 @@ public interface ResultProcessor {
 
     /**
      * Works on {@code result}, changing it through {@code editor}; what it throws, or a change the editor refuses,
-     * makes parsing fail with a {@link ParserExtensionException} that names its extension.
+     * makes parsing fail with an exception that names its extension.
      */
     void process(ParserResult result, ResultEditor editor);
 }

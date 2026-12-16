@@ -4,6 +4,7 @@ import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The header of the pages of the script, as the PDF prints it: name at the left, page number at the right. */
 class HtmlHeaderTest {
 
-    private static final PageLayout.HeaderFooter ON = PageLayout.HeaderFooter.NONE.withPrinted(true);
+    private static final TestPageLayout.HeaderFooter ON = TestPageLayout.HeaderFooter.NONE.withPrinted(true);
 
     private Locale locale;
 
@@ -33,7 +34,7 @@ class HtmlHeaderTest {
         Locale.setDefault(locale);
     }
 
-    private static String print(PageLayout.HeaderFooter header, boolean pageNumbers, String scriptName) {
+    private static String print(TestPageLayout.HeaderFooter header, boolean pageNumbers, String scriptName) {
         List<HtmlDualDialogueTest.DualLine> all = new ArrayList<>();
         Object[] lines = {LineType.ACTION, "Jim sits.", LineType.EMPTY, "", LineType.CHARACTER, "JIM",
                 LineType.DIALOGUE, "Hello."};
@@ -41,10 +42,10 @@ class HtmlHeaderTest {
             all.add(new HtmlDualDialogueTest.DualLine((LineType) lines[i], false, all.size(), (String) lines[i + 1],
                     all));
         }
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintPageNumbers(pageNumbers);
         options.setScriptName(scriptName);
-        options.setPageLayout(PageLayout.standard().withHeaderFooter(header));
+        options.setPageLayout(TestPageLayout.standard().withHeaderFooter(header));
         String html = new HtmlPrinter(options).printToString(
                 new HtmlLineNrTest.StubResult(new HtmlDualDialogueTest.DualContent(new ArrayList<Line>(all))));
         return html.substring(html.indexOf("<body")); // the pages, without the style sheet
@@ -68,17 +69,18 @@ class HtmlHeaderTest {
 
     @Test
     void withoutHeaderAndFooterTheNumberStaysAtTheBottom() {
-        String html = print(PageLayout.HeaderFooter.NONE, true, "My Script");
+        String html = print(TestPageLayout.HeaderFooter.NONE, true, "My Script");
         assertFalse(html.contains("page-bar"), html);
         assertTrue(html.contains("<div class=\"page-number\">1</div>"), html);
     }
 
     @Test
     void theBarsSitInTheMarginsWithTheirLinesAndBackground() {
-        PageLayout layout = PageLayout.standard().withHeaderFooter(new PageLayout.HeaderFooter(true, 1, 0.5F,
-                new Rgb(0xee, 0xdd, 0xcc), PageLayout.HeaderFooter.NONE.fields()));
+        TestPageLayout layout = TestPageLayout.standard().withHeaderFooter(new TestPageLayout.HeaderFooter(true, 1,
+                0.5F,
+                new TestRgb(0xee, 0xdd, 0xcc), TestPageLayout.HeaderFooter.NONE.fields()));
         String css = HtmlPageLayout.css(layout);
-        double space = layout.headerFooter().space();
+        double space = HtmlHeaderFooter.space(layout.headerFooter());
         assertTrue(css.contains(String.format(Locale.ROOT, ".page-header { top: %.2fpx; }",
                 (layout.margins().top() - space) * HtmlPages.PX_PER_POINT)), css);
         assertTrue(css.contains(String.format(Locale.ROOT, ".page-footer { bottom: %.2fpx; }",

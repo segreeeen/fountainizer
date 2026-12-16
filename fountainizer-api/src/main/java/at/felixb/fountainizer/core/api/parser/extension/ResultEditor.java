@@ -12,13 +12,14 @@ import at.felixb.fountainizer.core.api.parser.Line;
 public interface ResultEditor {
 
     /**
-     * Makes a line of action, or of a type of the extension, a line of {@code match}'s type: its text is printed as
-     * that type says, without its marker unless the type prints it. The counts of the result follow.
+     * Makes a line of action, or of a type of the extension, a line of {@code type}, whose first {@code markerLength}
+     * characters are its marker: its text is printed as that type says, without its marker unless the type prints
+     * it. The counts of the result follow.
      *
      * @throws IllegalArgumentException if the line is of another type, the type is not one of the extension, or the
-     *                                  marker is longer than the line
+     *                                  marker is negative or longer than the line
      */
-    void retype(Line line, Match match);
+    void retype(Line line, CustomLineType type, int markerLength);
 
     /**
      * Makes a line of a type of an extension a line of action again, with its text as it was written. The counts of

@@ -2,8 +2,6 @@ package at.felixb.fountainizer.ui.editorui.print;
 
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.types.Rgb;
-import at.felixb.fountainizer.printer.html.HtmlOptions;
-import at.felixb.fountainizer.printer.pdf.PdfOptions;
 import at.felixb.fountainizer.ui.editorui.settings.SettingsFile;
 
 import java.io.IOException;
@@ -73,17 +71,9 @@ public record ExportSettings(boolean pdf, boolean html, ScriptOptions scriptOpti
                 openAfterwards, formats);
     }
 
-    PdfOptions toPdfOptions() {
-        return scriptOptions.applyTo(new PdfOptions());
-    }
-
-    HtmlOptions toHtmlOptions() {
-        return scriptOptions.applyTo(new HtmlOptions(false));
-    }
-
-    /** What was chosen to print, for a format of a plugin. */
-    Options toOptions() {
-        return scriptOptions.applyTo(new Options() { });
+    /** What was chosen to print, for every format. */
+    PrintOptions toOptions() {
+        return scriptOptions.toOptions();
     }
 
     /** The settings of the last export in {@code file}; the defaults for anything missing. */

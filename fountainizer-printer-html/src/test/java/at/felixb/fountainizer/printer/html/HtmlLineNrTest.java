@@ -6,8 +6,10 @@ import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.MetaData;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.StylizedText;
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -23,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HtmlLineNrTest {
 
     record StubLine(LineType type, int lineNr, String text, List<StubLine> all) implements Line {
+        @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
+        @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return type; }
         @Override public HeadingType getHeadingType() { return null; }
         @Override public int getLineNr() { return lineNr; }
@@ -35,9 +39,14 @@ class HtmlLineNrTest {
         @Override public boolean hasNext() { return all.indexOf(this) < all.size() - 1; }
         @Override public boolean hasPrev() { return all.indexOf(this) > 0; }
         @Override public StylizedText getRichString() { return StubText.plain(text); }
+        @Override public Optional<String> getNumber() {
+            return type == LineType.CHARACTER ? Optional.of("0") : Optional.empty();
+        }
     }
 
     record StubContent(List<StubLine> lines, Map<LineType, List<Line>> titlePage) implements Content {
+        @Override public Map<String, List<Line>> getCustomTitlePageFields() { return Map.of(); }
+        @Override public Map<String, List<Line>> getTitlePageFields() { return Map.of(); }
         @Override public Line get(int i) { return i < lines.size() ? lines.get(i) : null; }
         @Override public Line getFirst() { return lines.isEmpty() ? null : lines.get(0); }
         @Override public Optional<Line> getNext(Line l) { return Optional.ofNullable(l.getNext()); }
@@ -52,7 +61,7 @@ class HtmlLineNrTest {
     }
 
     private static String print(Content content) {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintTitlePage(true);
         options.setPrintTakeNumbers(false); // only the line numbers here; take numbers in HtmlOptionsTest
         HtmlPrinter printer = new HtmlPrinter(options);

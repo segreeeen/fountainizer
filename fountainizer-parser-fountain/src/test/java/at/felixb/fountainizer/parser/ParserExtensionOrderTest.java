@@ -2,6 +2,8 @@ package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,12 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ParserExtensionOrderTest {
 
     private static ParserExtension extension(String id) {
-        return ParserExtension.builder(id).build();
+        return ParserExtensionBuilder.extension(id).build();
     }
 
     @Test
     void extensionsRunInTheOrderOfTheirIds() {
-        FountainParser parser = new FountainParser(new Options() {},
+        FountainParser parser = new FountainParser(new TestOptions(),
                 List.of(extension("c.radio"), extension("a.notes"), extension("b.music")));
         assertEquals(List.of("a.notes", "b.music", "c.radio"),
                 parser.extensions().stream().map(ParserExtension::id).toList());
@@ -26,7 +28,7 @@ class ParserExtensionOrderTest {
 
     @Test
     void twoExtensionsMayNotHaveTheSameId() {
-        assertThrows(IllegalArgumentException.class, () -> FountainParserFactory.create(new Options() {},
+        assertThrows(IllegalArgumentException.class, () -> FountainParserFactory.create(new TestOptions(),
                 List.of(extension("a.notes"), extension("a.notes"))));
     }
 }

@@ -1,6 +1,8 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
 import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
+import at.felixb.fountainizer.parser.extension.Extensions;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -10,9 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /** The markup of parser extensions in a line, found by the rule of the parser. */
 class MarkupScannerTest {
 
-    private static final InlineMarkup DIRECTION = InlineMarkup.of("radio.direction", "{{", "}}",
+    private static final InlineMarkup DIRECTION = Extensions.markup("radio.direction", "{{", "}}",
             InlineMarkup.Style.ITALIC);
-    private static final InlineMarkup BRACE = InlineMarkup.of("radio.brace", "{", "}", InlineMarkup.Style.BOLD);
+    private static final InlineMarkup BRACE = Extensions.markup("radio.brace", "{", "}", InlineMarkup.Style.BOLD);
 
     private static List<String> found(String line, List<InlineMarkup> markups) {
         return MarkupScanner.scan(line, markups).stream()

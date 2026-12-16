@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.print;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.ui.editorui.print.ExportSettings;
 import at.felixb.fountainizer.ui.editorui.settings.EditorSettings;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -63,9 +64,8 @@ class ExportSettingsTest {
         marks.put("ANNA", MarkColours.PALETTE.get(0));
         marks.put("BEN", MarkColours.PALETTE.get(1));
         var options = ExportSettings.of(true, false, ScriptOptions.DEFAULTS.withMarks(marks, false), false)
-                .toPdfOptions();
+                .toOptions();
         assertEquals(marks, options.highlightedCharacters());
-        assertEquals("ANNA", options.getCustomCharacter(), "the first, for formats that know only one");
-        assertTrue(ExportSettings.defaults().toPdfOptions().highlightedCharacters().isEmpty());
+        assertTrue(ExportSettings.defaults().toOptions().highlightedCharacters().isEmpty());
     }
 }

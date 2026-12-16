@@ -1,10 +1,16 @@
 package at.felixb.fountainizer.ui.editorui.theme;
 
-import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.ui.editorui.editor.EditorZoom;
 import at.felixb.fountainizer.ui.editorui.settings.EditorSettings;
 import at.felixb.fountainizer.ui.editorui.settings.PageSetup;
+import at.felixb.fountainizer.ui.editorui.settings.ScriptPageLayout;
 import at.felixb.fountainizer.ui.editorui.theme.Palette;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 import javafx.application.ColorScheme;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -22,12 +28,6 @@ import javafx.scene.layout.HeaderBar;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.stream.Stream;
 
 /**
  * Gives every window of the editor, dialogs included, the chosen {@link Palette}, the flat look of the
@@ -48,7 +48,7 @@ public final class Theme {
     private static final ReadOnlyObjectWrapper<PageSetup> PAGE_SETUP =
             new ReadOnlyObjectWrapper<>(PageSetup.defaults());
     /** The layout of {@link #PAGE_SETUP}, for the threads that print (the preview parses in the background). */
-    private static volatile PageLayout pageLayout = PageSetup.defaults().layout();
+    private static volatile ScriptPageLayout pageLayout = PageSetup.defaults().layout();
     private static final ReadOnlyIntegerWrapper EDITOR_ZOOM = new ReadOnlyIntegerWrapper(EditorZoom.DEFAULT);
     private static final ReadOnlyIntegerWrapper LINES_BELOW_CURSOR =
             new ReadOnlyIntegerWrapper(EditorSettings.DEFAULT_LINES_BELOW_CURSOR);
@@ -155,7 +155,7 @@ public final class Theme {
     }
 
     /** The page layout in use; from any thread. */
-    public static PageLayout pageLayout() {
+    public static ScriptPageLayout pageLayout() {
         return pageLayout;
     }
 

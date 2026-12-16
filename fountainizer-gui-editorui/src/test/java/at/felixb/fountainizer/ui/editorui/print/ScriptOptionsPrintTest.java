@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.print;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
@@ -27,12 +28,12 @@ class ScriptOptionsPrintTest {
 
     @Test
     void theyGoIntoTheOptionsOfThePrint() {
-        Options options = CHOSEN.applyTo(new Options() { });
+        PrintOptions options = CHOSEN.toOptions();
         assertEquals(EnumSet.of(LineType.HEADING, LineType.ACTION, LineType.CHARACTER), options.numbered());
         assertTrue(options.printTakeNumber());
         assertEquals(EnumSet.of(TextEmphasis.BOLD, TextEmphasis.UNDERLINE), options.characterStyle());
-        Options withoutTakes = new ScriptOptions(true, true, Options.SortMode.BY_NAME, false, true, "")
-                .applyTo(new Options() { });
+        PrintOptions withoutTakes = new ScriptOptions(true, true, Options.SortMode.BY_NAME, false, true, "")
+                .toOptions();
         assertFalse(withoutTakes.printTakeNumber());
     }
 
@@ -51,7 +52,7 @@ class ScriptOptionsPrintTest {
     @Test
     void markedCharactersWithTheirColoursAreReadBackInTheirOrder() {
         java.util.Map<String, at.felixb.fountainizer.core.api.types.Rgb> marks = new java.util.LinkedHashMap<>();
-        marks.put("YOUNG EDWARD", at.felixb.fountainizer.core.api.types.Rgb.of("#123456"));
+        marks.put("YOUNG EDWARD", at.felixb.fountainizer.ui.editorui.common.Colour.of("#123456"));
         marks.put("ANNA", MarkColours.PALETTE.getFirst());
         ScriptOptions options = ScriptOptions.DEFAULTS.withMarks(marks, true);
         assertEquals("mark YOUNG EDWARD #123456, mark ANNA #fff59d, one script per character", options.format());

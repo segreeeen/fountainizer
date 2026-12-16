@@ -2,12 +2,13 @@ package at.felixb.fountainizer.ui.editorui.text;
 
 import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.details.CharactersView;
 import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
 import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

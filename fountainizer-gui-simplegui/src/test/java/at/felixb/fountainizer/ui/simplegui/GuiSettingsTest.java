@@ -1,12 +1,12 @@
 package at.felixb.fountainizer.ui.simplegui;
 
 import at.felixb.fountainizer.core.api.Options;
-import at.felixb.fountainizer.printer.pdf.PdfOptions;
+import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GuiSettingsTest {
@@ -15,28 +15,27 @@ class GuiSettingsTest {
     void everyCheckboxEndsUpInTheOptions() {
         GuiSettings s = new GuiSettings(true, false, false, true, Options.SortMode.BY_TAKE_COUNT, false, true,
                 true, "McCLANE");
-        PdfOptions o = s.toPdfOptions();
+        Options o = s.toOptions();
         assertFalse(o.printTitlePage());
         assertTrue(o.printCharacterPage());
         assertEquals(Options.SortMode.BY_TAKE_COUNT, o.sortCharacters());
-        assertFalse(o.printTakeNumber());
+        assertFalse(o.numbered().contains(LineType.CHARACTER));
         assertTrue(o.printPageNumber());
-        assertTrue(o.customCharacterScript());
-        assertEquals("McCLANE", o.getCustomCharacter());
+        assertEquals(java.util.Map.of("McCLANE", GuiSettings.LIGHT_RED), o.highlightedCharacters());
+        assertEquals(612, o.pageLayout().paperWidth(), "the standard page: US Letter");
     }
 
     @Test
     void highlightWithoutCharacterIsOff() {
-        PdfOptions o = new GuiSettings(true, false, true, true, null, true, true, true, "  ").toPdfOptions();
-        assertFalse(o.customCharacterScript());
-        assertNull(o.getCustomCharacter());
+        Options o = new GuiSettings(true, false, true, true, null, true, true, true, "  ").toOptions();
+        assertTrue(o.highlightedCharacters().isEmpty());
         assertEquals(Options.SortMode.BY_NAME, o.sortCharacters());
     }
 
     @Test
     void uncheckedHighlightIgnoresTheCharacter() {
-        PdfOptions o = new GuiSettings(true, false, true, true, null, true, true, false, "ALICE").toPdfOptions();
-        assertFalse(o.customCharacterScript());
+        Options o = new GuiSettings(true, false, true, true, null, true, true, false, "ALICE").toOptions();
+        assertTrue(o.highlightedCharacters().isEmpty());
     }
 
     @Test

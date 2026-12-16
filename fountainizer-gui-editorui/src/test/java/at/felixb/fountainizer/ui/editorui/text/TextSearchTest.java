@@ -1,15 +1,18 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
 import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
+import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.ScriptProcessor;
 import at.felixb.fountainizer.ui.editorui.text.LineTypes;
 import at.felixb.fountainizer.ui.editorui.text.TextSearch;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -95,20 +98,22 @@ class TextSearchTest {
                 new StyledSpan(2, List.of("b"))), marked);
     }
 
-    private static final CustomLineType SOUND = CustomLineType.builder("radio.sound", "Sound").build();
-    private static final CustomLineType NOTE = CustomLineType.builder("radio.note", "Note").build();
-    private static final ParserExtension RADIO = ParserExtension.builder("radio").lineType(SOUND).lineType(NOTE)
+    private static final CustomLineType SOUND = CustomLineTypeBuilder.lineType("radio.sound", "Sound").build();
+    private static final CustomLineType NOTE = CustomLineTypeBuilder.lineType("radio.note", "Note").build();
+    private static final ParserExtension RADIO = ParserExtensionBuilder.extension("radio").lineType(SOUND)
+            .lineType(NOTE)
             .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("SOUND:")
-                    ? Optional.of(Match.of(SOUND, 6)) : Optional.empty())
+                    ? Optional.of(line.match(SOUND, 6)) : Optional.empty())
             .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("NOTE:")
-                    ? Optional.of(Match.of(NOTE, 5)) : Optional.empty())
+                    ? Optional.of(line.match(NOTE, 5)) : Optional.empty())
             .build();
     private static final String RADIO_SCRIPT = String.join("\n",
             "Will walks in.", "", "SOUND: Will's door.", "", "NOTE: Will is late.", "", "WILL", "Hello.");
 
     private static List<String> findInRadio(Set<TextSearch.Element> elements, Set<String> customTypes) {
         Map<Integer, LineTypes.Kind> kinds = LineTypes.kinds(
-                FountainParserFactory.create(new Options() { }, List.of(RADIO)).parse(RADIO_SCRIPT).content());
+                FountainParserFactory.create(ScriptOptions.DEFAULTS.toOptions(), List.of(RADIO)).parse(RADIO_SCRIPT)
+                        .content());
         return TextSearch.find(RADIO_SCRIPT, new TextSearch.Query("will", false, false, elements, customTypes), kinds)
                 .stream().map(m -> RADIO_SCRIPT.substring(m.start(), m.end()) + "@" + m.start()).toList();
     }

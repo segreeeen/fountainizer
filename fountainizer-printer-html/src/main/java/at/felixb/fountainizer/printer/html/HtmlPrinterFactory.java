@@ -6,10 +6,10 @@ import at.felixb.fountainizer.core.api.printer.StringPrinter;
 
 public class HtmlPrinterFactory {
     public static FilePrinter createFilePrinter(Options options) {
-        return new HtmlPrinter((HtmlOptions) options);
+        return new HtmlPrinter(options);
     }
 
     public static StringPrinter createStringPrinter(Options options) {
-        return new HtmlPrinter((HtmlOptions) options);
+        return new HtmlPrinter(options);
     }
 }

@@ -1,9 +1,12 @@
 package at.felixb.fountainizer.printer.pdf.pager;
 
 import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
+
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -27,6 +30,7 @@ class LyricsFontTest {
     };
 
     private record Part(boolean isBold, boolean isItalic) implements StylizedTextPart {
+        @Override public Optional<String> getMarkupId() { return Optional.empty(); }
         @Override public boolean isUnderline() { return false; }
         @Override public String getText() { return "la"; }
         @Override public boolean isComment() { return false; }

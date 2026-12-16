@@ -3,6 +3,7 @@ package at.felixb.fountainizer.printer.pdf;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+
 import org.apache.pdfbox.contentstream.operator.Operator;
 import org.apache.pdfbox.cos.COSNumber;
 import org.apache.pdfbox.pdfparser.PDFStreamParser;
@@ -35,7 +36,7 @@ class PdfMarkTest {
     }
 
     private static Printed print(Map<String, Rgb> colours) throws IOException {
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(false);
         options.setNumbered(Set.of());
         options.setHighlightedCharacters(colours);
@@ -53,7 +54,7 @@ class PdfMarkTest {
                     continue;
                 }
                 if (List.of("rg", "sc", "scn").contains(operator.getName()) && operands.size() == 3) {
-                    colour = new Rgb(Math.round(number(operands, 0) * 255), Math.round(number(operands, 1) * 255),
+                    colour = new TestRgb(Math.round(number(operands, 0) * 255), Math.round(number(operands, 1) * 255),
                             Math.round(number(operands, 2) * 255));
                 } else if (operator.getName().equals("re")) {
                     boxes.add(new Box(colour, number(operands, 0), number(operands, 2)));
@@ -82,13 +83,13 @@ class PdfMarkTest {
     @Test
     void eachMarkedNameWithItsExtensionInItsColour() throws IOException {
         Map<String, Rgb> colours = new LinkedHashMap<>();
-        colours.put("bob", Rgb.of("#c5e1a5"));
-        colours.put("Alice", Rgb.of("#fff59d"));
+        colours.put("bob", TestRgb.of("#c5e1a5"));
+        colours.put("Alice", TestRgb.of("#fff59d"));
         Printed printed = print(colours);
         assertEquals(2, printed.boxes().size(), printed.toString());
-        Box alice = printed.boxes().stream().filter(box -> box.colour().equals(Rgb.of("#fff59d"))).findFirst()
+        Box alice = printed.boxes().stream().filter(box -> box.colour().equals(TestRgb.of("#fff59d"))).findFirst()
                 .orElseThrow();
-        Box bob = printed.boxes().stream().filter(box -> box.colour().equals(Rgb.of("#c5e1a5"))).findFirst()
+        Box bob = printed.boxes().stream().filter(box -> box.colour().equals(TestRgb.of("#c5e1a5"))).findFirst()
                 .orElseThrow();
         assertEquals(printed.lineX() - 1, alice.x(), 0.5); // "ALICE (V.O.)"
         assertEquals(12 * LETTER + 2, alice.width(), 0.5);

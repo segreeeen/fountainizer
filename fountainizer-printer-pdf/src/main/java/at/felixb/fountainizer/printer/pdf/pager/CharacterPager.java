@@ -2,6 +2,7 @@ package at.felixb.fountainizer.printer.pdf.pager;
 
 import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
+
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.io.IOException;
@@ -20,7 +21,7 @@ import java.util.Set;
  */
 public class CharacterPager extends AbstractPager<List<? extends CharacterInfo>> {
 
-	private final boolean german = CharacterPageDetail.german();
+	private final boolean german = CharacterPageText.german();
 
 	/** One printed line of a block: at {@code x}, in {@code font}; a label in italics before it, or null. */
 	private record Row(String label, String text, float x, PDFont font) {
@@ -37,7 +38,7 @@ public class CharacterPager extends AbstractPager<List<? extends CharacterInfo>>
 			return;
 		}
 		Set<CharacterPageDetail> details = controller.options.characterPageDetails();
-		boolean spaced = CharacterPageDetail.anyNoted(characters, details);
+		boolean spaced = CharacterPageText.anyNoted(characters, details);
 		float right = getMarginLeft() + getPageWidth();
 		float top = getPageHeight() - getMarginTop();
 		String heading = (german ? "Figuren" : "Characters").toUpperCase(Locale.ROOT);
@@ -84,11 +85,11 @@ public class CharacterPager extends AbstractPager<List<? extends CharacterInfo>>
 			rows.add(new Row(null, line, getMarginLeft(), getBoldFont()));
 		}
 		for (CharacterPageDetail detail : details) {
-			String value = detail.of(character, german);
+			String value = CharacterPageText.value(detail, character, german);
 			if (value.isBlank()) {
 				continue;
 			}
-			String label = detail.label(german) + ":";
+			String label = CharacterPageText.label(detail, german) + ":";
 			for (String paragraph : value.split("\n", -1)) {
 				for (String line : wrap(paragraph, getFont(), right - valueX)) {
 					rows.add(new Row(label, line, valueX, getFont()));
@@ -103,7 +104,7 @@ public class CharacterPager extends AbstractPager<List<? extends CharacterInfo>>
 	private float labelWidth(Set<CharacterPageDetail> details) throws IOException {
 		float widest = 0;
 		for (CharacterPageDetail detail : details) {
-			widest = Math.max(widest, width(detail.label(german) + ":", getItalicFont()));
+			widest = Math.max(widest, width(CharacterPageText.label(detail, german) + ":", getItalicFont()));
 		}
 		return widest + width("  ", getFont());
 	}

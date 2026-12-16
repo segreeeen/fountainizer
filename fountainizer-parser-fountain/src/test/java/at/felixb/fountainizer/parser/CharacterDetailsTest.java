@@ -3,6 +3,7 @@ package at.felixb.fountainizer.parser;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CharacterDetailsTest {
 
     private static Map<String, CharacterInfo> characters(String text) {
-        ParserResult result = FountainParserFactory.create(new Options() {}).parse(text);
+        ParserResult result = FountainParserFactory.create(new TestOptions()).parse(text);
         return result.metaData().getCharacters().stream()
                 .collect(Collectors.toMap(CharacterInfo::getDisplayName, Function.identity()));
     }

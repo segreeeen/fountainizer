@@ -2,11 +2,14 @@ package at.felixb.fountainizer.printer.html;
 
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.StylizedText;
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import j2html.tags.DomContent;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,7 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class HtmlEmphasisTest {
 
     private record StubLine(StylizedText getRichString) implements Line {
+        @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
+        @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return LineType.ACTION; }
+        @Override public Optional<String> getNumber() { return Optional.empty(); }
         @Override public HeadingType getHeadingType() { return null; }
         @Override public int getLineNr() { return 0; }
         @Override public boolean emptyText() { return false; }

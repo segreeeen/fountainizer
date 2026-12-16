@@ -4,9 +4,9 @@ import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.LineType;
-import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.printer.pdf.PdfLayout;
 import at.felixb.fountainizer.ui.editorui.settings.PageSetup;
+import at.felixb.fountainizer.ui.editorui.settings.ScriptPageLayout;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,7 +19,7 @@ import java.util.Set;
  * The screenplay layout of the editor: every line is indented as the PDF prints it. Only display: the
  * indents are paddings of the paragraphs, the text itself gets no spaces.
  * <p>
- * The indents come from the page layout of the print ({@link PageLayout}), in points of a page where one
+ * The indents come from the page layout of the print ({@link ScriptPageLayout}), in points of a page where one
  * character is {@link PdfLayout#CHARACTER_WIDTH} wide; they are turned into characters of the editor's font, so the
  * editor wraps where the print does. The space before an element is added to the small space above headings.
  */
@@ -71,7 +71,7 @@ public final class ScriptLayout {
      * @param characterWidth width of one character of the editor's font, in px
      * @param available      width the text of a line can have in the editor, in px
      */
-    static String css(PageLayout layout, double characterWidth, double available) {
+    static String css(ScriptPageLayout layout, double characterWidth, double available) {
         return css(layout, characterWidth, available, -1, List.of());
     }
 
@@ -82,7 +82,7 @@ public final class ScriptLayout {
      * @param endSpace    height of the space in px; negative: no rules for it
      * @param customTypes the types of the active parser extensions
      */
-    static String css(PageLayout layout, double characterWidth, double available, double endSpace,
+    static String css(ScriptPageLayout layout, double characterWidth, double available, double endSpace,
                       List<CustomLineType> customTypes) {
         double scale = characterWidth / PdfLayout.CHARACTER_WIDTH; // px per point of the print
         // a wide editor keeps the column of the print; a narrow one wraps earlier, the indents stay
@@ -110,7 +110,7 @@ public final class ScriptLayout {
      * @param scale        px of the editor per point of the print
      * @param beyondColumn how much wider the editor is than the column of the print, in px
      */
-    private static void appendRules(StringBuilder css, String styleClass, PageLayout.Spacing indent, double space,
+    private static void appendRules(StringBuilder css, String styleClass, ScriptPageLayout.Spacing indent, double space,
                                     double scale, double beyondColumn, double endSpace) {
         double top = indent.before() * scale + space;
         double right = beyondColumn + indent.right() * scale;
@@ -126,12 +126,12 @@ public final class ScriptLayout {
     }
 
     /** Where the name of a character line starts, from the start of the text, in px (for its take number). */
-    static double characterIndent(PageLayout layout, double characterWidth) {
+    static double characterIndent(ScriptPageLayout layout, double characterWidth) {
         return layout.spacing(LineType.CHARACTER).left() * characterWidth / PdfLayout.CHARACTER_WIDTH;
     }
 
     /** The space above a character line, in px, as in {@link #css}. */
-    static double characterTop(PageLayout layout, double characterWidth) {
+    static double characterTop(ScriptPageLayout layout, double characterWidth) {
         return layout.spacing(LineType.CHARACTER).before() * characterWidth / PdfLayout.CHARACTER_WIDTH;
     }
 

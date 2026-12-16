@@ -1,8 +1,10 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
-import at.felixb.fountainizer.core.api.types.CharacterDetails;
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
+import at.felixb.fountainizer.parser.block.CharacterNotes;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
+import at.felixb.fountainizer.ui.editorui.details.CharacterEdits;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
+
 import org.apache.commons.text.similarity.DamerauLevenshteinDistance;
 
 import java.util.Comparator;
@@ -51,7 +53,7 @@ public final class CharacterTypos {
      * is not a typo of.
      */
     public static Map<String, Typo> find(List<ScriptOutline.Character> characters,
-                                  Function<String, CharacterDetails> details) {
+                                  Function<String, CharacterNotes> details) {
         return characters.stream()
                 .filter(rarer -> rarer.takes() > 0)
                 .flatMap(rarer -> best(rarer, characters, details).map(typo -> Map.entry(rarer.key(), typo)).stream())
@@ -60,7 +62,7 @@ public final class CharacterTypos {
 
     /** What {@code rarer} is most probably a typo of, among {@code characters}; none if of none. */
     private static Optional<Typo> best(ScriptOutline.Character rarer, List<ScriptOutline.Character> characters,
-                                      Function<String, CharacterDetails> details) {
+                                      Function<String, CharacterNotes> details) {
         return characters.stream()
                 .filter(more -> rarer.takes() < more.takes() && !ignored(rarer, more, details))
                 .flatMap(more -> distance(rarer, more).stream().mapToObj(distance -> new Typo(more, distance)))
@@ -100,8 +102,9 @@ public final class CharacterTypos {
 
     /** Whether one of the two is noted as not a typo of the other. */
     private static boolean ignored(ScriptOutline.Character a, ScriptOutline.Character b,
-                                   Function<String, CharacterDetails> details) {
-        return details.apply(a.name()).isNotTypoOf(b.name()) || details.apply(b.name()).isNotTypoOf(a.name());
+                                   Function<String, CharacterNotes> details) {
+        return CharacterEdits.isNotTypoOf(details.apply(a.name()), b.name())
+                || CharacterEdits.isNotTypoOf(details.apply(b.name()), a.name());
     }
 
     /** The name as compared: without {@code @}, upper case. */

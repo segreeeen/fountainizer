@@ -1,14 +1,14 @@
-package at.felixb.fountainizer.core.api.types;
+package at.felixb.fountainizer.printer.pdf.pager;
 
-import org.junit.jupiter.api.Test;
-
+import at.felixb.fountainizer.core.api.types.Rgb;
+import at.felixb.fountainizer.printer.pdf.TestRgb;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** The names in a line over a dialogue, and their colours. */
 class CharacterLineTest {
@@ -24,19 +24,11 @@ class CharacterLineTest {
     @Test
     void theColourOfANameWithoutCase() {
         Map<String, Rgb> colours = new LinkedHashMap<>();
-        colours.put("Alice", new Rgb(1, 2, 3));
-        colours.put("ALICE", new Rgb(4, 5, 6));
+        colours.put("Alice", new TestRgb(1, 2, 3));
+        colours.put("ALICE", new TestRgb(4, 5, 6));
         Map<String, Rgb> byName = CharacterLine.byName(colours);
-        assertEquals(Optional.of(new Rgb(1, 2, 3)), CharacterLine.colourOf(" ALICE ", byName), "the first counts");
+        assertEquals(Optional.of(new TestRgb(1, 2, 3)), CharacterLine.colourOf(" ALICE ", byName), "the first counts");
         assertEquals(Optional.empty(), CharacterLine.colourOf("BOB", byName));
     }
 
-    @Test
-    void aColourAsText() {
-        assertEquals(new Rgb(0xff, 0xf5, 0x9d), Rgb.of("#FFF59D"));
-        assertEquals(new Rgb(0xff, 0xf5, 0x9d), Rgb.of("fff59d"));
-        assertEquals("#fff59d", new Rgb(0xff, 0xf5, 0x9d).hex());
-        assertThrows(IllegalArgumentException.class, () -> Rgb.of("yellow"));
-        assertThrows(IllegalArgumentException.class, () -> new Rgb(256, 0, 0));
-    }
 }
