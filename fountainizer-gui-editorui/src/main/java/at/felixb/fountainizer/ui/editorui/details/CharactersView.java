@@ -16,7 +16,6 @@ import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.event.EventHandler;
@@ -69,21 +69,8 @@ import javafx.scene.text.TextFlow;
  */
 public final class CharactersView implements DetailsContent {
 
-    /** The genders to choose, as they are kept in the script; shown in the language of the editor. */
     /** How many lines the field for the background shows before it scrolls. */
     private static final int BACKGROUND_ROWS = 4;
-    private static final List<Gender> GENDERS = List.of(
-            new Gender(CharacterNotes.MALE, MessageKey.CHARACTERS_GENDER_MALE),
-            new Gender(CharacterNotes.FEMALE, MessageKey.CHARACTERS_GENDER_FEMALE),
-            new Gender(CharacterNotes.DIVERSE, MessageKey.CHARACTERS_GENDER_DIVERSE),
-            new Gender(CharacterNotes.UNKNOWN, MessageKey.CHARACTERS_GENDER_UNKNOWN));
-
-    /** A gender to choose: as kept in the script, and its name in the editor. */
-    private record Gender(String kept, MessageKey messageKey) {
-        String shown() {
-            return Messages.get(messageKey);
-        }
-    }
 
     private final DetailsList<ScriptOutline.Character> list = new DetailsList<>("characters-list",
             Messages.get(MessageKey.CHARACTERS_NONE), CharacterEntry::new, this::goToNextTake, this::matches);
@@ -256,21 +243,6 @@ public final class CharactersView implements DetailsContent {
         return count + " · " + range;
     }
 
-    /** A gender as kept in the script, as the editor shows it: "male" is "männlich"; own words as they are. */
-    public static String shownGender(String kept) {
-        return GENDERS.stream().filter(gender -> gender.kept().equals(kept)).findFirst().map(Gender::shown)
-                .orElse(kept);
-    }
-
-    /** A gender as chosen or typed, as kept in the script: "männlich" is "male"; own words as they are. */
-    public static String keptGender(String shown) {
-        String typed = shown == null ? "" : shown.strip();
-        return GENDERS.stream()
-                .filter(gender -> typed.equalsIgnoreCase(gender.shown()) || typed.equalsIgnoreCase(gender.kept()))
-                .map(Gender::kept)
-                .findFirst().orElse(typed);
-    }
-
     /**
      * A new name for {@code character}: in capitals, in its character lines. Empty: not taken. The
      * name of another of {@code characters}: merged into it, if the user agrees. Gives whether the name was taken.
@@ -427,11 +399,6 @@ public final class CharactersView implements DetailsContent {
         showCharacters(); // the outline stays the same: the hints are found again here
     }
 
-    /** The names typed into "Kein Tippfehler von", separated by commas. */
-    public static List<String> typedNames(String typed) {
-        return Arrays.stream(typed.split(",")).map(String::strip).filter(name -> !name.isEmpty()).toList();
-    }
-
     /**
      * Arrow, name and takes; below, while going through its takes, which one it is at; when open, the fields of the
      * character.
@@ -513,7 +480,7 @@ public final class CharactersView implements DetailsContent {
 
         private void buildForm() {
             genderField.setEditable(true);
-            GENDERS.forEach(gender -> genderField.getItems().add(gender.shown()));
+            Stream.of(Gender.values()).forEach(gender -> genderField.getItems().add(gender.shown()));
             genderField.setMaxWidth(Double.MAX_VALUE);
             backgroundField.setWrapText(true);
             backgroundField.setPrefRowCount(BACKGROUND_ROWS);
@@ -575,18 +542,18 @@ public final class CharactersView implements DetailsContent {
                 }
             });
             committedOnEnterOrLeave(notTypoOfField, () -> {
-                note(details().withNotTypoOf(typedNames(notTypoOfField.getText())));
+                note(details().withNotTypoOf(CharacterTypos.typedNames(notTypoOfField.getText())));
                 showCharacters(); // a name taken out: the hint comes back
-            }, () -> String.join(", ", details().notTypoOf()));
+            }, () -> CharacterTypos.shownNames(details().notTypoOf()));
             committedOnEnterOrLeave(traitsField, () -> note(details().withTraits(traitsField.getText())),
                     () -> details().traits());
             committedOnEnterOrLeave(genderField.getEditor(),
-                    () -> note(details().withGender(keptGender(genderField.getEditor().getText()))),
-                    () -> shownGender(details().gender()));
+                    () -> note(details().withGender(Gender.toKept(genderField.getEditor().getText()))),
+                    () -> Gender.toShown(details().gender()));
             genderField.setOnAction(event -> {
                 String chosen = genderField.getValue();
                 if (chosen != null && character != null) {
-                    note(details().withGender(keptGender(chosen)));
+                    note(details().withGender(Gender.toKept(chosen)));
                 }
             });
             // several lines: Enter is a new line; leaving the field takes it, Escape gives back what it was
@@ -716,10 +683,10 @@ public final class CharactersView implements DetailsContent {
                     fill(nameField, shown.name(), same);
                 }
                 nameLock.setDisable(!document.editor().isEditable());
-                fill(genderField.getEditor(), shownGender(details.gender()), same);
+                fill(genderField.getEditor(), Gender.toShown(details.gender()), same);
                 fill(traitsField, details.traits(), same);
                 fill(backgroundField, details.background(), same);
-                fill(notTypoOfField, String.join(", ", details.notTypoOf()), same);
+                fill(notTypoOfField, CharacterTypos.shownNames(details.notTypoOf()), same);
                 boolean anyIgnored = !details.notTypoOf().isEmpty() || same && notTypoOfField.isFocused();
                 notTypoOfLabel.setVisible(anyIgnored);
                 notTypoOfLabel.setManaged(anyIgnored);

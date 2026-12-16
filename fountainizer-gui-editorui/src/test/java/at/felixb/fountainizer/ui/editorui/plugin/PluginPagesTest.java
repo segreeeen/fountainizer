@@ -97,13 +97,4 @@ class PluginPagesTest {
         assertTrue(PluginPages.staysAt(net, "https://example.org:8443/app/other"));
         assertFalse(PluginPages.staysAt(net, "https://example.org.evil.com/"));
     }
-
-    @Test
-    void onlyAddressesOfTheNetAreOpenedElsewhere() {
-        assertTrue(WebNode.address("https://example.org/a").isPresent());
-        assertTrue(WebNode.address("mailto:a@example.org").isPresent());
-        assertFalse(WebNode.address("file:///etc/passwd").isPresent());
-        assertFalse(WebNode.address("fountainizer-plugin://other/x.html").isPresent());
-        assertFalse(WebNode.address("not an address").isPresent());
-    }
 }

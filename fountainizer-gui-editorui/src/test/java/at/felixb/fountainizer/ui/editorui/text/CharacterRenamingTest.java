@@ -5,7 +5,6 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.parser.FountainParserFactory;
 import at.felixb.fountainizer.parser.block.FountainizerBlock;
-import at.felixb.fountainizer.ui.editorui.details.CharactersView;
 import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
 import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
 
@@ -106,12 +105,5 @@ class CharacterRenamingTest {
 
     private static ParserResult parse(String script) {
         return FountainParserFactory.create(PreviewDocument.previewOptions()).parse(script);
-    }
-
-    @Test
-    void gendersInTheLanguageOfTheEditor() {
-        assertEquals("male", CharactersView.keptGender(CharactersView.shownGender("male")));
-        assertEquals("female", CharactersView.keptGender("Female"));
-        assertEquals("Mädchen", CharactersView.keptGender(" Mädchen "), "own words as typed");
     }
 }

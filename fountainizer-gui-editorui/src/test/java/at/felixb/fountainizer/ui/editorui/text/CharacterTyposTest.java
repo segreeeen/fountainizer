@@ -1,7 +1,6 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
 import at.felixb.fountainizer.parser.block.CharacterNotes;
-import at.felixb.fountainizer.ui.editorui.details.CharactersView;
 import at.felixb.fountainizer.ui.editorui.text.CharacterTypos;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 
@@ -127,6 +126,7 @@ class CharacterTyposTest {
 
     @Test
     void typedNamesAreSeparatedByCommas() {
-        assertEquals(List.of("MARIA", "MARIO"), CharactersView.typedNames(" MARIA, ,MARIO "));
+        assertEquals(List.of("MARIA", "MARIO"), CharacterTypos.typedNames(" MARIA, ,MARIO "));
+        assertEquals("MARIA, MARIO", CharacterTypos.shownNames(List.of("MARIA", "MARIO")));
     }
 }

@@ -7,6 +7,7 @@ import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 
 import org.apache.commons.text.similarity.DamerauLevenshteinDistance;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -119,5 +120,18 @@ public final class CharacterTypos {
 
     private static int firstLine(ScriptOutline.Character character) {
         return character.takeLines().isEmpty() ? Integer.MAX_VALUE : character.takeLines().get(0);
+    }
+
+    /**
+     * The names typed into the field "Kein Tippfehler von": separated by commas, spaces around them and empty ones
+     * left out.
+     */
+    public static List<String> typedNames(String typed) {
+        return Arrays.stream(typed.split(",")).map(String::strip).filter(name -> !name.isEmpty()).toList();
+    }
+
+    /** The names a character is not a typo of, as the field "Kein Tippfehler von" shows them: "MARIA, MARIO". */
+    public static String shownNames(List<String> names) {
+        return String.join(", ", names);
     }
 }

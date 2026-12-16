@@ -72,13 +72,4 @@ class HelpPagesTest {
         assertTrue(guide.contains("<table class=\"keys\">"), "a table of shortcuts");
         assertTrue(guide.contains("<kbd>F1</kbd>"), "the guide itself");
     }
-
-    @Test
-    void onlyAddressesOfTheNetLeaveTheGuide() {
-        assertTrue(GuideWindow.isOutside("https://fountain.io/syntax/"));
-        assertTrue(GuideWindow.isOutside("mailto:someone@example.org"));
-        assertFalse(GuideWindow.isOutside(""));
-        assertFalse(GuideWindow.isOutside(null));
-        assertFalse(GuideWindow.isOutside("about:blank#tasten"));
-    }
 }

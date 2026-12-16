@@ -110,10 +110,6 @@ public record Palette(String id, String name, boolean builtIn, String template, 
     }
 
     /**
-     * The stylesheet of the palette: every role as a looked-up color, and the colors of the JavaFX controls
-     * (Modena) derived from it, so menus, tabs and dialogs take the palette too.
-     */
-    /**
      * Scroll bars: Modena draws them from the button color, which is close to the window background in every
      * palette, so the thumb could hardly be seen. Here the track is the window background and the thumb a mix of
      * window and text, stronger under the mouse and the accent color while dragged.
@@ -141,6 +137,10 @@ public record Palette(String id, String name, boolean builtIn, String template, 
                 .append("    -fx-background-color: ").append(hex(window)).append(";\n}\n");
     }
 
+    /**
+     * The stylesheet of the palette: every role as a looked-up color, and the colors of the JavaFX controls
+     * (Modena) derived from it, so menus, tabs and dialogs take the palette too.
+     */
     String css() {
         Color window = color(PaletteRole.WINDOW_BACKGROUND);
         Color text = color(PaletteRole.UI_TEXT);

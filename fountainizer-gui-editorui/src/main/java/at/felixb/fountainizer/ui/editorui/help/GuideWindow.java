@@ -1,5 +1,6 @@
 package at.felixb.fountainizer.ui.editorui.help;
 
+import at.felixb.fountainizer.ui.editorui.common.BrowserAddress;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.settings.Shortcuts;
@@ -40,15 +41,12 @@ public final class GuideWindow {
             view = new WebView();
             WebEngine engine = view.getEngine();
             engine.setCreatePopupHandler(features -> popupCatcher(openOutside));
-            engine.locationProperty().addListener((observable, old, location) -> {
-                if (isOutside(location)) {
-                    Platform.runLater(() -> {
+            engine.locationProperty().addListener((observable, old, location) ->
+                    BrowserAddress.of(location).ifPresent(address -> Platform.runLater(() -> {
                         engine.getLoadWorker().cancel();
                         engine.loadContent(page);
-                        openOutside.accept(URI.create(location));
-                    });
-                }
-            });
+                        openOutside.accept(address);
+                    })));
             stage = new Stage();
             stage.setTitle(Messages.get(MessageKey.HELP_GUIDE));
             stage.setScene(new Scene(view, WIDTH, HEIGHT));
@@ -65,20 +63,11 @@ public final class GuideWindow {
     /** A page for a window a link wants to open: its address is opened in the browser, the page itself never shown. */
     private static WebEngine popupCatcher(Consumer<URI> openOutside) {
         WebEngine catcher = new WebEngine();
-        catcher.locationProperty().addListener((observable, old, location) -> {
-            if (isOutside(location)) {
-                Platform.runLater(() -> {
+        catcher.locationProperty().addListener((observable, old, location) ->
+                BrowserAddress.of(location).ifPresent(address -> Platform.runLater(() -> {
                     catcher.load(null);
-                    openOutside.accept(URI.create(location));
-                });
-            }
-        });
+                    openOutside.accept(address);
+                })));
         return catcher;
-    }
-
-    /** Whether {@code location} is a page on the net or an e-mail address, not the guide itself. */
-    static boolean isOutside(String location) {
-        return location != null && (location.startsWith("https://") || location.startsWith("http://")
-                || location.startsWith("mailto:"));
     }
 }
