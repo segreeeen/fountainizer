@@ -169,10 +169,6 @@ public class ParserLine implements Line {
 		this.type = type;
 	}
 
-    boolean isOrphanLine() {
-        return hasEmptyLineAfter() && hasEmptyLineBefore();
-    }
-
     /** True if the previous line is empty, or if there is none (the start of the script counts as empty). */
     boolean hasEmptyLineBefore() {
         ParserLine prev = prevSkippingComments();

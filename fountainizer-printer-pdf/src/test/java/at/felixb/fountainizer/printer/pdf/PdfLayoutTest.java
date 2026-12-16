@@ -16,7 +16,7 @@ class PdfLayoutTest {
     void characterWidthIsTheOneOfTheFont() throws IOException {
         try (PDDocument document = new PDDocument()) {
             PDTrueTypeFont font = PDTrueTypeFont.load(document,
-                    PdfPrinter.class.getResourceAsStream("fonts/CourierPrime.ttf"), WinAnsiEncoding.INSTANCE);
+                    PdfPrinter.class.getResourceAsStream("/courier-prime/CourierPrime.ttf"), WinAnsiEncoding.INSTANCE);
             assertEquals(PdfLayout.CHARACTER_WIDTH, font.getStringWidth("M") / 1000 * PdfLayout.FONT_SIZE, 0.001);
             assertEquals(PdfLayout.CHARACTER_WIDTH, font.getStringWidth("i") / 1000 * PdfLayout.FONT_SIZE, 0.001);
         }

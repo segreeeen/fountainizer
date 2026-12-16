@@ -59,10 +59,6 @@ class EmphasizedTextPart implements StylizedTextPart {
         return Optional.ofNullable(markupId);
     }
 
-    private void setComment(boolean comment) {
-        this.comment = true;
-    }
-
     EmphasizedTextPart cloneWithNewText(String text) {
 		EmphasizedTextPart clone = new EmphasizedTextPart(underline, bold, italic);
 		clone.setText(text);

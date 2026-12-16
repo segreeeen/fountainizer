@@ -69,10 +69,10 @@ public class PagerController {
 		this.marginTop = marginTop;
 		this.marginBottom = marginBottom;
 		this.options = options;
-		this.font = (PDFont)PDTrueTypeFont.load(this.doc, PdfPrinter.class.getResourceAsStream("fonts/CourierPrime.ttf"), (Encoding)WinAnsiEncoding.INSTANCE);
-		this.boldFont = (PDFont)PDTrueTypeFont.load(this.doc, PdfPrinter.class.getResourceAsStream("fonts/CourierPrimeBold.ttf"), (Encoding)WinAnsiEncoding.INSTANCE);
-		this.italicFont = (PDFont)PDTrueTypeFont.load(this.doc, PdfPrinter.class.getResourceAsStream("fonts/CourierPrimeItalic.ttf"), (Encoding)WinAnsiEncoding.INSTANCE);
-		this.boldItalicFont = (PDFont)PDTrueTypeFont.load(this.doc, PdfPrinter.class.getResourceAsStream("fonts/CourierPrimeBoldItalic.ttf"), (Encoding)WinAnsiEncoding.INSTANCE);
+		this.font = (PDFont)PDTrueTypeFont.load(this.doc, PdfPrinter.class.getResourceAsStream("/courier-prime/CourierPrime.ttf"), (Encoding)WinAnsiEncoding.INSTANCE);
+		this.boldFont = (PDFont)PDTrueTypeFont.load(this.doc, PdfPrinter.class.getResourceAsStream("/courier-prime/CourierPrimeBold.ttf"), (Encoding)WinAnsiEncoding.INSTANCE);
+		this.italicFont = (PDFont)PDTrueTypeFont.load(this.doc, PdfPrinter.class.getResourceAsStream("/courier-prime/CourierPrimeItalic.ttf"), (Encoding)WinAnsiEncoding.INSTANCE);
+		this.boldItalicFont = (PDFont)PDTrueTypeFont.load(this.doc, PdfPrinter.class.getResourceAsStream("/courier-prime/CourierPrimeBoldItalic.ttf"), (Encoding)WinAnsiEncoding.INSTANCE);
 		this.pagers = new HashMap<>();
 	}
 

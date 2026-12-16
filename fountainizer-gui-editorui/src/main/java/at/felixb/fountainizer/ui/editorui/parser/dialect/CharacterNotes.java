@@ -77,10 +77,6 @@ public record CharacterNotes(String name, String gender, String traits, String b
         return new CharacterNotes(name, gender, traits, background, newNotTypoOf, other);
     }
 
-    public CharacterNotes withOther(List<String> newOther) {
-        return new CharacterNotes(name, gender, traits, background, notTypoOf, newOther);
-    }
-
     /** {@code given} stripped, without empty ones, duplicates (regardless of case) and the own name. */
     private static List<String> names(String name, List<String> given) {
         Set<String> seen = new HashSet<>();

@@ -10,14 +10,15 @@ import java.util.List;
 /**
  * Loads Courier Prime, the font of printed scripts, so the editor looks the same on every system.
  * <p>
- * The font files belong to fountainizer-printer-pdf, which opens its fonts package for this. After {@link #load()},
+ * The font files belong to fountainizer-printer-pdf, in its folder courier-prime; that name is no package name, so
+ * other modules may read the files. After {@link #load()},
  * CSS can use {@code -fx-font-family: "Courier Prime"} with bold and italic.
  */
 public final class EditorFonts {
 
     private static final System.Logger LOG = System.getLogger(EditorFonts.class.getName());
 
-    private static final String FONT_FOLDER = "at/felixb/fountainizer/printer/pdf/fonts/";
+    private static final String FONT_FOLDER = "courier-prime/";
     private static final List<String> FONT_FILES = List.of(
             "CourierPrime.ttf", "CourierPrimeBold.ttf", "CourierPrimeItalic.ttf", "CourierPrimeBoldItalic.ttf");
 

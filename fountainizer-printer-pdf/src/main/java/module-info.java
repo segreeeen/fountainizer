@@ -3,6 +3,6 @@ module fountainizer.printer.pdf {
     requires org.apache.pdfbox;
     requires java.desktop;
     exports at.felixb.fountainizer.printer.pdf;
-    // Courier Prime, also used by the editor (fountainizer-gui-editorui), so the font files exist only once
-    opens at.felixb.fountainizer.printer.pdf.fonts;
+    // The font files of Courier Prime lie in the folder courier-prime. Its name is no package name, so the files are
+    // not encapsulated: the editor reads them too, and they exist only once.
 }
