@@ -30,6 +30,16 @@ dependencies {
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.8.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.8.1' // Gradle 9 no longer brings it
+    testImplementation project(':fountainizer-printer-json')
+}
+
+// The tests of the dialect print results with fountainizer-printer-json to compare them. The editor must not depend
+// on it, so the test code gets read access to it only for compiling and running tests.
+def testReadsJsonPrinter = ['--add-modules', 'fountainizer.printer.json',
+                            '--add-reads', 'fountainizer.gui.editorui=fountainizer.printer.json']
+
+tasks.named('compileTestJava') {
+    options.compilerArgs += testReadsJsonPrinter
 }
 
 javafx {
@@ -39,6 +49,7 @@ javafx {
 
 test {
     useJUnitPlatform()
+    jvmArgs testReadsJsonPrinter
 }
 
 // The editor reads its version from the manifest, to tell whether a newer one is out. A snapshot also gets the time

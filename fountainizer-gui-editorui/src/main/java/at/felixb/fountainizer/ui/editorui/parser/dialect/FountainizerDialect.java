@@ -7,8 +7,8 @@ import at.felixb.fountainizer.parser.NoDialect;
 /**
  * The dialect of every script the editor reads: Fountain as Fountainizer writes it. Every parser the editor builds
  * reads with it ({@code script/Parsers}), so highlighting, preview, export and plugins all see the same meaning. Its
- * sessions are those of {@link NoDialect} and change nothing: the parser itself still does what Fountainizer adds to
- * Fountain.
+ * sessions are those of {@link NoDialect} and change nothing: the parser itself does what Fountainizer adds to
+ * Fountain. {@link FountainizerSession} finds the same in a script on its own.
  */
 public final class FountainizerDialect implements Dialect {
 
