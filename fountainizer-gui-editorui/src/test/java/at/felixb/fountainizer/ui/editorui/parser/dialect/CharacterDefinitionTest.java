@@ -1,10 +1,12 @@
-package at.felixb.fountainizer.parser;
+package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.FountainParserFactory;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -12,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CharacterDefinitionTest {
 
     private static Content parse(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse(text).content();
+        return FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of()).parse(text).content();
     }
 
     @Test
@@ -25,13 +27,13 @@ class CharacterDefinitionTest {
 
     @Test
     void definitionsInMultiCharacterLine() {
-        assertEquals("ALICE + BOB", ParserMetaData.withoutDefinitions("ALICE = A + BOB"));
-        assertEquals("ALICE + BOB", ParserMetaData.withoutDefinitions("ALICE = A + BOB = B"));
+        assertEquals("ALICE + BOB", Characters.withoutDefinitions("ALICE = A + BOB"));
+        assertEquals("ALICE + BOB", Characters.withoutDefinitions("ALICE = A + BOB = B"));
     }
 
     @Test
     void textWithoutDefinitionIsUnchanged() {
-        assertEquals("ALICE+BOB", ParserMetaData.withoutDefinitions("ALICE+BOB"));
-        assertEquals("ROBERT (V.O.)", ParserMetaData.withoutDefinitions("ROBERT (V.O.)"));
+        assertEquals("ALICE+BOB", Characters.withoutDefinitions("ALICE+BOB"));
+        assertEquals("ROBERT (V.O.)", Characters.withoutDefinitions("ROBERT (V.O.)"));
     }
 }

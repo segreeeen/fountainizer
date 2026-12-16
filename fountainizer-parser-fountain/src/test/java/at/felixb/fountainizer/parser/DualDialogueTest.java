@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Content;
 
 import org.junit.jupiter.api.Test;
@@ -14,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class DualDialogueTest {
 
     private static Content parse(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse(text).content();
+        return FountainParserFactory.create().parse(text).content();
     }
 
     private static List<Boolean> dual(Content c) {
@@ -50,6 +49,6 @@ class DualDialogueTest {
     void aCharacterWithDefinitionsCanBeTheSecondOfAPair() {
         Content c = parse("BRICK\nA.\n\nROBERT = ROB ^\nB.");
         assertEquals(List.of(true, true, false, true, true), dual(c));
-        assertEquals("ROBERT", c.get(3).getText());
+        assertEquals("ROBERT = ROB", c.get(3).getText()); // without a dialect, a definition is part of the name
     }
 }

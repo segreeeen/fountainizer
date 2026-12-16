@@ -8,9 +8,9 @@ import at.felixb.fountainizer.ui.editorui.common.ListWithTextDialog;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.common.Question;
-import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
 import at.felixb.fountainizer.ui.editorui.script.Parsers;
 import at.felixb.fountainizer.ui.editorui.script.ScriptDocument;
+
 import javafx.stage.Stage;
 
 import java.util.function.Consumer;
@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  */
 public final class UnsavedScriptsDialog {
 
-    private final Parser parser = Parsers.create(PreviewDocument.previewOptions());
+    private final Parser parser = Parsers.create();
     private final Backups backups;
     private final ListWithTextDialog<BackupStore.UnsavedScript> dialog;
 

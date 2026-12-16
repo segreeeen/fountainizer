@@ -4,8 +4,8 @@ import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.parser.FountainParserFactory;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
-import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerDialect;
 import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
 
 import org.junit.jupiter.api.Test;
@@ -104,6 +104,6 @@ class CharacterRenamingTest {
     }
 
     private static ParserResult parse(String script) {
-        return FountainParserFactory.create(PreviewDocument.previewOptions()).parse(script);
+        return FountainParserFactory.create(FountainizerDialect.INSTANCE, java.util.List.of()).parse(script);
     }
 }

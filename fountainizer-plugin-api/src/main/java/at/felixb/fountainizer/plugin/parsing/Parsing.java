@@ -73,9 +73,12 @@ public interface Parsing {
      */
     LineTypeBuilder lineType(String id, String name);
 
-    /** {@code text} parsed with the editor's options and every active parser extension. */
+    /**
+     * {@code text} parsed as the editor parses it, with every active parser extension. What the result depends on
+     * besides the text, such as the order of the characters, the script names in the block at its end.
+     */
     ParserResult parse(String text);
 
-    /** {@code text} parsed with {@code options} and every active parser extension. */
+    /** {@code text} parsed as {@link #parse(String)}; {@code options} do not change the result. */
     ParserResult parse(String text, Options options);
 }

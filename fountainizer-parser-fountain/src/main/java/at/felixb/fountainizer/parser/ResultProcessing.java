@@ -82,12 +82,10 @@ final class ResultProcessing {
                 throw new IllegalArgumentException("The marker is longer than the line: " + match.markerLength()
                         + " in '" + written + "'");
             }
-            result.metaData().forgetLine(own);
             own.setLineType(LineType.CUSTOM);
             own.setCustomType(match.type());
             own.setTextAsWritten(written);
             own.setText(Formatter.formatCustom(written, match));
-            result.metaData().considerLine(own);
         }
 
         @Override
@@ -97,14 +95,12 @@ final class ResultProcessing {
                 throw new IllegalArgumentException("Only lines of a type of an extension can become action again, "
                         + "not one of " + own.getLineType() + ": '" + own.getText() + "'");
             }
-            result.metaData().forgetLine(own);
             own.setLineType(LineType.ACTION);
             own.setCustomType(null);
             if (own.getTextAsWritten() != null) {
                 own.setText(Formatter.format(own.getTextAsWritten(), LineType.ACTION));
                 own.setTextAsWritten(null);
             }
-            result.metaData().considerLine(own);
         }
 
         @Override

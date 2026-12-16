@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
@@ -25,7 +24,7 @@ class CustomTitlePageFieldTest {
             .build();
 
     private static ParserResult parse(String text, ParserExtension... extensions) {
-        return FountainParserFactory.create(new TestOptions(), List.of(extensions)).parse(text);
+        return FountainParserFactory.create(List.of(extensions)).parse(text);
     }
 
     private static List<String> texts(List<Line> lines) {
@@ -65,9 +64,11 @@ class CustomTitlePageFieldTest {
 
     @Test
     void aBuiltInKeyWinsOverOneOfAnExtension() {
-        ParserExtension notes = ParserExtensionBuilder.extension("radio").titlePageField("Notes", Place.HIDDEN).build();
-        ParserResult r = parse("Title: The Door\nNotes: read slowly\n\nAnna waits.", notes);
-        assertEquals(List.of("read slowly"), texts(r.content().getTitlepageLines().get(LineType.TITLEPAGE_LEFT)));
+        ParserExtension contact = ParserExtensionBuilder.extension("radio").titlePageField("Contact", Place.HIDDEN)
+                .build();
+        ParserResult r = parse("Title: The Door\nContact: anna@example.com\n\nAnna waits.", contact);
+        assertEquals(List.of("anna@example.com"),
+                texts(r.content().getTitlepageLines().get(LineType.TITLEPAGE_LEFT)));
         assertTrue(r.content().getCustomTitlePageFields().isEmpty());
     }
 

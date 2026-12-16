@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
 
@@ -17,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LyricsTest {
 
     private static ParserResult parse(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse(text);
+        return FountainParserFactory.create().parse(text);
     }
 
     @Test
@@ -27,7 +26,6 @@ class LyricsTest {
         assertEquals("Singing a song", r.content().get(2).getText());
         assertEquals(LineType.LYRICS, r.content().get(3).getLineType());
         assertEquals("with two lines", r.content().get(3).getText());
-        assertEquals(2, r.metaData().getLyrics());
     }
 
     @Test

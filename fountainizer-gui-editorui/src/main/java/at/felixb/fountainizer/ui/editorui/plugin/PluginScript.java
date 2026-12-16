@@ -32,6 +32,10 @@ import at.felixb.fountainizer.ui.editorui.script.ScriptDocument;
 import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
@@ -43,9 +47,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.StreamSupport;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 
 /**
  * One open script as one plugin sees it. Reading takes what the editor published last; changes
@@ -465,7 +466,7 @@ final class PluginScript implements ScriptHandle {
     public CompletableFuture<Void> setCharacterDetails(CharacterDetails details) {
         Objects.requireNonNull(details);
         return onFx(() -> null, () -> {
-            document.noteCharacterDetails(at.felixb.fountainizer.parser.block.CharacterNotes.of(details));
+            document.noteCharacterDetails(at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes.of(details));
             return null;
         });
     }

@@ -57,7 +57,7 @@ class PdfCustomLineTypeTest {
         options.setPrintCharacterPage(false);
         options.setPrintTakeNumbers(false);
         options.setPageLayout(layout);
-        ParserResult parsed = FountainParserFactory.create(options, List.of(RADIO)).parse(SCRIPT);
+        ParserResult parsed = FountainParserFactory.create(List.of(RADIO)).parse(SCRIPT);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
             Map<String, Float> x = new HashMap<>();
             PDFTextStripper stripper = new PDFTextStripper() {

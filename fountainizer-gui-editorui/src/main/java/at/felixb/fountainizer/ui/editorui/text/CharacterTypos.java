@@ -1,8 +1,8 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
-import at.felixb.fountainizer.parser.block.CharacterNotes;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.details.CharacterEdits;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
 
 import org.apache.commons.text.similarity.DamerauLevenshteinDistance;

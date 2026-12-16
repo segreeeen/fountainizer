@@ -40,7 +40,7 @@ class PdfMarkTest {
         options.setPrintCharacterPage(false);
         options.setNumbered(Set.of());
         options.setHighlightedCharacters(colours);
-        ParserResult parsed = FountainParserFactory.create(options)
+        ParserResult parsed = FountainParserFactory.create()
                 .parse("INT. HOUSE - DAY\n\nALICE (V.O.) + BOB\nHello.\n");
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
             List<Box> boxes = new ArrayList<>();

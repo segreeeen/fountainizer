@@ -26,7 +26,7 @@ class PdfCharacterStyleTest {
         options.setPrintCharacterPage(false);
         options.setPrintTakeNumbers(false);
         options.setCharacterStyle(style);
-        ParserResult parsed = FountainParserFactory.create(options).parse("Jim sits.\n\nJIM (V.O.)\nHello.\n");
+        ParserResult parsed = FountainParserFactory.create().parse("Jim sits.\n\nJIM (V.O.)\nHello.\n");
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
             Map<String, String> fonts = new HashMap<>();
             PDFTextStripper stripper = new PDFTextStripper() {

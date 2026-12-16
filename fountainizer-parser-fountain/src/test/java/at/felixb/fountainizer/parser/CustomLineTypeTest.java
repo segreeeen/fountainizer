@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
@@ -17,7 +16,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,7 +40,7 @@ class CustomLineTypeTest {
     }
 
     private static ParserResult parse(String text, ParserExtension... extensions) {
-        return FountainParserFactory.create(new TestOptions(), List.of(extensions)).parse(text);
+        return FountainParserFactory.create(List.of(extensions)).parse(text);
     }
 
     @Test
@@ -54,8 +52,6 @@ class CustomLineTypeTest {
         assertEquals(Optional.of(SOUND), sound.getCustomType());
         assertEquals("A DOOR CREAKS", sound.getText()); // without the marker, in capitals
         assertEquals(Optional.empty(), r.content().get(0).getCustomType());
-        assertEquals(Map.of("radio.sound", 1), r.metaData().getCustomCounts());
-        assertEquals(2, r.metaData().getAction()); // a sound is not counted as action
     }
 
     @Test

@@ -41,7 +41,7 @@ class PdfSceneNumberTest {
         options.setPrintCharacterPage(false);
         options.setNumbered(numbered);
         options.setPageLayout(layout);
-        ParserResult parsed = FountainParserFactory.create(options).parse(script);
+        ParserResult parsed = FountainParserFactory.create(NumberingDialect.INSTANCE, List.of()).parse(script);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
             List<Run> runs = new ArrayList<>();
             PDFTextStripper stripper = new PDFTextStripper() {

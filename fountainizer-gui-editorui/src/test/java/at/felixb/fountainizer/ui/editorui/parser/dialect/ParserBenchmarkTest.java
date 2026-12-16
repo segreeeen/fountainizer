@@ -1,4 +1,4 @@
-package at.felixb.fountainizer.parser;
+package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;

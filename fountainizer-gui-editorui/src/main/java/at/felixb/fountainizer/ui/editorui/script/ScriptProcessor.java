@@ -43,7 +43,7 @@ public final class ScriptProcessor {
      */
     public ProcessedScript process(String text, String file) {
         ScriptOptions options = ScriptOptions.of(file); // the options are in the block, which only the file has
-        Parser parser = Parsers.create(PreviewDocument.previewOptions(options));
+        Parser parser = Parsers.create();
         ParserResult parsed = parser.parse(file);
         // read after parsing: if the extensions changed in between, the text is parsed and highlighted again
         List<InlineMarkup> markups = ParserExtensions.shared().customMarkups().stream()

@@ -5,7 +5,6 @@ import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
 import at.felixb.fountainizer.parser.FountainParserFactory;
-import at.felixb.fountainizer.parser.TestOptions;
 
 import org.junit.jupiter.api.Test;
 
@@ -96,6 +95,6 @@ class ParserExtensionBuilderTest {
     void theParserChecksAnExtensionItDidNotBuild() {
         ParserExtension wrong = new Extensions.Built("Radio", List.of(), List.of(), List.of(), List.of(), List.of());
         assertThrows(IllegalArgumentException.class,
-                () -> FountainParserFactory.create(new TestOptions(), List.of(wrong)));
+                () -> FountainParserFactory.create(List.of(wrong)));
     }
 }

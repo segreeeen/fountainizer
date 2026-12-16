@@ -84,7 +84,7 @@ class DialectTest {
 
     private static ParserResult parse(String text, Function<String, Session> sessions, ParserExtension... extensions) {
         Dialect dialect = sessions::apply;
-        return FountainParserFactory.create(new TestOptions(), dialect, List.of(extensions)).parse(text);
+        return FountainParserFactory.create(dialect, List.of(extensions)).parse(text);
     }
 
     private static Line line(ParserResult result, String text) {
@@ -99,7 +99,7 @@ class DialectTest {
     /** The lines and the title page; the metadata of a result with a dialect are the session's. */
     @Test
     void aSessionThatChangesNothingChangesNoLine() {
-        ParserResult plain = FountainParserFactory.create(new TestOptions()).parse(SCRIPT);
+        ParserResult plain = FountainParserFactory.create().parse(SCRIPT);
         ParserResult inDialect = parse(SCRIPT, text -> new Quiet() {
         });
         assertEquals(print(plain), print(new Result(inDialect.content(), plain.metaData())));
@@ -209,7 +209,7 @@ class DialectTest {
 
     @Test
     void theSessionNumbersOnlyTheLinesOfItsResult() {
-        Line[] foreign = {FountainParserFactory.create(new TestOptions()).parse("INT. CAR - DAY\n").content().getFirst()};
+        Line[] foreign = {FountainParserFactory.create().parse("INT. CAR - DAY\n").content().getFirst()};
         ParserResult result = parse(SCRIPT, text -> new Quiet() {
             @Override
             public void finish(Content content, Numbering numbering) {

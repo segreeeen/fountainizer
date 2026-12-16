@@ -25,13 +25,8 @@ public final class PreviewDocument {
     private PreviewDocument() {
     }
 
-    /** Options for parsing a script without options of its own: the defaults, with the page layout of the settings. */
-    public static PrintOptions previewOptions() {
-        return previewOptions(ScriptOptions.DEFAULTS);
-    }
-
     /**
-     * Options for parsing and printing the preview of a script with these options. The preview marks no characters:
+     * Options for printing the preview of a script with these options. The preview marks no characters:
      * which ones a file marks is decided only by the export, one script or one for each character.
      */
     public static PrintOptions previewOptions(ScriptOptions scriptOptions) {

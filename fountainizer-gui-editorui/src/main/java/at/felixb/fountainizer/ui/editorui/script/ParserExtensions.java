@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.ui.editorui.script;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
@@ -8,12 +7,12 @@ import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
 import at.felixb.fountainizer.parser.FountainParserFactory;
-import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerDialect;
 import at.felixb.fountainizer.parser.extension.Extensions;
 import at.felixb.fountainizer.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.ui.editorui.editor.CustomMarkupLook;
 import at.felixb.fountainizer.ui.editorui.editor.CustomTypeLook;
 import at.felixb.fountainizer.ui.editorui.extension.Registration;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerDialect;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
 
 import java.util.ArrayList;
@@ -221,14 +220,14 @@ public final class ParserExtensions {
     }
 
     /**
-     * {@code text} parsed with {@code options}, the Fountainizer dialect and the active extensions. If one of the
-     * extensions throws, it is taken away, whoever added it is told, and the text is parsed again without it.
+     * {@code text} parsed in the Fountainizer dialect with the active extensions. If one of the extensions throws, it
+     * is taken away, whoever added it is told, and the text is parsed again without it.
      */
-    public ParserResult parse(Options options, String text) {
+    public ParserResult parse(String text) {
         while (true) {
             List<Entry> entries = active;
             try {
-                return FountainParserFactory.create(options, FountainizerDialect.INSTANCE,
+                return FountainParserFactory.create(FountainizerDialect.INSTANCE,
                         entries.stream().map(Entry::extension).toList()).parse(text);
             } catch (ParserExtensionException e) {
                 Entry failed = find(e.extensionId(), entries).orElseThrow(() -> e);

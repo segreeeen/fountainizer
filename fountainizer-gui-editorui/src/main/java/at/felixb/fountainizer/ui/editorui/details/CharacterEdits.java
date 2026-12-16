@@ -1,7 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.details;
 
-import at.felixb.fountainizer.parser.block.CharacterNotes;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -2,7 +2,6 @@ package at.felixb.fountainizer.printer.pdf;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.PageLayout;
-import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.parser.FountainParserFactory;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -54,7 +53,7 @@ class PdfHeaderTest {
         options.setPrintPageNumbers(pageNumbers);
         options.setScriptName(scriptName);
         options.setPageLayout(TestPageLayout.standard().withHeaderFooter(header));
-        ParserResult parsed = FountainParserFactory.create(options).parse(script);
+        ParserResult parsed = FountainParserFactory.create().parse(script);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options, TestPages.onePage())
                 .printToBytes(parsed))) {
             List<Run> runs = new ArrayList<>();

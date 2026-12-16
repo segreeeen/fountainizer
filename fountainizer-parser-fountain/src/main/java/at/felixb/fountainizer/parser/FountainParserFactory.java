@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Parser;
 import at.felixb.fountainizer.core.api.parser.dialect.Dialect;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
@@ -11,18 +10,18 @@ import java.util.Objects;
 public class FountainParserFactory {
 
     /** A parser for Fountain as it is, without extensions and without a dialect. */
-    public static Parser create(Options options) {
-        return create(options, List.of());
+    public static Parser create() {
+        return create(List.of());
     }
 
     /**
      * A parser for Fountain with {@code extensions}, without a dialect; they run in the order of their ids,
-     * whatever the order of the list. Without extensions, it parses exactly as {@link #create(Options)}.
+     * whatever the order of the list. Without extensions, it parses exactly as {@link #create()}.
      *
      * @throws IllegalArgumentException if two extensions have the same id
      */
-    public static Parser create(Options options, List<ParserExtension> extensions) {
-        return new FountainParser(options, null, extensions);
+    public static Parser create(List<ParserExtension> extensions) {
+        return new FountainParser(null, extensions);
     }
 
     /**
@@ -31,7 +30,7 @@ public class FountainParserFactory {
      *
      * @throws IllegalArgumentException if two extensions have the same id
      */
-    public static Parser create(Options options, Dialect dialect, List<ParserExtension> extensions) {
-        return new FountainParser(options, Objects.requireNonNull(dialect), extensions);
+    public static Parser create(Dialect dialect, List<ParserExtension> extensions) {
+        return new FountainParser(Objects.requireNonNull(dialect), extensions);
     }
 }

@@ -9,7 +9,6 @@ import at.felixb.fountainizer.core.api.parser.dialect.Numbering;
 import at.felixb.fountainizer.core.api.parser.dialect.Session;
 import at.felixb.fountainizer.core.api.parser.dialect.TitlePlace;
 import at.felixb.fountainizer.core.api.types.LineType;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 
 import java.util.IdentityHashMap;

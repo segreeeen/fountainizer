@@ -1,8 +1,8 @@
 package at.felixb.fountainizer.ui.editorui.details;
 
-import at.felixb.fountainizer.parser.block.CharacterNotes;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes;
 
 import java.util.stream.Stream;
 

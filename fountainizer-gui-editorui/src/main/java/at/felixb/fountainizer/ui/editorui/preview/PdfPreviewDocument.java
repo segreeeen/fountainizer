@@ -37,7 +37,7 @@ final class PdfPreviewDocument implements AutoCloseable {
     static PdfPreviewDocument of(String text, String scriptName) throws IOException {
         // as the HTML preview: without marked characters
         PrintOptions options = ScriptOptions.of(text).withoutMarks().toOptions().withScriptName(scriptName);
-        ParserResult parsed = Parsers.create(options).parse(text);
+        ParserResult parsed = Parsers.create().parse(text);
         byte[] pdf = Printers.pdfBytes(options).printToBytes(parsed);
         return new PdfPreviewDocument(PDDocument.load(pdf));
     }

@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.types.LineType;
 
@@ -16,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 class TransitionCenteredTest {
 
     private static Content parse(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse(text).content();
+        return FountainParserFactory.create().parse(text).content();
     }
 
     @Test

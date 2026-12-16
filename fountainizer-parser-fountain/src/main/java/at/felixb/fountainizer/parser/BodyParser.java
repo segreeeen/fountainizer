@@ -46,19 +46,12 @@ public class BodyParser extends Pass<ParserObject> {
             }
             if (l.getText() == null || l.getText().isBlank()) {
                 l.setLineType(LineType.EMPTY);
-                parserObject.metaData().considerLine(l);
             } else {
                 setAttributes(l, parserObject);
             }
             if (l.getLineType() != LineType.CHARACTER) {
-                session.lineRead(l, edit(l)); // a character line was passed while its text was as written
+                session.lineRead(l, edit(l)); // a character line was passed once its dual marker was taken out
             }
-        }
-
-        // #13: the last scene ends with the last line
-        int count = parserObject.content().getLineCount();
-        if (count > 0) {
-            parserObject.metaData().endLastScene(parserObject.content().get(count - 1).getLineNr());
         }
 
         return parserObject;
@@ -104,12 +97,9 @@ public class BodyParser extends Pass<ParserObject> {
     }
 
     private void setAttributes(ParserLine l, ParserObject parserObject) {
-        ParserContent content = parserObject.content();
-        ParserMetaData stats = parserObject.metaData();
-
         // the rules of extensions come before the built-in types, or instead of action
         Optional<Match> custom = rules.test(LineRule.Place.BEFORE_BUILTIN, l);
-        LineType type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, parserObject, session);
+        LineType type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, session);
         if (type == LineType.ACTION) {
             custom = rules.test(LineRule.Place.INSTEAD_OF_ACTION, l);
             if (custom.isPresent()) {
@@ -141,9 +131,6 @@ public class BodyParser extends Pass<ParserObject> {
             }
         }
 
-        // count the linetype and set its number
-        stats.considerLine(l);
-
         if (l.getLineType() == LineType.CHARACTER) {
             // "BOB ^": second half of a dual dialogue, also with definitions: "ROBERT = ROB ^"
             boolean dual = ParserConstants.L_DUAL_DIALOGUE.matcher(l.getText()).matches();
@@ -152,14 +139,8 @@ public class BodyParser extends Pass<ParserObject> {
                 markDualPair(l);
             }
 
-            // the session sees the names as written, with their definitions: "ROBERT = ROB = R", "ROB (V.O.)"
+            // the session sees the names as written, and may change them
             session.lineRead(l, edit(l));
-
-            // "ROBERT = ROB = R" defines abbreviations (registered in considerLine above); only the name is shown.
-            l.setText(ParserMetaData.withoutDefinitions(l.getText()));
-            // names as written (with extension), abbreviations replaced by the full name
-            l.setText(stats.displayText(l.getText()));
-            l.setLineTypeNumber(stats.getCharacterLines());
         } else if (isDialoguePart(l.getLineType())) {
             // dialogue, parentheticals and lyrics belong to the dual block of their character.
             // Standalone lyrics are never marked: their previous line is empty or action, never dual.

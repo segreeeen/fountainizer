@@ -1,8 +1,8 @@
-package at.felixb.fountainizer.parser;
+package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.parser.FountainParserFactory;
 
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +45,7 @@ class LineNumbersTest {
 
     /** "text = number" for each line with a number, in the order of the script. */
     private static List<String> numbered() {
-        ParserResult parsed = FountainParserFactory.create(new TestOptions()).parse(SCRIPT);
+        ParserResult parsed = FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of()).parse(SCRIPT);
         List<String> found = new ArrayList<>();
         for (Line line : parsed.content()) {
             line.getNumber().ifPresent(number -> found.add(line.getText() + " = " + number));

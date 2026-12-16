@@ -1,16 +1,13 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
 import at.felixb.fountainizer.core.api.types.LineType;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
-import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Where a character's name stands in a script, to rename it or to merge characters into one:

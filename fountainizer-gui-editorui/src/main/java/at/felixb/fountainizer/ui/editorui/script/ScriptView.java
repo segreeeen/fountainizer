@@ -1,8 +1,6 @@
 package at.felixb.fountainizer.ui.editorui.script;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.parser.block.CharacterNotes;
-import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.plugin.internal.Scope;
 import at.felixb.fountainizer.ui.editorui.editor.EditorStatusBar;
 import at.felixb.fountainizer.ui.editorui.editor.ScriptEditor;
@@ -11,12 +9,22 @@ import at.felixb.fountainizer.ui.editorui.editor.StatusItem;
 import at.felixb.fountainizer.ui.editorui.editor.TakeNumbers;
 import at.felixb.fountainizer.ui.editorui.extension.Register;
 import at.felixb.fountainizer.ui.editorui.extension.Registration;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.preview.HtmlPreview;
 import at.felixb.fountainizer.ui.editorui.preview.PdfPreview;
 import at.felixb.fountainizer.ui.editorui.settings.EditorAction;
 import at.felixb.fountainizer.ui.editorui.settings.PageSetup;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
+
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
+import javafx.scene.Node;
+import javafx.scene.layout.BorderPane;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,13 +35,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
-import javafx.animation.PauseTransition;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.WeakChangeListener;
-import javafx.scene.Node;
-import javafx.scene.layout.BorderPane;
-import javafx.util.Duration;
 
 /**
  * Editor and preview of one script. The editor becomes the content of a tab, the preview is shown in the preview
@@ -88,6 +89,11 @@ public final class ScriptView {
     /** The text {@link #latest} was made of, and its version in the editor. */
     private String latestText;
     private long latestVersion;
+    /**
+     * The HTML preview was due while the parse of the text in the editor was still on its way; it is shown when that
+     * parse arrives.
+     */
+    private boolean htmlPreviewWaits;
     /** The text to parse next; null while there is none. Only the newest counts. */
     private final AtomicReference<String> waiting = new AtomicReference<>();
     private final List<Runnable> parsedListeners = new ArrayList<>();
@@ -310,6 +316,9 @@ public final class ScriptView {
         checkPlugins();
         editor.scriptParsed();
         parsedListeners.forEach(Runnable::run);
+        if (htmlPreviewWaits && previewMode == PreviewMode.HTML) {
+            updateHtmlPreview();
+        }
     }
 
     /** Tells from now on whether a plugin the script names is there; the bar above the editor says if one is not. */
@@ -350,7 +359,16 @@ public final class ScriptView {
         }
     }
 
+    /**
+     * Shows the latest parse in the HTML preview, if it is of the text in the editor; else the preview waits for the
+     * parse of that text, which {@link #parsed} then shows.
+     */
     private void updateHtmlPreview() {
+        if (!latestText.equals(editor.getText())) {
+            htmlPreviewWaits = true;
+            return;
+        }
+        htmlPreviewWaits = false;
         htmlPreview.show(latest.previewHtml(scriptName));
         htmlPreview.followLine(editor.cursorLine());
     }

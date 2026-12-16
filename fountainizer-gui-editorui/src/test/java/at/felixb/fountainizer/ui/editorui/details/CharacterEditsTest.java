@@ -1,6 +1,7 @@
 package at.felixb.fountainizer.ui.editorui.details;
 
-import at.felixb.fountainizer.parser.block.CharacterNotes;
+import at.felixb.fountainizer.ui.editorui.parser.dialect.CharacterNotes;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

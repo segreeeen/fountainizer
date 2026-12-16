@@ -46,7 +46,7 @@ class PdfPageLayoutTest {
         options.setPrintCharacterPage(false);
         options.setPrintTakeNumbers(false);
         options.setPageLayout(layout);
-        ParserResult parsed = FountainParserFactory.create(options).parse(SCRIPT);
+        ParserResult parsed = FountainParserFactory.create().parse(SCRIPT);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
             Map<String, Float> x = new HashMap<>();
             PDFTextStripper stripper = new PDFTextStripper() {

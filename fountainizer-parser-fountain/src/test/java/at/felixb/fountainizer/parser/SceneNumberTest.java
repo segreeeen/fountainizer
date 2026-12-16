@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.types.LineType;
 
@@ -14,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class SceneNumberTest {
 
     private static Line line(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse("Action.\n\n" + text + "\n\nMore action.")
+        return FountainParserFactory.create().parse("Action.\n\n" + text + "\n\nMore action.")
                 .content().get(2);
     }
 
@@ -45,7 +44,7 @@ class SceneNumberTest {
 
     @Test
     void otherLinesHaveNoSceneNumber() {
-        Line action = FountainParserFactory.create(new TestOptions()).parse("He wins #1#.").content().get(0);
+        Line action = FountainParserFactory.create().parse("He wins #1#.").content().get(0);
         assertEquals(LineType.ACTION, action.getLineType());
         assertEquals("He wins #1#.", action.getText());
         assertEquals(Optional.empty(), action.getSceneNumber());

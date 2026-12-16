@@ -1,11 +1,11 @@
-package at.felixb.fountainizer.parser;
+package at.felixb.fountainizer.ui.editorui.parser.dialect;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.FountainParserFactory;
 
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MetaDataTest {
 
     private static ParserResult parse(String text) {
-        return FountainParserFactory.create(new TestOptions()).parse(text);
+        return FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of()).parse(text);
     }
 
     private static Map<String, CharacterInfo> characters(ParserResult r) {
@@ -82,12 +82,13 @@ class MetaDataTest {
         assertEquals(3, robert.getLastTake());
     }
 
+    /** The block at the end of a script that sorts its characters by takes. */
+    private static final String BY_TAKES = "\n\n/* Fountainizer\nOptions: characters by takes\n*/\n";
+
     @Test
     void sortByTakeCountPutsMostTakesFirst() {
-        TestOptions byTakes = new TestOptions();
-        byTakes.setSortCharacters(Options.SortMode.BY_TAKE_COUNT);
-        ParserResult r = FountainParserFactory.create(byTakes).parse(
-                "Action.\n\nBOB\nA.\n\nCAROL\nB.\n\nALICE\nC.\n\nCAROL\nD.\n\nALICE\nE.\n\nCAROL\nF.");
+        ParserResult r = parse(
+                "Action.\n\nBOB\nA.\n\nCAROL\nB.\n\nALICE\nC.\n\nCAROL\nD.\n\nALICE\nE.\n\nCAROL\nF." + BY_TAKES);
         // carol 3, then alice and bob by name (alice 2, bob 1)
         assertEquals(List.of("carol", "alice", "bob"),
                 r.metaData().getCharacters().stream().map(CharacterInfo::getName).toList());
@@ -95,10 +96,7 @@ class MetaDataTest {
 
     @Test
     void equalTakeCountsAreSortedByName() {
-        TestOptions byTakes = new TestOptions();
-        byTakes.setSortCharacters(Options.SortMode.BY_TAKE_COUNT);
-        ParserResult r = FountainParserFactory.create(byTakes).parse(
-                "Action.\n\nZOE\nA.\n\nANNA\nB.\n\nMIA\nC.");
+        ParserResult r = parse("Action.\n\nZOE\nA.\n\nANNA\nB.\n\nMIA\nC." + BY_TAKES);
         assertEquals(List.of("anna", "mia", "zoe"),
                 r.metaData().getCharacters().stream().map(CharacterInfo::getName).toList());
     }
@@ -114,16 +112,5 @@ class MetaDataTest {
         ParserResult r = parse("Just action.");
         assertNotNull(r.metaData().getCharacters());
         assertTrue(r.metaData().getCharacters().isEmpty());
-    }
-
-    @Test
-    void everySceneHasAnEnd() {
-        // the parser returns its internal ParserObject; scenes are not part of the public API yet
-        ParserObject o = (ParserObject) parse("INT. HOUSE - DAY\n\nAction.\n\nEXT. GARDEN - DAY\n\nMore action.");
-        List<SceneDescription> scenes = o.metaData().getScenes();
-        assertEquals(2, scenes.size());
-        assertEquals(scenes.get(1).getScenestart() - 1, scenes.get(0).getSceneEnd());
-        Content c = o.content();
-        assertEquals(c.get(c.getLineCount() - 1).getLineNr(), scenes.get(1).getSceneEnd());
     }
 }
