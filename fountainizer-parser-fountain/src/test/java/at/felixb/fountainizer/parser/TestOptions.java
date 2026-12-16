@@ -22,7 +22,6 @@ public class TestOptions implements Options {
     private Set<LineType> numbered = EnumSet.of(LineType.CHARACTER);
     private Set<TextEmphasis> characterStyle = EnumSet.noneOf(TextEmphasis.class);
     private boolean printPageNumber = true;
-    private SortMode sortCharacters = SortMode.BY_NAME;
     private boolean printTitlePage;
     private boolean printCharacterPage = true;
     private Map<String, Rgb> highlightedCharacters = new LinkedHashMap<>();
@@ -33,7 +32,6 @@ public class TestOptions implements Options {
     @Override public Set<LineType> numbered() { return copy(numbered, LineType.class); }
     @Override public Set<TextEmphasis> characterStyle() { return copy(characterStyle, TextEmphasis.class); }
     @Override public boolean printPageNumber() { return printPageNumber; }
-    @Override public SortMode sortCharacters() { return sortCharacters; }
     @Override public boolean printTitlePage() { return printTitlePage; }
     @Override public boolean printCharacterPage() { return printCharacterPage; }
     @Override public Map<String,
@@ -58,7 +56,6 @@ public class TestOptions implements Options {
     public void setCharacterStyle(Set<TextEmphasis> characterStyle) { this.characterStyle = copy(characterStyle,
             TextEmphasis.class); }
     public void setPrintPageNumbers(boolean printPageNumber) { this.printPageNumber = printPageNumber; }
-    public void setSortCharacters(SortMode sortCharacters) { this.sortCharacters = sortCharacters; }
     public void setPrintTitlePage(boolean printTitlePage) { this.printTitlePage = printTitlePage; }
     public void setPrintCharacterPage(boolean printCharacterPage) { this.printCharacterPage = printCharacterPage; }
     public void setHighlightedCharacters(Map<String,

@@ -9,13 +9,8 @@ import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import java.util.Map;
 import java.util.Set;
 
-/** What parser and printers are told about a script: how its characters are sorted and how it is printed. */
+/** What the printers are told about a script: how it is printed. */
 public interface Options {
-
-	/** How the characters of a script are sorted. */
-	enum SortMode {
-		BY_NAME, BY_TAKE_COUNT
-	}
 
 	/**
 	 * The kinds of lines printed with their number ({@code Line#getNumber()}) beside them: {@link LineType#CHARACTER}
@@ -29,9 +24,6 @@ public interface Options {
 
 	/** Whether the pages of the script have their number below the text. */
 	boolean printPageNumber();
-
-	/** How the characters are sorted, in the metadata and on the character page. */
-	SortMode sortCharacters();
 
 	/** Whether the script is printed with its title page. */
 	boolean printTitlePage();

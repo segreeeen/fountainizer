@@ -10,7 +10,6 @@ import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.plugin.Registration;
 import at.felixb.fountainizer.plugin.component.Color;
 import at.felixb.fountainizer.ui.editorui.editor.CustomTypeLook;
-import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.ParserExtensions;
 
 import org.junit.jupiter.api.Test;
@@ -61,8 +60,6 @@ class PluginParsingTest {
         Registration added = parsing.addExtension(sounds("radio"));
         try {
             assertEquals(LineType.CUSTOM, typeOfLastLine(parsing.parse(script).content()));
-            assertEquals(LineType.CUSTOM, typeOfLastLine(parsing.parse(script, ScriptOptions.DEFAULTS.toOptions())
-                    .content()));
         } finally {
             added.close();
         }

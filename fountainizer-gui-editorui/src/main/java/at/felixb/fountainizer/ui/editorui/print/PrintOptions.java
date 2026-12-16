@@ -15,19 +15,18 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * What the editor hands to parser and printers: the options of a script ({@link ScriptOptions#toOptions()}) with the
+ * What the editor hands to the printers: the options of a script ({@link ScriptOptions#toOptions()}) with the
  * page layout of the settings and the name of the script. The sets keep the order of their enums, the marked
  * characters the order they were chosen in.
  */
 public record PrintOptions(Set<LineType> numbered, Set<TextEmphasis> characterStyle, boolean printPageNumber,
-                           SortMode sortCharacters, boolean printTitlePage, boolean printCharacterPage,
+                           boolean printTitlePage, boolean printCharacterPage,
                            Map<String, Rgb> highlightedCharacters, String scriptName, PageLayout pageLayout,
                            Set<CharacterPageDetail> characterPageDetails) implements Options {
 
     public PrintOptions {
         numbered = Collections.unmodifiableSet(copy(numbered, LineType.class));
         characterStyle = Collections.unmodifiableSet(copy(characterStyle, TextEmphasis.class));
-        Objects.requireNonNull(sortCharacters);
         highlightedCharacters = Collections.unmodifiableMap(new LinkedHashMap<>(highlightedCharacters));
         Objects.requireNonNull(pageLayout);
         characterPageDetails = Collections.unmodifiableSet(copy(characterPageDetails, CharacterPageDetail.class));
@@ -35,7 +34,7 @@ public record PrintOptions(Set<LineType> numbered, Set<TextEmphasis> characterSt
 
     /** These options for the script named {@code newScriptName}; null for none. */
     public PrintOptions withScriptName(String newScriptName) {
-        return new PrintOptions(numbered, characterStyle, printPageNumber, sortCharacters, printTitlePage,
+        return new PrintOptions(numbered, characterStyle, printPageNumber, printTitlePage,
                 printCharacterPage, highlightedCharacters, newScriptName, pageLayout, characterPageDetails);
     }
 

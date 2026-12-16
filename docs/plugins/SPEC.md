@@ -778,9 +778,10 @@ context.parsing().addMarker((text, parsed) ->
 
 ### 8.6 Parsen
 
-- `parsing().parse(text)` parst beliebigen Text mit den Optionen des Editors und allen aktiven
-  Parser-Erweiterungen, z. B. um eine Änderung vorab zu prüfen.
-- `parsing().parse(text, options)` mit eigenen `Options`.
+- `parsing().parse(text)` parst beliebigen Text wie der Editor, im Fountainizer-Dialekt und mit allen aktiven
+  Parser-Erweiterungen, z. B. um eine Änderung vorab zu prüfen. Was das Ergebnis außer dem Text bestimmt (etwa die
+  Reihenfolge der Figuren), nennt das Skript im Block an seinem Ende. *Geändert 2026-12-16:* `parse(text, options)`
+  ist weggefallen, weil der Parser keine `Options` mehr bekommt.
 - Parser-Erweiterungen: Abschnitt 9.
 
 ### 8.7 Exportformate

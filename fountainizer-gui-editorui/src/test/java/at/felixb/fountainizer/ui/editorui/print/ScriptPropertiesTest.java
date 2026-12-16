@@ -81,7 +81,7 @@ class ScriptPropertiesTest {
 
     @Test
     void optionsAreNotWrittenOnTheTitlePageAndTheEntryOfOlderVersionsGoes() {
-        ScriptOptions options = new ScriptOptions(true, false, Options.SortMode.BY_TAKE_COUNT, true, false, "KÖNIG");
+        ScriptOptions options = new ScriptOptions(true, false, CharacterOrder.BY_TAKES, true, false, "KÖNIG");
         assertEquals(Optional.empty(), ScriptProperties.of(URTEIL).withOptions(options).editOf(URTEIL));
 
         String old = URTEIL.replace("\n\nINT. SAAL", "\nFountainizer: no title page\n\nINT. SAAL");
@@ -137,7 +137,7 @@ class ScriptPropertiesTest {
     @Test
     void optionWordsAreReadWithoutCaseAndUnknownOnesIgnored() {
         ScriptOptions options = ScriptOptions.parse("No Title Page,  NO   PAGE numbers, whatever, Highlight Mc Clane");
-        assertEquals(new ScriptOptions(false, true, Options.SortMode.BY_NAME, true, false, "Mc Clane"), options);
+        assertEquals(new ScriptOptions(false, true, CharacterOrder.BY_NAME, true, false, "Mc Clane"), options);
         assertEquals("no title page, no page numbers, mark Mc Clane #fff59d", options.format());
         assertEquals("", ScriptOptions.DEFAULTS.format());
     }

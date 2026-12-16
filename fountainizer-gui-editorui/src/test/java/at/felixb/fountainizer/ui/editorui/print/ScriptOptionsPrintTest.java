@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.ui.editorui.print;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 
@@ -32,7 +31,7 @@ class ScriptOptionsPrintTest {
         assertEquals(EnumSet.of(LineType.HEADING, LineType.ACTION, LineType.CHARACTER), options.numbered());
         assertTrue(options.printTakeNumber());
         assertEquals(EnumSet.of(TextEmphasis.BOLD, TextEmphasis.UNDERLINE), options.characterStyle());
-        PrintOptions withoutTakes = new ScriptOptions(true, true, Options.SortMode.BY_NAME, false, true, "")
+        PrintOptions withoutTakes = new ScriptOptions(true, true, CharacterOrder.BY_NAME, false, true, "")
                 .toOptions();
         assertFalse(withoutTakes.printTakeNumber());
     }

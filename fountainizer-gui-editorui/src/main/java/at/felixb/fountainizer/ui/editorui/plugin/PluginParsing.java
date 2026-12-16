@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.ui.editorui.plugin;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.parser.extension.ParserExtensionException;
@@ -84,12 +83,5 @@ final class PluginParsing implements Parsing {
     @Override
     public ParserResult parse(String text) {
         return extensions.parse(Objects.requireNonNull(text));
-    }
-
-    /** Parsed as {@link #parse(String)}: the options do not change what is parsed. */
-    @Override
-    public ParserResult parse(String text, Options options) {
-        Objects.requireNonNull(options);
-        return parse(text);
     }
 }

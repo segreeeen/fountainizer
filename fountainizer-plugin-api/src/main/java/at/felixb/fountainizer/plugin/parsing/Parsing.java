@@ -1,6 +1,5 @@
 package at.felixb.fountainizer.plugin.parsing;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.plugin.Registration;
@@ -78,7 +77,4 @@ public interface Parsing {
      * besides the text, such as the order of the characters, the script names in the block at its end.
      */
     ParserResult parse(String text);
-
-    /** {@code text} parsed as {@link #parse(String)}; {@code options} do not change the result. */
-    ParserResult parse(String text, Options options);
 }
