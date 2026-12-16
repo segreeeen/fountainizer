@@ -198,18 +198,26 @@ unverändert.
    `settings.gradle.kts`, README und den Dokumenten. Erledigt.
 2. **Aufräumen vorab:** `getGender()`, `getAge()`, `isEmpty()` und `Scene` entfernen; die Golden-Dateien verlieren
    diese Felder, sonst ändert sich nichts. Erledigt.
-3. *Entfällt (2026-12-16):* Sortierung und `Options` gehen mit Schritt 6 aus dem Parser. Vorher gäbe es keinen
+3. *Entfällt (2026-12-16):* Sortierung und `Options` gehen mit dem Umschalten (Schritt 6) aus dem Parser. Vorher gäbe es keinen
    Dialekt, der die Optionen des Skripts kennt; der Parser könnte nur eine feste Reihenfolge liefern, und ein Skript
    mit „Figuren nach Takes“ gäbe Plugins und Exportformaten seine Figuren bis Schritt 6 nach Namen.
 4. **Die Schnittstelle:** Der Parser fragt an den Stellen aus Abschnitt 6; der Fountainizer-Dialekt im Editor ist
    noch leer, alle Funktionen sind noch im Parser. Erledigt.
-5. **Fountainizer-Block und Figurenangaben** in den Dialekt.
-6. **Metadaten und Nummern** in den Dialekt, mit der Sortierung der Figuren und dem Aufbau der Titelseite;
-   `Options` kommt dabei aus dem Parser heraus.
-7. **Abkürzungen, bekannte Namen und deutsche Übergänge** in den Dialekt: der heikelste Schritt, weil er in das
-   Einordnen eingreift.
-8. **Aufräumen:** Tests und Golden-Dateien an ihren Platz (Abschnitt 8), der Test „ohne Dialekt reines Fountain“,
+5. **Der Dialekt rechnet mit:** Der Fountainizer-Dialekt baut in seiner Sitzung alles, was Fountainizer zu Fountain
+   hinzufügt: die Figuren mit Abkürzungen, bekannten Namen und Angaben aus dem Fountainizer-Block, die Zählungen,
+   die Nummern von Szenen, Absätzen und Takes, den Aufbau der Titelseite und die Sortierung der Figuren. Was im
+   Ergebnis steht, kommt noch vom Parser. Ein Test vergleicht für jedes Skript der Golden-Dateien, was der Dialekt
+   ermittelt, mit dem, was der Parser liefert; beides muss gleich sein.
+6. **Umschalten:** Der Parser nimmt, was der Dialekt gibt: bekannte Namen, angezeigte Namen, deutsche Übergänge,
+   Metadaten, Nummern und Plätze der Titelseite. Seine eigenen Fountainizer-Teile und `Options` werden entfernt. Die
+   Golden-Dateien bleiben unverändert.
+7. **Aufräumen:** Tests und Golden-Dateien an ihren Platz (Abschnitt 8), der Test „ohne Dialekt reines Fountain“,
    Entwicklerhandbuch (`docs/DEVELOPERS.md`) nachziehen.
+
+*Geändert 2026-12-16:* Die früheren Schritte 5 bis 7 (Block und Figurenangaben, dann Metadaten und Nummern, dann
+Abkürzungen, bekannte Namen und Übergänge) sind zu den Schritten 5 und 6 geworden. Figurenangaben, Abkürzungen und
+bekannte Namen hängen alle an der Liste der Figuren, die in den Metadaten steht, und `finish` gibt die Metadaten nur
+als Ganzes; einzeln verschoben bräuchten sie Rückwege zwischen Parser und Dialekt, die danach wieder weg müssten.
 
 ## 10. Was diese Spec nicht tut
 
