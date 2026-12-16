@@ -44,7 +44,7 @@ import java.util.stream.Stream;
 final class PluginLoader {
 
     /** The version of the plugin API this editor has; a plugin needs the same major version. */
-    static final String API_VERSION = "1.0";
+    static final String API_VERSION = "2.0";
     static final String PROPERTIES = "META-INF/fountainizer-plugin.properties";
     static final String JAVAFX_PERMISSION = "javafx";
 

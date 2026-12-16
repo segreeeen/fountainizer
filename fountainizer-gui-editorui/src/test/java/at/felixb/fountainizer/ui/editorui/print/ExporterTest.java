@@ -3,6 +3,7 @@ package at.felixb.fountainizer.ui.editorui.print;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.ui.editorui.print.ExportSettings;
 import at.felixb.fountainizer.ui.editorui.print.Exporter;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -83,8 +84,8 @@ class ExporterTest {
                 List.of(scenes(given)));
         assertEquals(List.of(directory.resolve("test.txt")), result.written());
         assertEquals("INT. HAUS - TAG\n", Files.readString(directory.resolve("test.txt")));
-        assertEquals(List.of(false, "ANNA"), List.of(given.getFirst().printTitlePage(),
-                given.getFirst().getCustomCharacter()));
+        assertEquals(List.of(false, List.of("ANNA")), List.of(given.getFirst().printTitlePage(),
+                List.copyOf(given.getFirst().highlightedCharacters().keySet())));
     }
 
     @Test

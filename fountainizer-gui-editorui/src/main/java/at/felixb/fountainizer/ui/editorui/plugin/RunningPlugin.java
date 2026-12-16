@@ -1,13 +1,12 @@
 package at.felixb.fountainizer.ui.editorui.plugin;
 
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtensionException;
-import at.felixb.fountainizer.plugin.export.Exports;
-import at.felixb.fountainizer.ui.editorui.print.PluginFormats;
+import at.felixb.fountainizer.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.plugin.Plugin;
 import at.felixb.fountainizer.plugin.PluginContext;
 import at.felixb.fountainizer.plugin.PluginInfo;
 import at.felixb.fountainizer.plugin.Variable;
 import at.felixb.fountainizer.plugin.action.Actions;
+import at.felixb.fountainizer.plugin.export.Exports;
 import at.felixb.fountainizer.plugin.internal.Scope;
 import at.felixb.fountainizer.plugin.internal.Values;
 import at.felixb.fountainizer.plugin.script.Scripts;
@@ -16,23 +15,24 @@ import at.felixb.fountainizer.plugin.ui.Ui;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
 import at.felixb.fountainizer.ui.editorui.extension.Origin;
+import at.felixb.fountainizer.ui.editorui.print.PluginFormats;
 import at.felixb.fountainizer.ui.editorui.script.ParserExtensions;
 import at.felixb.fountainizer.ui.editorui.settings.Command;
 import at.felixb.fountainizer.ui.editorui.window.Extensions;
 import at.felixb.fountainizer.ui.editorui.window.Notices;
-import javafx.application.Platform;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.ResourceBundle;
-import java.util.Set;
-import java.util.Optional;
 import java.util.ServiceLoader;
+import java.util.Set;
 import java.util.concurrent.Executor;
+import javafx.application.Platform;
 
 /**
  * One plugin in the editor: its thread, the context it is started with, and everything it added.

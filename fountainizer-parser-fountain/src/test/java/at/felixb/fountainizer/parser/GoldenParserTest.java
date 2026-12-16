@@ -3,8 +3,9 @@ package at.felixb.fountainizer.parser;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
-import at.felixb.fountainizer.printer.json.JsonOptions;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.printer.json.JsonPrinterFactory;
+
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
@@ -45,16 +46,16 @@ class GoldenParserTest {
     /** An extension that adds nothing must not change the result. */
     @TestFactory
     Stream<DynamicTest> anExtensionThatAddsNothingChangesNothing() {
-        List<ParserExtension> extensions = List.of(ParserExtension.builder("test.nothing").build());
+        List<ParserExtension> extensions = List.of(ParserExtensionBuilder.extension("test.nothing").build());
         return SAMPLES.stream().map(name -> DynamicTest.dynamicTest(name, () -> {
             String text = readResource(name + ".txt");
             assertEquals(print(parse(text)),
-                    print(FountainParserFactory.create(new Options() {}, extensions).parse(text)));
+                    print(FountainParserFactory.create(new TestOptions(), extensions).parse(text)));
         }));
     }
 
     private static String print(ParserResult result) {
-        return JsonPrinterFactory.createStringPrinter(new JsonOptions()).printToString(result);
+        return JsonPrinterFactory.createStringPrinter(new TestOptions()).printToString(result);
     }
 
     private static void check(String name) throws IOException {
@@ -80,7 +81,7 @@ class GoldenParserTest {
     }
 
     static ParserResult parse(String text) {
-        return FountainParserFactory.create(new Options() {}).parse(text);
+        return FountainParserFactory.create(new TestOptions()).parse(text);
     }
 
     static String readResource(String fileName) throws IOException {

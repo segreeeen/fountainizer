@@ -57,6 +57,22 @@ public interface Parsing {
      */
     Registration addMarker(Marker marker);
 
+    /**
+     * Starts building a parser extension with {@code id}, to be added with {@link #addExtension}; see
+     * {@link ExtensionBuilder}.
+     */
+    ExtensionBuilder extension(String id);
+
+    /**
+     * Starts building a type of line with {@code id} and {@code name} for a parser extension; see
+     * {@link LineTypeBuilder}.
+     *
+     * @param id   the id of the extension, a dot and a name, such as {@code at.example.radio.sound}; lower-case
+     *             letters, digits, dots and hyphens
+     * @param name what the user sees, such as in the settings and in the search for elements
+     */
+    LineTypeBuilder lineType(String id, String name);
+
     /** {@code text} parsed with the editor's options and every active parser extension. */
     ParserResult parse(String text);
 

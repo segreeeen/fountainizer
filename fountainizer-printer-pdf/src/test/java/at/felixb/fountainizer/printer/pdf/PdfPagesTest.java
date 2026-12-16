@@ -2,6 +2,7 @@ package at.felixb.fountainizer.printer.pdf;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class PdfPagesTest {
     private static final String WITHOUT_TITLE_AND_CHARACTERS = "Just some action.";
 
     private static int pageCount(String script, boolean titlePage, boolean characterPage) throws IOException {
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintTitlePage(titlePage);
         options.setPrintCharacterPage(characterPage);
         ParserResult parsed = FountainParserFactory.create(options).parse(script);
@@ -66,7 +67,7 @@ class PdfPagesTest {
                 Background: Grew up in Ashton.
                 */
                 """;
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(true);
         options.setCharacterPageDetails(java.util.EnumSet.of( // all are printed by default; here not the gender
                 at.felixb.fountainizer.core.api.types.CharacterPageDetail.TRAITS,
@@ -84,7 +85,7 @@ class PdfPagesTest {
 
     @Test
     void theOnlyPageIsTheScript() throws IOException {
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintTitlePage(true);
         ParserResult parsed = FountainParserFactory.create(options).parse(WITHOUT_TITLE_AND_CHARACTERS);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {

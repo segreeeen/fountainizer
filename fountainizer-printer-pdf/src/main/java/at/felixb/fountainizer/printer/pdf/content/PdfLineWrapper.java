@@ -2,20 +2,22 @@ package at.felixb.fountainizer.printer.pdf.content;
 
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.StylizedText;
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 
 import java.util.LinkedList;
+import java.util.Optional;
+import java.util.Set;
 
 public class PdfLineWrapper implements Line {
     private final Line line;
-    private final PageLayout layout;
+    /** The elements of the script that have a spacing of their own in the layout. */
+    private static final Set<LineType> ELEMENTS = Set.of(LineType.HEADING, LineType.ACTION, LineType.CHARACTER,
+            LineType.PARENTHETICAL, LineType.DIALOGUE, LineType.TRANSITION, LineType.CENTERED, LineType.LYRICS);
 
-    /** A line printed with the standard layout ({@link PageLayout#standard()}). */
-    public PdfLineWrapper(Line line) {
-        this(line, PageLayout.standard());
-    }
+    private final PageLayout layout;
 
     /** A line printed with {@code layout}: the elements of the script take their spacing from it. */
     public PdfLineWrapper(Line line, PageLayout layout) {
@@ -29,9 +31,8 @@ public class PdfLineWrapper implements Line {
         if (getText() != null) {
             Paragraph p = new Paragraph(this.line.getRichString());
             p.setLinetype(type);
-            p.setUppercase(type.isUppercase());
-            p.setUnderlined(type.isUnderlined());
-            if (PageLayout.ELEMENTS.contains(type) || type == LineType.CUSTOM) {
+            p.setUppercase(LineTypeMarginDecorator.uppercase(type));
+            if (ELEMENTS.contains(type) || type == LineType.CUSTOM) {
                 // sung by a character: printed in the dialogue column, not centered on the page
                 PageLayout.Spacing spacing = lyrics && isInDialogueBlock(this.line)
                         ? layout.spacing(LineType.DIALOGUE) : layout.spacing(this.line);
@@ -136,5 +137,20 @@ public class PdfLineWrapper implements Line {
 
     public StylizedText getRichString() {
         return this.line.getRichString();
+    }
+
+    @Override
+    public Optional<String> getSceneNumber() {
+        return line.getSceneNumber();
+    }
+
+    @Override
+    public Optional<String> getNumber() {
+        return line.getNumber();
+    }
+
+    @Override
+    public Optional<CustomLineType> getCustomType() {
+        return line.getCustomType();
     }
 }

@@ -2,10 +2,11 @@ package at.felixb.fountainizer.ui.editorui.editor;
 
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.types.LineType;
-import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.printer.pdf.PdfLayout;
 import at.felixb.fountainizer.ui.editorui.editor.ScriptLayout;
 import at.felixb.fountainizer.ui.editorui.script.ScriptProcessor;
+import at.felixb.fountainizer.ui.editorui.settings.ScriptPageLayout;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -23,7 +24,7 @@ class ScriptLayoutTest {
     /** Courier Prime 15 px is 9 px wide per character: 1.25 px per point of the print. */
     private static final double CHARACTER = 9;
     private static final double SCALE = CHARACTER / PdfLayout.CHARACTER_WIDTH;
-    private static final PageLayout STANDARD = PageLayout.standard();
+    private static final ScriptPageLayout STANDARD = ScriptPageLayout.standard();
     private static final double COLUMN = STANDARD.columnWidth() * SCALE;
 
     private static Content parse(String text) {
@@ -72,7 +73,8 @@ class ScriptLayoutTest {
 
     @Test
     void anotherPageLayoutIndentsOtherwise() {
-        PageLayout hollywood = PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4);
+        ScriptPageLayout hollywood = ScriptPageLayout.of(ScriptPageLayout.Template.HOLLYWOOD,
+                ScriptPageLayout.Paper.A4);
         String css = ScriptLayout.css(hollywood, CHARACTER, hollywood.columnWidth() * SCALE);
         // character at 3.7", the column starts at 1.5"
         assertEquals(px(0.0, 0.0, 2.2 * 72 * SCALE), padding(css, "layout-character"));

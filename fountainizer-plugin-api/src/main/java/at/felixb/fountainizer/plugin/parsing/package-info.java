@@ -1,7 +1,8 @@
 /**
  * Parsing text with the editor's parser, adding to the Fountain syntax with parser extensions, and marking text.
  * <p>
- * A parser extension gives lines of a type of its own, which the editor colors in the script. A
+ * A parser extension gives lines of a type of its own, which the editor colors in the script; a plugin builds one with
+ * {@link at.felixb.fountainizer.plugin.parsing.Parsing#extension(String)}. A
  * {@link at.felixb.fountainizer.plugin.parsing.Marker} marks places in the text after each parse, such as a word that is
  * missing something.
  *

@@ -6,10 +6,10 @@ import at.felixb.fountainizer.core.api.printer.FilePrinter;
 
 public class PdfPrinterFactory {
     public static FilePrinter createFilePrinter(Options options) {
-        return new PdfPrinter((PdfOptions) options);
+        return new PdfPrinter(options);
     }
 
     public static ByteArrayPrinter createByteArrayPrinter(Options options) {
-        return new PdfPrinter((PdfOptions) options);
+        return new PdfPrinter(options);
     }
 }

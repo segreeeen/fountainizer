@@ -8,6 +8,7 @@ import at.felixb.fountainizer.plugin.script.Outline;
 import at.felixb.fountainizer.plugin.script.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.Parsers;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,7 +24,7 @@ class PluginScriptTest {
     private static final String TEXT = "INT. KITCHEN - DAY\n\nJIM\nHi.\n\nANNA\nHo.\n\nJIM\nBye.\n";
 
     private static ParserResult parse(String text) {
-        return Parsers.create(new Options() { }).parse(text);
+        return Parsers.create(at.felixb.fountainizer.ui.editorui.print.ScriptOptions.DEFAULTS.toOptions()).parse(text);
     }
 
     @Test

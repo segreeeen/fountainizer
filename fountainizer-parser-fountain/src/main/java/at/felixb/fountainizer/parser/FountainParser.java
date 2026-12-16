@@ -5,9 +5,10 @@
 package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.Options;
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
 import at.felixb.fountainizer.core.api.parser.*;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
+import at.felixb.fountainizer.parser.extension.Extensions;
 
 import java.util.Comparator;
 import java.util.List;
@@ -27,11 +28,12 @@ class FountainParser implements Parser {
     }
 
     /**
-     * {@code extensions} in the order of their ids.
+     * {@code extensions} in the order of their ids, each checked.
      *
-     * @throws IllegalArgumentException if two have the same id
+     * @throws IllegalArgumentException if two have the same id, or one breaks a rule of {@link Extensions#check}
      */
     private static List<ParserExtension> sorted(List<ParserExtension> extensions) {
+        extensions.forEach(Extensions::check);
         List<ParserExtension> sorted = extensions.stream()
                 .sorted(Comparator.comparing(ParserExtension::id))
                 .toList();
@@ -72,6 +74,7 @@ class FountainParser implements Parser {
         pObj.metaData().applyCharacterDetails(FountainizerBlock.split(fountainText).details());
         // last, the extensions work on the finished result
         ResultProcessing.run(extensions, pObj);
+        LineCounter.count(pObj.content());
         return pObj;
     }
 

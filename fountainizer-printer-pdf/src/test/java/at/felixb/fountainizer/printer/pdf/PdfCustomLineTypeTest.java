@@ -3,10 +3,12 @@ package at.felixb.fountainizer.printer.pdf;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
-import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
@@ -23,19 +25,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /** Lines of the types of parser extensions are printed with their spacing from the page layout. */
 class PdfCustomLineTypeTest {
 
-    private static final PageLayout.Spacing INDENTED = new PageLayout.Spacing(100, 0, 0, 0, PageLayout.Alignment.LEFT);
+    private static final TestPageLayout.Spacing INDENTED = new TestPageLayout.Spacing(100, 0, 0, 0,
+            PageLayout.Alignment.LEFT);
 
-    private static final CustomLineType SOUND = CustomLineType.builder("radio.sound", "Sound").build();
-    private static final CustomLineType MUSIC = CustomLineType.builder("radio.music", "Music").spacing(INDENTED)
+    private static final CustomLineType SOUND = CustomLineTypeBuilder.lineType("radio.sound", "Sound").build();
+    private static final CustomLineType MUSIC = CustomLineTypeBuilder.lineType("radio.music", "Music").spacing(INDENTED)
             .build();
 
     /** "SOUND: …" is a sound, "MUSIC: …" is music; the markers are not printed. */
-    private static final ParserExtension RADIO = ParserExtension.builder("radio").lineType(SOUND).lineType(MUSIC)
+    private static final ParserExtension RADIO = ParserExtensionBuilder.extension("radio").lineType(SOUND)
+            .lineType(MUSIC)
             .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> {
                 if (line.text().startsWith("SOUND:")) {
-                    return Optional.of(Match.of(SOUND, 6));
+                    return Optional.of(line.match(SOUND, 6));
                 }
-                return line.text().startsWith("MUSIC:") ? Optional.of(Match.of(MUSIC, 6)) : Optional.empty();
+                return line.text().startsWith("MUSIC:") ? Optional.of(line.match(MUSIC, 6)) : Optional.empty();
             })
             .build();
 
@@ -49,7 +53,7 @@ class PdfCustomLineTypeTest {
 
     /** Where the first character of each text run of the first page is, by its text. */
     private static Map<String, Float> print(PageLayout layout) throws IOException {
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(false);
         options.setPrintTakeNumbers(false);
         options.setPageLayout(layout);
@@ -69,7 +73,7 @@ class PdfCustomLineTypeTest {
 
     @Test
     void aCustomLineHasTheSpacingOfItsTypeOrOfAction() throws IOException {
-        PageLayout layout = PageLayout.standard();
+        TestPageLayout layout = TestPageLayout.standard();
         Map<String, Float> x = print(layout);
         float left = layout.margins().left();
         assertEquals(x.get("Jim sits."), x.get("A door creaks."), 0.01); // as action
@@ -78,8 +82,8 @@ class PdfCustomLineTypeTest {
 
     @Test
     void theLayoutMayChangeTheSpacingOfACustomType() throws IOException {
-        PageLayout layout = PageLayout.standard().withCustomSpacing("radio.music",
-                new PageLayout.Spacing(30, 0, 0, 0, PageLayout.Alignment.LEFT));
+        TestPageLayout layout = TestPageLayout.standard().withCustomSpacing("radio.music",
+                new TestPageLayout.Spacing(30, 0, 0, 0, PageLayout.Alignment.LEFT));
         assertEquals(layout.margins().left() + 30, print(layout).get("A slow waltz."), 0.01);
     }
 }

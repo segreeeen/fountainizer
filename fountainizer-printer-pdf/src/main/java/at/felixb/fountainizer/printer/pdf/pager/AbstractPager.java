@@ -2,6 +2,7 @@ package at.felixb.fountainizer.printer.pdf.pager;
 
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -47,8 +48,8 @@ public abstract class AbstractPager<T> implements Pager {
 			stream.close();
 		}
 
-		PageLayout.Paper paper = controller.options.pageLayout().paper();
-		this.currentPage = new PDPage(new PDRectangle(paper.width(), paper.height()));
+		PageLayout layout = controller.options.pageLayout();
+		this.currentPage = new PDPage(new PDRectangle(layout.paperWidth(), layout.paperHeight()));
 		this.document.addPage(currentPage);
 		this.stream = new PDPageContentStream(document, currentPage);
 		this.yPos = getPageHeight() - getMarginTop();

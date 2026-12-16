@@ -6,6 +6,7 @@ import at.felixb.fountainizer.core.api.parser.MetaData;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -21,7 +22,7 @@ class HtmlPageLayoutTest {
 
     @Test
     void pageOfTheStandardLayout() {
-        String css = HtmlPageLayout.css(PageLayout.standard());
+        String css = HtmlPageLayout.css(TestPageLayout.standard());
         // US Letter, margins 60 40 80 80 pt
         assertTrue(css.contains(".page { width: 816.00px; height: 1056.00px; padding: 80.00px 53.33px 106.67px "
                 + "106.67px; }"), css);
@@ -33,8 +34,8 @@ class HtmlPageLayoutTest {
 
     @Test
     void otherPaperAndOwnSpacing() {
-        PageLayout layout = PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4)
-                .withSpacing(LineType.HEADING, new PageLayout.Spacing(0, 0, 12, 6, PageLayout.Alignment.CENTER));
+        TestPageLayout layout = TestPageLayout.of(TestPageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4)
+                .withSpacing(LineType.HEADING, new TestPageLayout.Spacing(0, 0, 12, 6, PageLayout.Alignment.CENTER));
         String css = HtmlPageLayout.css(layout);
         assertTrue(css.contains(".page { width: 793.71px; height: 1122.52px; padding: 96.00px 96.00px 96.00px "
                 + "144.00px; }"), css);
@@ -43,10 +44,12 @@ class HtmlPageLayoutTest {
 
     @Test
     void theHtmlHasTheLayout() {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(false);
-        options.setPageLayout(PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4));
+        options.setPageLayout(TestPageLayout.of(TestPageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4));
         Content empty = new Content() {
+            @Override public Map<String, List<Line>> getCustomTitlePageFields() { return Map.of(); }
+            @Override public Map<String, List<Line>> getTitlePageFields() { return Map.of(); }
             @Override public Line get(int i) { return null; }
             @Override public Line getFirst() { return null; }
             @Override public Optional<Line> getNext(Line l) { return Optional.empty(); }

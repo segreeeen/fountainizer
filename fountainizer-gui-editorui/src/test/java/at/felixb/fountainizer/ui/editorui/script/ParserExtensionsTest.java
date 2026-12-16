@@ -6,12 +6,15 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
-import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.ui.editorui.extension.Registration;
+import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -27,22 +30,21 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /** The set of parser extensions of the editor: adding, taking away, and an extension that fails. */
 class ParserExtensionsTest {
 
-    private static final Options OPTIONS = new Options() {
-    };
+    private static final Options OPTIONS = ScriptOptions.DEFAULTS.toOptions();
     private static final String SCRIPT = "Jim sits.\n\nSOUND: A door creaks.\n";
 
     /** An extension that makes lines starting with {@code SOUND:} a type of its own. */
     private static ParserExtension sounds(String id) {
-        CustomLineType sound = CustomLineType.builder(id + ".sound", "Sound").build();
-        return ParserExtension.builder(id).lineType(sound)
+        CustomLineType sound = CustomLineTypeBuilder.lineType(id + ".sound", "Sound").build();
+        return ParserExtensionBuilder.extension(id).lineType(sound)
                 .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("SOUND:")
-                        ? Optional.of(Match.of(sound, 6)) : Optional.empty())
+                        ? Optional.of(line.match(sound, 6)) : Optional.empty())
                 .build();
     }
 
     /** An extension whose rule throws on every line. */
     private static ParserExtension broken(String id) {
-        return ParserExtension.builder(id).lineRule(LineRule.Place.BEFORE_BUILTIN, line -> {
+        return ParserExtensionBuilder.extension(id).lineRule(LineRule.Place.BEFORE_BUILTIN, line -> {
             throw new IllegalStateException("broken");
         }).build();
     }
@@ -102,9 +104,9 @@ class ParserExtensionsTest {
     @Test
     void eachTypeHasTheColorGivenToItElseThatOfAction() {
         ParserExtensions extensions = new ParserExtensions();
-        CustomLineType music = CustomLineType.builder("radio.music", "Music").build();
-        ParserExtension radio = ParserExtension.builder("radio")
-                .lineType(CustomLineType.builder("radio.sound", "Sound").build())
+        CustomLineType music = CustomLineTypeBuilder.lineType("radio.music", "Music").build();
+        ParserExtension radio = ParserExtensionBuilder.extension("radio")
+                .lineType(CustomLineTypeBuilder.lineType("radio.sound", "Sound").build())
                 .lineType(music)
                 .build();
         extensions.add(radio, Map.of("radio.music", "-fe-transition"), e -> { });
@@ -118,10 +120,10 @@ class ParserExtensionsTest {
     @Test
     void titlePageKeysAreThoseTheParserUses() {
         ParserExtensions extensions = new ParserExtensions();
-        extensions.add(ParserExtension.builder("zeta")
+        extensions.add(ParserExtensionBuilder.extension("zeta")
                 .titlePageField("Narrator", TitlePageField.Place.CENTERED)
                 .titlePageField("Studio", TitlePageField.Place.HIDDEN).build(), e -> { });
-        extensions.add(ParserExtension.builder("alpha")
+        extensions.add(ParserExtensionBuilder.extension("alpha")
                 .titlePageField("Draft Date", TitlePageField.Place.LEFT)
                 .titlePageField("narrator", TitlePageField.Place.LEFT).build(), e -> { });
 
@@ -133,7 +135,7 @@ class ParserExtensionsTest {
     @Test
     void markupHasTheColorGivenToItElseNone() {
         ParserExtensions extensions = new ParserExtensions();
-        ParserExtension radio = ParserExtension.builder("radio")
+        ParserExtension radio = ParserExtensionBuilder.extension("radio")
                 .inlineMarkup("radio.direction", "{{", "}}", InlineMarkup.Style.ITALIC)
                 .inlineMarkup("radio.aside", "<<", ">>", InlineMarkup.Style.HIDDEN)
                 .build();
@@ -149,10 +151,10 @@ class ParserExtensionsTest {
     void thePluginsUsedAreThoseWhoseExtensionsFoundSomething() {
         ParserExtensions extensions = new ParserExtensions();
         extensions.add("at.sounds", sounds("at.sounds"), Map.of(), e -> { });
-        extensions.add("at.radio", ParserExtension.builder("at.radio")
+        extensions.add("at.radio", ParserExtensionBuilder.extension("at.radio")
                 .titlePageField("Narrator", TitlePageField.Place.CENTERED)
                 .inlineMarkup("at.radio.direction", "{{", "}}", InlineMarkup.Style.ITALIC).build(), Map.of(), e -> { });
-        extensions.add("at.unused", ParserExtension.builder("at.unused")
+        extensions.add("at.unused", ParserExtensionBuilder.extension("at.unused")
                 .inlineMarkup("at.unused.loud", "^^", "^^", InlineMarkup.Style.BOLD).build(), Map.of(), e -> { });
         extensions.add(sounds("other"), e -> { }); // no plugin added it
 

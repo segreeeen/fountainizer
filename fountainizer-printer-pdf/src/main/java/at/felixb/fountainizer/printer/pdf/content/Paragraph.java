@@ -197,7 +197,7 @@ public class Paragraph implements Margin {
 	}
 
 	/**
-	 * The number printed beside the first row ({@code LineNumbers}): a scene's on both sides, any other on the
+	 * The number printed beside the first row, as the parser counted it: a scene's on both sides, any other on the
 	 * left; null for none.
 	 */
 	public String getNumber() {

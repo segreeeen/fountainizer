@@ -1,4 +1,4 @@
-package at.felixb.fountainizer.core.api.types;
+package at.felixb.fountainizer.parser.block;
 
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +40,7 @@ class FountainizerBlockTest {
         assertEquals(Map.of("Options", "no character page, highlight EDWARD", "Plugins", "at.example.sounds"),
                 split.entries());
         assertEquals(List.of("EDWARD", "SANDRA"), List.copyOf(split.details().keySet()));
-        CharacterDetails edward = split.details().get("EDWARD");
+        CharacterNotes edward = split.details().get("EDWARD");
         assertEquals("male", edward.gender());
         assertEquals("storyteller, charming", edward.traits());
         assertEquals("Grew up in Ashton.\n\nTells stories.", edward.background());
@@ -66,7 +66,7 @@ class FountainizerBlockTest {
 
     @Test
     void joinsScriptAndBlock() {
-        CharacterDetails edward = CharacterDetails.empty("EDWARD").withGender("male");
+        CharacterNotes edward = CharacterNotes.empty("EDWARD").withGender("male");
 
         assertEquals("FADE IN:\n\n/* Fountainizer\nCharacters:\n\nEDWARD\nGender: male\n*/\n",
                 FountainizerBlock.join("FADE IN:", Map.of(), List.of(edward)));
@@ -74,31 +74,17 @@ class FountainizerBlockTest {
                 FountainizerBlock.join("FADE IN:", Map.of("Plugins", "at.example.sounds", "Options", ""), List.of()),
                 "only entries, an empty one left out");
         assertEquals("FADE IN:", FountainizerBlock.join("FADE IN:", Map.of("Options", ""),
-                List.of(CharacterDetails.empty("ED"))), "no block without entries and details");
+                List.of(CharacterNotes.empty("ED"))), "no block without entries and details");
     }
 
     @Test
     void anEndOfCommentInAValueDoesNotEndTheBlock() {
-        CharacterDetails edward = CharacterDetails.empty("EDWARD").withTraits("a */ b");
+        CharacterNotes edward = CharacterNotes.empty("EDWARD").withTraits("a */ b");
 
         String block = FountainizerBlock.write(Map.of("Options", "x */ y"), List.of(edward));
 
         assertEquals("a * / b", FountainizerBlock.split(block).details().get("EDWARD").traits());
         assertEquals("x * / y", FountainizerBlock.split(block).entries().get("Options"));
-    }
-
-    @Test
-    void mergesDetails() {
-        CharacterDetails edward = CharacterDetails.empty("EDWARD").withTraits("charming");
-        CharacterDetails ed = CharacterDetails.empty("ED").withGender("male").withTraits("old")
-                .withBackground("Lives in Ashton.");
-
-        CharacterDetails merged = edward.mergedWith(ed);
-
-        assertEquals("EDWARD", merged.name());
-        assertEquals("male", merged.gender());
-        assertEquals("charming, old", merged.traits());
-        assertEquals("Lives in Ashton.", merged.background());
     }
 
     @Test
@@ -112,7 +98,7 @@ class FountainizerBlockTest {
                 */
                 """;
 
-        CharacterDetails marie = FountainizerBlock.split(block).details().get("MARIE");
+        CharacterNotes marie = FountainizerBlock.split(block).details().get("MARIE");
 
         assertEquals(List.of("MARIA", "MARIO"), marie.notTypoOf());
         assertEquals(List.of(), marie.other(), "not an unknown line");
@@ -122,7 +108,7 @@ class FountainizerBlockTest {
 
     @Test
     void aCharacterWithOnlyNamesItIsNotATypoOfIsWritten() {
-        CharacterDetails marie = CharacterDetails.empty("MARIE").withNotTypoOf(List.of("MARIA"));
+        CharacterNotes marie = CharacterNotes.empty("MARIE").withNotTypoOf(List.of("MARIA"));
 
         assertEquals("/* Fountainizer\nCharacters:\n\nMARIE\nNot a typo of: MARIA\n*/\n",
                 FountainizerBlock.write(Map.of(), List.of(marie)));
@@ -130,28 +116,10 @@ class FountainizerBlockTest {
 
     @Test
     void namesItIsNotATypoOfLeaveOutEmptyOnesDuplicatesAndItself() {
-        CharacterDetails marie = CharacterDetails.empty("MARIE")
+        CharacterNotes marie = CharacterNotes.empty("MARIE")
                 .withNotTypoOf(List.of(" MARIA ", "", "maria", "Marie", "MARIO"));
 
         assertEquals(List.of("MARIA", "MARIO"), marie.notTypoOf());
-        assertTrue(marie.isNotTypoOf("Maria"));
-    }
-
-    @Test
-    void mergingJoinsTheNamesItIsNotATypoOf() {
-        CharacterDetails edward = CharacterDetails.empty("EDWARD").withNotTypoOf(List.of("EDWINA"));
-        CharacterDetails edwrad = CharacterDetails.empty("EDWRAD").withNotTypoOf(List.of("EDWARD", "EDGAR"));
-
-        assertEquals(List.of("EDWINA", "EDGAR"), edward.mergedWith(edwrad).notTypoOf());
-    }
-
-    @Test
-    void renamingANameItIsNotATypoOf() {
-        CharacterDetails marie = CharacterDetails.empty("MARIE").withNotTypoOf(List.of("MARIA", "MARIO"));
-
-        assertEquals(List.of("MARIEKE", "MARIO"), marie.withNotTypoOfRenamed("maria", "MARIEKE").notTypoOf());
-        assertEquals(List.of("MARIO"), marie.withNotTypoOfRenamed("MARIA", "MARIE").notTypoOf(),
-                "a name that then means the character itself is left out");
     }
 
     @Test

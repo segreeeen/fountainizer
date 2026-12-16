@@ -8,17 +8,16 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.printer.FilePrinter;
 import at.felixb.fountainizer.core.api.printer.StringPrinter;
-import at.felixb.fountainizer.core.api.types.CharacterLine;
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
-import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
+
 import j2html.tags.DomContent;
 import j2html.tags.specialized.DivTag;
-import j2html.tags.specialized.PTag;
 import j2html.tags.specialized.HtmlTag;
+import j2html.tags.specialized.PTag;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -34,49 +33,35 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static j2html.TagCreator.*;
 
 public class HtmlPrinter implements FilePrinter, StringPrinter {
-    private HtmlOptions options;
-    /** The numbers beside the lines of the script being printed. */
-    private LineNumbers numbers = LineNumbers.of(List.of(), Set.of());
+    private Options options;
+    /** The kinds of lines whose numbers are printed, read once per script. */
+    private Set<LineType> numbered = Set.of();
     /** The marked characters of the script being printed, as {@link CharacterLine#colourOf} looks them up. */
     private Map<String, Rgb> marks = Map.of();
 
-    HtmlPrinter(HtmlOptions options) {
-        this.options = options;
+    HtmlPrinter(Options options) {
+        this.options = Objects.requireNonNull(options);
     }
 
     @Override
     public void setOptions(Options options) {
-        this.options = (HtmlOptions) options;
+        this.options = Objects.requireNonNull(options);
     }
 
     @Override
     public String printToString(ParserResult parserResult) {
-        if (options == null) {
-            this.options = new HtmlOptions(false);
-        }
-
         return createHtml(parserResult).render();
     }
 
     @Override
     public void printToFile(ParserResult parserResult, String outputFile) throws IOException {
-        if (options == null) {
-            this.options = new HtmlOptions(false);
-        }
-
         File file = new File(outputFile);
         FileOutputStream fos = new FileOutputStream(file);
-        String html;
-        if (this.options.isInnerHtmlOnly()) {
-            html = createScriptContent(parserResult).render();
-        } else {
-            html = createHtml(parserResult).render();
-        }
+        String html = createHtml(parserResult).render();
 
         fos.write(html.getBytes(StandardCharsets.UTF_8));
         fos.close();
@@ -117,12 +102,12 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         int number = 1;
         for (List<DomContent> page : HtmlPages.fill(scriptElements(content), contentHeight())) {
             DivTag pageTag = div().withClass("page").with(page);
-            for (PageLayout.HeaderFooter.Bar bar : PageLayout.HeaderFooter.Bar.values()) {
-                if (bars.prints(bar)) {
+            for (HtmlHeaderFooter.Bar bar : HtmlHeaderFooter.Bar.values()) {
+                if (HtmlHeaderFooter.prints(bars, bar)) {
                     pageTag.with(bar(bars, bar, content, number));
                 }
             }
-            if (options.printPageNumber() && !bars.replacesPageNumber()) {
+            if (options.printPageNumber() && !HtmlHeaderFooter.replacesPageNumber(bars)) {
                 pageTag.with(div(Integer.toString(number)).withClass("page-number"));
             }
             number++;
@@ -132,11 +117,12 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     }
 
     /** The header or the footer of page {@code number} of the script, its texts already shortened. */
-    private DivTag bar(PageLayout.HeaderFooter bars, PageLayout.HeaderFooter.Bar bar, Content content, int number) {
-        PageLayout.HeaderFooter.Row row = bars.row(bar, content, options.scriptName(), number,
-                options.printPageNumber(), options.pageLayout().columnWidth());
+    private DivTag bar(PageLayout.HeaderFooter bars, HtmlHeaderFooter.Bar bar, Content content, int number) {
+        PageLayout layout = options.pageLayout();
+        HtmlHeaderFooter.Row row = HtmlHeaderFooter.row(bars, bar, content, options.scriptName(), number,
+                options.printPageNumber(), layout.paperWidth() - layout.margins().left() - layout.margins().right());
         return div(barText(row.left(), "left"), barText(row.center(), "center"), barText(row.right(), "right"))
-                .withClass(bar == PageLayout.HeaderFooter.Bar.HEADER ? "page-bar page-header" : "page-bar page-footer");
+                .withClass(bar == HtmlHeaderFooter.Bar.HEADER ? "page-bar page-header" : "page-bar page-footer");
     }
 
     /** A text of a bar in its column; nothing if it is empty. */
@@ -147,38 +133,19 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     /** Height of the content of a page in px: the paper without the top and bottom margin. */
     private double contentHeight() {
         PageLayout layout = options.pageLayout();
-        return px(layout.paper().height() - layout.margins().top() - layout.margins().bottom());
+        return px(layout.paperHeight() - layout.margins().top() - layout.margins().bottom());
     }
 
     /** Width of the content of a page in px: the paper without the left and right margin. */
     private double contentWidth() {
         PageLayout layout = options.pageLayout();
-        return px(layout.paper().width() - layout.margins().left() - layout.margins().right());
+        return px(layout.paperWidth() - layout.margins().left() - layout.margins().right());
     }
 
     private static double px(float points) {
         return points * HtmlPages.PX_PER_POINT;
     }
 
-    /**
-     * Title page (if {@link Options#printTitlePage()} and the script has one), character page (if
-     * {@link Options#printCharacterPage()} and the script has characters) and the script. Same order as in the PDF;
-     * like the PDF, no empty pages.
-     */
-    private DomContent createScriptContent(ParserResult result) {
-        Content content = result.content();
-        List<? extends CharacterInfo> characters = result.metaData() == null ? List.of()
-                : result.metaData().getCharacters();
-        return div(
-                iff(options.printTitlePage() && !content.getTitlepageLines().isEmpty(), div(
-                        createTitlePage(content.getTitlepageLines())
-                ).withClass("titlepage")),
-                iff(options.printCharacterPage() && !characters.isEmpty(), div(
-                        createCharacterPage(characters)
-                ).withClass("characterpage")),
-                each(createScript(content), s -> s)
-        ).withId("script-content");
-    }
 
     /**
      * The character page as in the PDF, on one sheet: the heading, then every character as a block of
@@ -189,7 +156,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         for (CharacterInfo character : characters) {
             blocks.add(characterBlock(characterRows(character)));
         }
-        return characterBox(true, CharacterPageDetail.anyNoted(characters, options.characterPageDetails()), blocks);
+        return characterBox(true, CharacterPageText.anyNoted(characters, options.characterPageDetails()), blocks);
     }
 
     /** One line or several of a character's block, as HTML, and how many lines it takes. */
@@ -204,7 +171,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     private List<DomContent> createCharacterPages(List<? extends CharacterInfo> characters) {
         double available = contentHeight();
         double heading = HtmlPages.LINE_HEIGHT + 2.6 * HtmlPages.FONT_SIZE; // margin-bottom: 2.6em
-        boolean spaced = CharacterPageDetail.anyNoted(characters, options.characterPageDetails());
+        boolean spaced = CharacterPageText.anyNoted(characters, options.characterPageDetails());
         double gap = spaced ? HtmlPages.LINE_HEIGHT : 0;
         List<DomContent> pages = new ArrayList<>();
         List<DomContent> blocks = new ArrayList<>();
@@ -255,7 +222,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      * its name in italics and its text wrapped beside it.
      */
     private List<CharacterRow> characterRows(CharacterInfo character) {
-        boolean german = CharacterPageDetail.german();
+        boolean german = CharacterPageText.german();
         int width = HtmlPages.charactersIn(contentWidth());
         String takes = character.getTakes() + (character.getTakes() == 1 ? " Take" : " Takes");
         Wrapped name = wrapped(List.of(new PlainPart(character.getDisplayName())), width - takes.length() - 2, false);
@@ -265,9 +232,10 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 span(takes).withClass("character_takes")
         ).withClass("character_name"), name.lines()));
         Set<CharacterPageDetail> details = options.characterPageDetails();
-        int labelWidth = details.stream().mapToInt(detail -> detail.label(german).length() + 1).max().orElse(0) + 2;
+        int labelWidth = details.stream().mapToInt(detail -> CharacterPageText.label(detail, german).length() + 1).max()
+                .orElse(0) + 2;
         for (CharacterPageDetail detail : details) {
-            String value = detail.of(character, german);
+            String value = CharacterPageText.value(detail, character, german);
             if (value.isBlank()) {
                 continue;
             }
@@ -282,7 +250,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 lines += wrapped.lines();
             }
             rows.add(new CharacterRow(div(
-                    span(detail.label(german) + ":").withClass("character_label")
+                    span(CharacterPageText.label(detail, german) + ":").withClass("character_label")
                             .withStyle("width: " + labelWidth + "ch"),
                     span(each(parts, part -> part)).withClass("character_value")
             ).withClass("character_detail"), lines));
@@ -300,7 +268,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
 
     /** With an empty line between the characters if {@code spaced}: when any of them has details printed. */
     private static DomContent characterBox(boolean withHeading, boolean spaced, List<DomContent> blocks) {
-        boolean german = CharacterPageDetail.german();
+        boolean german = CharacterPageText.german();
         return div(
                 iff(withHeading, h1(german ? "Figuren" : "Characters").withClass("characterpage_heading")),
                 div(each(blocks, block -> block)).withClass(spaced ? "characterpage_list spaced" : "characterpage_list")
@@ -317,8 +285,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      */
     private List<HtmlPages.Element> scriptElements(Content content) {
         marks = CharacterLine.byName(options.highlightedCharacters());
-        numbers = LineNumbers.of(() -> Stream.iterate(content.getFirst(), Objects::nonNull, Line::getNext).iterator(),
-                options.numbered());
+        numbered = options.numbered();
         List<HtmlPages.Element> elements = new ArrayList<>();
         Column page = new Column(contentWidth(), 1);
         for (Line current = content.getFirst(); current != null; current = current.getNext()) {
@@ -474,18 +441,17 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
             return textElement(line, tag, spacing, role, column.width());
         }
         // in a column of a dual dialogue: the margins of the type, scaled, written on the element itself
-        PageLayout.Spacing scaled = new PageLayout.Spacing(spacing.left() * column.scale(),
+        PageLayout.Spacing scaled = new HtmlPageLayout.Scaled(spacing.left() * column.scale(),
                 spacing.right() * column.scale(), spacing.before(), spacing.after(), spacing.alignment());
         tag.withStyle(HtmlPageLayout.declarations(scaled));
         return textElement(line, tag, scaled, role, column.width());
     }
 
-    /** The number printed beside {@code line}: a take's, if takes are numbered, or one {@link #numbers} counted. */
+    /** The number printed beside {@code line}: the parser's, if its kind is numbered; a scene's own number always. */
     private Optional<String> numberOf(Line line) {
-        if (line.getLineType() == LineType.CHARACTER) {
-            return options.printTakeNumber() ? Optional.of(String.valueOf(line.getLineTypeNumber())) : Optional.empty();
-        }
-        return numbers.of(line);
+        LineType type = line.getLineType();
+        boolean printed = numbered.contains(type) || type == LineType.HEADING && line.getSceneNumber().isPresent();
+        return printed ? line.getNumber() : Optional.empty();
     }
 
     /**
@@ -571,7 +537,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         @Override
         public DomContent emphasized(String text) {
             DomContent content = part.emphasized(text);
-            return colour == null ? content : mark(content).withStyle("background-color: " + colour.hex());
+            return colour == null ? content : mark(content).withStyle("background-color: "
+                    + HtmlPageLayout.hex(colour));
         }
     }
 

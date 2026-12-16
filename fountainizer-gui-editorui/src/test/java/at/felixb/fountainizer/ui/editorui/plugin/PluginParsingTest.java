@@ -1,16 +1,18 @@
 package at.felixb.fountainizer.ui.editorui.plugin;
 
-import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
-import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.plugin.Registration;
 import at.felixb.fountainizer.plugin.component.Color;
 import at.felixb.fountainizer.ui.editorui.editor.CustomTypeLook;
+import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.ParserExtensions;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -29,10 +31,10 @@ class PluginParsingTest {
             new PluginMarkers(Runnable::run, e -> { }), added -> added::close, e -> { });
 
     private static ParserExtension sounds(String id) {
-        CustomLineType sound = CustomLineType.builder(id + ".sound", "Sound").build();
-        return ParserExtension.builder(id).lineType(sound)
+        CustomLineType sound = CustomLineTypeBuilder.lineType(id + ".sound", "Sound").build();
+        return ParserExtensionBuilder.extension(id).lineType(sound)
                 .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("SOUND:")
-                        ? Optional.of(Match.of(sound, 6)) : Optional.empty())
+                        ? Optional.of(line.match(sound, 6)) : Optional.empty())
                 .build();
     }
 
@@ -59,7 +61,8 @@ class PluginParsingTest {
         Registration added = parsing.addExtension(sounds("radio"));
         try {
             assertEquals(LineType.CUSTOM, typeOfLastLine(parsing.parse(script).content()));
-            assertEquals(LineType.CUSTOM, typeOfLastLine(parsing.parse(script, new Options() { }).content()));
+            assertEquals(LineType.CUSTOM, typeOfLastLine(parsing.parse(script, ScriptOptions.DEFAULTS.toOptions())
+                    .content()));
         } finally {
             added.close();
         }
@@ -68,9 +71,9 @@ class PluginParsingTest {
 
     @Test
     void colorsOfThePaletteFollowItAndFixedOnesStay() {
-        CustomLineType sound = CustomLineType.builder("radio.sound", "Sound").build();
-        CustomLineType music = CustomLineType.builder("radio.music", "Music").build();
-        ParserExtension radio = ParserExtension.builder("radio").lineType(sound).lineType(music).build();
+        CustomLineType sound = CustomLineTypeBuilder.lineType("radio.sound", "Sound").build();
+        CustomLineType music = CustomLineTypeBuilder.lineType("radio.music", "Music").build();
+        ParserExtension radio = ParserExtensionBuilder.extension("radio").lineType(sound).lineType(music).build();
         Registration added = parsing.addExtension(radio, Map.of("radio.sound", Color.TRANSITION,
                 "radio.music", Color.hex("#3A7BD5")));
         try {

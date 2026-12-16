@@ -15,29 +15,21 @@ public interface CharacterInfo {
 
     /**
      * The name as first written in the script, for printing: "McCLANE" for "@McCLANE", "ROBERT" for
-     * "ROBERT = ROB". Defaults to {@link #getName()}.
+     * "ROBERT = ROB".
      */
-    default String getDisplayName() {
-        return getName();
-    }
+    String getDisplayName();
 
     /**
      * The gender as noted in the script's block of characters ({@code male}, {@code female}, {@code diverse},
      * {@code unknown} or own words); empty if not noted.
      */
-    default String getGenderText() {
-        return "";
-    }
+    String getGenderText();
 
     /** The traits noted in the script's block of characters; empty if none. */
-    default String getTraits() {
-        return "";
-    }
+    String getTraits();
 
     /** The background noted in the script's block of characters, maybe several lines; empty if none. */
-    default String getBackground() {
-        return "";
-    }
+    String getBackground();
 
     Integer getFirstTake();
 

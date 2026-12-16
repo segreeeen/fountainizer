@@ -44,12 +44,16 @@ public interface Line {
      * {@code 12A}); the text of the line is the heading without it. Empty for other lines and for headings without
      * a number of their own.
      */
-    default Optional<String> getSceneNumber() {
-        return Optional.empty();
-    }
+    Optional<String> getSceneNumber();
+
+    /**
+     * The number the parser counted for the line: the take number of a character line; the number of a scene
+     * heading, as written or counted on from the scene before; for the first line of a paragraph of action,
+     * transition, centered text or lyrics outside dialogue, the count of the paragraphs of its type. Every type counts
+     * on its own. Empty for all other lines. Whether a number is printed is the printer's choice.
+     */
+    Optional<String> getNumber();
 
     /** For a line of {@link LineType#CUSTOM}, its type; empty for all built-in types. */
-    default Optional<CustomLineType> getCustomType() {
-        return Optional.empty();
-    }
+    Optional<CustomLineType> getCustomType();
 }

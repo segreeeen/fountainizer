@@ -15,25 +15,7 @@ public interface Content extends Iterable<Line> {
 
     Optional<Line> getPrev(Line paramLine);
 
-    /** @deprecated use {@link Line#hasNext()}. */
-    @Deprecated
-    default boolean hasNext(Line paramLine) {
-        return paramLine.hasNext();
-    }
-
     int getLineCount();
-
-    /** @deprecated use {@code !l.hasPrev() || l.getPrev().emptyText()}. */
-    @Deprecated
-    default boolean prevLineIsEmpty(Line paramLine) {
-        return !paramLine.hasPrev() || paramLine.getPrev().emptyText();
-    }
-
-    /** @deprecated use {@code !l.hasNext() || l.getNext().emptyText()}. */
-    @Deprecated
-    default boolean nextLineIsEmpty(Line paramLine) {
-        return !paramLine.hasNext() || paramLine.getNext().emptyText();
-    }
 
     /**
      * The printed lines of the title page, by where they are printed. Within a place they come in the order they
@@ -49,17 +31,13 @@ public interface Content extends Iterable<Line> {
      * has it, in the order of the script; those that are printed are also in {@link #getTitlepageLines()}. Empty
      * without extensions.
      */
-    default Map<String, List<Line>> getCustomTitlePageFields() {
-        return Map.of();
-    }
+    Map<String, List<Line>> getCustomTitlePageFields();
 
     /**
      * The lines of every key of the title page with a value, printed or not ({@code revision} is not printed), by the
      * key in small letters with single spaces ({@code "draft date"}), in the order of the script. The lines of a
      * value over several lines are together under its key. Empty if the script has no title page.
      */
-    default Map<String, List<Line>> getTitlePageFields() {
-        return Map.of();
-    }
+    Map<String, List<Line>> getTitlePageFields();
 
 }

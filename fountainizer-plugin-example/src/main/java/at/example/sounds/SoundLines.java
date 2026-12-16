@@ -10,6 +10,8 @@ import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.plugin.component.Color;
+import at.felixb.fountainizer.plugin.parsing.LineTypeBuilder;
+import at.felixb.fountainizer.plugin.parsing.Parsing;
 
 import java.util.Map;
 import java.util.Optional;
@@ -30,23 +32,13 @@ record SoundLines(String soundPrefix, String musicPrefix) {
     static final String DEFAULT_SOUND_PREFIX = "GERÄUSCH:";
     static final String DEFAULT_MUSIC_PREFIX = "MUSIK:";
 
-    /**
-     * Indented like a parenthetical and printed in italics, without the prefix. The ids of line types start with the
-     * plugin's id, so they cannot clash with those of other plugins.
-     */
-    private static final PageLayout.Spacing INDENTED = new PageLayout.Spacing(108, 0, 12, 0,
-            PageLayout.Alignment.LEFT);
-    static final CustomLineType SOUND = CustomLineType.builder("at.example.sounds.sound", "Geräusch")
-            .spacing(INDENTED)
-            .italic()
-            .build();
-    static final CustomLineType MUSIC = CustomLineType.builder("at.example.sounds.music", "Musik")
-            .spacing(INDENTED)
-            .italic()
-            .build();
+    /** The id of the line type of sounds; the ids of line types start with the plugin's id. */
+    static final String SOUND_ID = "at.example.sounds.sound";
+    /** The id of the line type of music. */
+    static final String MUSIC_ID = "at.example.sounds.music";
 
     /** How the editor shows the lines: in colors of the palette, so they fit every palette. */
-    static final Map<String, Color> COLORS = Map.of(SOUND.id(), Color.TRANSITION, MUSIC.id(), Color.CHARACTER);
+    static final Map<String, Color> COLORS = Map.of(SOUND_ID, Color.TRANSITION, MUSIC_ID, Color.CHARACTER);
 
     /** A key of the title page for the speakers, printed centered under the title. */
     static final String SPEAKERS_KEY = "Sprecher";
@@ -63,43 +55,54 @@ record SoundLines(String soundPrefix, String musicPrefix) {
         return new SoundLines(DEFAULT_SOUND_PREFIX, DEFAULT_MUSIC_PREFIX);
     }
 
-    /** The parser extension with these prefixes; the plugin registers a new one when the prefixes change. */
-    ParserExtension extension() {
-        return ParserExtension.builder("at.example.sounds")
-                .lineType(SOUND)
-                .lineType(MUSIC)
+    /**
+     * The parser extension with these prefixes, built with the editor's builders; the plugin registers a new one when
+     * the prefixes change.
+     */
+    ParserExtension extension(Parsing parsing) {
+        CustomLineType sound = indented(parsing.lineType(SOUND_ID, "Geräusch"));
+        CustomLineType music = indented(parsing.lineType(MUSIC_ID, "Musik"));
+        return parsing.extension("at.example.sounds")
+                .lineType(sound)
+                .lineType(music)
                 // asked before the built-in types: "MUSIK:" alone would else be taken for a transition
-                .lineRule(LineRule.Place.BEFORE_BUILTIN, this::test)
+                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> test(line, sound, music))
                 .titlePageField(SPEAKERS_KEY, TitlePageField.Place.CENTERED)
                 .build();
+    }
+
+    /** Indented like a parenthetical and printed in italics, without the prefix. */
+    private static CustomLineType indented(LineTypeBuilder type) {
+        return type.spacing(108, 0, 12, 0, PageLayout.Alignment.LEFT).italic().build();
     }
 
     /**
      * Whether {@code line} is a sound or music: it starts with one of the prefixes. The prefix is the line's marker,
      * so the parser leaves it out of the line's text and does not print it.
      */
-    Optional<Match> test(LineContext line) {
+    Optional<Match> test(LineContext line, CustomLineType sound, CustomLineType music) {
         String text = line.text();
         if (text.startsWith(soundPrefix)) {
-            return Optional.of(Match.of(SOUND, soundPrefix.length()));
+            return Optional.of(line.match(sound, soundPrefix.length()));
         }
         if (text.startsWith(musicPrefix)) {
-            return Optional.of(Match.of(MUSIC, musicPrefix.length()));
+            return Optional.of(line.match(music, musicPrefix.length()));
         }
         return Optional.empty();
     }
 
     /** Whether {@code line}, as the parser understood it, is a sound. */
     static boolean isSound(Line line) {
-        return isOfType(line, SOUND);
+        return isOfType(line, SOUND_ID);
     }
 
     /** Whether {@code line}, as the parser understood it, is music. */
     static boolean isMusic(Line line) {
-        return isOfType(line, MUSIC);
+        return isOfType(line, MUSIC_ID);
     }
 
-    private static boolean isOfType(Line line, CustomLineType type) {
-        return line.getLineType() == LineType.CUSTOM && line.getCustomType().filter(type::equals).isPresent();
+    private static boolean isOfType(Line line, String typeId) {
+        return line.getLineType() == LineType.CUSTOM
+                && line.getCustomType().map(CustomLineType::id).filter(typeId::equals).isPresent();
     }
 }

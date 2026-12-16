@@ -55,6 +55,6 @@ public final class SoundsPlugin implements Plugin {
     private void useLines(SoundLines newLines) {
         lines = newLines;
         extension.close();
-        extension = context.parsing().addExtension(newLines.extension(), SoundLines.COLORS);
+        extension = context.parsing().addExtension(newLines.extension(context.parsing()), SoundLines.COLORS);
     }
 }

@@ -40,19 +40,33 @@ public enum LineTypeMarginDecorator implements Margin {
         this.marginBottom = marginBottom;
     }
 
+    /** Whether lines of {@code type} are printed in capitals: only scene headings are. */
+    static boolean uppercase(LineType type) {
+        return type == LineType.HEADING;
+    }
+
+    /**
+     * Whether lines of {@code type} stand in the middle of the page: lyrics, centered text and the middle of the title
+     * page.
+     */
+    static boolean centered(LineType type) {
+        return type == LineType.LYRICS || type == LineType.CENTERED || type == LineType.TITLEPAGE_CENTERED;
+    }
+
     @Override
     public boolean isUppercase() {
-        return lineType.isUppercase();
+        return uppercase(lineType);
     }
 
     @Override
     public boolean isCentered() {
-        return lineType.isCentered();
+        return centered(lineType);
     }
 
+    /** No type of line is underlined as a whole. */
     @Override
     public boolean isUnderlined() {
-        return lineType.isUnderlined();
+        return false;
     }
 
     @Override

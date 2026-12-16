@@ -1,12 +1,14 @@
 package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.core.api.parser.extension.ResultEditor;
 import at.felixb.fountainizer.core.api.parser.extension.ResultProcessor;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.Extensions;
+import at.felixb.fountainizer.parser.extension.ParserExtensionException;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -62,14 +64,14 @@ final class ResultProcessing {
     private record Editor(ParserExtension extension, ParserObject result, Set<Line> lines) implements ResultEditor {
 
         @Override
-        public void retype(Line line, Match match) {
+        public void retype(Line line, CustomLineType type, int markerLength) {
             ParserLine own = own(line);
-            Objects.requireNonNull(match);
+            Match match = Extensions.match(type, markerLength);
             if (own.getLineType() != LineType.ACTION && own.getLineType() != LineType.CUSTOM) {
                 throw new IllegalArgumentException("Only lines of action or of a type of an extension can get a type "
                         + "of an extension, not one of " + own.getLineType() + ": '" + own.getText() + "'");
             }
-            if (!extension.hasLineType(match.type())) {
+            if (!Extensions.hasLineType(extension, match.type())) {
                 throw new IllegalArgumentException("The line type " + match.type().id() + " is not one of the "
                         + "extension");
             }

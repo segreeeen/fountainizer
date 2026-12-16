@@ -1,9 +1,9 @@
 package at.felixb.fountainizer.ui.editorui.script;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
+import at.felixb.fountainizer.parser.block.CharacterNotes;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
 import at.felixb.fountainizer.plugin.internal.Scope;
-import at.felixb.fountainizer.core.api.types.CharacterDetails;
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
 import at.felixb.fountainizer.ui.editorui.editor.EditorStatusBar;
 import at.felixb.fountainizer.ui.editorui.editor.ScriptEditor;
 import at.felixb.fountainizer.ui.editorui.editor.ScriptLayout;
@@ -17,6 +17,16 @@ import at.felixb.fountainizer.ui.editorui.settings.EditorAction;
 import at.felixb.fountainizer.ui.editorui.settings.PageSetup;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
@@ -24,16 +34,6 @@ import javafx.beans.value.WeakChangeListener;
 import javafx.scene.Node;
 import javafx.scene.layout.BorderPane;
 import javafx.util.Duration;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
-import java.util.function.Function;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Editor and preview of one script. The editor becomes the content of a tab, the preview is shown in the preview
@@ -92,7 +92,7 @@ public final class ScriptView {
     private final AtomicReference<String> waiting = new AtomicReference<>();
     private final List<Runnable> parsedListeners = new ArrayList<>();
     /** The characters' details, which the editor does not show but the parser reads at the end. */
-    private volatile List<CharacterDetails> characterDetails = List.of();
+    private volatile List<CharacterNotes> characterDetails = List.of();
     /** The entries of the block at the end that the editor does not show, such as the options; read when parsing. */
     private volatile Map<String, String> blockEntries = Map.of();
     private boolean closed;
@@ -189,7 +189,7 @@ public final class ScriptView {
     }
 
     /** What the block at the end holds, to parse with the text from now on; parses again. */
-    void useBlock(Map<String, String> entries, List<CharacterDetails> details) {
+    void useBlock(Map<String, String> entries, List<CharacterNotes> details) {
         blockEntries = Map.copyOf(entries);
         characterDetails = List.copyOf(details);
         show(editor.getText());

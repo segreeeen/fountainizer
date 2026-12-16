@@ -1,10 +1,10 @@
 package at.felixb.fountainizer.parser;
 
-import at.felixb.fountainizer.core.api.types.CharacterDetails;
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.MetaData;
+import at.felixb.fountainizer.core.api.types.CharacterDetails;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
 
 import java.util.*;
 import java.util.regex.Pattern;
@@ -162,7 +162,7 @@ class ParserMetaData implements MetaData {
     }
 
     /** Gives every character what the script's block of characters notes about it, found by its name. */
-    void applyCharacterDetails(Map<String, CharacterDetails> details) {
+    void applyCharacterDetails(Map<String, ? extends CharacterDetails> details) {
         if (details.isEmpty()) {
             return;
         }

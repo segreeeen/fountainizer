@@ -4,6 +4,7 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
@@ -41,7 +42,7 @@ class PdfPageLayoutTest {
     }
 
     private static Page print(PageLayout layout) throws IOException {
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(false);
         options.setPrintTakeNumbers(false);
         options.setPageLayout(layout);
@@ -61,7 +62,7 @@ class PdfPageLayoutTest {
 
     @Test
     void hollywoodOnLetter() throws IOException {
-        Page page = print(PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER));
+        Page page = print(TestPageLayout.of(TestPageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER));
         assertEquals(612, page.width(), 0.01);
         assertEquals(792, page.height(), 0.01);
         assertEquals(1.5F * INCH, page.x().get("INT. HOUSE - DAY"), 0.01);
@@ -78,7 +79,7 @@ class PdfPageLayoutTest {
 
     @Test
     void hollywoodOnA4KeepsThePlacesFromTheLeft() throws IOException {
-        Page page = print(PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4));
+        Page page = print(TestPageLayout.of(TestPageLayout.Template.HOLLYWOOD, PageLayout.Paper.A4));
         assertEquals(595.28, page.width(), 0.01);
         assertEquals(841.89, page.height(), 0.01);
         assertEquals(3.7F * INCH, page.x().get("JIM"), 0.01);
@@ -88,9 +89,9 @@ class PdfPageLayoutTest {
 
     @Test
     void ownMarginsAndSpacing() throws IOException {
-        PageLayout layout = PageLayout.standard()
-                .withMargins(new PageLayout.Margins(50, 50, 50, 100))
-                .withSpacing(LineType.CHARACTER, new PageLayout.Spacing(30, 0, 0, 0, PageLayout.Alignment.LEFT));
+        TestPageLayout layout = TestPageLayout.standard()
+                .withMargins(new TestPageLayout.Margins(50, 50, 50, 100))
+                .withSpacing(LineType.CHARACTER, new TestPageLayout.Spacing(30, 0, 0, 0, PageLayout.Alignment.LEFT));
         Page page = print(layout);
         assertEquals(100, page.x().get("Jim sits."), 0.01);
         assertEquals(130, page.x().get("JIM"), 0.01);

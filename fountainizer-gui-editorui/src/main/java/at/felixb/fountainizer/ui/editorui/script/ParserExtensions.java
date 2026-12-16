@@ -6,9 +6,10 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+import at.felixb.fountainizer.parser.extension.Extensions;
+import at.felixb.fountainizer.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.ui.editorui.editor.CustomMarkupLook;
 import at.felixb.fountainizer.ui.editorui.editor.CustomTypeLook;
 import at.felixb.fountainizer.ui.editorui.extension.Registration;
@@ -196,7 +197,7 @@ public final class ParserExtensions {
         Set<String> seen = new HashSet<>();
         for (Entry entry : active) {
             for (TitlePageField field : entry.extension().titlePageFields()) {
-                if (!TitlePage.isBuiltIn(field.key()) && seen.add(field.normalizedKey())) {
+                if (!TitlePage.isBuiltIn(field.key()) && seen.add(Extensions.normalizedKey(field.key()))) {
                     fields.add(new CustomTitleField(field, entry.extension().id()));
                 }
             }

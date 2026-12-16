@@ -1,9 +1,10 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
-import at.felixb.fountainizer.core.api.types.CharacterDetails;
+import at.felixb.fountainizer.parser.block.CharacterNotes;
 import at.felixb.fountainizer.ui.editorui.details.CharactersView;
 import at.felixb.fountainizer.ui.editorui.text.CharacterTypos;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Character names that are probably typos of another. */
 class CharacterTyposTest {
 
-    private static final Function<String, CharacterDetails> NOTHING_NOTED = CharacterDetails::empty;
+    private static final Function<String, CharacterNotes> NOTHING_NOTED = CharacterNotes::empty;
 
     private int nextLine;
 
@@ -108,8 +109,8 @@ class CharacterTyposTest {
         ScriptOutline.Character maria = character("MARIA", 20);
         ScriptOutline.Character mario = character("MARIO", 30);
         ScriptOutline.Character marie = character("MARIE", 1);
-        Function<String, CharacterDetails> details = name -> name.equals("MARIE")
-                ? CharacterDetails.empty(name).withNotTypoOf(List.of("Mario")) : CharacterDetails.empty(name);
+        Function<String, CharacterNotes> details = name -> name.equals("MARIE")
+                ? CharacterNotes.empty(name).withNotTypoOf(List.of("Mario")) : CharacterNotes.empty(name);
 
         assertEquals(maria, CharacterTypos.find(List.of(maria, mario, marie), details).get("MARIE").of());
     }
@@ -118,8 +119,8 @@ class CharacterTyposTest {
     void ignoredFromEitherSide() {
         ScriptOutline.Character maria = character("MARIA", 20);
         ScriptOutline.Character marie = character("MARIE", 1);
-        Function<String, CharacterDetails> details = name -> name.equals("MARIA")
-                ? CharacterDetails.empty(name).withNotTypoOf(List.of("MARIE")) : CharacterDetails.empty(name);
+        Function<String, CharacterNotes> details = name -> name.equals("MARIA")
+                ? CharacterNotes.empty(name).withNotTypoOf(List.of("MARIE")) : CharacterNotes.empty(name);
 
         assertTrue(CharacterTypos.find(List.of(maria, marie), details).isEmpty());
     }

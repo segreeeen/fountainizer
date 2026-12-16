@@ -4,15 +4,16 @@ import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
-import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.plugin.internal.Scope;
 import at.felixb.fountainizer.ui.editorui.extension.Register;
 import at.felixb.fountainizer.ui.editorui.extension.Registration;
 import at.felixb.fountainizer.ui.editorui.theme.Palettes;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
-import javafx.application.Platform;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -23,16 +24,17 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import javafx.application.Platform;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /** An open script is parsed again when a parser extension is added or taken away. */
 class ScriptViewParsingTest {
 
-    private static final CustomLineType SOUND = CustomLineType.builder("radio.sound", "Sound").build();
-    private static final ParserExtension RADIO = ParserExtension.builder("radio").lineType(SOUND)
+    private static final CustomLineType SOUND = CustomLineTypeBuilder.lineType("radio.sound", "Sound").build();
+    private static final ParserExtension RADIO = ParserExtensionBuilder.extension("radio").lineType(SOUND)
             .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("SOUND:")
-                    ? Optional.of(Match.of(SOUND, 6)) : Optional.empty())
+                    ? Optional.of(line.match(SOUND, 6)) : Optional.empty())
             .build();
 
     @BeforeAll

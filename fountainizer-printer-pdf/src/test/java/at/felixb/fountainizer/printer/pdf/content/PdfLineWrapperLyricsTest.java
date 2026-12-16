@@ -2,12 +2,16 @@ package at.felixb.fountainizer.printer.pdf.content;
 
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.StylizedText;
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.printer.pdf.TestPageLayout;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -16,10 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Lyrics sung inside dialogue go into the dialogue column; the lines of one song have no gap between them. */
 class PdfLineWrapperLyricsTest {
 
-    private static final PageLayout STANDARD = PageLayout.standard();
+    private static final TestPageLayout STANDARD = TestPageLayout.standard();
 
     /** Minimal line, linked to its neighbors by {@link #chain(LineType...)}. */
     private static final class StubLine implements Line {
+        @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
+        @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         private final LineType type;
         private StubLine prev;
         private StubLine next;
@@ -40,6 +46,7 @@ class PdfLineWrapperLyricsTest {
         @Override public boolean hasNext() { return next != null; }
         @Override public boolean hasPrev() { return prev != null; }
         @Override public StylizedText getRichString() { return null; }
+        @Override public Optional<String> getNumber() { return Optional.empty(); }
     }
 
     private static List<StubLine> chain(LineType... types) {
@@ -52,7 +59,7 @@ class PdfLineWrapperLyricsTest {
     }
 
     private static Paragraph paragraph(Line l) {
-        return new PdfLineWrapper(l).getParagraphForPDF().getFirst();
+        return new PdfLineWrapper(l, STANDARD).getParagraphForPDF().getFirst();
     }
 
     @Test

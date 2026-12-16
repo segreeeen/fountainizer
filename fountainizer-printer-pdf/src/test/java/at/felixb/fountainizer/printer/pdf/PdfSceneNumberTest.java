@@ -3,6 +3,7 @@ package at.felixb.fountainizer.printer.pdf;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
@@ -31,12 +32,12 @@ class PdfSceneNumberTest {
 
     private static List<Run> print(String script, java.util.Set<at.felixb.fountainizer.core.api.types.LineType> numbered)
             throws IOException {
-        return print(script, numbered, PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER));
+        return print(script, numbered, TestPageLayout.of(TestPageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER));
     }
 
     private static List<Run> print(String script, java.util.Set<at.felixb.fountainizer.core.api.types.LineType> numbered,
                                    PageLayout layout) throws IOException {
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(false);
         options.setNumbered(numbered);
         options.setPageLayout(layout);
@@ -120,11 +121,11 @@ class PdfSceneNumberTest {
 
     @Test
     void theNumbersStandWhereThePageLayoutSays() throws IOException {
-        PageLayout layout = PageLayout.of(PageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER)
+        TestPageLayout layout = TestPageLayout.of(TestPageLayout.Template.HOLLYWOOD, PageLayout.Paper.LETTER)
                 .withNumberPlace(at.felixb.fountainizer.core.api.types.LineType.ACTION,
-                        new PageLayout.NumberPlace(PageLayout.NumberSide.RIGHT, 12))
+                        new TestPageLayout.NumberPlace(PageLayout.NumberSide.RIGHT, 12))
                 .withNumberPlace(at.felixb.fountainizer.core.api.types.LineType.CHARACTER,
-                        new PageLayout.NumberPlace(PageLayout.NumberSide.LEFT, 30));
+                        new TestPageLayout.NumberPlace(PageLayout.NumberSide.LEFT, 30));
         List<Run> runs = print("Jim sits.\n\nJIM\nHello.\n",
                 java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.ACTION,
                         at.felixb.fountainizer.core.api.types.LineType.CHARACTER), layout);

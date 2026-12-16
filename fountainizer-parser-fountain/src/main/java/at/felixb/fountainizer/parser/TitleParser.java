@@ -4,6 +4,7 @@ import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
 import at.felixb.fountainizer.core.api.parser.extension.TitlePageField;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.Extensions;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -100,10 +101,10 @@ public class TitleParser extends Pass<ParserObject> {
     public TitleParser(List<ParserExtension> extensions) {
         extensions.stream().sorted(Comparator.comparing(ParserExtension::id))
                 .flatMap(extension -> extension.titlePageFields().stream())
-                .filter(field -> !KEYS.containsKey(field.normalizedKey()))
+                .filter(field -> !KEYS.containsKey(Extensions.normalizedKey(field.key())))
                 .forEach(field -> {
-                    if (customKeys.putIfAbsent(field.normalizedKey(), field) == null) {
-                        customRanks.put(field.normalizedKey(), CUSTOM_RANKS + customRanks.size());
+                    if (customKeys.putIfAbsent(Extensions.normalizedKey(field.key()), field) == null) {
+                        customRanks.put(Extensions.normalizedKey(field.key()), CUSTOM_RANKS + customRanks.size());
                     }
                 });
     }

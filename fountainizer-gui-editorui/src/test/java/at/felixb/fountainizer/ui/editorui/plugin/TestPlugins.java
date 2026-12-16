@@ -22,7 +22,7 @@ final class TestPlugins {
     record Recipe(String id, String version, String api, String permissions, String requires, boolean provides) {
 
         static Recipe of(String id) {
-            return new Recipe(id, "1.0", "1.0", "", "", true);
+            return new Recipe(id, "1.0", PluginLoader.API_VERSION, "", "", true);
         }
 
         Recipe withVersion(String newVersion) {

@@ -3,6 +3,7 @@ package at.felixb.fountainizer.printer.pdf;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
@@ -21,7 +22,7 @@ class PdfCharacterStyleTest {
 
     /** The name of the font of each piece of text on the first page, by its text. */
     private static Map<String, String> fonts(Set<TextEmphasis> style) throws IOException {
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(false);
         options.setPrintTakeNumbers(false);
         options.setCharacterStyle(style);

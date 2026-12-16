@@ -6,10 +6,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.Collections;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
@@ -40,7 +40,7 @@ class PluginLoaderTest {
     }
 
     private void plugin(String id) throws IOException {
-        plugin(id, "", true, "1.0");
+        plugin(id, "", true, PluginLoader.API_VERSION);
     }
 
     private static void jar(Path classes, Path jar) throws IOException {
@@ -70,7 +70,7 @@ class PluginLoaderTest {
 
     @Test
     void javaFxOnlyWithThePermission() throws IOException {
-        plugin("fx", "    requires javafx.controls;\n", true, "1.0");
+        plugin("fx", "    requires javafx.controls;\n", true, PluginLoader.API_VERSION);
 
         PluginLoader.Rejected refused = rejected(load(Map.of()).getFirst());
         assertTrue(refused.reason().contains("javafx.controls"), refused.reason());
@@ -80,7 +80,7 @@ class PluginLoaderTest {
 
     @Test
     void theEditorsOwnModulesNever() throws IOException {
-        plugin("inside", "    requires fountainizer.gui.editorui;\n", true, "1.0");
+        plugin("inside", "    requires fountainizer.gui.editorui;\n", true, PluginLoader.API_VERSION);
 
         PluginLoader.Rejected refused = rejected(load(Map.of("inside", Set.of("javafx"))).getFirst());
 
@@ -89,16 +89,25 @@ class PluginLoaderTest {
 
     @Test
     void anotherMajorVersionOfTheApiIsNotLoaded() throws IOException {
-        plugin("future", "", true, "2.0");
+        plugin("future", "", true, "3.0");
 
         PluginLoader.Rejected refused = rejected(load(Map.of()).getFirst());
 
-        assertTrue(refused.reason().contains("2.0"), refused.reason());
+        assertTrue(refused.reason().contains("3.0"), refused.reason());
+    }
+
+    @Test
+    void aPluginForTheFirstApiIsNotLoaded() throws IOException {
+        plugin("old", "", true, "1.0");
+
+        PluginLoader.Rejected refused = rejected(load(Map.of()).getFirst());
+
+        assertTrue(refused.reason().contains("1.0"), refused.reason());
     }
 
     @Test
     void aModuleWithoutAPluginIsNotLoaded() throws IOException {
-        plugin("empty", "", false, "1.0");
+        plugin("empty", "", false, PluginLoader.API_VERSION);
 
         rejected(load(Map.of()).getFirst());
     }
@@ -130,7 +139,7 @@ class PluginLoaderTest {
     void anIdThatCouldLeadOutOfItsFolderIsRefused() throws IOException {
         plugin("evil");
         Path jar = plugins.resolve("evil/evil.jar");
-        rewriteProperties(jar, PROPERTIES.formatted("../evil", "Evil", "1.0"));
+        rewriteProperties(jar, PROPERTIES.formatted("../evil", "Evil", PluginLoader.API_VERSION));
 
         PluginLoader.NotAPlugin refused = assertThrows(
                 PluginLoader.NotAPlugin.class, () -> PluginLoader.info(jar));
@@ -140,7 +149,7 @@ class PluginLoaderTest {
 
     @Test
     void beforeInstallingAJarIsCheckedWithThePermissionsItAsksFor() throws IOException, PluginLoader.NotAPlugin {
-        plugin("fx", "    requires javafx.controls;\n", true, "1.0");
+        plugin("fx", "    requires javafx.controls;\n", true, PluginLoader.API_VERSION);
         Path jar = plugins.resolve("fx/fx.jar");
 
         assertThrows(PluginLoader.NotAPlugin.class,

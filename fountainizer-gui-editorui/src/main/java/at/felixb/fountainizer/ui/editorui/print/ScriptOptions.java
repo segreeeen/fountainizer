@@ -2,11 +2,11 @@ package at.felixb.fountainizer.ui.editorui.print;
 
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.types.CharacterPageDetail;
-import at.felixb.fountainizer.core.api.types.FountainizerBlock;
-import at.felixb.fountainizer.core.api.types.LineNumbers;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
+import at.felixb.fountainizer.parser.block.FountainizerBlock;
+import at.felixb.fountainizer.ui.editorui.common.Colour;
 import at.felixb.fountainizer.ui.editorui.text.BlankLines;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
@@ -42,7 +42,7 @@ import java.util.stream.Stream;
  * @param marks         the characters marked in print, each with its colour, in the order they were chosen
  * @param characterDetails what the character page prints of each character besides name and takes
  * @param plugins       the ids of the plugins whose parser extensions the script uses, sorted; not for printing
- * @param numbered      the kinds of lines numbered besides takes and pages: of {@link LineNumbers#COUNTED}
+ * @param numbered      the kinds of lines numbered besides takes and pages: of {@link Numbering#COUNTED}
  * @param characterStyle how the name over a dialogue is set apart
  * @param singleBlankLines print empty lines one after another as one ({@link BlankLines})
  * @param scriptPerCharacter export one script for each marked character, with only that one marked, instead of one
@@ -88,7 +88,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         characterDetails = characterDetails == null || characterDetails.isEmpty()
                 ? Set.of() : Set.copyOf(EnumSet.copyOf(characterDetails));
         plugins = plugins == null ? Set.of() : Collections.unmodifiableSortedSet(new TreeSet<>(plugins));
-        numbered = numbered == null ? Set.of() : numbered.stream().filter(LineNumbers.COUNTED::contains)
+        numbered = numbered == null ? Set.of() : numbered.stream().filter(Numbering.COUNTED::contains)
                 .collect(Collectors.toUnmodifiableSet());
         characterStyle = characterStyle == null ? Set.of() : Set.copyOf(characterStyle);
     }
@@ -275,7 +275,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
                     } else if (lower.startsWith(WITHOUT)) {
                         String name = lower.substring(WITHOUT.length()).strip();
                         Stream.of(CharacterPageDetail.values())
-                                .filter(detail -> detail.label(false).toLowerCase(Locale.ROOT).equals(name))
+                                .filter(detail -> detail.name().toLowerCase(Locale.ROOT).equals(name))
                                 .forEach(details::remove);
                     }
                 }
@@ -296,7 +296,7 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         if (space > 0 && entry.charAt(space + 1) == '#') {
             name = entry.substring(0, space).strip();
             try {
-                colour = Rgb.of(entry.substring(space + 1));
+                colour = Colour.of(entry.substring(space + 1));
             } catch (IllegalArgumentException e) {
                 colour = null; // the next free colour
             }
@@ -338,9 +338,9 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
             parts.add(SINGLE_BLANK_LINES);
         }
         Stream.of(CharacterPageDetail.values()).filter(detail -> !characterDetails.contains(detail))
-                .map(detail -> WITHOUT + detail.label(false).toLowerCase(Locale.ROOT))
+                .map(detail -> WITHOUT + detail.name().toLowerCase(Locale.ROOT))
                 .forEach(parts::add);
-        marks.forEach((name, colour) -> parts.add(MARK + name + " " + colour.hex()));
+        marks.forEach((name, colour) -> parts.add(MARK + name + " " + Colour.hex(colour)));
         if (scriptPerCharacter) {
             parts.add(SCRIPT_PER_CHARACTER);
         }
@@ -350,21 +350,14 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, Options.So
         return String.join(", ", parts);
     }
 
-    /** Sets these options and the page layout of the settings. */
-    public <T extends Options> T applyTo(T options) {
-        options.setPrintTitlePage(titlePage);
-        options.setPrintCharacterPage(characterPage);
-        options.setSortCharacters(sort);
+    /** These options for parser and printers, with the page layout of the settings. */
+    public PrintOptions toOptions() {
         Set<LineType> kinds = new HashSet<>(numbered);
         if (takeNumbers) {
             kinds.add(LineType.CHARACTER);
         }
-        options.setNumbered(kinds);
-        options.setPrintPageNumbers(pageNumbers);
-        options.setCharacterStyle(characterStyle);
-        options.setHighlightedCharacters(marks);
-        options.setCharacterPageDetails(characterDetails);
-        options.setPageLayout(Theme.pageLayout()); // not an option of the script: the same for all
-        return options;
+        // the page layout is not an option of the script: the same for all
+        return new PrintOptions(kinds, characterStyle, pageNumbers, sort, titlePage, characterPage, marks, null,
+                Theme.pageLayout(), characterDetails);
     }
 }

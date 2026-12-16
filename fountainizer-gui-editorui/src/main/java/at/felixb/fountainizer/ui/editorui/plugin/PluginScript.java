@@ -22,18 +22,15 @@ import at.felixb.fountainizer.plugin.script.Snapshot;
 import at.felixb.fountainizer.plugin.script.TextEdit;
 import at.felixb.fountainizer.ui.editorui.editor.ProvisionalText;
 import at.felixb.fountainizer.ui.editorui.editor.ScriptEditor;
-import at.felixb.fountainizer.ui.editorui.editor.TextMark;
-import at.felixb.fountainizer.ui.editorui.editor.TextMarks;
 import at.felixb.fountainizer.ui.editorui.editor.Splice;
 import at.felixb.fountainizer.ui.editorui.editor.TextAnchor;
+import at.felixb.fountainizer.ui.editorui.editor.TextMark;
+import at.felixb.fountainizer.ui.editorui.editor.TextMarks;
 import at.felixb.fountainizer.ui.editorui.editor.TextSnapshot;
 import at.felixb.fountainizer.ui.editorui.editor.UndoHook;
 import at.felixb.fountainizer.ui.editorui.script.ScriptDocument;
 import at.felixb.fountainizer.ui.editorui.text.CharacterRenaming;
 import at.felixb.fountainizer.ui.editorui.text.ScriptOutline;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
-import javafx.application.Platform;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -46,6 +43,9 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.StreamSupport;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 
 /**
  * One open script as one plugin sees it. Reading takes what the editor published last; changes
@@ -73,9 +73,10 @@ final class PluginScript implements ScriptHandle {
             title = name;
             file = document.file();
         });
-        this.characterDetails = document.characterDetailsProperty().get();
+        this.characterDetails = List.copyOf(document.characterDetailsProperty().get());
         this.scriptOptions = toPlugin(document.optionsProperty().get());
-        document.characterDetailsProperty().addListener((observable, before, details) -> characterDetails = details);
+        document.characterDetailsProperty().addListener((observable, before, details) ->
+                characterDetails = List.copyOf(details));
         document.optionsProperty().addListener((observable, before, options) -> scriptOptions = toPlugin(options));
     }
 
@@ -215,7 +216,7 @@ final class PluginScript implements ScriptHandle {
 
     @Override
     public Registration onCharacterDetailsChange(Consumer<List<CharacterDetails>> listener) {
-        return follow(document.characterDetailsProperty(), details -> details, listener);
+        return follow(document.characterDetailsProperty(), List::<CharacterDetails>copyOf, listener);
     }
 
     @Override
@@ -464,7 +465,7 @@ final class PluginScript implements ScriptHandle {
     public CompletableFuture<Void> setCharacterDetails(CharacterDetails details) {
         Objects.requireNonNull(details);
         return onFx(() -> null, () -> {
-            document.noteCharacterDetails(details);
+            document.noteCharacterDetails(at.felixb.fountainizer.parser.block.CharacterNotes.of(details));
             return null;
         });
     }

@@ -200,7 +200,9 @@ gilt das als Fehler des Plugins (5.4).
 ### 5.3 Versionen der Plugin-API
 
 - Die Plugin-API hat eine eigene Version `MAJOR.MINOR`, unabhängig von der des Editors. Diese Spezifikation
-  beschreibt **1.0**.
+  beschreibt **2.0**. 2.0 bricht mit 1.x: `fountainizer-api` enthält nur noch Schnittstellen; Parser-Erweiterungen
+  und ihre Zeilentypen baut ein Plugin mit den Buildern, die `Parsing` gibt (9, 13). Plugins für 1.x lädt der
+  Editor nicht mehr.
 - **Versprochen ab der ersten Version:** Innerhalb einer Hauptversion (1.x) bleibt die API abwärtskompatibel. Neue
   Methoden in Schnittstellen, die Plugins implementieren, kommen nur als `default`-Methoden. Entfernt oder
   inkompatibel geändert wird nur mit einer neuen Hauptversion.
@@ -824,8 +826,11 @@ Plugins erweitern den Fountain-Parser. Eine Parser-Erweiterung wirkt beim Parsen
 von editorUI. Die Änderungen am Core dafür stehen in Abschnitt 13.
 
 ```java
-context.parsing().addExtension(ParserExtension.builder("sounds")
-        .lineType(...)        // 9.2
+Parsing parsing = context.parsing();
+CustomLineType sound = parsing.lineType("sounds.sound", "Geräusch").italic().build();
+parsing.addExtension(parsing.extension("sounds")
+        .lineType(sound)      // 9.2
+        .lineRule(...)        // 9.2, antwortet mit line.match(sound, länge)
         .titlePageField(...)  // 9.3
         .inlineMarkup(...)    // 9.4
         .postProcess(...)     // 9.5
@@ -1025,12 +1030,15 @@ nicht. Der Nachweis sind die bestehenden Tests von Parser und Druckern, die unve
 
 Alle Schnittstellen für Erweiterungen liegen in `fountainizer-api`, im neuen Package
 `at.felixb.fountainizer.core.api.parser.extension`; `fountainizer-plugin-api` reicht sie mit `requires transitive`
-an Plugins weiter. Jeder Punkt wird ein eigener Commit, mit Tests über eine Test-Erweiterung im Parser.
+an Plugins weiter. Dort stehen **nur Schnittstellen** und Enums: Builder, Prüfungen und die Ausnahme
+`ParserExtensionException` gehören dem Parser (`at.felixb.fountainizer.parser.extension`), der jede Erweiterung
+prüft, die er bekommt. Plugins bauen über `Parsing.extension(id)` und `Parsing.lineType(id, name)`; der Editor
+setzt diese Builder mit denen des Parsers um. Jeder Punkt wird ein eigener Commit, mit Tests über eine Test-Erweiterung im Parser.
 
 ### 13.1 Parser mit Erweiterungen erzeugen (`fountainizer-api`, `fountainizer-parser-fountain`)
 
-- API: `ParserExtension`, ein unveränderliches Record: Kennung, Zeilenregeln (13.2), Angaben der Titelseite (13.3),
-  Markup (13.4), Nachbearbeitungen (13.5); dazu ein Builder.
+- API: `ParserExtension`, eine Schnittstelle: Kennung, Zeilenregeln (13.2), Angaben der Titelseite (13.3),
+  Markup (13.4), Nachbearbeitungen (13.5). Den Builder hat der Parser (`ParserExtensionBuilder`).
 - `FountainParserFactory` bekommt `create(Options options, List<ParserExtension> extensions)` neben dem
   bestehenden `create(Options)`. Kein `ServiceLoader`: editorUI hängt ohnehin direkt vom Parser ab.
 - `FountainParser` hält die Liste (nach Kennung sortiert, 9.1) und gibt sie an die Schritte weiter, die sie
@@ -1042,10 +1050,11 @@ an Plugins weiter. Jeder Punkt wird ein eigener Commit, mit Tests über eine Tes
   - `LineType` bekommt den Wert **`CUSTOM`**. `LineType` bleibt ein Enum (`EnumMap`, `switch` und `PageLayout`
     hängen daran); ein zusätzlicher Wert bricht wenig, eine Schnittstelle statt des Enums sehr viel.
   - `Line` bekommt `default Optional<CustomLineType> getCustomType()` (leer für alle eingebauten Typen).
-  - `CustomLineType` (Record): Kennung, Name, Vorgabe-`Spacing`, Großbuchstaben, fett/kursiv/unterstrichen,
+  - `CustomLineType` (Schnittstelle; gleich, wenn alle Werte gleich sind): Kennung, Name, Vorgabe-`Spacing`, Großbuchstaben, fett/kursiv/unterstrichen,
     Markup-Zeichen drucken ja/nein.
   - `LineRule`: `Optional<Match> test(LineContext)` und eine Stelle `BEFORE_BUILTIN` oder `INSTEAD_OF_ACTION`.
-    `LineContext` enthält, was 9.2 nennt; `Match` den Typ und die Länge des Markup-Zeichens.
+    `LineContext` enthält, was 9.2 nennt, und gibt mit `match(type, länge)` die Antwort; `Match` enthält den Typ und
+    die Länge des Markup-Zeichens.
   - `MetaData` bekommt `default Map<String, Integer> getCustomCounts()` (Anzahl je eigenem Typ).
 - Parser:
   - `LineClassifier.getType` fragt die Regeln `BEFORE_BUILTIN` gleich nach der Prüfung auf `EMPTY`, die Regeln
@@ -1061,7 +1070,7 @@ an Plugins weiter. Jeder Punkt wird ein eigener Commit, mit Tests über eine Tes
 
 ### 13.3 Eigene Angaben der Titelseite (`fountainizer-api`, `fountainizer-parser-fountain`)
 
-- API: `TitlePageField(key, Place)`, `Place` = `LEFT`, `RIGHT`, `CENTERED`, `HIDDEN`. Die drei sichtbaren Plätze
+- API: `TitlePageField` mit `key()` und `place()`, `Place` = `LEFT`, `RIGHT`, `CENTERED`, `HIDDEN`. Die drei sichtbaren Plätze
   entsprechen `TITLEPAGE_LEFT`, `TITLEPAGE_RIGHT` und `TITLEPAGE_CENTERED`.
 - `TitleParser` nimmt die Schlüssel der Erweiterungen zu seinen festen hinzu, auch bei der Prüfung der ersten
   Zeile. Die Zeilen landen wie die eingebauten in `getTitlepageLines()`; **die Drucker ändern sich dafür nicht**.
@@ -1070,8 +1079,8 @@ an Plugins weiter. Jeder Punkt wird ein eigener Commit, mit Tests über eine Tes
 
 ### 13.4 Eigenes Markup in der Zeile (`fountainizer-api`, `fountainizer-parser-fountain`)
 
-- API: `InlineMarkup(id, open, close, style)`, `style` = fett, kursiv, unterstrichen, Großbuchstaben, verborgen. Der
-  Builder lehnt Zeichen ab, die mit `*`, `_`, `[[` oder `/*` kollidieren.
+- API: `InlineMarkup` mit `id()`, `open()`, `close()`, `style()`, `style` = fett, kursiv, unterstrichen,
+  Großbuchstaben, verborgen. Der Parser lehnt Zeichen ab, die mit `*`, `_`, `[[` oder `/*` kollidieren.
 - `EmphasizedText.parse`: zuerst die eigenen Bereiche im Rohtext finden, dann Hervorhebungen wie bisher über den
   ganzen Text paaren, zuletzt die Teile an den Grenzen der eigenen Bereiche teilen. So geht beides:
   `*{{x}}*` und `{{*x*}}`.
@@ -1082,7 +1091,7 @@ an Plugins weiter. Jeder Punkt wird ein eigener Commit, mit Tests über eine Tes
 ### 13.5 Ergebnis nachbearbeiten (`fountainizer-api`, `fountainizer-parser-fountain`)
 
 - API: `ResultProcessor` mit `process(ParserResult, ResultEditor)`. `ResultEditor` bietet nur:
-  `retype(line, CustomLineType)` bzw. zurück zu `ACTION` (Zählungen werden angepasst), `setText(line, text)`,
+  `retype(line, CustomLineType, markerLength)` bzw. zurück zu `ACTION` (Zählungen werden angepasst), `setText(line, text)`,
   `putExtra(key, value)`.
 - `MetaData` bekommt `default Map<String, Object> getExtras()` (leer ohne Erweiterungen).
 - Kein Kopieren von Ergebnissen: Die Zeilen sind über `prev`/`next` verkettet und die Zählungen hängen an den Typen.

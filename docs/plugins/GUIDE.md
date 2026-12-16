@@ -305,40 +305,46 @@ public void start(PluginContext context) {
 
 A parser extension teaches the parser new kinds of lines. A **line type** (`CustomLineType`) says how the line is
 printed. Its id starts with the id of the plugin, so it does not clash with other plugins. A **rule** (`lineRule`)
-says which lines belong to it.
+says which lines belong to it. The editor builds both: `parsing().lineType(…)` and `parsing().extension(…)` give
+builders, and a rule answers with `line.match(…)`.
 
 ```java
-static final CustomLineType SOUND = CustomLineType.builder("at.example.sounds.sound", "Geräusch")
-        .spacing(INDENTED)
-        .italic()
-        .build();
+static final String SOUND_ID = "at.example.sounds.sound";
 
-ParserExtension extension() {
-    return ParserExtension.builder("at.example.sounds")
-            .lineType(SOUND)
-            .lineType(MUSIC)
+ParserExtension extension(Parsing parsing) {
+    CustomLineType sound = parsing.lineType(SOUND_ID, "Geräusch")
+            .spacing(108, 0, 12, 0, PageLayout.Alignment.LEFT)
+            .italic()
+            .build();
+    CustomLineType music = …; // the same for music
+    return parsing.extension("at.example.sounds")
+            .lineType(sound)
+            .lineType(music)
             // asked before the built-in kinds: "MUSIK:" on its own would otherwise be a transition
-            .lineRule(LineRule.Place.BEFORE_BUILTIN, this::test)
+            .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> test(line, sound, music))
             .titlePageField("Sprecher", TitlePageField.Place.CENTERED)
             .build();
 }
 
-Optional<Match> test(LineContext line) {
+Optional<Match> test(LineContext line, CustomLineType sound, CustomLineType music) {
     if (line.text().startsWith(soundPrefix)) {
-        return Optional.of(Match.of(SOUND, soundPrefix.length())); // the prefix is not printed
+        return Optional.of(line.match(sound, soundPrefix.length())); // the prefix is not printed
     }
     // … the same for music
     return Optional.empty();
 }
 ```
 
-The extension is registered together with the colors in which the editor shows the lines. Palette colors such as
-`Color.TRANSITION` fit every palette:
+The extension is registered together with the colors in which the editor shows the lines, by the ids of the line
+types. Palette colors such as `Color.TRANSITION` fit every palette:
 
 ```java
-extension = context.parsing().addExtension(newLines.extension(),
-        Map.of(SOUND.id(), Color.TRANSITION, MUSIC.id(), Color.CHARACTER));
+extension = context.parsing().addExtension(newLines.extension(context.parsing()),
+        Map.of(SOUND_ID, Color.TRANSITION, MUSIC_ID, Color.CHARACTER));
 ```
+
+Whether a parsed line is a sound, the plugin tells by the id of its type:
+`line.getCustomType().map(CustomLineType::id).filter(SOUND_ID::equals).isPresent()`.
 
 The rule runs in the background, where the parsing happens. That is why `SoundLines` is an immutable record. When the
 prefixes change, the plugin closes the old registration and registers a new extension. The editor then parses all
@@ -478,17 +484,26 @@ Questions and notices need no building blocks: `confirm`, `askForText`, `chooseF
 ## 7. Testing and publishing
 
 **Test the logic without the editor.** What a plugin computes can be checked with ordinary JUnit tests, with nothing
-but the plugin API. `SoundLinesTest` in the example checks the rule for sounds with single lines:
+but the plugin API. The types of the API are interfaces, so a test gives small records of its own where the editor
+would give its objects. `SoundLinesTest` in the example checks the rule for sounds with single lines:
 
 ```java
+private record Found(CustomLineType type, int markerLength) implements Match {
+}
+
+/** A line alone, as a rule sees it; match(…) gives a Found. */
+private record Context(String text) implements LineContext {
+    // … previousType() empty, previousText() and nextText() "", match(type, length) gives new Found(type, length)
+}
+
 private static Optional<Match> test(SoundLines lines, String text) {
-    return lines.test(new LineContext(text, Optional.empty(), "", "", true, true));
+    return lines.test(new Context(text), SOUND, MUSIC);
 }
 
 @Test
 void linesWithAPrefixAreSoundsOrMusic() {
     SoundLines lines = SoundLines.defaults();
-    assertEquals(Optional.of(Match.of(SoundLines.SOUND, 9)), test(lines, "GERÄUSCH: Tür knarrt"));
+    assertEquals(Optional.of(new Found(SOUND, 9)), test(lines, "GERÄUSCH: Tür knarrt"));
     assertEquals(Optional.empty(), test(lines, "Die Tür knarrt."));
 }
 ```
@@ -496,8 +511,9 @@ void linesWithAPrefixAreSoundsOrMusic() {
 Whether the plugin does what it should in the editor, `gradle runFountainizer` shows.
 
 **Versions.** The plugin API has a version of its own, independent of the editor. Within a major version it stays
-backward compatible: a plugin built against API 1.0 runs on every editor with API 1.x. A plugin that needs a newer
-minor version is not loaded by an older editor, which shows it as "Not loaded".
+backward compatible: a plugin built against API 2.0 runs on every editor with API 2.x. A plugin that needs a newer
+minor version is not loaded by an older editor, which shows it as "Not loaded". A plugin for another major version,
+such as one built against API 1.x, is not loaded either.
 
 **New versions of the plugin** get a higher `version` in `build.gradle`. If permissions are added, the editor asks
 again when the plugin is updated.

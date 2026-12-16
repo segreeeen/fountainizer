@@ -7,10 +7,12 @@ import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.LineContext;
 import at.felixb.fountainizer.core.api.parser.extension.LineRule;
-import at.felixb.fountainizer.core.api.parser.extension.Match;
 import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtensionException;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.parser.extension.CustomLineTypeBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
+import at.felixb.fountainizer.parser.extension.ParserExtensionException;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -28,18 +30,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class CustomLineTypeTest {
 
-    private static final CustomLineType SOUND = CustomLineType.builder("radio.sound", "Sound").uppercase().build();
+    private static final CustomLineType SOUND = CustomLineTypeBuilder.lineType("radio.sound", "Sound").uppercase()
+            .build();
 
     /** A line that starts with {@code SOUND:} is a sound; the marker is 6 characters long. */
     private static final LineRule SOUNDS = line -> line.text().startsWith("SOUND:")
-            ? Optional.of(Match.of(SOUND, 6)) : Optional.empty();
+            ? Optional.of(line.match(SOUND, 6)) : Optional.empty();
 
     private static ParserExtension radio(LineRule.Place place) {
-        return ParserExtension.builder("radio").lineType(SOUND).lineRule(place, SOUNDS).build();
+        return ParserExtensionBuilder.extension("radio").lineType(SOUND).lineRule(place, SOUNDS).build();
     }
 
     private static ParserResult parse(String text, ParserExtension... extensions) {
-        return FountainParserFactory.create(new Options() {}, List.of(extensions)).parse(text);
+        return FountainParserFactory.create(new TestOptions(), List.of(extensions)).parse(text);
     }
 
     @Test
@@ -92,11 +95,11 @@ class CustomLineTypeTest {
 
     @Test
     void theTypeSaysHowItsTextIsPrinted() {
-        CustomLineType shout = CustomLineType.builder("radio.shout", "Shout").bold().underlined().printMarker()
+        CustomLineType shout = CustomLineTypeBuilder.lineType("radio.shout", "Shout").bold().underlined().printMarker()
                 .build();
-        ParserExtension extension = ParserExtension.builder("radio").lineType(shout)
+        ParserExtension extension = ParserExtensionBuilder.extension("radio").lineType(shout)
                 .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("!")
-                        ? Optional.of(Match.of(shout, 1)) : Optional.empty())
+                        ? Optional.of(line.match(shout, 1)) : Optional.empty())
                 .build();
         Line line = parse("Anna.\n\n!Help *now*", extension).content().get(2);
         assertEquals("!Help *now*", line.getText()); // the marker is printed, the text not in capitals
@@ -108,7 +111,8 @@ class CustomLineTypeTest {
     @Test
     void theRuleSeesTheLineAndItsNeighbours() {
         List<LineContext> seen = new ArrayList<>();
-        ParserExtension watcher = ParserExtension.builder("watch").lineRule(LineRule.Place.BEFORE_BUILTIN, line -> {
+        ParserExtension watcher = ParserExtensionBuilder.extension("watch").lineRule(LineRule.Place.BEFORE_BUILTIN,
+                line -> {
             seen.add(line);
             return Optional.empty();
         }).build();
@@ -125,9 +129,9 @@ class CustomLineTypeTest {
 
     @Test
     void theFirstExtensionByIdWins() {
-        CustomLineType noise = CustomLineType.builder("a-noise.noise", "Noise").build();
-        ParserExtension first = ParserExtension.builder("a-noise").lineType(noise)
-                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> Optional.of(Match.of(noise))).build();
+        CustomLineType noise = CustomLineTypeBuilder.lineType("a-noise.noise", "Noise").build();
+        ParserExtension first = ParserExtensionBuilder.extension("a-noise").lineType(noise)
+                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> Optional.of(line.match(noise))).build();
         Line line = parse("SOUND: a door", radio(LineRule.Place.BEFORE_BUILTIN), first).content().get(0);
         assertEquals(Optional.of(noise), line.getCustomType());
         assertEquals("SOUND: a door", line.getText()); // no marker
@@ -135,21 +139,22 @@ class CustomLineTypeTest {
 
     @Test
     void aTypeTheExtensionDoesNotHaveDoesNotCount() {
-        ParserExtension stranger = ParserExtension.builder("stranger")
-                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> Optional.of(Match.of(SOUND))).build();
+        ParserExtension stranger = ParserExtensionBuilder.extension("stranger")
+                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> Optional.of(line.match(SOUND))).build();
         assertEquals(LineType.ACTION, parse("Anna waits.", stranger).content().get(0).getLineType());
     }
 
     @Test
     void aFailingRuleTellsItsExtension() {
-        ParserExtension broken = ParserExtension.builder("broken").lineRule(LineRule.Place.BEFORE_BUILTIN, line -> {
+        ParserExtension broken = ParserExtensionBuilder.extension("broken").lineRule(LineRule.Place.BEFORE_BUILTIN,
+                line -> {
             throw new IllegalStateException("oops");
         }).build();
         ParserExtensionException e = assertThrows(ParserExtensionException.class, () -> parse("Anna.", broken));
         assertEquals("broken", e.extensionId());
 
-        ParserExtension tooLong = ParserExtension.builder("radio").lineType(SOUND)
-                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> Optional.of(Match.of(SOUND, 99))).build();
+        ParserExtension tooLong = ParserExtensionBuilder.extension("radio").lineType(SOUND)
+                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> Optional.of(line.match(SOUND, 99))).build();
         assertEquals("radio", assertThrows(ParserExtensionException.class, () -> parse("Anna.", tooLong))
                 .extensionId());
     }

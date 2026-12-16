@@ -2,9 +2,13 @@ package at.felixb.fountainizer.printer.html;
 
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.PageLayout;
+import at.felixb.fountainizer.core.api.types.Rgb;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The page layout of the options as CSS: size and padding of a page, and margins and alignment of every element of
@@ -12,6 +16,10 @@ import java.util.Map;
  */
 final class HtmlPageLayout {
 
+    /** The elements of the script that have a spacing of their own, in the order of their rules. */
+    private static final Set<LineType> ELEMENTS = Collections.unmodifiableSet(EnumSet.of(LineType.HEADING,
+            LineType.ACTION, LineType.CHARACTER, LineType.PARENTHETICAL, LineType.DIALOGUE, LineType.TRANSITION,
+            LineType.CENTERED, LineType.LYRICS));
     private static final double PX_PER_POINT = HtmlPages.PX_PER_POINT;
     /** The bottom of the page number, in pt below the end of the text: a line of 12 pt and a little. */
     private static final float PAGE_NUMBER_BELOW_TEXT = 12 * 1.2F + 3;
@@ -25,6 +33,11 @@ final class HtmlPageLayout {
             LineType.CENTERED, "p.centered",
             LineType.LYRICS, "p.lyrics");
 
+    /** A spacing worked out for one column, such as one scaled down for a dual dialogue. */
+    record Scaled(float left, float right, float before, float after, PageLayout.Alignment alignment)
+            implements PageLayout.Spacing {
+    }
+
     private HtmlPageLayout() {
     }
 
@@ -36,7 +49,7 @@ final class HtmlPageLayout {
         StringBuilder css = new StringBuilder();
         PageLayout.Margins margins = layout.margins();
         css.append(String.format(Locale.ROOT, ".page { width: %s; height: %s; padding: %s %s %s %s; }%n",
-                px(layout.paper().width()), px(layout.paper().height()),
+                px(layout.paperWidth()), px(layout.paperHeight()),
                 px(margins.top()), px(margins.right()), px(margins.bottom()), px(margins.left())));
         // the page number centered in the bottom margin, a line below the text, as in the PDF
         css.append(String.format(Locale.ROOT, ".page-number { position: absolute; left: 0; right: 0; bottom: %s; "
@@ -45,8 +58,8 @@ final class HtmlPageLayout {
         css.append(bars(layout.headerFooter(), margins));
         // the title page: the title at a third of the page
         css.append(String.format(Locale.ROOT, ".page.titlepage .titlepage_main { margin-top: %s; }%n",
-                px(Math.max(0, layout.paper().height() / 3 - margins.top()))));
-        for (LineType type : PageLayout.ELEMENTS) {
+                px(Math.max(0, layout.paperHeight() / 3 - margins.top()))));
+        for (LineType type : ELEMENTS) {
             css.append(rule(SELECTORS.get(type), layout.spacing(type)));
         }
         // sung by a character: in the dialogue column, as the PDF prints it
@@ -58,10 +71,10 @@ final class HtmlPageLayout {
     /**
      * Header and footer of the pages of the script, as the PDF prints them: bars as wide as the text column in the
      * top and the bottom margin, their lines outside them, and their texts at the left, centered and at the right.
-     * The texts come shortened already ({@link PageLayout.HeaderFooter#row}).
+     * The texts come shortened already ({@link HtmlHeaderFooter#row}).
      */
     private static String bars(PageLayout.HeaderFooter bars, PageLayout.Margins margins) {
-        String background = bars.background() == null ? "transparent" : bars.background().hex();
+        String background = bars.background() == null ? "transparent" : hex(bars.background());
         return String.format(Locale.ROOT, ".page-bar { position: absolute; left: %s; right: %s; height: %s; "
                         + "box-sizing: content-box; border-top: %s solid black; border-bottom: %s solid black; "
                         + "background: %s; font-size: 12pt; line-height: 1; }%n"
@@ -71,11 +84,11 @@ final class HtmlPageLayout {
                         + ".page-bar-left { left: %s; }%n"
                         + ".page-bar-center { left: 50%%; transform: translateX(-50%%); }%n"
                         + ".page-bar-right { right: %s; }%n",
-                px(margins.left()), px(margins.right()), px(PageLayout.HeaderFooter.HEIGHT),
+                px(margins.left()), px(margins.right()), px(HtmlHeaderFooter.HEIGHT),
                 px(bars.lineAbove()), px(bars.lineBelow()), background,
-                px(margins.top() - bars.space()), px(margins.bottom() - bars.space()),
-                px(PageLayout.HeaderFooter.INSET), px(PageLayout.HeaderFooter.PADDING),
-                px(PageLayout.HeaderFooter.PADDING));
+                px(margins.top() - HtmlHeaderFooter.space(bars)), px(margins.bottom() - HtmlHeaderFooter.space(bars)),
+                px(HtmlHeaderFooter.INSET), px(HtmlHeaderFooter.PADDING),
+                px(HtmlHeaderFooter.PADDING));
     }
 
     private static String rule(String selector, PageLayout.Spacing spacing) {
@@ -87,6 +100,11 @@ final class HtmlPageLayout {
         return String.format(Locale.ROOT, "margin: %s %s %s %s; text-align: %s;",
                 px(spacing.before()), px(spacing.right()), px(spacing.after()), px(spacing.left()),
                 spacing.alignment().name().toLowerCase(Locale.ROOT));
+    }
+
+    /** {@code colour} as {@code #rrggbb}. */
+    static String hex(Rgb colour) {
+        return String.format(Locale.ROOT, "#%02x%02x%02x", colour.red(), colour.green(), colour.blue());
     }
 
     private static String px(float points) {

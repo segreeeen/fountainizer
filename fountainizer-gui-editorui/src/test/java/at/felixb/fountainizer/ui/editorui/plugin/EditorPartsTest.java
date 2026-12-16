@@ -1,19 +1,20 @@
 package at.felixb.fountainizer.ui.editorui.plugin;
 
-import at.felixb.fountainizer.core.api.parser.extension.ParserExtension;
+import at.felixb.fountainizer.parser.extension.ParserExtensionBuilder;
 import at.felixb.fountainizer.plugin.Registration;
 import at.felixb.fountainizer.ui.editorui.script.ParserExtensions;
-import javafx.application.Platform;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import javafx.application.Platform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -53,7 +54,8 @@ class EditorPartsTest {
         ExecutorService pluginThread = Executors.newSingleThreadExecutor();
         CountDownLatch replaced = new CountDownLatch(1);
         try {
-            Registration first = pluginThread.submit(() -> parsing.addExtension(ParserExtension.builder("radio")
+            Registration first = pluginThread.submit(() ->
+                    parsing.addExtension(ParserExtensionBuilder.extension("radio")
                     .build(), Map.of())).get(10, TimeUnit.SECONDS);
             // the JavaFX thread is busy meanwhile, as in the editor when a dialog closes
             Platform.runLater(() -> await(replaced));
@@ -61,7 +63,7 @@ class EditorPartsTest {
                 pluginThread.submit(() -> {
                     first.close();
                     // the same id again, as a plugin does that replaces its extension
-                    parsing.addExtension(ParserExtension.builder("radio").build(), Map.of());
+                    parsing.addExtension(ParserExtensionBuilder.extension("radio").build(), Map.of());
                     return null;
                 }).get(10, TimeUnit.SECONDS);
             } finally {

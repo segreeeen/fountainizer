@@ -1,10 +1,11 @@
 package at.felixb.fountainizer.ui.editorui.preview;
 
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.printer.pdf.PdfOptions;
 import at.felixb.fountainizer.printer.pdf.PdfPrinterFactory;
+import at.felixb.fountainizer.ui.editorui.print.PrintOptions;
 import at.felixb.fountainizer.ui.editorui.print.ScriptOptions;
 import at.felixb.fountainizer.ui.editorui.script.Parsers;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 
@@ -35,8 +36,7 @@ final class PdfPreviewDocument implements AutoCloseable {
      */
     static PdfPreviewDocument of(String text, String scriptName) throws IOException {
         // as the HTML preview: without marked characters
-        PdfOptions options = ScriptOptions.of(text).withoutMarks().applyTo(new PdfOptions());
-        options.setScriptName(scriptName);
+        PrintOptions options = ScriptOptions.of(text).withoutMarks().toOptions().withScriptName(scriptName);
         ParserResult parsed = Parsers.create(options).parse(text);
         byte[] pdf = PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed);
         return new PdfPreviewDocument(PDDocument.load(pdf));

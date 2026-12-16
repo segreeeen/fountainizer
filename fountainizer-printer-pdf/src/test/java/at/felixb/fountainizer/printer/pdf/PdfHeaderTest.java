@@ -4,6 +4,7 @@ import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
@@ -40,7 +41,7 @@ class PdfHeaderTest {
             Hello.
             """;
 
-    private static final PageLayout.HeaderFooter ON = PageLayout.HeaderFooter.NONE.withPrinted(true);
+    private static final TestPageLayout.HeaderFooter ON = TestPageLayout.HeaderFooter.NONE.withPrinted(true);
 
     private Locale locale;
 
@@ -59,15 +60,16 @@ class PdfHeaderTest {
         Locale.setDefault(locale);
     }
 
-    private static List<Run> print(String script, PageLayout.HeaderFooter header, boolean pageNumbers, String scriptName)
+    private static List<Run> print(String script, TestPageLayout.HeaderFooter header, boolean pageNumbers,
+            String scriptName)
             throws IOException {
-        PdfOptions options = new PdfOptions();
+        TestOptions options = new TestOptions();
         options.setPrintTitlePage(true);
         options.setPrintCharacterPage(true);
         options.setPrintTakeNumbers(false);
         options.setPrintPageNumbers(pageNumbers);
         options.setScriptName(scriptName);
-        options.setPageLayout(PageLayout.standard().withHeaderFooter(header));
+        options.setPageLayout(TestPageLayout.standard().withHeaderFooter(header));
         ParserResult parsed = FountainParserFactory.create(options).parse(script);
         try (PDDocument pdf = PDDocument.load(PdfPrinterFactory.createByteArrayPrinter(options).printToBytes(parsed))) {
             List<Run> runs = new ArrayList<>();
@@ -123,14 +125,14 @@ class PdfHeaderTest {
         Run name = find(script, "The Big Night");
         Run number = find(script, "Page 1");
         Run heading = find(script, "INT. HOUSE - DAY");
-        PageLayout layout = PageLayout.standard();
-        assertEquals(layout.margins().left() + PageLayout.HeaderFooter.PADDING, name.x(), 0.01);
+        TestPageLayout layout = TestPageLayout.standard();
+        assertEquals(layout.margins().left() + PdfHeaderFooter.PADDING, name.x(), 0.01);
         assertEquals(name.y(), number.y(), 0.01);
         assertTrue(name.y() < layout.margins().top(), "in the top margin");
-        assertTrue(name.y() > layout.margins().top() - ON.space(), "not above the bar");
+        assertTrue(name.y() > layout.margins().top() - PdfHeaderFooter.space(ON), "not above the bar");
         assertTrue(name.y() < heading.y());
-        float columnEnd = layout.paper().width() - layout.margins().right();
-        assertEquals(columnEnd - PageLayout.HeaderFooter.PADDING, number.x() + "Page 1".length() * PdfLayout.CHARACTER_WIDTH,
+        float columnEnd = layout.paperWidth() - layout.margins().right();
+        assertEquals(columnEnd - PdfHeaderFooter.PADDING, number.x() + "Page 1".length() * PdfLayout.CHARACTER_WIDTH,
                 0.01);
         assertTrue(script.stream().noneMatch(run -> run.text().equals("1")), "no number at the bottom");
     }
@@ -177,7 +179,7 @@ class PdfHeaderTest {
 
     @Test
     void withoutTheHeaderTheNumberStaysAtTheBottom() throws IOException {
-        List<Run> runs = print(TITLED, PageLayout.HeaderFooter.NONE, true, "file");
+        List<Run> runs = print(TITLED, TestPageLayout.HeaderFooter.NONE, true, "file");
         List<Run> script = onPage(runs, 3);
         assertFalse(script.stream().anyMatch(run -> run.text().equals("The Big Night") || run.text().startsWith("Page")));
         Run number = find(script, "1");
@@ -186,8 +188,9 @@ class PdfHeaderTest {
 
     @Test
     void lineAndBackgroundDoNotBreakThePrint() throws IOException {
-        PageLayout.HeaderFooter coloured = new PageLayout.HeaderFooter(true, 2, 0, new Rgb(0xee, 0xdd, 0xcc),
-                PageLayout.HeaderFooter.NONE.fields());
+        TestPageLayout.HeaderFooter coloured = new TestPageLayout.HeaderFooter(true, 2, 0, new TestRgb(0xee, 0xdd,
+                0xcc),
+                TestPageLayout.HeaderFooter.NONE.fields());
         find(print(TITLED, coloured, true, null), "The Big Night");
     }
 
@@ -203,7 +206,7 @@ class PdfHeaderTest {
 
                 Jim sits.
                 """;
-        PageLayout.HeaderFooter header = ON.withFields(Map.of(
+        TestPageLayout.HeaderFooter header = ON.withFields(Map.of(
                 PageLayout.HeaderFooter.Place.HEADER_LEFT, PageLayout.HeaderFooter.Field.TITLE,
                 PageLayout.HeaderFooter.Place.HEADER_CENTER, PageLayout.HeaderFooter.Field.PAGE_NUMBER,
                 PageLayout.HeaderFooter.Place.HEADER_RIGHT, PageLayout.HeaderFooter.Field.REVISION,
@@ -215,24 +218,24 @@ class PdfHeaderTest {
         Run revision = find(scriptPage, "Blue");
         Run author = find(scriptPage, "Ann");
         Run date = find(scriptPage, "1.2.2026");
-        PageLayout layout = PageLayout.standard();
+        TestPageLayout layout = TestPageLayout.standard();
         float middle = layout.margins().left() + layout.columnWidth() / 2;
         assertEquals(middle, page.x() + "Page 1".length() * PdfLayout.CHARACTER_WIDTH / 2, 0.01, "centered");
         assertEquals(title.y(), revision.y(), 0.01);
         assertEquals(author.y(), date.y(), 0.01);
-        assertTrue(title.y() < layout.margins().top() - PageLayout.HeaderFooter.GAP, "the header ends above the gap");
-        assertTrue(title.y() > layout.margins().top() - header.space(), "and starts below its line");
-        float textEnd = layout.paper().height() - layout.margins().bottom(); // from the top of the page
-        assertTrue(author.y() > textEnd + PageLayout.HeaderFooter.GAP, "the footer starts below the gap");
-        assertTrue(author.y() < textEnd + header.space(), "and ends above its line");
-        float right = layout.paper().width() - layout.margins().right() - PageLayout.HeaderFooter.PADDING;
+        assertTrue(title.y() < layout.margins().top() - PdfHeaderFooter.GAP, "the header ends above the gap");
+        assertTrue(title.y() > layout.margins().top() - PdfHeaderFooter.space(header), "and starts below its line");
+        float textEnd = layout.paperHeight() - layout.margins().bottom(); // from the top of the page
+        assertTrue(author.y() > textEnd + PdfHeaderFooter.GAP, "the footer starts below the gap");
+        assertTrue(author.y() < textEnd + PdfHeaderFooter.space(header), "and ends above its line");
+        float right = layout.paperWidth() - layout.margins().right() - PdfHeaderFooter.PADDING;
         assertEquals(right, date.x() + "1.2.2026".length() * PdfLayout.CHARACTER_WIDTH, 0.01);
         assertTrue(scriptPage.stream().noneMatch(run -> run.text().equals("1")), "no number below the text");
     }
 
     @Test
     void aFooterWithoutThePageNumberTakesItsPlace() throws IOException {
-        PageLayout.HeaderFooter footer = ON.withFields(Map.of(PageLayout.HeaderFooter.Place.FOOTER_CENTER,
+        TestPageLayout.HeaderFooter footer = ON.withFields(Map.of(PageLayout.HeaderFooter.Place.FOOTER_CENTER,
                 PageLayout.HeaderFooter.Field.TITLE));
         List<Run> script = onPage(print(TITLED, footer, true, "file"), 3);
         Run title = find(script, "The Big Night");
@@ -242,7 +245,7 @@ class PdfHeaderTest {
 
     @Test
     void withoutThePageNumberInTheHeaderItStaysAtTheBottom() throws IOException {
-        PageLayout.HeaderFooter header = ON.withFields(Map.of(PageLayout.HeaderFooter.Place.HEADER_CENTER,
+        TestPageLayout.HeaderFooter header = ON.withFields(Map.of(PageLayout.HeaderFooter.Place.HEADER_CENTER,
                 PageLayout.HeaderFooter.Field.TITLE));
         List<Run> script = onPage(print(TITLED, header, true, "file"), 3);
         find(script, "The Big Night");

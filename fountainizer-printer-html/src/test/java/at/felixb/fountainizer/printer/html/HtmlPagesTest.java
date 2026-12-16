@@ -4,10 +4,13 @@ import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.MetaData;
+import at.felixb.fountainizer.core.api.parser.Note;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.parser.StylizedText;
+import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -23,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HtmlPagesTest {
 
     private record StubLine(LineType type, int lineNr, String text) implements Line {
+        @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
+        @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return type; }
         @Override public HeadingType getHeadingType() { return null; }
         @Override public int getLineNr() { return lineNr; }
@@ -35,9 +40,12 @@ class HtmlPagesTest {
         @Override public boolean hasNext() { return false; }
         @Override public boolean hasPrev() { return false; }
         @Override public StylizedText getRichString() { return StubText.plain(text); }
+        @Override public Optional<String> getNumber() { return Optional.empty(); }
     }
 
     private record StubContent(Map<LineType, List<Line>> titlePage) implements Content {
+        @Override public Map<String, List<Line>> getCustomTitlePageFields() { return Map.of(); }
+        @Override public Map<String, List<Line>> getTitlePageFields() { return Map.of(); }
         @Override public Line get(int i) { return null; }
         @Override public Line getFirst() { return null; }
         @Override public Optional<Line> getNext(Line l) { return Optional.empty(); }
@@ -48,6 +56,8 @@ class HtmlPagesTest {
     }
 
     private record StubCharacter(String getDisplayName, int getTakes, String getTraits) implements CharacterInfo {
+        @Override public String getGenderText() { return ""; }
+        @Override public String getBackground() { return ""; }
         StubCharacter(String name, int takes) {
             this(name, takes, "");
         }
@@ -61,6 +71,9 @@ class HtmlPagesTest {
     }
 
     private record StubMetaData(List<StubCharacter> getCharacters) implements MetaData {
+        @Override public List<? extends Note> getNotes() { return List.of(); }
+        @Override public Map<String, Integer> getCustomCounts() { return Map.of(); }
+        @Override public Map<String, Object> getExtras() { return Map.of(); }
         @Override public int getCharacterLines() { return 0; }
         @Override public int getHeading() { return 0; }
         @Override public int getDialogue() { return 0; }
@@ -83,7 +96,7 @@ class HtmlPagesTest {
             new StubMetaData(List.of(new StubCharacter("McCLANE", 12, "tired, brave"), new StubCharacter("ALICE", 3))));
 
     private static String print(boolean titlePage, boolean characterPage) {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintTitlePage(titlePage);
         options.setPrintCharacterPage(characterPage);
         options.setCharacterPageDetails(java.util.Set.of());
@@ -107,7 +120,7 @@ class HtmlPagesTest {
 
     @Test
     void detailsChosenArePrintedWhereNoted() {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(true);
         options.setCharacterPageDetails(java.util.Set.of(at.felixb.fountainizer.core.api.types.CharacterPageDetail.TRAITS,
                 at.felixb.fountainizer.core.api.types.CharacterPageDetail.GENDER));
@@ -131,7 +144,7 @@ class HtmlPagesTest {
 
     @Test
     void noTitlePageWithoutTitlePageLines() {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintTitlePage(true);
         String html = new HtmlPrinter(options).printToString(
                 new StubResult(new StubContent(Map.of()), new StubMetaData(List.of())));
@@ -140,7 +153,7 @@ class HtmlPagesTest {
 
     @Test
     void noCharacterPageWithoutCharacters() {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(true);
         String html = new HtmlPrinter(options).printToString(
                 new StubResult(new StubContent(Map.of()), new StubMetaData(List.of())));

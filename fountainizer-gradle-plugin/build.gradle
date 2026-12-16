@@ -35,7 +35,7 @@ gradlePlugin {
 // The versions the plugin gives to plugin projects: this one for the API and the editor, and the API version a
 // plugin states in its properties
 processResources {
-    def versions = [version: project.version.toString(), api: '1.0', javafx: '27.0.1.1'] // JavaFX as in the editor
+    def versions = [version: project.version.toString(), api: '2.0', javafx: '27.0.1.1'] // JavaFX as in the editor
     inputs.properties(versions)
     filesMatching('**/versions.properties') {
         expand(versions)

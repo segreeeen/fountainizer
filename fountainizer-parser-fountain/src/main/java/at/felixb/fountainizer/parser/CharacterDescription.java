@@ -2,6 +2,7 @@ package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.types.CharacterDetails;
+import at.felixb.fountainizer.parser.block.CharacterNotes;
 
 import java.util.HashSet;
 
@@ -87,8 +88,8 @@ class CharacterDescription implements CharacterInfo {
 	void setDetails(CharacterDetails details) {
 		this.details = details;
 		String noted = details.gender().toLowerCase(java.util.Locale.ROOT);
-		this.gender = noted.equals(CharacterDetails.MALE) ? G_MALE
-				: noted.equals(CharacterDetails.FEMALE) ? G_FEMALE : G_UNKNOWN;
+		this.gender = noted.equals(CharacterNotes.MALE) ? G_MALE
+				: noted.equals(CharacterNotes.FEMALE) ? G_FEMALE : G_UNKNOWN;
 	}
 
 	void setGender(int gender) {

@@ -2,7 +2,9 @@ package at.felixb.fountainizer.printer.html;
 
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.core.api.types.PageLayout;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -23,7 +25,7 @@ class HtmlNumbersAndNamesTest {
             all.add(new HtmlDualDialogueTest.DualLine((LineType) lines[i], false, all.size(), (String) lines[i + 1],
                     all));
         }
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setNumbered(numbered);
         options.setCharacterStyle(style);
         return new HtmlPrinter(options).printToString(
@@ -47,11 +49,10 @@ class HtmlNumbersAndNamesTest {
 
     @Test
     void theNumbersStandWhereThePageLayoutSays() {
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setNumbered(Set.of(LineType.ACTION));
-        options.setPageLayout(options.pageLayout().withNumberPlace(LineType.ACTION,
-                new at.felixb.fountainizer.core.api.types.PageLayout.NumberPlace(
-                        at.felixb.fountainizer.core.api.types.PageLayout.NumberSide.RIGHT, 36)));
+        options.setPageLayout(TestPageLayout.standard().withNumberPlace(LineType.ACTION,
+                new TestPageLayout.NumberPlace(PageLayout.NumberSide.RIGHT, 36)));
         List<HtmlDualDialogueTest.DualLine> all = new ArrayList<>();
         all.add(new HtmlDualDialogueTest.DualLine(LineType.ACTION, false, 0, "Jim sits.", all));
         String html = new HtmlPrinter(options).printToString(

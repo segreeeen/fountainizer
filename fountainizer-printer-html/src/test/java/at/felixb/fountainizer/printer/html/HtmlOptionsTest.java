@@ -1,6 +1,8 @@
 package at.felixb.fountainizer.printer.html;
 
 import at.felixb.fountainizer.core.api.types.LineType;
+import at.felixb.fountainizer.core.api.types.Rgb;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -14,14 +16,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Take numbers, page numbers and the marked characters, as the PDF prints them. */
 class HtmlOptionsTest {
 
-    private static String print(Consumer<HtmlOptions> setOptions) {
+    private static String print(Consumer<TestOptions> setOptions) {
         List<HtmlLineNrTest.StubLine> lines = new ArrayList<>();
         lines.add(new HtmlLineNrTest.StubLine(LineType.CHARACTER, 0, "KÖNIG (V.O.)", lines));
         lines.add(new HtmlLineNrTest.StubLine(LineType.DIALOGUE, 1, "Hallo.", lines));
         lines.add(new HtmlLineNrTest.StubLine(LineType.EMPTY, 2, "", lines));
         lines.add(new HtmlLineNrTest.StubLine(LineType.CHARACTER, 3, "WACHE", lines));
         lines.add(new HtmlLineNrTest.StubLine(LineType.DIALOGUE, 4, "Ja.", lines));
-        HtmlOptions options = new HtmlOptions(false);
+        TestOptions options = new TestOptions();
         options.setPrintCharacterPage(false);
         setOptions.accept(options);
         return new HtmlPrinter(options).printToString(
@@ -37,21 +39,18 @@ class HtmlOptionsTest {
     }
 
     @Test
-    void theChosenCharacterIsMarkedInLightRed() {
-        String html = print(options -> {
-            options.setCustomCharacterScript(true);
-            options.setCustomCharacter("könig");
-        });
+    void aMarkedCharacterHasItsColourWithoutRegardToCase() {
+        String html = print(options -> options.setHighlightedCharacters(Map.of("könig", new TestRgb(0xff, 0xcd,
+                0xd2))));
         assertTrue(html.contains("<mark style=\"background-color: #ffcdd2\">KÖNIG (V.O.)</mark>"), html);
-        assertFalse(print(options -> options.setCustomCharacter("KÖNIG")).contains("<mark"),
-                "only if highlighting is switched on");
+        assertFalse(print(options -> { }).contains("<mark"), "nobody is marked unless chosen");
     }
 
     @Test
     void eachMarkedCharacterInItsColour() {
         String html = print(options -> {
             java.util.Map<String, at.felixb.fountainizer.core.api.types.Rgb> colours = new java.util.LinkedHashMap<>();
-            colours.put("König", at.felixb.fountainizer.core.api.types.Rgb.of("#fff59d"));
+            colours.put("König", TestRgb.of("#fff59d"));
             options.setHighlightedCharacters(colours);
         });
         assertTrue(html.contains("<mark style=\"background-color: #fff59d\">KÖNIG (V.O.)</mark>"), html);

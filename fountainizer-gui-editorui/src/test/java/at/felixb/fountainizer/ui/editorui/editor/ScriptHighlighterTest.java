@@ -3,9 +3,11 @@ package at.felixb.fountainizer.ui.editorui.editor;
 import at.felixb.fountainizer.core.api.parser.Parser;
 import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.felixb.fountainizer.parser.FountainParserFactory;
+import at.felixb.fountainizer.parser.extension.Extensions;
 import at.felixb.fountainizer.ui.editorui.editor.ScriptHighlighter;
 import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
 import at.felixb.fountainizer.ui.editorui.preview.PreviewDocument;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -140,9 +142,9 @@ class ScriptHighlighterTest {
 
     @Test
     void markupOfParserExtensionsHasItsClassAndTheEmphasisItIsPrintedWith() {
-        InlineMarkup direction = InlineMarkup.of("radio.direction", "{{", "}}", InlineMarkup.Style.ITALIC);
-        InlineMarkup aside = InlineMarkup.of("radio.aside", "<<", ">>", InlineMarkup.Style.HIDDEN);
-        InlineMarkup loud = InlineMarkup.of("radio.loud", "^^", "^^", InlineMarkup.Style.UPPERCASE);
+        InlineMarkup direction = Extensions.markup("radio.direction", "{{", "}}", InlineMarkup.Style.ITALIC);
+        InlineMarkup aside = Extensions.markup("radio.aside", "<<", ">>", InlineMarkup.Style.HIDDEN);
+        InlineMarkup loud = Extensions.markup("radio.loud", "^^", "^^", InlineMarkup.Style.UPPERCASE);
         String text = "Anna {{slowly}} <<cut?>> ^^now^^ [[a <<b>>]]";
         Parser parser = FountainParserFactory.create(PreviewDocument.previewOptions());
         List<StyledSpan> spans = highlighter.highlight(text, parser.parse(text).content(),

@@ -3,6 +3,7 @@ package at.felixb.fountainizer.parser;
 import at.felixb.fountainizer.core.api.Options;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LyricsTest {
 
     private static ParserResult parse(String text) {
-        return FountainParserFactory.create(new Options() {}).parse(text);
+        return FountainParserFactory.create(new TestOptions()).parse(text);
     }
 
     @Test
