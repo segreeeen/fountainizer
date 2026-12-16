@@ -40,6 +40,12 @@ public interface Line {
     StylizedText getRichString();
 
     /**
+     * The text of the line as it is printed, as plain text: without the markup of emphasis and without notes and
+     * other hidden parts. Empty for a line without text.
+     */
+    String getPlainText();
+
+    /**
      * For a scene heading, the number written at its end in the script ({@code INT. HOUSE - DAY #12A#} has
      * {@code 12A}); the text of the line is the heading without it. Empty for other lines and for headings without
      * a number of their own.

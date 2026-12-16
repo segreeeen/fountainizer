@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HtmlDualDialogueTest {
 
     record DualLine(LineType type, boolean dual, int lineNr, String text, List<DualLine> all) implements Line {
+        @Override public String getPlainText() { return java.util.Objects.requireNonNullElse(getText(), ""); }
         @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
         @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return type; }

@@ -2,7 +2,6 @@ package at.felixb.fountainizer.printer.html;
 
 import at.felixb.fountainizer.core.api.parser.Content;
 import at.felixb.fountainizer.core.api.parser.Line;
-import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.types.PageLayout.HeaderFooter.Field;
 import at.felixb.fountainizer.core.api.types.PageLayout.HeaderFooter.Place;
 import at.felixb.fountainizer.core.api.types.PageLayout;
@@ -115,9 +114,9 @@ final class HtmlHeaderFooter {
                 String title = entry(content, " ", "title");
                 yield title.isEmpty() ? fileName : title;
             }
-            case AUTHOR -> entry(content, ", ", "author", "authors");
+            case AUTHOR -> entry(content, ", ", "author");
             case SOURCE -> entry(content, " ", "source");
-            case DRAFT_DATE -> entry(content, " ", "draft date", "date");
+            case DRAFT_DATE -> entry(content, " ", "draft date");
             case REVISION -> entry(content, " ", "revision");
             case COPYRIGHT -> entry(content, " ", "copyright");
             case FILE_NAME -> fileName;
@@ -131,30 +130,13 @@ final class HtmlHeaderFooter {
     }
 
     /**
-     * The value of the first of {@code keys} the title page has, its lines joined by {@code separator}, without
-     * markup and notes; empty if it has none of them.
+     * The value of {@code key} on the title page, its lines joined by {@code separator}, without markup and notes;
+     * empty if the title page does not have it. The parser keeps every key under one name: "Authors" under "author".
      */
-    private static String entry(Content content, String separator, String... keys) {
+    private static String entry(Content content, String separator, String key) {
         Map<String, List<Line>> fields = content == null ? Map.of() : content.getTitlePageFields();
-        for (String key : keys) {
-            List<Line> lines = fields.get(key);
-            if (lines != null) {
-                String value = lines.stream().map(HtmlHeaderFooter::plainText).map(String::strip)
-                        .filter(text -> !text.isEmpty()).collect(Collectors.joining(separator));
-                if (!value.isEmpty()) {
-                    return value;
-                }
-            }
-        }
-        return "";
-    }
-
-    private static String plainText(Line line) {
-        if (line.getRichString() == null) {
-            return Objects.requireNonNullElse(line.getText(), "");
-        }
-        return line.getRichString().getStylizedTextParts().stream().filter(part -> !part.isComment())
-                .map(StylizedTextPart::getText).collect(Collectors.joining());
+        return fields.getOrDefault(key, List.of()).stream().map(Line::getPlainText).map(String::strip)
+                .filter(text -> !text.isEmpty()).collect(Collectors.joining(separator));
     }
 
     /**

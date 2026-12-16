@@ -215,12 +215,23 @@ class TitleParserTest {
                 INT. HOUSE - DAY
                 """);
         java.util.Map<String, List<Line>> fields = c.getTitlePageFields();
-        assertEquals(List.of("title", "authors", "draft date", "revision"), List.copyOf(fields.keySet()),
+        assertEquals(List.of("title", "author", "draft date", "revision"), List.copyOf(fields.keySet()),
                 "a key without a value is not there");
         assertEquals(List.of("The Big", "Night"), fields.get("title").stream().map(Line::getText).toList());
-        assertEquals(List.of("Ann", "Bob"), fields.get("authors").stream().map(Line::getText).toList());
+        assertEquals(List.of("Ann", "Bob"), fields.get("author").stream().map(Line::getText).toList());
         assertEquals(List.of("Blue"), fields.get("revision").stream().map(Line::getText).toList());
         assertTrue(parse("INT. HOUSE - DAY\n").getTitlePageFields().isEmpty());
     }
-}
 
+    @Test
+    void anotherNameOfAKeyIsKeptAsThatKey() {
+        assertEquals("author", TitleParser.key("Authors"));
+        assertEquals("draft date", TitleParser.key("  Date "));
+        assertEquals("draft date", TitleParser.key("Draft   Date"));
+        assertEquals("narrator", TitleParser.key("Narrator"), "a key of its own stays as it is");
+
+        Content c = parse("Title: Night\nDate: 1.2.2026\n\nINT. HOUSE - DAY\n");
+        assertEquals(List.of("1.2.2026"),
+                c.getTitlePageFields().get("draft date").stream().map(Line::getText).toList());
+    }
+}

@@ -32,9 +32,9 @@ import java.util.regex.Pattern;
  */
 public class TitleParser extends Pass<ParserObject> {
 
-    /** {@code Key: value}, the key consisting of letters and spaces. */
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
+    /** {@code Key: value}, the key consisting of letters and spaces. */
     private static final Pattern KEY_VALUE = Pattern.compile("^([A-Za-z][A-Za-z ]{0,30}?)\\s*:\\s*(.*)$");
 
     /**
@@ -45,11 +45,9 @@ public class TitleParser extends Pass<ParserObject> {
             Map.entry("title", Optional.of(LineType.TITLEPAGE_TITLE)),
             Map.entry("credit", Optional.of(LineType.TITLEPAGE_CENTERED)),
             Map.entry("author", Optional.of(LineType.TITLEPAGE_CENTERED)),
-            Map.entry("authors", Optional.of(LineType.TITLEPAGE_CENTERED)),
             Map.entry("source", Optional.of(LineType.TITLEPAGE_CENTERED)),
             // the draft at the bottom right, contact, notes and copyright at the bottom left (as screenplays have it)
             Map.entry("draft date", Optional.of(LineType.TITLEPAGE_RIGHT)),
-            Map.entry("date", Optional.of(LineType.TITLEPAGE_RIGHT)),
             Map.entry("contact", Optional.of(LineType.TITLEPAGE_LEFT)),
             Map.entry("notes", Optional.of(LineType.TITLEPAGE_LEFT)),
             Map.entry("copyright", Optional.of(LineType.TITLEPAGE_LEFT)),
@@ -57,6 +55,9 @@ public class TitleParser extends Pass<ParserObject> {
             // the options of the script for editors (Fountainizer's editor writes them): not printed
             Map.entry("fountainizer", Optional.empty())
     );
+
+    /** Other names of keys that Fountain allows, and the key each stands for. */
+    private static final Map<String, String> SAME_AS = Map.of("authors", "author", "date", "draft date");
 
     /**
      * The order of the printed built-in keys within their place, whatever the order in the script: the credit
@@ -67,13 +68,11 @@ public class TitleParser extends Pass<ParserObject> {
             Map.entry("title", 0),
             Map.entry("credit", 0),
             Map.entry("author", 1),
-            Map.entry("authors", 1),
             Map.entry("source", 2),
             Map.entry("contact", 0),
             Map.entry("notes", 1),
             Map.entry("copyright", 2),
-            Map.entry("draft date", 0),
-            Map.entry("date", 0));
+            Map.entry("draft date", 0));
     /** Where the keys of extensions start in the order of their place: after every built-in key. */
     private static final int CUSTOM_RANKS = 100;
 
@@ -101,7 +100,7 @@ public class TitleParser extends Pass<ParserObject> {
     public TitleParser(List<ParserExtension> extensions) {
         extensions.stream().sorted(Comparator.comparing(ParserExtension::id))
                 .flatMap(extension -> extension.titlePageFields().stream())
-                .filter(field -> !KEYS.containsKey(Extensions.normalizedKey(field.key())))
+                .filter(field -> !KEYS.containsKey(key(field.key())))
                 .forEach(field -> {
                     if (customKeys.putIfAbsent(Extensions.normalizedKey(field.key()), field) == null) {
                         customRanks.put(Extensions.normalizedKey(field.key()), CUSTOM_RANKS + customRanks.size());
@@ -144,11 +143,11 @@ public class TitleParser extends Pass<ParserObject> {
 
             Matcher m = KEY_VALUE.matcher(text);
             if (m.matches()) {
-                String key = normalize(m.group(1));
-                currentKey = key;
-                currentCustom = customKeys.get(key);
-                currentType = currentCustom != null ? typeOf(currentCustom.place()) : typeOfKey(m.group(1));
-                currentRank = currentCustom != null ? customRanks.get(key) : RANKS.getOrDefault(key, CUSTOM_RANKS);
+                currentKey = key(m.group(1));
+                currentCustom = customKeys.get(currentKey);
+                currentType = currentCustom != null ? typeOf(currentCustom.place()) : typeOfKey(currentKey);
+                currentRank = currentCustom != null ? customRanks.get(currentKey)
+                        : RANKS.getOrDefault(currentKey, CUSTOM_RANKS);
                 value = m.group(2).trim();
                 if (currentType != null) {
                     entries.merge(currentType, 1, Integer::sum);
@@ -205,14 +204,21 @@ public class TitleParser extends Pass<ParserObject> {
 
     private static Optional<String> keyOf(String text) {
         Matcher m = KEY_VALUE.matcher(text.trim());
-        return m.matches() ? Optional.of(normalize(m.group(1))) : Optional.empty();
+        return m.matches() ? Optional.of(key(m.group(1))) : Optional.empty();
     }
 
-    private static LineType typeOfKey(String key) {
-        return KEYS.getOrDefault(normalize(key), Optional.empty()).orElse(null);
+    /** Where the value of a built-in key ({@link #key as the parser keeps it}) is printed; null for not printed. */
+    private static LineType typeOfKey(String keptKey) {
+        return KEYS.getOrDefault(keptKey, Optional.empty()).orElse(null);
     }
 
-    private static String normalize(String key) {
-        return WHITESPACE.matcher(key.trim()).replaceAll(" ").toLowerCase(Locale.ROOT);
+    /**
+     * The name under which the parser keeps a key of the title page, as it is written in the script: in small
+     * letters, with single spaces, and another name of a key as that key: "Authors" is "author", "Date" is "draft
+     * date". The fields of the title page are kept under these names.
+     */
+    public static String key(String written) {
+        String normalized = WHITESPACE.matcher(written.trim()).replaceAll(" ").toLowerCase(Locale.ROOT);
+        return SAME_AS.getOrDefault(normalized, normalized);
     }
 }
