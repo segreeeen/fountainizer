@@ -1,6 +1,7 @@
 package at.felixb.fountainizer.parser;
 
 import at.felixb.fountainizer.core.api.parser.Line;
+import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.parser.extension.CustomLineType;
 import at.felixb.fountainizer.core.api.parser.extension.InlineMarkup;
 import at.felixb.fountainizer.core.api.types.HeadingType;
@@ -9,6 +10,7 @@ import at.felixb.fountainizer.core.api.types.LineType;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class ParserLine implements Line {
 	private int lineNr;
@@ -100,6 +102,12 @@ public class ParserLine implements Line {
 			rich.emphasizeAll(customType.bold(), customType.italic(), customType.underlined());
 		}
 		return rich;
+	}
+
+	@Override
+	public String getPlainText() {
+		return getRichString().getStylizedTextParts().stream().filter(part -> !part.isComment())
+				.map(StylizedTextPart::getText).collect(Collectors.joining());
 	}
 
 	@Override

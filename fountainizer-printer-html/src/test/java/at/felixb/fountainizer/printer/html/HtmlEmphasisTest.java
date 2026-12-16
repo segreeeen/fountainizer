@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class HtmlEmphasisTest {
 
     private record StubLine(StylizedText getRichString) implements Line {
+        @Override public String getPlainText() { return java.util.Objects.requireNonNullElse(getText(), ""); }
         @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
         @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return LineType.ACTION; }

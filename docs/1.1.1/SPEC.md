@@ -50,6 +50,8 @@ auf der Website, Deutsch und Englisch, mit den Standard-Tastenkürzeln an der St
 
 **Kein Kern.**
 
+**Stand:** erledigt (gh-pages 68d8e85).
+
 ## 3. Fountain: Abschnitte, Synopsen und erzwungene Handlung
 
 Beim Beispielskript aufgefallen; dort heute weggelassen.
@@ -79,8 +81,23 @@ Aus dem Review von 1.1.0. Kein Verhalten ändert sich; die Tests bleiben, wie si
 4. **Konstruktor von `PageLayout` mit fünf Werten:** prüfen, ob er für Plugins noch gebraucht wird, die mit 1.0
    gebaut sind; sonst entfernen.
 
-**Kern:** `fountainizer-api` (`LineNumbers`, `PageLayout`, eine Methode für Text ohne Markup),
-`fountainizer-parser-fountain` (Titelschlüssel), `fountainizer-printer-html`.
+**Stand nach dem Umbau der API auf reine Schnittstellen** (die API enthält keinen Code mehr, siehe
+`fountainizer-api/CLAUDE.md`):
+
+1. Erledigt durch den Umbau: Der Parser zählt alle Nummern (`Line.getNumber()`), beide Drucker nehmen sie;
+   `LineNumbers` gibt es nicht mehr.
+2. Gebaut: `TitleParser.key` legt jeden Schlüssel unter einem Namen ab („Authors“ unter `author`, „Date“ unter
+   `draft date`); die Doppelnamen in beiden Kopf- und Fußzeilen und `TitleKeys.SAME_AS` im Editor sind weg, der
+   Editor fragt den Parser. Hat ein Skript „Author“ und „Authors“, stehen in Kopf- oder Fußzeile jetzt beide.
+   `getCustomTitlePageFields` bleibt eine eigene Liste: Sie ist nach der Schreibweise der Erweiterung geordnet,
+   `getTitlePageFields` nach dem Namen des Parsers; daraus ableiten würde ihre Schlüssel ändern.
+3. Gebaut, anders als oben: keine Methode mit Code in der API, sondern `Line.getPlainText()`, vom Parser
+   umgesetzt. Die Kopien in beiden Kopf- und Fußzeilen und in `ScriptDocument` sind weg. `HtmlPrinter.textParts`
+   bleibt: Es behält die Teile mit ihrer Hervorhebung, das ist etwas anderes.
+4. Entfällt: `PageLayout` ist eine Schnittstelle ohne Konstruktor.
+
+**Kern:** `fountainizer-api` (`Line.getPlainText()`), `fountainizer-parser-fountain` (Titelschlüssel, Text ohne
+Markup), `fountainizer-printer-pdf` und `fountainizer-printer-html` (Kopf- und Fußzeile).
 
 ## 5. Vereinfachungen im Editor
 
@@ -97,7 +114,8 @@ Aus dem Review von 1.1.0. Kein Verhalten ändert sich, außer wo es dabei steht.
    (`BlankLines`). Bleibt nur beim Export; die Vorschau setzt sie nicht. (Kern: eine Option in `Options`, PDF und
    HTML.)
 5. **Links im WebView:** ein gemeinsamer Wächter für `GuideWindow` und `plugin/WebNode` (Adresse prüfen, Popups
-   abfangen, Navigation zurücksetzen).
+   abfangen, Navigation zurücksetzen). Die Adresse prüfen beide schon gemeinsam (`common/BrowserAddress`); offen
+   sind Popups und Navigation.
 6. **Szenennummer im Editor:** `ScriptHighlighter` nimmt `getSceneNumber()` der gelesenen Überschrift statt der
    kopierten Regex `SCENE_NUMBER_AT_END`.
 7. **Ein Skript je Figur:** `Exporter` schreibt die Kopien parallel, die Ergebnisse in der bisherigen Reihenfolge.
@@ -114,9 +132,46 @@ Aus dem Review von 1.1.0. Kein Verhalten ändert sich, außer wo es dabei steht.
 
 **Kein Kern**, außer 4.
 
+## 7. Texte der Drucker
+
+Die Drucker schreiben ihre Texte als Strings in den Code, wählen die Sprache selbst nach der Systemsprache, und
+jeder Text steht zweimal da, im PDF- und im HTML-Drucker:
+
+| Text | Wo |
+|---|---|
+| Überschrift der Figurenseite: „Figuren“ / „Characters“ | `CharacterPager` (PDF), `HtmlPrinter` |
+| Angaben der Figurenseite: „Geschlecht“, „Eigenschaften“, „Hintergrund“ / „Gender“, „Traits“, „Background“ | `CharacterPageText` (in beiden) |
+| Geschlechter: „male“ wird „männlich“, „female“ „weiblich“, „diverse“ „divers“, „unknown“ „unbekannt“ | `CharacterPageText.genderText` (in beiden); dieselbe Übersetzung wie `Gender` im Editor |
+| Seitenzahl in Kopf- und Fußzeile: „Seite 12“ / „Page 12“ | `PdfHeaderFooter.pageLabel`, `HtmlHeaderFooter.pageLabel` |
+| die Sprache selbst: `Locale.getDefault()` an drei Stellen je Drucker | `CharacterPageText.german`, `pageLabel`, `CharacterPager` |
+
+**Die Texte gehören dem Editor.** Die Figurenseite und die Kopf- und Fußzeile sind nicht Teil von Fountain,
+sondern etwas, das Fountainizer dazugibt. Ihre Wörter gehören deshalb dem, der sie dazugibt, nicht den Druckern; so
+wie Erweiterungen die Namen ihrer Zeilenarten selbst mitbringen und die Drucker sie nur drucken.
+
+1. **API:** eine Schnittstelle für die gedruckten Wörter, die die Drucker über die `Options` bekommen: der Titel der
+   Figurenseite, die Bezeichnung jeder Angabe (Geschlecht, Eigenschaften, Hintergrund), ein Geschlecht, wie es
+   gedruckt wird („male“ als „männlich“), und die Seitenzahl in Kopf- und Fußzeile („Seite 12“).
+2. **Drucker:** drucken, was sie bekommen. Ihre Wörter, `CharacterPageText.german`, `genderText` und `pageLabel`
+   fallen weg; kein Drucker fragt mehr nach der Systemsprache.
+3. **Editor:** setzt die Schnittstelle um, aus `messages.properties` und `messages_de.properties` und mit `Gender`.
+   Die Übersetzung der Geschlechter gibt es dann nur noch einmal, im Editor. Die Sprache des Editors gilt auch für
+   den Druck, Vorschau und Export haben immer dieselbe.
+4. **Einfache Oberfläche:** ruft die Drucker auch auf und gibt die Wörter selbst; sie hat keine Textdateien und
+   bekommt eine kleine eigene Umsetzung.
+5. **Formate von Plugins** bekommen dieselben Wörter über die `Options`, ohne eigenes Zutun.
+
+Meldungen im Code (Ausnahmen, Log) bleiben Englisch, wie die Coding Guidelines es sagen.
+
+Die Ausnahme in den Coding Guidelines (1. Sprache: „Inhalte von Dokumenten (z. B. „Character Index“ im PDF/HTML)
+sind keine Oberfläche und bleiben vorerst Englisch“) stimmt schon heute nicht mehr und fällt mit diesem Punkt weg.
+
+**Kern:** `fountainizer-api` (die Schnittstelle und eine Methode in `Options`), `fountainizer-printer-pdf`,
+`fountainizer-printer-html`.
+
 ## 6. Reihenfolge des Baus
 
-1. Vereinfachungen im Kern (4), dann im Editor (5)
+1. Vereinfachungen im Kern (4), dann die Texte der Drucker (7), dann die Vereinfachungen im Editor (5)
 2. Fountain: Abschnitte, Synopsen, erzwungene Handlung (3), danach das Beispielskript ergänzen
 3. Anleitung auf der Website (2)
 4. Auslieferung verkleinern (1): zuletzt, weil sie alles andere mit misst

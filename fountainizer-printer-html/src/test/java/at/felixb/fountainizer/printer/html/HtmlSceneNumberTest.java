@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HtmlSceneNumberTest {
 
     record Heading(String text, String number) implements Line {
+        @Override public String getPlainText() { return java.util.Objects.requireNonNullElse(getText(), ""); }
         @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return LineType.HEADING; }
         @Override public HeadingType getHeadingType() { return HeadingType.INT; }

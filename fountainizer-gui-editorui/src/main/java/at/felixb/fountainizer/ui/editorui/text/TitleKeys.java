@@ -1,10 +1,11 @@
 package at.felixb.fountainizer.ui.editorui.text;
 
+import at.felixb.fountainizer.parser.TitleParser;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -27,8 +28,6 @@ public final class TitleKeys {
     /** The built-in keys to suggest, in the order of a title page. */
     static final List<String> BUILT_IN = List.of("Title", "Credit", "Author", "Source", "Draft date", "Contact",
             "Notes", "Copyright", "Revision");
-    /** Keys the parser reads like one of {@link #BUILT_IN}, by the key they stand for. */
-    private static final Map<String, String> SAME_AS = Map.of("authors", "author", "date", "draft date");
     /** What a key being typed may hold so far: letters and spaces, starting with a letter. */
     private static final Pattern TYPED_KEY = Pattern.compile("([A-Za-z][A-Za-z ]*)?");
 
@@ -132,9 +131,8 @@ public final class TitleKeys {
         return TitlePage.KEY_VALUE.matcher(line.replace(TitlePage.BYTE_ORDER_MARK, ""));
     }
 
-    /** The key as the parser compares it; a key that stands for another one becomes that one. */
+    /** The key as the parser keeps it; a key that stands for another one becomes that one ("Authors" is "author"). */
     private static String normalize(String key) {
-        String normalized = TitlePage.normalize(key);
-        return SAME_AS.getOrDefault(normalized, normalized);
+        return TitleParser.key(key);
     }
 }

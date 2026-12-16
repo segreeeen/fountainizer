@@ -4,7 +4,6 @@ import at.felixb.fountainizer.core.api.parser.CharacterInfo;
 import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.Note;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
-import at.felixb.fountainizer.core.api.parser.StylizedTextPart;
 import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.parser.block.CharacterNotes;
@@ -785,13 +784,6 @@ public final class ScriptDocument {
     /** The title of the title page without markup; none if there is none. */
     private static Optional<String> title(ParserResult script) {
         return Optional.ofNullable(script.content().getTitlepageLines().get(LineType.TITLEPAGE_TITLE))
-                .map(lines -> lines.stream().map(ScriptDocument::withoutMarkup).collect(Collectors.joining(" ")));
-    }
-
-    private static String withoutMarkup(Line line) {
-        return line.getRichString().getStylizedTextParts().stream()
-                .filter(part -> !part.isComment())
-                .map(StylizedTextPart::getText)
-                .collect(Collectors.joining());
+                .map(lines -> lines.stream().map(Line::getPlainText).collect(Collectors.joining(" ")));
     }
 }

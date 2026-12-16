@@ -140,6 +140,11 @@ public class PdfLineWrapper implements Line {
     }
 
     @Override
+    public String getPlainText() {
+        return this.line.getPlainText();
+    }
+
+    @Override
     public Optional<String> getSceneNumber() {
         return line.getSceneNumber();
     }
