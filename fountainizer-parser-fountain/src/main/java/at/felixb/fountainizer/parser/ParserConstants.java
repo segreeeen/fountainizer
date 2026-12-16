@@ -88,6 +88,9 @@ final class ParserConstants {
 	 */
 	static final Pattern L_CENTERED = Pattern.compile("\\>(.*?)\\<");
 
+	/** The start of a section: one or more {@code #} at the start of a line ({@code ## Arrival}). */
+	static final Pattern L_SECTION = Pattern.compile("^#+");
+
 	/**
 	 * Matches ===
 	 */

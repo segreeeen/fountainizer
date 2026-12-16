@@ -34,6 +34,8 @@ public final class ScriptHighlighter {
     static final String COMMENT = "comment";
     /** The style of the number at the end of a scene heading: shown dimmed, as it is printed beside the heading. */
     static final String SCENE_NUMBER = "scene-number";
+    /** The marks at the start of a section, a synopsis and forced action ({@code ##}, {@code =}, {@code !}). */
+    static final String LINE_MARK = "line-mark";
 
     /**
      * Same rule as the parser's CommentParser: boneyard and notes are not printed. Both must be closed; boneyard may
@@ -115,10 +117,12 @@ public final class ScriptHighlighter {
         List<EmphasisScanner.Emphasis> emphases = EmphasisScanner.scan(line);
         List<MarkupScanner.Markup> inMarkup = MarkupScanner.scan(line, markups);
         int sceneNumberAt = sceneNumberStart(line, lineClass);
+        int markEnd = markEnd(line, lineClass);
 
         // most lines have neither emphasis, markup nor comments: one span for the whole line
         boolean lineHasComment = containsTrue(inComment, lineStart, lineStart + line.length());
-        if (emphases.isEmpty() && inMarkup.isEmpty() && !lineHasComment && sceneNumberAt < 0) {
+        if (emphases.isEmpty() && inMarkup.isEmpty() && !lineHasComment && sceneNumberAt < 0
+                && markEnd == 0) {
             addSpan(spans, line.length(), lineStyles);
             return;
         }
@@ -141,6 +145,9 @@ public final class ScriptHighlighter {
             if (sceneNumberAt >= 0 && i >= sceneNumberAt) {
                 styles.add(SCENE_NUMBER);
             }
+            if (i < markEnd) {
+                styles.add(LINE_MARK);
+            }
             addSpan(spans, 1, styles);
         }
     }
@@ -154,6 +161,25 @@ public final class ScriptHighlighter {
             return -1;
         }
         return SceneNumbering.numberStart(line);
+    }
+
+    /**
+     * Where the marks at the start of {@code line} end, as the parser reads them: the {@code #} of a section, the
+     * {@code =} of a synopsis, the {@code !} of forced action, each with the spaces before it; 0 for other lines.
+     */
+    static int markEnd(String line, String lineClass) {
+        String text = line.stripLeading();
+        int indent = line.length() - text.length();
+        if ("line-section".equals(lineClass)) {
+            int marks = 0;
+            while (marks < text.length() && text.charAt(marks) == '#') {
+                marks++;
+            }
+            return indent + marks;
+        }
+        boolean marked = "line-synopsis".equals(lineClass) && text.startsWith("=")
+                || "line-action".equals(lineClass) && text.startsWith("!");
+        return marked ? indent + 1 : 0;
     }
 
     private static boolean containsTrue(boolean[] values, int from, int to) {

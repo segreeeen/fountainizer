@@ -43,6 +43,18 @@ class ScriptHighlighterTest {
     }
 
     @Test
+    void theMarksOfSectionsSynopsesAndForcedActionAreDimmed() {
+        String text = "## Arrival\n\n= Jim comes home.\n\n!JIM\n";
+        List<StyledSpan> spans = highlight(text);
+        assertEquals(List.of("line-section", "line-mark"), stylesAt(spans, 1));
+        assertEquals(List.of("line-section"), stylesAt(spans, 3));
+        assertEquals(List.of("line-synopsis", "line-mark"), stylesAt(spans, 12));
+        assertEquals(List.of("line-synopsis"), stylesAt(spans, 14));
+        assertEquals(List.of("line-action", "line-mark"), stylesAt(spans, 31));
+        assertEquals(List.of("line-action"), stylesAt(spans, 32));
+    }
+
+    @Test
     void lineTypesComeFromTheParser() {
         String text = """
                 INT. HOUSE - DAY

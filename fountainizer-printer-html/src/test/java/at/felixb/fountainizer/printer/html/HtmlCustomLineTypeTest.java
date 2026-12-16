@@ -37,6 +37,7 @@ class HtmlCustomLineTypeTest {
     private static final Line MUSIC_LINE = new Line() {
         @Override public String getPlainText() { return java.util.Objects.requireNonNullElse(getText(), ""); }
         @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
+        @Override public int getSectionLevel() { return 0; }
         @Override public LineType getLineType() { return LineType.CUSTOM; }
         @Override public Optional<CustomLineType> getCustomType() { return Optional.of(MUSIC); }
         @Override public Optional<String> getNumber() { return Optional.empty(); }

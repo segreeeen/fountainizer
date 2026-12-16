@@ -97,10 +97,18 @@ public class BodyParser extends Pass<ParserObject> {
     }
 
     private void setAttributes(ParserLine l, ParserObject parserObject) {
-        // the rules of extensions come before the built-in types, or instead of action
-        Optional<Match> custom = rules.test(LineRule.Place.BEFORE_BUILTIN, l);
-        LineType type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, session);
-        if (type == LineType.ACTION) {
+        // Fountain's markup at the start of a line decides first; then the rules of extensions come before the
+        // built-in types, or instead of action
+        Optional<LineType> marked = LineClassifier.markedType(l);
+        Optional<Match> custom = marked.isPresent()
+                ? Optional.empty() : rules.test(LineRule.Place.BEFORE_BUILTIN, l);
+        LineType type;
+        if (marked.isPresent()) {
+            type = marked.get();
+        } else {
+            type = custom.isPresent() ? LineType.CUSTOM : LineClassifier.getType(l, session);
+        }
+        if (type == LineType.ACTION && marked.isEmpty()) {
             custom = rules.test(LineRule.Place.INSTEAD_OF_ACTION, l);
             if (custom.isPresent()) {
                 type = LineType.CUSTOM;
@@ -113,6 +121,9 @@ public class BodyParser extends Pass<ParserObject> {
         }
         if (type == LineType.HEADING) {
             l.setHeadingType(LineClassifier.getHeading(l));
+        }
+        if (type == LineType.SECTION) {
+            l.setSectionLevel(LineClassifier.sectionLevel(l.getText()));
         }
 
         // format text if it conforms to a linetype

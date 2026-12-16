@@ -94,11 +94,11 @@ class CustomLineTypeTest {
         CustomLineType shout = CustomLineTypeBuilder.lineType("radio.shout", "Shout").bold().underlined().printMarker()
                 .build();
         ParserExtension extension = ParserExtensionBuilder.extension("radio").lineType(shout)
-                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("!")
+                .lineRule(LineRule.Place.BEFORE_BUILTIN, line -> line.text().startsWith("+")
                         ? Optional.of(line.match(shout, 1)) : Optional.empty())
                 .build();
-        Line line = parse("Anna.\n\n!Help *now*", extension).content().get(2);
-        assertEquals("!Help *now*", line.getText()); // the marker is printed, the text not in capitals
+        Line line = parse("Anna.\n\n+Help *now*", extension).content().get(2);
+        assertEquals("+Help *now*", line.getText()); // the marker is printed, the text not in capitals
         List<? extends StylizedTextPart> parts = line.getRichString().getStylizedTextParts();
         assertTrue(parts.stream().allMatch(part -> part.isBold() && part.isUnderline()));
         assertTrue(parts.stream().anyMatch(part -> part.isItalic() && part.getText().equals("now"))); // kept

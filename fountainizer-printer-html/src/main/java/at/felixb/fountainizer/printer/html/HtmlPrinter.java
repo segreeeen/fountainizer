@@ -177,8 +177,24 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         numbered = options.numbered();
         List<HtmlPages.Element> elements = new ArrayList<>();
         Column page = new Column(contentWidth(), 1);
+        boolean afterEmpty = true; // the start counts as an empty line
+        boolean skipEmpty = false;
         for (Line current = content.getFirst(); current != null; current = current.getNext()) {
-            if (current.getLineType() == LineType.CHARACTER && current.isDualDialogue()) {
+            LineType type = current.getLineType();
+            if (type == LineType.COMMENT) {
+                continue;
+            }
+            if (type == LineType.SECTION || type == LineType.SYNOPSIS) {
+                // not printed; the empty lines after it go too where an empty line came before, so no gap doubles
+                skipEmpty = afterEmpty;
+                continue;
+            }
+            if (type == LineType.EMPTY && skipEmpty) {
+                continue;
+            }
+            skipEmpty = false;
+            afterEmpty = type == LineType.EMPTY;
+            if (type == LineType.CHARACTER && current.isDualDialogue()) {
                 DualDialogue dual = dualDialogue(current);
                 if (dual != null) {
                     elements.add(dualElement(dual));
@@ -595,20 +611,28 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         return t == LineType.CHARACTER || t == LineType.DIALOGUE || t == LineType.PARENTHETICAL;
     }
 
+    /** The line before {@code l}, passing over lines that are never printed: notes, sections and synopses. */
     private static Line prevSkippingComments(Line l) {
         Line p = l.hasPrev() ? l.getPrev() : null;
-        while (p != null && p.getLineType() == LineType.COMMENT) {
+        while (p != null && isHidden(p)) {
             p = p.hasPrev() ? p.getPrev() : null;
         }
         return p;
     }
 
+    /** The line after {@code l}, passing over lines that are never printed: notes, sections and synopses. */
     private static Line nextSkippingComments(Line l) {
         Line n = l.hasNext() ? l.getNext() : null;
-        while (n != null && n.getLineType() == LineType.COMMENT) {
+        while (n != null && isHidden(n)) {
             n = n.hasNext() ? n.getNext() : null;
         }
         return n;
+    }
+
+    /** Whether {@code line} is never printed and does not count as a neighbour: a note, a section or a synopsis. */
+    private static boolean isHidden(Line line) {
+        LineType type = line.getLineType();
+        return type == LineType.COMMENT || type == LineType.SECTION || type == LineType.SYNOPSIS;
     }
 
     /**

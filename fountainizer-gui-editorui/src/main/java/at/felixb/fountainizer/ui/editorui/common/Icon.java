@@ -29,6 +29,8 @@ public enum Icon {
     FLOATING(frame("M1.5 5.5h9v8h-9z"), accent("M5.5 2.5h9v7h-9z")),
     /** A clapperboard: the scenes. */
     SCENES(frame("M1.5 6.5h13v8h-13z"), accent("M1.5 2.5h13v3h-13z"), line("M5 2.5L4 5.5M9 2.5L8 5.5M13 2.5L12 5.5")),
+    /** An outline, each level indented below the one before: the sections. */
+    SECTIONS(accent("M1.5 2h3v3h-3z"), line("M6 3.5H14.5M3 5V12.5H5.5M3 8.5H5.5"), frame("M5.5 7h9v3h-9zM5.5 11h9v3h-9z")),
     /** A person, head and shoulders: the characters. */
     CHARACTERS(accent("M5 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"), frame("M13.5 15A5.5 6 0 0 0 2.5 15")),
     /** A page with lines: the notes. */

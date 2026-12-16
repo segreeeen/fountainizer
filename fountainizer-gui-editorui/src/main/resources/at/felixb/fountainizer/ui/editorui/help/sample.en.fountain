@@ -13,6 +13,10 @@ INT. BASEMENT - DAY
 
 Nothing happens. That is why it lies here. */
 
+# Act One
+
+= A section starts with a hash sign and is not printed. It shows up in the script details under "Sections". This line with an equals sign describes it: a synopsis, which is not printed either.
+
 INT. KITCHEN - NIGHT
 
 A scene heading, like the one up there, starts with INT. or EXT. This here is action: it describes what we see and hear, in the present tense.
@@ -68,6 +72,10 @@ Music plays from the laptop. Mia sings along, and since these are lyrics, every 
 
 CUT TO:
 
+## The balcony
+
+= Two hash signs make a section inside the act.
+
 EXT. BALCONY - MOMENTS LATER
 
 A transition like "CUT TO:" stands on the right, in capitals, with a colon at the end. After it: fresh air.
@@ -88,9 +96,14 @@ In the example it may.
 
 A scene heading forced with a dot. Everything here is white and quiet.
 
+!SILENCE
+The exclamation mark at the start keeps the line in capitals above from becoming a name: it is action.
+
 After this line comes a page break, three equals signs on a line of their own.
 
 ===
+
+# Act Two
 
 INT. KITCHEN - MORNING
 

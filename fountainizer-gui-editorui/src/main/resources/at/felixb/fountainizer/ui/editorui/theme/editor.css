@@ -90,6 +90,16 @@
     -fx-fill: -fe-centered;
 }
 
+.script-editor .line-section {
+    -fx-fill: -fe-section;
+    -fx-font-weight: bold;
+}
+
+.script-editor .line-synopsis {
+    -fx-fill: -fe-synopsis;
+    -fx-font-style: italic;
+}
+
 .script-editor .line-pagebreak {
     -fx-fill: -fe-page-break;
 }
@@ -129,6 +139,13 @@
 .script-editor .scene-number {
     -fx-fill: -fe-comment;
     -fx-font-weight: normal;
+}
+
+/* the marks at the start of a section, a synopsis and forced action: dimmed, they are not printed */
+.script-editor .line-mark {
+    -fx-fill: -fe-comment;
+    -fx-font-weight: normal;
+    -fx-font-style: normal;
 }
 
 /* ---- PDF preview ---- */
@@ -353,6 +370,26 @@
 .notes-list .note-text {
     -fx-text-fill: -fe-comment; /* as notes in the editor */
     -fx-font-style: italic;
+}
+
+.sections-list .section-arrow {
+    -fx-text-fill: derive(-fx-text-base-color, 35%);
+    -fx-cursor: hand;
+}
+
+.sections-list .section-entry {
+    -fx-spacing: 0.6em;
+}
+
+.sections-list .section-title {
+    -fx-font-weight: bold;
+}
+
+/* the synopsis of an open section: below its title, as synopses in the editor */
+.sections-list .section-synopsis {
+    -fx-text-fill: -fe-synopsis;
+    -fx-font-style: italic;
+    -fx-padding: 2 0 2 16;
 }
 
 .scenes-list .scene-arrow {

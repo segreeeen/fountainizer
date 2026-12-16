@@ -52,9 +52,12 @@ public interface Line {
      */
     Optional<String> getSceneNumber();
 
+    /** For a section, how many {@code #} it starts with: 1 for {@code # Act 1}, 2 for {@code ## Arrival}; else 0. */
+    int getSectionLevel();
+
     /**
      * The number the parser counted for the line: the take number of a character line; the number of a scene
-     * heading, as written or counted on from the scene before; for the first line of a paragraph of action,
+     * heading; for the first line of a paragraph of action,
      * transition, centered text or lyrics outside dialogue, the count of the paragraphs of its type. Every type counts
      * on its own. Empty for all other lines. Whether a number is printed is the printer's choice.
      */

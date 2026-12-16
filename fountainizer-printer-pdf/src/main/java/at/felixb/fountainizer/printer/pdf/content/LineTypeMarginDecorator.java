@@ -95,7 +95,8 @@ public enum LineTypeMarginDecorator implements Margin {
             // not used: PdfLineWrapper takes the spacing of lines of parser extensions from the page layout
             case CUSTOM -> LineTypeMarginDecorator.ACTION;
             case EMPTY -> LineTypeMarginDecorator.EMPTY;
-            case COMMENT -> LineTypeMarginDecorator.EMPTY; // never printed, StandardPager skips comment lines
+            // never printed, StandardPager skips these lines
+            case COMMENT, SECTION, SYNOPSIS -> LineTypeMarginDecorator.EMPTY;
             case HEADING -> LineTypeMarginDecorator.HEADING;
             case CHARACTER -> LineTypeMarginDecorator.CHARACTER;
             case DIALOGUE -> LineTypeMarginDecorator.DIALOGUE;
