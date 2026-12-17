@@ -80,8 +80,8 @@ if (gradle.startParameter.taskNames.any { it == 'checkExample' || it == ':checkE
 }
 
 // Executables for Linux, Windows and macOS, standalone and minimal: ./gradlew :fountainizer-gui-editorui:export
-// The runtime of the standalone versions holds all of Java SE, because plugins may use any part of it, and the two
-// JDK modules that javafx.web needs (jdk.jsobject, jdk.xml.dom).
+// The runtime of the standalone versions holds all of Java SE, because plugins may use any part of it, the two
+// modules that javafx.web needs (jdk.jsobject, jdk.xml.dom), and JavaFX itself.
 ext.desktopApp = [
         name          : 'Fountainizer Editor',
         fileName      : 'Fountainizer-Editor',

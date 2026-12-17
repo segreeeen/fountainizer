@@ -42,6 +42,37 @@ eine Funktion. Ergebnis der Messung entscheidet, ob wir darüber reden.
 
 **Kein Kern.**
 
+**Gemessen** (Stand 2.0.0-SNAPSHOT, App für macOS arm64, als ZIP):
+
+| Weg | Ergebnis |
+|---|---|
+| 1. Weniger Module | Nur was `jdeps` findet, dazu Zeichensätze und Sprachdaten: 3–4 MB weniger. `java.desktop` brauchen JavaFX und PDFBox ohnehin. Plugins könnten dann Teile von Java SE nicht nutzen: nicht genommen. |
+| 2. Doppelt gepackt | Die Laufzeit ungepackt aus jlink und JavaFX in der Laufzeit statt als JARs: siehe unten. Genommen. |
+| 3. Teile von JavaFX | `javafx.web` verlangt `javafx.media`: geht nicht. |
+| 4. Native Dateien | `libjvm` und `libjfxwebkit` haben kaum noch Symbole und sind signiert; `strip` bräche die Signatur und spart höchstens 1,5 MB: nicht genommen. |
+| 5. Schriften | Nur die vier Schnitte von Courier Prime (0,4 MB), alle gebraucht: nichts zu holen. |
+
+Der größte Brocken war WebKit: eine Datei von 108 MB in `javafx-web.jar`, im JAR gepackt auf 38 MB. Ein Archiv
+außen herum konnte daran nichts mehr tun; ungepackt schafft xz sie auf 23 MB. Darum kommt JavaFX jetzt aus den
+jmods von Gluon in die Laufzeit der eigenständigen Versionen, und jlink packt nicht mehr selbst. JavaFX packt seine
+nativen Dateien dann auch nicht mehr beim ersten Start nach `~/.openjfx/cache` aus (dort lagen 118 MB). Dazu: ZIP mit
+`-9`, das AppImage mit zstd 19 und Blöcken von 1 MiB, das deb mit xz, das rpm ausdrücklich mit zstd 19, die DMG mit
+ULMO statt UDZO.
+
+| Datei | vorher | nachher |
+|---|---|---|
+| Windows Setup | 100,7 MB | 61,0 MB |
+| Windows portabel (ZIP) | 104,7 MB | 92,9 MB |
+| Linux AppImage | 116,0 MB | 84,8 MB |
+| Linux rpm | 112,4 MB | 75,9 MB |
+| Linux deb | 116,6 MB | 70,1 MB |
+| macOS arm64 (ZIP) | 105,9 MB | 93,9 MB |
+| macOS x64 (ZIP) | 108,3 MB | 96,3 MB |
+| macOS DMG | | wird auf dem Mac gebaut, nicht gemessen |
+| minimal (ohne Laufzeit) | 55–63 MB | unverändert |
+
+Ausgepackt ist die App größer (macOS: 259 MB statt 124 MB), dafür entfallen die 118 MB im Cache von JavaFX.
+
 ## 2. Die Anleitung auf der Website
 
 Die Fountainizer-Anleitung aus dem Menü „Hilfe“ (`help/guide.de.html`, `help/guide.en.html` im Editor) steht auch
@@ -291,10 +322,11 @@ Meldungen im Code (Ausnahmen, Log) bleiben Englisch, wie die Coding Guidelines e
 1. Vereinfachungen im Kern (4): erledigt
 2. Seiten des Aufrufers: Figurenseite und Texte der Drucker (7): erledigt
 3. Dialekte: reines Fountain im Parser, Fountainizer als Dialekt im Editor (eigene Spec:
-   `docs/parser-split/SPEC.md`)
-4. Fountain: Abschnitte, Synopsen, erzwungene Handlung (3), im reinen Parser; danach das Beispielskript ergänzen
-5. Vereinfachungen im Editor (5)
-6. Auslieferung verkleinern (1): zuletzt, weil sie alles andere mit misst
+   `docs/parser-split/SPEC.md`): erledigt
+4. Fountain: Abschnitte, Synopsen, erzwungene Handlung (3), im reinen Parser; danach das Beispielskript ergänzen:
+   erledigt
+5. Vereinfachungen im Editor (5): erledigt
+6. Auslieferung verkleinern (1): zuletzt, weil sie alles andere mit misst: erledigt
 
 Die Anleitung auf der Website (2) ist erledigt.
 
