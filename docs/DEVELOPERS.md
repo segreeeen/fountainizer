@@ -573,7 +573,15 @@ menu Edit.
            EditorAction.REMOVE_NOTES);
    ```
 
-4. **The texts**, see [Add a text](#add-a-text-of-the-user-interface).
+4. **The same action for plugins**, in `BuiltInAction` of `fountainizer-plugin-api`, at the same place in the
+   list: plugins start the editor's actions by it. `PluginMenusTest` fails while the two lists differ.
+5. **The texts**, see [Add a text](#add-a-text-of-the-user-interface).
+
+Some actions work on the lines of the text and are run by the editor itself, not by the window: Enter, Shift+Enter,
+Tab in a dialogue, moving lines. They are in `EditorAction.IN_EDITOR`, `BuiltInParts.windowAction` gives them
+`null`, and `ScriptEditor.runInEditor` carries them out, usually with an edit computed in `text.LineEdits` (which is
+tested without a window). A shortcut without Ctrl, Alt or Meta is not allowed, as it would get in the way of typing;
+an action of the text may allow plain Enter (`takesPlainEnter`) or plain Tab (`takesPlainTab`).
 
 What the action does to the script is the next recipe.
 
@@ -713,10 +721,12 @@ in the script itself, in the [Fountainizer block](#store-something-in-the-founta
 
 There are two kinds, and the difference matters:
 
-- **Options the editor carries out itself** before printing. Example: "single blank lines" joins empty lines in
-  the text before it is parsed (`ScriptOptions.printedText`). Nothing in the core changes.
+- **Options the editor carries out itself** around printing. Example: "one script per character" makes the export
+  (`print.Exporter`) print one copy for every marked character. Nothing in the core changes.
 - **Options the printers must know.** They go into the `Options` interface of `fountainizer-api`, which the
-  printers read, and every printer has to carry them out.
+  printers read, and every printer has to carry them out. Example: "single blank lines"
+  (`Options.singleBlankLines()`), which both printers follow when they print empty lines. Changing `Options` is a
+  change of the core.
 
 The steps, for an option of the first kind, "no notes" (the print leaves out notes):
 
@@ -735,8 +745,9 @@ The steps, for an option of the first kind, "no notes" (the print leaves out not
 
    `ScriptOptionsPrintTest` checks that what is written is read back the same; add your option there.
 
-2. **Carry it out**: where the text for the print is made (`printedText`), or, for the second kind, in
-   `toOptions()`, which makes the `PrintOptions` the printers get. The parser gets no options: what changes how a
+2. **Carry it out**: for the first kind in the export (`print.Exporter`); for the second kind in `toOptions(scriptName)`, which makes the `PrintOptions`
+   the printers get, and in every printer. `ScriptOptions.forPreview()` decides which options the preview leaves
+   out (it shows no marks, for example). The parser gets no options: what changes how a
    script is read (the order of the characters, for example) the dialect reads from the block itself.
 3. **The form** `print.PrintOptionsForm` shows the options in the script properties and the export settings: a
    control, filled from the options, read back in the method that makes the new `ScriptOptions`.

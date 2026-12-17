@@ -103,7 +103,13 @@ SCHNITT ZU:</pre>
 <ul>
   <li><b>Enter beginnt ein neues Element</b>: Es macht zwei Zeilenumbrüche, mit einer Leerzeile dazwischen. Nach
     einer Figur, einer Regieanweisung, einer Zeile Handlung und auf der Titelseite macht es nur einen.
-    <kbd>Umschalt+Enter</kbd> macht immer genau einen Umbruch.</li>
+    <kbd>Umschalt+Enter</kbd> macht immer genau einen Umbruch. Enter in einer Regieanweisung zerschneidet sie nicht,
+    sondern geht darunter weiter.</li>
+  <li><b>Tab im Dialog</b>: Am Ende einer Dialogzeile beginnt <kbd>Tab</kbd> eine neue Dialogzeile, mitten im Text
+    kommt der Rest in die neue Zeile. In einer leeren Zeile macht <kbd>Tab</kbd> eine Regieanweisung <code>()</code>
+    mit dem Cursor zwischen den Klammern, ein zweites <kbd>Tab</kbd> macht wieder Dialog daraus. Zweimal
+    <kbd>Tab</kbd> nach einem Satz beginnt also eine Regieanweisung, ein <kbd>Tab</kbd> darin geht im Dialog
+    weiter. Außerhalb eines Dialogs fügt <kbd>Tab</kbd> einen Tabulator ein.</li>
   <li><b>Vorschläge für Figuren</b>: Sobald du einen Namen in Großbuchstaben beginnst, schlägt der Editor die Figuren
     des Skripts vor. Nach Enter in einen neuen Absatz geht die Liste von selbst auf, und oben steht meistens, wer als
     Nächstes spricht. Mit den Pfeiltasten wählen, mit Enter übernehmen, mit Esc schließen. Abschalten kann man das
