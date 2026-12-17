@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.0.1 – 17. Dezember 2026
+
+**Behoben**
+
+- **PDF:** Eine Dialogzeile oder ein Absatz, der länger als der Rest der Seite ist, geht auf der nächsten Seite
+  weiter, statt unten über den Rand zu laufen.
+
 ## 2.0.0 – 17. Dezember 2026
 
 **Neu**

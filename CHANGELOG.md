@@ -1,5 +1,12 @@
 # Changes
 
+## 2.0.1 – 17 December 2026
+
+**Fixed**
+
+- **PDF:** a line of dialogue or a paragraph longer than the rest of the page goes on on the next page instead of
+  running off the bottom.
+
 ## 2.0.0 – 17 December 2026
 
 **New**
