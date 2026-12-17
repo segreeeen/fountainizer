@@ -50,7 +50,7 @@ class InstallationTest {
 
     @Test
     void aPackageIsUpdatedByThePackageManager() {
-        assertEquals("sudo dnf upgrade fountainizer-editor",
+        assertEquals("sudo dnf upgrade --refresh fountainizer-editor",
                 installed("rpm", "Linux", "amd64").upgradeCommand().orElseThrow());
         assertTrue(installed("deb", "Linux", "amd64").upgradeCommand().orElseThrow().startsWith("sudo apt update"));
         assertTrue(installed("deb", "Linux", "amd64").fromPackage());

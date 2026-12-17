@@ -39,10 +39,11 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Tells the user when a newer version of the editor is out: asks the repository at the start and then at most once
- * a day, and offers the newer version in a dialog, at most once per start. The answer of the repository is kept in
- * the settings file with the time it was asked, so a start within a day of the last question asks nothing and uses
- * that answer. An editor not started from a download asks nothing.
+ * Tells the user when a newer version of the editor is out: asks the repository at every start and then, while the
+ * editor runs, at most once a day, and offers the newer version in a dialog, at most once per start. The answer of
+ * the repository is kept in the settings file with the time it was asked. A running editor uses it while it is less
+ * than a day old, and so does a start that cannot reach the repository. An editor not started from a download asks
+ * nothing.
  */
 public final class UpdateNotice {
 
@@ -68,6 +69,8 @@ public final class UpdateNotice {
     private final Supplier<Window> owner;
     private final Consumer<URI> browse;
     private final AtomicBoolean shown = new AtomicBoolean();
+    /** Whether the repository was asked since the start, or at least tried. */
+    private final AtomicBoolean askedSinceStart = new AtomicBoolean();
     private final ScheduledExecutorService asker = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "update-check");
         thread.setDaemon(true);
@@ -111,7 +114,10 @@ public final class UpdateNotice {
         }
         Installation running = installation.orElseThrow();
         Properties kept = kept();
-        Optional<Repository.Found> found = keptFound(kept).or(this::askAndKeep);
+        // the first look after the start always asks, so a version released since the last answer shows at once
+        Optional<Repository.Found> found = askedSinceStart.compareAndSet(false, true)
+                ? askAndKeep().or(() -> keptFound(kept))
+                : keptFound(kept).or(this::askAndKeep);
         Optional<Offer> offer = found.flatMap(answer -> Offer.of(running, answer, snapshotsToo.getAsBoolean()))
                 .filter(newer -> !newer.name().equals(kept.getProperty(SKIPPED)));
         if (offer.isPresent() && shown.compareAndSet(false, true)) {
