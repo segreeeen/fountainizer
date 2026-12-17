@@ -25,6 +25,37 @@
 </header>
 <main>
 <h1>Changes</h1>
+<h2 id="2.0.0">2.0.0 – 17 December 2026</h2>
+<p><strong>New</strong></p>
+<ul>
+<li><strong>Tab in a dialogue:</strong> at the end of a line of dialogue, Tab starts a new line of dialogue; in the middle of the text the rest goes into the new line. In an empty line Tab makes a parenthetical <code>()</code> with the cursor between the brackets, and a second Tab turns it back into dialogue. Enter in a parenthetical goes on below it instead of cutting it. The key can be changed in <em>Settings → Shortcuts</em>.</li>
+<li><strong>Sections and synopses:</strong> <code># Act 1</code> and <code>= What it is about</code> are recognized, highlighted in the editor and shown as a tree in the new <em>Sections</em> tab of the script details. They are not printed, as Fountain intends.</li>
+<li><strong>Smaller downloads:</strong> the Windows setup is 61 instead of 101 MB, the AppImage 85 instead of 116 MB, the Linux packages 70–76 instead of 112–117 MB. At its first start Fountainizer no longer unpacks 118 MB into the user's folder.</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li><strong>Forced action:</strong> the <code>!</code> at the start of a line (<code>!CUT.</code>) is no longer printed.</li>
+<li><strong>Scene numbers:</strong> a written number (<code>#12A#</code>) no longer changes how the other scenes are counted. "Fix scene numbers" replaces all numbers after asking.</li>
+<li><strong>Language of the prints:</strong> the character page, the takes and "Page" in header and footer are in the language of the editor, no longer in that of the system; the takes now in German too.</li>
+<li><strong>Header and footer:</strong> if a script has both "Author" and "Authors" on its title page, both are shown.</li>
+<li><strong>One script per character</strong> exports faster: the copies are made at the same time.</li>
+<li>Shift+Enter after a line of dialogue puts the cursor right where the dialogue goes.</li>
+<li>In the first line of a script without a title page, the editor suggests the title page keys while you type.</li>
+</ul>
+<p><strong>Fixed</strong></p>
+<ul>
+<li>Enter after a quickly typed scene heading starts a new paragraph instead of making just one line break.</li>
+<li>The character list stays at its line when Enter near the bottom scrolls the text.</li>
+<li>In HTML the space before a scene heading is as large as in PDF.</li>
+</ul>
+<p><strong>For plugins: plugin API 2.0</strong></p>
+<p>Plugins for 1.x no longer run and must be rebuilt against the plugin API 2.0.</p>
+<ul>
+<li>Line types and parser extensions are made with <code>context.parsing().lineType(id, name)</code> and <code>context.parsing().extension(id)</code>; rules answer with <code>line.match(type, length)</code>. The classes of the API (<code>CustomLineType</code>, <code>ParserExtension</code> …) are now interfaces without constructors.</li>
+<li><code>Parsing.parse(text, options)</code> is gone; <code>parse(text)</code> stays.</li>
+<li><code>ScriptOptions.sort()</code> is a <code>CharacterOrder</code> instead of <code>Options.SortMode</code>.</li>
+<li>New action <code>BuiltInAction.TAB_IN_DIALOGUE</code>.</li>
+</ul>
 <h2 id="1.1.0">1.1.0 – 15 December 2026</h2>
 <p><strong>New</strong></p>
 <ul>

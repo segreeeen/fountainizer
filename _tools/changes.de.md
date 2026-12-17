@@ -1,5 +1,48 @@
 # Änderungen
 
+## 2.0.0 – 17. Dezember 2026
+
+**Neu**
+
+- **Tab im Dialog:** Am Ende einer Dialogzeile beginnt Tab eine neue Dialogzeile, mitten im Text kommt der Rest in
+  die neue Zeile. In einer leeren Zeile macht Tab eine Regieanweisung `()` mit dem Cursor zwischen den Klammern, ein
+  zweites Tab macht wieder Dialog daraus. Enter in einer Regieanweisung geht darunter weiter, statt sie zu
+  zerschneiden. Die Taste lässt sich unter *Einstellungen → Tastenkürzel* ändern.
+- **Abschnitte und Synopsen:** `# Akt 1` und `= Worum es geht` werden erkannt, im Editor hervorgehoben und im neuen
+  Reiter *Abschnitte* der Skriptdetails als Baum gezeigt. Gedruckt werden sie nicht, wie Fountain es vorsieht.
+- **Kleinere Downloads:** Das Setup für Windows hat 61 statt 101 MB, das AppImage 85 statt 116 MB, die Pakete für
+  Linux 70–76 statt 112–117 MB. Beim ersten Start packt Fountainizer keine 118 MB mehr in den Benutzerordner aus.
+
+**Geändert**
+
+- **Erzwungene Handlung:** Das `!` am Anfang einer Zeile (`!SCHNITT.`) wird nicht mehr mitgedruckt.
+- **Szenennummern:** Eine geschriebene Nummer (`#12A#`) ändert die Zählung der übrigen Szenen nicht mehr.
+  „Szenennummern festschreiben“ ersetzt nach einer Rückfrage alle Nummern.
+- **Sprache der Drucke:** Figurenseite, Takes und „Seite“ in Kopf- und Fußzeile stehen in der Sprache des Editors,
+  nicht mehr in der des Systems; die Takes jetzt auch auf Deutsch.
+- **Kopf- und Fußzeile:** Hat ein Skript „Author“ und „Authors“ auf der Titelseite, stehen beide darin.
+- **Ein Skript je Figur** wird schneller exportiert: Die Kopien entstehen gleichzeitig.
+- Shift+Enter nach einer Dialogzeile setzt den Cursor gleich an den Platz des Dialogs.
+- In der ersten Zeile eines Skripts ohne Titelseite schlägt der Editor beim Tippen die Schlüssel der Titelseite vor.
+
+**Behoben**
+
+- Enter nach einer schnell getippten Szenenüberschrift beginnt einen neuen Absatz, statt nur einen Zeilenumbruch zu
+  machen.
+- Die Figurenliste bleibt an ihrer Zeile, wenn Enter weit unten den Text scrollt.
+- Im HTML ist der Abstand vor einer Szenenüberschrift so groß wie im PDF.
+
+**Für Plugins: Plugin-API 2.0**
+
+Plugins für 1.x laufen nicht mehr und müssen gegen die Plugin-API 2.0 neu gebaut werden.
+
+- Zeilentypen und Erweiterungen des Parsers entstehen mit `context.parsing().lineType(id, name)` und
+  `context.parsing().extension(id)`; Regeln antworten mit `line.match(type, length)`. Die Klassen der API
+  (`CustomLineType`, `ParserExtension` …) sind jetzt Schnittstellen ohne Konstruktoren.
+- `Parsing.parse(text, options)` fällt weg, `parse(text)` bleibt.
+- `ScriptOptions.sort()` ist eine `CharacterOrder` statt `Options.SortMode`.
+- Neu ist die Aktion `BuiltInAction.TAB_IN_DIALOGUE`.
+
 ## 1.1.0 – 15. Dezember 2026
 
 **Neu**
