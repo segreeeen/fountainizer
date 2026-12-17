@@ -1,6 +1,6 @@
 # Changes
 
-## 2.0.0 – not released yet
+## 2.0.0 – 17 December 2026
 
 **New**
 
