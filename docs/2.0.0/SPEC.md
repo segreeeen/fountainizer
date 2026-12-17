@@ -68,7 +68,7 @@ ULMO statt UDZO.
 | Linux deb | 116,6 MB | 70,1 MB |
 | macOS arm64 (ZIP) | 105,9 MB | 93,9 MB |
 | macOS x64 (ZIP) | 108,3 MB | 96,3 MB |
-| macOS DMG | | wird auf dem Mac gebaut, nicht gemessen |
+| macOS DMG arm64 / x64 | 108,8 MB / – | 66,9 MB / 71,3 MB |
 | minimal (ohne Laufzeit) | 55–63 MB | unverändert |
 
 Ausgepackt ist die App größer (macOS: 259 MB statt 124 MB), dafür entfallen die 118 MB im Cache von JavaFX.

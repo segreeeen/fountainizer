@@ -9,10 +9,10 @@ see the formatted script next to it as you type, and export it as PDF or HTML.
 |---|---|---|---|
 | **Windows** (x64) | [Installer (.exe)][win-setup] | [Portable (.zip)][win-portable] | [Minimal (.zip)][win-minimal] |
 | **Linux** (x86_64) | [AppImage][linux] | – | [Minimal (.zip)][linux-minimal] |
-| **macOS** (Apple Silicon) | [App (.zip)][mac-arm] | – | [Minimal (.zip)][mac-arm-minimal] |
-| **macOS** (Intel) | [App (.zip)][mac-x64] | – | [Minimal (.zip)][mac-x64-minimal] |
+| **macOS** (Apple Silicon) | [Disk image (.dmg)][mac-arm-dmg] | [App (.zip)][mac-arm] | [Minimal (.zip)][mac-arm-minimal] |
+| **macOS** (Intel) | [Disk image (.dmg)][mac-x64-dmg] | [App (.zip)][mac-x64] | [Minimal (.zip)][mac-x64-minimal] |
 
-The installer, the AppImage and the apps bring their own Java; nothing else is needed. The minimal downloads are
+The installer, the AppImage, the disk images and the apps bring their own Java; nothing else is needed. The minimal downloads are
 smaller and run with a Java 25 that is already on the computer (`JAVA_HOME`, or `java` on the `PATH`).
 
 The links always give the latest release. The newest state of development, less tested, is on the
@@ -25,7 +25,8 @@ The downloads are not signed, so the operating system asks once before it starts
 
 - **Windows:** SmartScreen says the app is not trusted. Click *More info → Run anyway*. On computers with
   *Smart App Control* switched on, Windows may block parts of the app the first time; start it a second time.
-- **macOS:** unzip, then open the app with a right click → *Open*. On newer macOS versions, go to *System Settings →
+- **macOS:** open the disk image and drag the app into *Applications* (or unzip the app), then open it with a right
+  click → *Open*. On newer macOS versions, go to *System Settings →
   Privacy & Security* and click *Open Anyway*. The macOS versions have not been tested on a Mac yet; reports are
   welcome.
 - **Linux:** make the AppImage executable (`chmod +x Fountainizer-Editor-*.AppImage`) and start it. On the first start
@@ -140,6 +141,8 @@ contributed to an old project (THANK YOU!!!).
 [win-minimal]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=windows-x64-minimal&maven.extension=zip
 [linux]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=linux-x86_64&maven.extension=AppImage
 [linux-minimal]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=linux-x86_64-minimal&maven.extension=zip
+[mac-arm-dmg]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-arm64&maven.extension=dmg
+[mac-x64-dmg]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-x64&maven.extension=dmg
 [mac-arm]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-arm64&maven.extension=zip
 [mac-arm-minimal]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-arm64-minimal&maven.extension=zip
 [mac-x64]: https://nx.felixb.at/service/rest/v1/search/assets/download?repository=fountainizer&group=at.felixb&name=fountainizer-editor&sort=version&prerelease=false&maven.classifier=mac-x64&maven.extension=zip
