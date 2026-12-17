@@ -83,7 +83,7 @@ ForgeGradle). Ein Plugin-Projekt besteht damit aus `settings.gradle`, `build.gra
 
 ```groovy
 plugins {
-    id 'at.felixb.fountainizer.plugin' version '2.0.1'
+    id 'at.felixb.fountainizer.plugin' version '2.0.2'
 }
 
 fountainizerPlugin {

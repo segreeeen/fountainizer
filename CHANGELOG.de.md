@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2.0.2 – 17. Dezember 2026
+
+**Geändert**
+
+- **Neue Versionen:** Fountainizer fragt bei jedem Start nach einer neuen Version, nicht nur einmal am Tag; eine neue
+  Version erscheint so beim ersten Start nach ihrem Erscheinen.
+- **Linux-Paket für Fedora:** Der Befehl im Hinweis auf eine neue Version ist jetzt
+  `sudo dnf upgrade --refresh fountainizer-editor`; ohne `--refresh` fand dnf die neue Version oft noch nicht.
+
 ## 2.0.1 – 17. Dezember 2026
 
 **Behoben**
