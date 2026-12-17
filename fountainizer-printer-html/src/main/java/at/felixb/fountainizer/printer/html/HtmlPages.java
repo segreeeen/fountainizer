@@ -16,7 +16,8 @@ import java.util.List;
  * <p>
  * Pages are filled as before: a dialogue (character with what follows of dialogue, parenthetical and lyrics sung in
  * it) stays together, every other element is a block of its own; a block that does not fit any more starts the next
- * page. A page break (===) ends its page.
+ * page. A block higher than a whole page starts where it is and goes on on the next pages, broken between two lines,
+ * also within a paragraph, as in the PDF. A page break (===) ends its page.
  */
 final class HtmlPages {
 
@@ -28,6 +29,8 @@ final class HtmlPages {
     static final double LINE_HEIGHT = FONT_SIZE * 1.3;
     /** One character, in px: monospaced fonts (Courier Prime, Courier New, …) are 0.6 em wide. */
     static final double CHARACTER_WIDTH = FONT_SIZE * 0.6;
+    /** Heights within this many px count as equal: positions add up lines of a fraction of a px. */
+    private static final double EPSILON = 1e-6;
 
     private HtmlPages() {
     }
@@ -44,6 +47,16 @@ final class HtmlPages {
         PAGE_BREAK
     }
 
+    /** Makes the HTML of some of the lines of an element, so it can be split over two pages. */
+    @FunctionalInterface
+    interface Part {
+        /**
+         * The HTML of the lines {@code from} (inclusive) to {@code to} (exclusive), counted from 0. A part that does
+         * not begin with the first line has no top margin.
+         */
+        DomContent lines(int from, int to);
+    }
+
     /**
      * An element of the script as it is printed.
      *
@@ -51,8 +64,20 @@ final class HtmlPages {
      * @param height       its height in px, without margins
      * @param marginTop    in px
      * @param marginBottom in px
+     * @param part         makes the HTML of some of its lines, each {@link #LINE_HEIGHT} high; null for an element
+     *                     that is never split
      */
-    record Element(DomContent tag, Role role, double height, double marginTop, double marginBottom) {
+    record Element(DomContent tag, Role role, double height, double marginTop, double marginBottom, Part part) {
+
+        /** An element that is never split. */
+        Element(DomContent tag, Role role, double height, double marginTop, double marginBottom) {
+            this(tag, role, height, marginTop, marginBottom, null);
+        }
+
+        /** How many lines it has, if it can be split. */
+        int lines() {
+            return (int) Math.round(height / LINE_HEIGHT);
+        }
     }
 
     /**
@@ -92,7 +117,15 @@ final class HtmlPages {
                 marginBefore = element.marginBottom();
                 blockBottom = bottom + element.marginBottom();
             }
-            if (page != null && blockBottom - pageTop > available) {
+            if (blockBottom - blockTop > available + EPSILON) {
+                // higher than a page: it starts here and is broken where a page is full
+                PageAt at = placeSplit(block, pages, page, pageTop, blockTop, available);
+                page = at.page();
+                pageTop = at.pageTop();
+                bottom = at.bottom();
+                continue;
+            }
+            if (page != null && blockBottom - pageTop > available + EPSILON) {
                 page = null; // does not fit: the whole block goes to a new page
             }
             if (page == null) {
@@ -105,6 +138,68 @@ final class HtmlPages {
             }
         }
         return pages;
+    }
+
+    /**
+     * Where the filling of pages stands: the current page, where its content begins in the flow, and the bottom of
+     * the element placed last.
+     */
+    private record PageAt(List<DomContent> page, double pageTop, double bottom) {
+    }
+
+    /**
+     * Places a block higher than a page element by element, from the current page {@code page} on (none: a new page).
+     * An element that does not fit any more is split after the last line that still fits, if it can be split; else
+     * it goes to the next page as a whole. The positions are those of the flow, as in {@link #fill}.
+     */
+    private static PageAt placeSplit(List<Element> block, List<List<DomContent>> pages, List<DomContent> page,
+                                     double pageTop, double blockTop, double available) {
+        if (page == null) {
+            page = new ArrayList<>();
+            pages.add(page);
+            pageTop = blockTop;
+        }
+        double bottom = blockTop;
+        double marginBefore = 0;
+        for (int i = 0; i < block.size(); i++) {
+            Element element = block.get(i);
+            double top = i == 0 ? blockTop + element.marginTop()
+                    : bottom + Math.max(marginBefore, element.marginTop());
+            marginBefore = element.marginBottom();
+            if (top + element.height() - pageTop <= available + EPSILON) {
+                page.add(element.tag());
+                bottom = top + element.height();
+                continue;
+            }
+            int lines = element.part() == null ? 0 : element.lines();
+            int from = 0;
+            int fit = lines == 0 ? 0 : (int) Math.floor((pageTop + available - top + EPSILON) / LINE_HEIGHT);
+            if (fit >= 1) {
+                page.add(element.part().lines(0, fit));
+                from = fit;
+                top += fit * LINE_HEIGHT;
+                pageTop = top; // the rest has no top margin
+                page = new ArrayList<>();
+                pages.add(page);
+            } else if (!page.isEmpty()) {
+                pageTop = top - element.marginTop();
+                page = new ArrayList<>();
+                pages.add(page);
+            }
+            // the rest, broken where a page is full; an element that cannot be split goes on one page as a whole
+            while (lines > 0 && (lines - from) * LINE_HEIGHT > pageTop + available - top + EPSILON) {
+                int onPage = Math.max(1, (int) Math.floor((pageTop + available - top + EPSILON) / LINE_HEIGHT));
+                page.add(element.part().lines(from, from + onPage));
+                from += onPage;
+                top += onPage * LINE_HEIGHT;
+                pageTop = top;
+                page = new ArrayList<>();
+                pages.add(page);
+            }
+            page.add(from == 0 ? element.tag() : element.part().lines(from, lines));
+            bottom = top + (from == 0 ? element.height() : (lines - from) * LINE_HEIGHT);
+        }
+        return new PageAt(page, pageTop, bottom);
     }
 
     /** Dialogues together, page breaks alone, every other element a block of its own. */
