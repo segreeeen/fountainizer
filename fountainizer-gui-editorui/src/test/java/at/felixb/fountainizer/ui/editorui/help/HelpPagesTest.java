@@ -16,6 +16,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -71,5 +73,20 @@ class HelpPagesTest {
         assertTrue(guide.contains(heading));
         assertTrue(guide.contains("<table class=\"keys\">"), "a table of shortcuts");
         assertTrue(guide.contains("<kbd>F1</kbd>"), "the guide itself");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"de, Neu in Version", "en, New in version"})
+    void everyLinkInTheGuideGoesToAPlaceInIt(String language, String newFeatures) {
+        String guide = HelpPages.guide(Locale.of(language), Shortcuts.current());
+        assertTrue(guide.contains(newFeatures), "what is new in this version");
+        Matcher link = Pattern.compile("href=\"#([^\"]+)\" onclick=\"return go\\('([^']+)'\\)\"").matcher(guide);
+        int links = 0;
+        while (link.find()) {
+            links++;
+            assertEquals(link.group(1), link.group(2), "the link and its jump go to the same place");
+            assertTrue(guide.contains("id=\"" + link.group(1) + "\""), "a place for #" + link.group(1));
+        }
+        assertTrue(links >= 15, "the contents and what is new: " + links);
     }
 }

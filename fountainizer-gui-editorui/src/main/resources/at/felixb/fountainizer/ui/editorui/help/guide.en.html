@@ -43,6 +43,23 @@ next to it you see the finished script.</p>
 </ol>
 </nav>
 
+<div class="hint" id="new"><b>New in version 2.0.0</b>
+<ul>
+  <li><a href="#tab-dialogue" onclick="return go('tab-dialogue')">Tab in a dialogue</a>: a new line of dialogue, a
+    parenthetical and back</li>
+  <li><a href="#enter" onclick="return go('enter')">Enter in a parenthetical</a> goes on below it</li>
+  <li><a href="#sections" onclick="return go('sections')">Sections and synopses</a>, with the
+    <a href="#details" onclick="return go('details')">Sections</a> tab in the script details</li>
+  <li><a href="#forced" onclick="return go('forced')">Forced action</a>: the <code>!</code> is no longer
+    printed</li>
+  <li><a href="#scene-numbers" onclick="return go('scene-numbers')">Scene numbers</a>: a written number does not
+    change how the others are counted</li>
+  <li><a href="#title-suggestions" onclick="return go('title-suggestions')">Title page</a>: suggestions from the
+    first line on</li>
+  <li><a href="#language" onclick="return go('language')">Prints in the language of the editor</a></li>
+</ul>
+</div>
+
 <div class="hint">The quickest way to learn Fountain is the <b>example script</b>: <b>Help › Open example script</b>.
 Every line in it says what it is.</div>
 
@@ -53,6 +70,8 @@ Every line in it says what it is.</div>
   <tr><td>Scene heading</td><td><code>INT. KITCHEN - NIGHT</code> (starts with INT., EXT., EST. or I/E),
     or forced with a dot: <code>.IN A DREAM</code></td></tr>
   <tr><td>Action</td><td>any ordinary paragraph</td></tr>
+  <tr id="forced"><td>Forced action</td><td>a <code>!</code> at the start, when a line would otherwise be something
+    else: <code>!CUT.</code>; the <code>!</code> is not printed</td></tr>
   <tr><td>Character</td><td>a name in capitals on a line of its own: <code>MIA</code>; with an extension
     <code>BEN (O.S.)</code>; without capitals forced with <code>@</code>: <code>@Coffee Machine</code></td></tr>
   <tr><td>Dialogue</td><td>the lines right below the character</td></tr>
@@ -67,6 +86,10 @@ Every line in it says what it is.</div>
   <tr><td>Page break</td><td><code>===</code> on a line of its own</td></tr>
   <tr><td>Note</td><td><code>[[ This needs work. ]]</code> – not printed</td></tr>
   <tr><td>Commented out</td><td><code>/* … */</code> – the "boneyard", not printed</td></tr>
+  <tr id="sections"><td>Section</td><td><code># Act 1</code>, <code>## Part 2</code>: structures the script, more
+    <code>#</code> for deeper levels – not printed</td></tr>
+  <tr><td>Synopsis</td><td><code>= Mia finds the letter.</code>: what the section or scene is about – not
+    printed</td></tr>
   <tr><td>Emphasis</td><td><code>*italic*</code>, <code>**bold**</code>, <code>***bold italic***</code>,
     <code>_underlined_</code>; a <code>\</code> in front cancels it: <code>\*no star\*</code></td></tr>
 </table>
@@ -100,21 +123,25 @@ CUT TO:</pre>
 
 <h2 id="writing">2. Writing in the editor</h2>
 <ul>
-  <li><b>Enter starts a new element</b>: it makes two line breaks, with an empty line between them. After a
+  <li id="enter"><b>Enter starts a new element</b>: it makes two line breaks, with an empty line between them. After a
     character, a parenthetical, a line of action and on the title page it makes just one. <kbd>Shift+Enter</kbd>
-    always makes exactly one. Enter in a parenthetical does not cut it but goes on below it.</li>
-  <li><b>Tab in a dialogue</b>: at the end of a line of dialogue <kbd>Tab</kbd> starts a new line of dialogue; in
+    always makes exactly one; after a line of dialogue the cursor is then right where the dialogue goes. Enter in a
+    parenthetical does not cut it but goes on below it.</li>
+  <li id="tab-dialogue"><b>Tab in a dialogue</b>: at the end of a line of dialogue <kbd>Tab</kbd> starts a new line of dialogue; in
     the middle of the text the rest goes into the new line. In an empty line <kbd>Tab</kbd> makes a parenthetical
     <code>()</code> with the cursor between the brackets, and a second <kbd>Tab</kbd> turns it back into dialogue. So
     two <kbd>Tab</kbd>s after a sentence start a parenthetical, and a <kbd>Tab</kbd> in it goes on with the dialogue.
-    Outside a dialogue <kbd>Tab</kbd> inserts a tab.</li>
+    Outside a dialogue <kbd>Tab</kbd> inserts a tab. The key can be changed in
+    <b>File › Settings… › Shortcuts</b>.</li>
   <li><b>Character suggestions</b>: as soon as you start a name in capitals, the editor suggests the characters of
     the script. After Enter into a new paragraph the list opens by itself, and at the top is usually who speaks next.
     Choose with the arrow keys, take with Enter, close with Esc. The list opening by itself can be switched off under
     <b>File › Settings… › General</b>.</li>
   <li><b>Ctrl+Space</b> opens the list in an empty line; in the middle of a name it completes it at once.</li>
-  <li><b>Title page</b>: Enter at the end of a line of the title page suggests the keys that are still missing
-    (Author, Draft date …). A second Enter ends the title page.</li>
+  <li id="title-suggestions"><b>Title page</b>: Enter at the end of a line of the title page suggests the keys that
+    are still missing (Author, Draft date …). A second Enter ends the title page. If a script has no title page yet,
+    the editor suggests the keys as soon as you type in the first line, such as <code>Ti</code> for
+    <code>Title:</code>.</li>
   <li><b>Moving lines and takes</b>: <kbd>Ctrl+Shift+↑/↓</kbd> moves the line; in a character line the whole
     take.</li>
   <li><b>Toolbar</b>: buttons for emphasis and for elements such as scene, character, transition or note. They work
@@ -128,16 +155,18 @@ CUT TO:</pre>
 <ul>
   <li><b>Takes</b>: a character with their dialogue up to the next empty line is a take. Every take gets a number,
     in the editor and in print. That is handy for recordings and rehearsals.</li>
-  <li><b>Script details</b> (<b>View › Script details</b>) show the <b>scenes</b>, the <b>characters</b> with their
-    takes and the <b>notes</b>. A click jumps to the place in the text; the filter searches the list.</li>
+  <li id="details"><b>Script details</b> (<b>View › Script details</b>) show the <b>scenes</b>, the
+    <b>characters</b> with their takes, the <b>notes</b> and the <b>sections</b> as a tree with their synopses. A click jumps to the place in the text; the filter searches the list.</li>
   <li><b>Ctrl+click</b> on a scene heading or a character shows it in the script details.</li>
   <li><b>Editing characters</b>: open a character to rename it throughout the script and to enter gender, traits and
     background. These details are kept invisibly in a block at the end of the file; it stays valid Fountain.</li>
   <li><b>Merging</b>: select several characters with Ctrl+click, then <b>Merge…</b>. If a name looks like a typo
     ("EDWRAD" next to "EDWARD"), the list points it out.</li>
-  <li><b>Scene numbers</b>: scenes are numbered in order. <code>INT. KITCHEN - NIGHT #12#</code> fixes a number;
-    <b>Fix scene numbers</b> writes the current number into every scene, replacing numbers written before, so the
-    numbers no longer change when scenes are moved.</li>
+  <li id="scene-numbers"><b>Scene numbers</b>: scenes are numbered in order. <code>INT. KITCHEN - NIGHT #12A#</code>
+    gives a scene a number of its own. The counting of the other scenes does not change: the fifth scene is followed by
+    the sixth, even if the fifth is called <code>#12A#</code>. <b>Fix scene
+    numbers</b> asks first, then writes the current number into every scene, replacing numbers written before, so
+    the numbers no longer change when scenes are moved.</li>
 </ul>
 
 <h2 id="preview">4. Preview</h2>
@@ -158,6 +187,8 @@ CUT TO:</pre>
     <b>header and footer</b> with title, author, date, revision or page number on the left, in the middle or on the
     right.</li>
   <li><b>File › Script Properties…</b> edits the title page and the options that are saved with the script.</li>
+  <li id="language">The character page, the takes and "Page" in header and footer are printed in the language of
+    the editor.</li>
 </ul>
 
 <h2 id="backups">6. Backups and versions</h2>

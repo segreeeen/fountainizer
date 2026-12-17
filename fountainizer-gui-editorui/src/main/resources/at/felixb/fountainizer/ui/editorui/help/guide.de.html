@@ -43,6 +43,23 @@ daneben siehst du das fertig gesetzte Skript.</p>
 </ol>
 </nav>
 
+<div class="hint" id="neu"><b>Neu in Version 2.0.0</b>
+<ul>
+  <li><a href="#tab-dialog" onclick="return go('tab-dialog')">Tab im Dialog</a>: neue Dialogzeile, Regieanweisung
+    und zurück</li>
+  <li><a href="#enter" onclick="return go('enter')">Enter in einer Regieanweisung</a> geht darunter weiter</li>
+  <li><a href="#abschnitte" onclick="return go('abschnitte')">Abschnitte und Synopsen</a>, mit dem Reiter
+    <a href="#details" onclick="return go('details')">Abschnitte</a> in den Skript-Details</li>
+  <li><a href="#erzwungen" onclick="return go('erzwungen')">Erzwungene Handlung</a>: das <code>!</code> wird nicht
+    mehr gedruckt</li>
+  <li><a href="#szenennummern" onclick="return go('szenennummern')">Szenennummern</a>: eine geschriebene Nummer ändert
+    die Zählung der anderen nicht</li>
+  <li><a href="#titelseite-vorschlag" onclick="return go('titelseite-vorschlag')">Titelseite</a>: Vorschläge schon in
+    der ersten Zeile</li>
+  <li><a href="#sprache" onclick="return go('sprache')">Drucke in der Sprache des Editors</a></li>
+</ul>
+</div>
+
 <div class="hint">Am schnellsten lernt man Fountain am <b>Beispielskript</b>: <b>Hilfe › Beispielskript öffnen</b>.
 Jede Zeile darin sagt, was sie ist.</div>
 
@@ -54,6 +71,8 @@ Elemente voneinander.</p>
   <tr><td>Szenenüberschrift</td><td><code>INT. KÜCHE – NACHT</code> (beginnt mit INT., EXT., EST. oder I/E),
     oder erzwungen mit Punkt: <code>.IM TRAUM</code></td></tr>
   <tr><td>Handlung</td><td>jeder normale Absatz</td></tr>
+  <tr id="erzwungen"><td>Erzwungene Handlung</td><td>ein <code>!</code> am Anfang, wenn eine Zeile sonst etwas anderes
+    wäre: <code>!SCHNITT.</code>; das <code>!</code> wird nicht gedruckt</td></tr>
   <tr><td>Figur</td><td>ein Name in Großbuchstaben in einer eigenen Zeile: <code>MIA</code>; mit Zusatz
     <code>BEN (O.S.)</code>; ohne Großbuchstaben erzwungen mit <code>@</code>: <code>@Kaffeemaschine</code></td></tr>
   <tr><td>Dialog</td><td>die Zeilen direkt unter der Figur</td></tr>
@@ -68,6 +87,10 @@ Elemente voneinander.</p>
   <tr><td>Seitenumbruch</td><td><code>===</code> in einer eigenen Zeile</td></tr>
   <tr><td>Notiz</td><td><code>[[ Das muss noch besser werden. ]]</code> – wird nicht gedruckt</td></tr>
   <tr><td>Auskommentiert</td><td><code>/* … */</code> – der „Boneyard“, wird nicht gedruckt</td></tr>
+  <tr id="abschnitte"><td>Abschnitt</td><td><code># Akt 1</code>, <code>## Teil 2</code>: gliedert das Skript, mehr
+    <code>#</code> für tiefere Ebenen – wird nicht gedruckt</td></tr>
+  <tr><td>Synopse</td><td><code>= Mia findet den Brief.</code>: worum es im Abschnitt oder in der Szene geht – wird
+    nicht gedruckt</td></tr>
   <tr><td>Hervorhebung</td><td><code>*kursiv*</code>, <code>**fett**</code>, <code>***fett und kursiv***</code>,
     <code>_unterstrichen_</code>; ein <code>\</code> davor hebt sie auf: <code>\*kein Stern\*</code></td></tr>
 </table>
@@ -101,22 +124,25 @@ SCHNITT ZU:</pre>
 
 <h2 id="schreiben">2. Schreiben im Editor</h2>
 <ul>
-  <li><b>Enter beginnt ein neues Element</b>: Es macht zwei Zeilenumbrüche, mit einer Leerzeile dazwischen. Nach
+  <li id="enter"><b>Enter beginnt ein neues Element</b>: Es macht zwei Zeilenumbrüche, mit einer Leerzeile dazwischen. Nach
     einer Figur, einer Regieanweisung, einer Zeile Handlung und auf der Titelseite macht es nur einen.
-    <kbd>Umschalt+Enter</kbd> macht immer genau einen Umbruch. Enter in einer Regieanweisung zerschneidet sie nicht,
-    sondern geht darunter weiter.</li>
-  <li><b>Tab im Dialog</b>: Am Ende einer Dialogzeile beginnt <kbd>Tab</kbd> eine neue Dialogzeile, mitten im Text
+    <kbd>Umschalt+Enter</kbd> macht immer genau einen Umbruch; nach einer Dialogzeile steht der Cursor dann gleich an
+    der Stelle des Dialogs. Enter in einer Regieanweisung zerschneidet sie nicht, sondern geht darunter weiter.</li>
+  <li id="tab-dialog"><b>Tab im Dialog</b>: Am Ende einer Dialogzeile beginnt <kbd>Tab</kbd> eine neue Dialogzeile, mitten im Text
     kommt der Rest in die neue Zeile. In einer leeren Zeile macht <kbd>Tab</kbd> eine Regieanweisung <code>()</code>
     mit dem Cursor zwischen den Klammern, ein zweites <kbd>Tab</kbd> macht wieder Dialog daraus. Zweimal
     <kbd>Tab</kbd> nach einem Satz beginnt also eine Regieanweisung, ein <kbd>Tab</kbd> darin geht im Dialog
-    weiter. Außerhalb eines Dialogs fügt <kbd>Tab</kbd> einen Tabulator ein.</li>
+    weiter. Außerhalb eines Dialogs fügt <kbd>Tab</kbd> einen Tabulator ein. Die Taste lässt sich unter
+    <b>Datei › Einstellungen… › Tastenkürzel</b> ändern.</li>
   <li><b>Vorschläge für Figuren</b>: Sobald du einen Namen in Großbuchstaben beginnst, schlägt der Editor die Figuren
     des Skripts vor. Nach Enter in einen neuen Absatz geht die Liste von selbst auf, und oben steht meistens, wer als
     Nächstes spricht. Mit den Pfeiltasten wählen, mit Enter übernehmen, mit Esc schließen. Abschalten kann man das
     automatische Öffnen unter <b>Datei › Einstellungen… › Allgemein</b>.</li>
   <li><b>Strg+Leertaste</b> öffnet die Liste in einer leeren Zeile, mitten im Namen vervollständigt es ihn sofort.</li>
-  <li><b>Titelseite</b>: Enter am Ende einer Zeile der Titelseite schlägt die Schlüssel vor, die noch fehlen
-    (Author, Draft date …). Ein zweites Enter beendet die Titelseite.</li>
+  <li id="titelseite-vorschlag"><b>Titelseite</b>: Enter am Ende einer Zeile der Titelseite schlägt die Schlüssel vor,
+    die noch fehlen (Author, Draft date …). Ein zweites Enter beendet die Titelseite. Hat ein Skript noch keine
+    Titelseite, schlägt der Editor die Schlüssel vor, sobald du in der ersten Zeile tippst, etwa <code>Ti</code> für
+    <code>Title:</code>.</li>
   <li><b>Zeilen und Takes verschieben</b>: <kbd>Strg+Umschalt+↑/↓</kbd> verschiebt die Zeile; in einer
     Figurenzeile den ganzen Take.</li>
   <li><b>Toolbar</b>: Knöpfe für Hervorhebungen und Elemente wie Szene, Figur, Übergang oder Notiz. Sie wirken auf
@@ -131,17 +157,19 @@ SCHNITT ZU:</pre>
 <ul>
   <li><b>Takes</b>: Eine Figur mit ihrem Dialog bis zur nächsten Leerzeile ist ein Take. Jeder Take bekommt eine
     Nummer, im Editor und im Druck. Das ist praktisch für Aufnahmen und Proben.</li>
-  <li><b>Skript-Details</b> (<b>Ansicht › Skript-Details</b>) zeigen die <b>Szenen</b>, die <b>Figuren</b> mit ihren
-    Takes und die <b>Notizen</b>. Ein Klick springt an die Stelle im Text, der Filter sucht in der Liste.</li>
+  <li id="details"><b>Skript-Details</b> (<b>Ansicht › Skript-Details</b>) zeigen die <b>Szenen</b>, die
+    <b>Figuren</b> mit ihren Takes, die <b>Notizen</b> und die <b>Abschnitte</b> als Baum mit ihren Synopsen. Ein Klick springt an die Stelle im Text, der Filter sucht in der Liste.</li>
   <li><b>Strg+Klick</b> auf eine Szenenüberschrift oder Figur zeigt sie in den Skript-Details.</li>
   <li><b>Figuren bearbeiten</b>: Klappt man eine Figur auf, ändert man ihren Namen im ganzen Skript und trägt
     Geschlecht, Eigenschaften und Hintergrund ein. Diese Angaben stehen unsichtbar in einem Block am Ende der Datei;
     sie bleiben gültiges Fountain.</li>
   <li><b>Zusammenführen</b>: Mehrere Figuren mit Strg+Klick auswählen, dann <b>Zusammenführen…</b>. Sieht ein
     Name nach einem Tippfehler aus („EDWRAD“ neben „EDWARD“), weist die Liste darauf hin.</li>
-  <li><b>Szenennummern</b>: Szenen werden durchnummeriert. <code>INT. KÜCHE – NACHT #12#</code> legt eine Nummer
-    fest; <b>Szenennummern festschreiben</b> schreibt die jetzige Nummer in alle Szenen, auch statt einer vorher
-    geschriebenen, damit sie sich beim Umstellen nicht mehr ändern.</li>
+  <li id="szenennummern"><b>Szenennummern</b>: Szenen werden durchnummeriert. <code>INT. KÜCHE – NACHT #12A#</code>
+    gibt einer Szene ihre eigene Nummer. Die Zählung der anderen Szenen ändert sich dadurch nicht: Nach der fünften Szene
+    kommt die sechste, auch wenn die fünfte <code>#12A#</code> heißt.
+    <b>Szenennummern festschreiben</b> schreibt nach einer Rückfrage die jetzige Nummer in alle Szenen, auch statt
+    einer vorher geschriebenen, damit sie sich beim Umstellen nicht mehr ändern.</li>
 </ul>
 
 <h2 id="vorschau">4. Vorschau</h2>
@@ -163,6 +191,8 @@ SCHNITT ZU:</pre>
     rechts.</li>
   <li><b>Datei › Skript-Eigenschaften…</b> bearbeitet die Titelseite und die Optionen, die mit dem Skript
     gespeichert werden.</li>
+  <li id="sprache">Figurenseite, Takes und „Seite“ in Kopf- und Fußzeile stehen im Druck in der Sprache des
+    Editors.</li>
 </ul>
 
 <h2 id="sicherungen">6. Sicherungen und Versionen</h2>

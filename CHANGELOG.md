@@ -1,5 +1,48 @@
 # Changes
 
+## 2.0.0 – not released yet
+
+**New**
+
+- **Tab in a dialogue:** at the end of a line of dialogue, Tab starts a new line of dialogue; in the middle of the
+  text the rest goes into the new line. In an empty line Tab makes a parenthetical `()` with the cursor between the
+  brackets, and a second Tab turns it back into dialogue. Enter in a parenthetical goes on below it instead of
+  cutting it. The key can be changed in *Settings → Shortcuts*.
+- **Sections and synopses:** `# Act 1` and `= What it is about` are recognized, highlighted in the editor and shown
+  as a tree in the new *Sections* tab of the script details. They are not printed, as Fountain intends.
+- **Smaller downloads:** the Windows setup is 61 instead of 101 MB, the AppImage 85 instead of 116 MB, the Linux
+  packages 70–76 instead of 112–117 MB. At its first start Fountainizer no longer unpacks 118 MB into the user's
+  folder.
+
+**Changed**
+
+- **Forced action:** the `!` at the start of a line (`!CUT.`) is no longer printed.
+- **Scene numbers:** a written number (`#12A#`) no longer changes how the other scenes are counted. "Fix scene
+  numbers" replaces all numbers after asking.
+- **Language of the prints:** the character page, the takes and "Page" in header and footer are in the language of
+  the editor, no longer in that of the system; the takes now in German too.
+- **Header and footer:** if a script has both "Author" and "Authors" on its title page, both are shown.
+- **One script per character** exports faster: the copies are made at the same time.
+- Shift+Enter after a line of dialogue puts the cursor right where the dialogue goes.
+- In the first line of a script without a title page, the editor suggests the title page keys while you type.
+
+**Fixed**
+
+- Enter after a quickly typed scene heading starts a new paragraph instead of making just one line break.
+- The character list stays at its line when Enter near the bottom scrolls the text.
+- In HTML the space before a scene heading is as large as in PDF.
+
+**For plugins: plugin API 2.0**
+
+Plugins for 1.x no longer run and must be rebuilt against the plugin API 2.0.
+
+- Line types and parser extensions are made with `context.parsing().lineType(id, name)` and
+  `context.parsing().extension(id)`; rules answer with `line.match(type, length)`. The classes of the API
+  (`CustomLineType`, `ParserExtension` …) are now interfaces without constructors.
+- `Parsing.parse(text, options)` is gone; `parse(text)` stays.
+- `ScriptOptions.sort()` is a `CharacterOrder` instead of `Options.SortMode`.
+- New action `BuiltInAction.TAB_IN_DIALOGUE`.
+
 ## 1.1.0 – 15 December 2026
 
 **New**
