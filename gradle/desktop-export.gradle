@@ -32,7 +32,11 @@
 //     <fileName>-<version>-<platform>-minimal.zip      start scripts in bin/, the app and its libraries in lib/
 // JavaFX contains native code, so even the minimal versions exist once per platform.
 // The runtimes are built on this machine with the jlink of an Eclipse Temurin JDK for Linux from the jmods of the
-// same Temurin release for every platform (all downloaded once to build/tools in the root project). The Windows
+// same Temurin release for every platform, and JavaFX from the jmods of Gluon for that platform (all downloaded once to
+// build/tools in the root project). JavaFX is part of the runtime in the standalone versions: its native libraries lie
+// there as plain files, so the archive packs them, and JavaFX does not unpack them into the user's folders at the
+// first start. jlink does not compress the runtime: an archive that packs the whole (LZMA, xz, zstd) gets much smaller
+// from plain files than from files packed one by one, and a zip about as small. The Windows
 // installer is built with NSIS: makensis must be on the PATH (Fedora: dnf install mingw32-nsis). The installer and the
 // files of the app are not signed; the Java runtime brings the signatures of Temurin.
 //
@@ -72,12 +76,13 @@ def run = { List args, File dir = null ->
     }
 }
 
-// name: Temurin os/arch, JavaFX classifier, label in the file names
+// name: Temurin os/arch, JavaFX classifier on Maven Central, platform of the JavaFX jmods at Gluon, label in the
+// file names
 def platforms = [
-        linuxX64  : [os: 'linux', arch: 'x64', javafx: 'linux', label: 'linux-x86_64'],
-        windowsX64: [os: 'windows', arch: 'x64', javafx: 'win', label: 'windows-x64'],
-        macX64    : [os: 'mac', arch: 'x64', javafx: 'mac', label: 'mac-x64'],
-        macArm64  : [os: 'mac', arch: 'aarch64', javafx: 'mac-aarch64', label: 'mac-arm64'],
+        linuxX64  : [os: 'linux', arch: 'x64', javafx: 'linux', gluon: 'linux-x64', label: 'linux-x86_64'],
+        windowsX64: [os: 'windows', arch: 'x64', javafx: 'win', gluon: 'windows-x64', label: 'windows-x64'],
+        macX64    : [os: 'mac', arch: 'x64', javafx: 'mac', gluon: 'osx-x64', label: 'mac-x64'],
+        macArm64  : [os: 'mac', arch: 'aarch64', javafx: 'mac-aarch64', gluon: 'osx-aarch64', label: 'mac-arm64'],
 ]
 
 /** The downloaded Temurin JDK for Linux, whose jlink builds the runtimes of every platform. */
@@ -86,6 +91,12 @@ def linuxJdk = toolsDir.map { it.dir('jdk/linux-x64') }
 def jmods = { String platform ->
     toolsDir.get().dir("jmods/${platforms[platform].os}-${platforms[platform].arch}").asFile
 }
+/** The downloaded JavaFX jmods of a platform, which jlink adds to the runtime. */
+def javafxJmods = { String platform ->
+    toolsDir.get().dir("javafx-jmods/${app.javafxVersion}/${platforms[platform].gluon}").asFile
+}
+/** The JavaFX modules by their names, as jlink takes them. */
+def javafxModuleNames = app.javafxModules.collect { "javafx.${it}" }.join(',')
 
 def download = { String url, File target ->
     target.parentFile.mkdirs()
@@ -94,23 +105,27 @@ def download = { String url, File target ->
     if (!part.renameTo(target)) throw new GradleException("Could not write ${target}")
 }
 
-/** Downloads a Temurin archive (image jdk or jmods) and unpacks the folder that contains marker into target. */
-def downloadTemurin = { String os, String arch, String image, File target, String marker ->
+/** Downloads an archive (zip or tar.gz) and unpacks the folder that contains marker into target. */
+def downloadArchive = { String url, boolean zip, File target, String marker ->
     def archive = new File(target.parentFile, "${target.name}.download")
     def unpacked = new File(target.parentFile, "${target.name}.unpacked")
-    logger.lifecycle("Downloading Temurin ${temurinRelease} (${image}) for ${os}/${arch}")
-    download("https://api.adoptium.net/v3/binary/version/${URLEncoder.encode(temurinRelease, 'UTF-8')}" +
-            "/${os}/${arch}/${image}/hotspot/normal/eclipse", archive)
+    download(url, archive)
     project.delete unpacked, target
     // tar keeps the file modes and symlinks; zipTree would drop them
     unpacked.mkdirs()
-    run(os == 'windows' ? ['unzip', '-q', archive.path, '-d', unpacked.path]
-            : ['tar', 'xzf', archive.path, '-C', unpacked.path])
+    run(zip ? ['unzip', '-q', archive.path, '-d', unpacked.path] : ['tar', 'xzf', archive.path, '-C', unpacked.path])
     def found = null
     unpacked.eachFileRecurse { if (found == null && it.path.endsWith("/${marker}")) found = it }
     def top = found ? new File(found.path.substring(0, found.path.length() - marker.length() - 1)) : null
     if (!top?.renameTo(target)) throw new GradleException("Unexpected archive layout in ${archive}")
     project.delete unpacked, archive
+}
+
+/** Downloads a Temurin archive (image jdk or jmods) and unpacks the folder that contains marker into target. */
+def downloadTemurin = { String os, String arch, String image, File target, String marker ->
+    logger.lifecycle("Downloading Temurin ${temurinRelease} (${image}) for ${os}/${arch}")
+    downloadArchive("https://api.adoptium.net/v3/binary/version/${URLEncoder.encode(temurinRelease, 'UTF-8')}" +
+            "/${os}/${arch}/${image}/hotspot/normal/eclipse", os == 'windows', target, marker)
 }
 
 // Both apps share the downloads; the first project registers the tasks in the root project.
@@ -135,6 +150,21 @@ platforms.each { name, p ->
             doLast { downloadTemurin(p.os, p.arch, 'jmods', dir, 'java.base.jmod') }
         }
     }
+    def javafxTask = "downloadJavafxJmods${name.capitalize()}"
+    if (rootProject.tasks.findByName(javafxTask) == null) {
+        rootProject.tasks.register(javafxTask) {
+            group = 'distribution'
+            description = "Downloads the JavaFX ${app.javafxVersion} jmods of Gluon for ${p.gluon} (once)."
+            def dir = javafxJmods(name)
+            outputs.dir(dir)
+            onlyIf { !new File(dir, 'javafx.base.jmod').exists() }
+            doLast {
+                logger.lifecycle("Downloading the JavaFX ${app.javafxVersion} jmods for ${p.gluon}")
+                downloadArchive("https://download2.gluonhq.com/openjfx/${app.javafxVersion}/openjfx-" +
+                        "${app.javafxVersion}_${p.gluon}_bin-jmods.zip", true, dir, 'javafx.base.jmod')
+            }
+        }
+    }
 
     configurations.create("javafx${name.capitalize()}") { transitive = false }
     app.javafxModules.each {
@@ -146,28 +176,38 @@ platforms.each { name, p ->
 def appLibs = files(tasks.named('jar')).plus(configurations.runtimeClasspath.filter {
     it.name.endsWith('.jar') && !it.name.startsWith('javafx-')
 })
+/** The libraries next to a runtime that holds JavaFX: without the module jdk.jsobject, which JavaFX brings. */
+def standaloneLibs = appLibs.filter { !it.name.startsWith('jdk-jsobject-') }
 
 /**
- * Builds the Java runtime for a platform into dir, with the jlink of the Linux JDK and the platform's jmods.
- * Without the jmods of the platform, jlink would take the modules of the Linux JDK itself.
+ * Builds the Java runtime for a platform into dir, with the jlink of the Linux JDK, the platform's jmods and its
+ * JavaFX jmods. Without the jmods of the platform, jlink would take the modules of the Linux JDK itself. The JavaFX
+ * jmods come first: JavaFX brings its own jdk.jsobject, which javafx.web needs.
  */
 def linkRuntime = { String platform, File dir ->
     def modules = jmods(platform)
+    def javafx = javafxJmods(platform)
     if (!new File(modules, 'java.base.jmod').exists()) throw new GradleException("No jmods in ${modules}")
+    if (!new File(javafx, 'javafx.base.jmod').exists()) throw new GradleException("No JavaFX jmods in ${javafx}")
     project.delete dir
-    run(["${linuxJdk.get().asFile}/bin/jlink", '--module-path', modules.path,
-         '--add-modules', app.runtimeModules, '--output', dir.path,
+    run(["${linuxJdk.get().asFile}/bin/jlink", '--module-path', "${javafx.path}${File.pathSeparator}${modules.path}",
+         '--add-modules', "${app.runtimeModules},${javafxModuleNames}", '--output', dir.path,
          // --strip-debug would also run this machine's objcopy on the native binaries, which fails for
          // other platforms (and would break the macOS signatures); Java debug info only
          platform == 'linuxX64' ? '--strip-debug' : '--strip-java-debug-attributes',
-         '--no-header-files', '--no-man-pages', '--compress=zip-6'])
+         '--no-header-files', '--no-man-pages', '--compress=zip-0'])
 }
 
-def copyLibs = { String platform, File dir ->
+/** The libraries into dir: with JavaFX for an installed Java, without it next to a runtime that holds it. */
+def copyLibs = { String platform, File dir, boolean withJavafx ->
     project.delete dir
     project.copy {
-        from appLibs
-        from configurations.getByName("javafx${platform.capitalize()}")
+        if (withJavafx) {
+            from appLibs
+            from configurations.getByName("javafx${platform.capitalize()}")
+        } else {
+            from standaloneLibs
+        }
         into dir
     }
 }
@@ -207,7 +247,7 @@ def writeIcns = { File target ->
 def zipFolder = { File parent, String folder, File output ->
     exportDir.mkdirs()
     project.delete output
-    run(['zip', '-q', '-r', '-y', output.path, folder], parent)
+    run(['zip', '-q', '-r', '-y', '-9', output.path, folder], parent)
 }
 
 /**
@@ -263,9 +303,9 @@ def windowsDir = layout.buildDirectory.dir('export/windows')
 tasks.register('windowsFiles') {
     group = 'distribution'
     description = 'Assembles the files of the app for Windows: Java runtime, libraries, icon.'
-    dependsOn 'jar', ':downloadJdk', ':downloadJmodsWindowsX64'
+    dependsOn 'jar', ':downloadJdk', ':downloadJmodsWindowsX64', ':downloadJavafxJmodsWindowsX64'
     def files = windowsDir.map { it.dir('files') }
-    inputs.files(appLibs)
+    inputs.files(standaloneLibs)
     inputs.file(app.icon)
     inputs.property('modules', app.runtimeModules)
     outputs.dir(files)
@@ -273,7 +313,7 @@ tasks.register('windowsFiles') {
         def target = files.get().asFile
         project.delete target
         linkRuntime('windowsX64', new File(target, 'runtime'))
-        copyLibs('windowsX64', new File(target, 'lib'))
+        copyLibs('windowsX64', new File(target, 'lib'), false)
         writeIco(new File(target, "${app.id}.ico"))
     }
 }
@@ -293,11 +333,10 @@ if (portableApp) tasks.register('exportWindowsPortable') {
         project.delete dir
         project.copy { from windowsDir.get().dir('files'); into new File(dir, folder) }
         // start: the console window of the script closes at once, javaw of the bundled runtime keeps running.
-        // What the app would write to the user's folders goes to data\ next to it: the native libraries that JavaFX
-        // unpacks, temporary files, and whatever the app's own portableOptions move there. Java keeps no
-        // performance data of the process (hsperfdata) in the temporary folder of the user either.
-        def portable = ['-XX:-UsePerfData', '-Djava.io.tmpdir="%~dp0data\\temp"',
-                        '-Djavafx.cachedir="%~dp0data\\javafx"'] +
+        // What the app would write to the user's folders goes to data\ next to it: temporary files, and whatever
+        // the app's own portableOptions move there. Java keeps no performance data of the process (hsperfdata) in
+        // the temporary folder of the user either.
+        def portable = ['-XX:-UsePerfData', '-Djava.io.tmpdir="%~dp0data\\temp"'] +
                 app.portableOptions.collect { it.replace('{data}', '%~dp0data') }
         new File(dir, "${folder}/${app.name}.bat").text = [
                 '@echo off',
@@ -428,9 +467,10 @@ SectionEnd
     tasks.register("export${platform.capitalize()}") {
         group = 'distribution'
         description = "Builds the app for macOS ${label} (zipped, own Java runtime)."
-        dependsOn 'jar', ':downloadJdk', ":downloadJmods${platform.capitalize()}"
+        dependsOn 'jar', ':downloadJdk', ":downloadJmods${platform.capitalize()}",
+                ":downloadJavafxJmods${platform.capitalize()}"
         def output = new File(exportDir, "${app.fileName}-${appVersion}-mac-${label}.zip")
-        inputs.files(appLibs)
+        inputs.files(standaloneLibs)
         outputs.file(output)
         doLast {
             def dir = layout.buildDirectory.dir("export/${platform}").get().asFile
@@ -438,7 +478,7 @@ SectionEnd
             def contents = new File(dir, "${bundle}/Contents")
             project.delete dir
             linkRuntime(platform, new File(contents, 'runtime'))
-            copyLibs(platform, new File(contents, 'lib'))
+            copyLibs(platform, new File(contents, 'lib'), false)
 
             def launcher = new File(contents, "MacOS/${app.id}")
             launcher.parentFile.mkdirs()
@@ -484,6 +524,7 @@ tasks.register('appImageRuntime') {
     group = 'distribution'
     description = 'Builds the Java runtime for the AppImage with jlink.'
     def runtimeDir = appDir.map { it.dir('usr/runtime') }
+    dependsOn ':downloadJavafxJmodsLinuxX64'
     if (!appImageJdk.isPresent()) {
         dependsOn ':downloadJdk', ':downloadJmodsLinuxX64'
     }
@@ -498,8 +539,9 @@ tasks.register('appImageRuntime') {
         }
         def jdk = file(appImageJdk.get())
         project.delete target
-        def args = ["${jdk}/bin/jlink", '--add-modules', app.runtimeModules, '--output', target.path,
-                    '--strip-debug', '--no-header-files', '--no-man-pages', '--compress=zip-6']
+        def args = ["${jdk}/bin/jlink", '--module-path', javafxJmods('linuxX64').path,
+                    '--add-modules', "${app.runtimeModules},${javafxModuleNames}", '--output', target.path,
+                    '--strip-debug', '--no-header-files', '--no-man-pages', '--compress=zip-0']
         if (!new File(jdk, 'jmods').isDirectory()) {
             // linking from the JDK's own runtime; Fedora changes java.security, which jlink would refuse
             args << '--ignore-modified-runtime'
@@ -522,7 +564,7 @@ tasks.register('appImageDir') {
     group = 'distribution'
     description = 'Assembles the AppDir (runtime, jars, start script, desktop file, icon).'
     dependsOn 'appImageRuntime', 'jar'
-    def libs = appLibs.plus(configurations.javafxLinuxX64)
+    def libs = standaloneLibs
     inputs.files(libs)
     inputs.file(app.icon)
     outputs.dir(appDir.map { it.dir('usr/lib') })
@@ -602,7 +644,10 @@ tasks.register('appImage') {
         execOperations.exec {
             environment 'ARCH', 'x86_64'
             environment 'VERSION', appVersion
-            commandLine tool.path, '--no-appstream', appDir.get().asFile.path, output.get().asFile.path
+            // zstd at its strongest level with blocks of 1 MiB: much smaller than the default, and as quick to start
+            commandLine tool.path, '--no-appstream', '--comp', 'zstd', '--mksquashfs-opt', '-b',
+                    '--mksquashfs-opt', '1M', '--mksquashfs-opt', '-Xcompression-level', '--mksquashfs-opt', '19',
+                    appDir.get().asFile.path, output.get().asFile.path
         }
     }
 }
@@ -728,6 +773,8 @@ ${packageRequires.rpm.collect { "Requires: ${it}" }.join('\n')}
 %global __brp_check_rpaths %{nil}
 %global _build_id_links none
 %global source_date_epoch_from_changelog 0
+# the payload packed as a whole with zstd, the same on every system that builds it
+%global _binary_payload w19.zstdio
 
 %description
 ${app.name}: ${app.comment}. Brings its own Java runtime.
@@ -789,13 +836,14 @@ Description: ${app.comment}
         }
         new File(top, 'debian-binary').text = '2.0\n'
         // owned by root, whoever builds it
-        def tar = ['tar', '--owner=0', '--group=0', '--numeric-owner', '--sort=name', '-czf']
-        run(tar + [new File(top, 'control.tar.gz').path, '-C', control.path, '.'])
-        run(tar + [new File(top, 'data.tar.gz').path, '-C', root.path, '.'])
+        def tar = ['tar', '--owner=0', '--group=0', '--numeric-owner', '--sort=name']
+        run(tar + ['-czf', new File(top, 'control.tar.gz').path, '-C', control.path, '.'])
+        // xz packs the plain runtime much smaller than gzip; every dpkg reads it
+        run(tar + ['-cJf', new File(top, 'data.tar.xz').path, '-C', root.path, '.'])
         exportDir.mkdirs()
         project.delete output
         // the order of the members is part of the format
-        run(['ar', 'rc', output.path, 'debian-binary', 'control.tar.gz', 'data.tar.gz'], top)
+        run(['ar', 'rc', output.path, 'debian-binary', 'control.tar.gz', 'data.tar.xz'], top)
     }
 }
 
@@ -815,7 +863,7 @@ platforms.each { platform, p ->
             def folder = "${app.fileName}-${appVersion}"
             def top = new File(dir, folder)
             project.delete dir
-            copyLibs(platform, new File(top, 'lib'))
+            copyLibs(platform, new File(top, 'lib'), true)
             def bin = new File(top, 'bin')
             bin.mkdirs()
             if (p.os == 'windows') {

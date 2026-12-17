@@ -44,9 +44,10 @@ jobs:
             mkdir stage
             ditto -x -k "$name.zip" stage
             ln -s /Applications stage/Applications
+            # ULMO (LZMA) packs the plain Java runtime of the app much smaller than UDZO; macOS reads it from 10.15 on.
             # hdiutil fails now and then on the hosted Macs with "Resource busy"; another try succeeds
             for try in 1 2 3; do
-              hdiutil create -volname "Fountainizer Editor $version" -srcfolder stage -fs HFS+ -format UDZO \
+              hdiutil create -volname "Fountainizer Editor $version" -srcfolder stage -fs HFS+ -format ULMO \
                 -ov "dmg/$name.dmg" && break
               sleep 10
             done
