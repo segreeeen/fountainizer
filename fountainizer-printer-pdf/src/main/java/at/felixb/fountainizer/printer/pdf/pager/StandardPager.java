@@ -145,6 +145,11 @@ public class StandardPager extends AbstractPager<Content> {
 		List<StylizedText> lines = p.getLines();
 
 		for (StylizedText rs : lines) {
+			// a paragraph longer than the rest of the page goes on at the top of the next one; the two columns of a
+			// dual dialogue stay on the page they begin on
+			if (rs != lines.getFirst() && !p.isDualDialogue() && super.yExceeded()) {
+				nextPage();
+			}
 			// a take has its number where the line of its character ends, beside the second column of a dual dialogue
 			if (rs == lines.getFirst() && p.getNumber() != null && p.getLinetype() != LineType.CHARACTER) {
 				printNumber(p);
