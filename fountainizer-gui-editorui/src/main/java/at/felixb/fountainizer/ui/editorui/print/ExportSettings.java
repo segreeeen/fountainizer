@@ -42,15 +42,9 @@ public record ExportSettings(boolean pdf, boolean html, ScriptOptions scriptOpti
         return new ExportSettings(true, false, ScriptOptions.DEFAULTS, true, Set.of());
     }
 
-    /** The settings of an export: its formats, the options of the script, and whether to open the files. */
+    /** The settings of an export without formats of plugins. */
     static ExportSettings of(boolean pdf, boolean html, ScriptOptions options, boolean openAfterwards) {
-        return of(pdf, html, Set.of(), options, openAfterwards);
-    }
-
-    /** {@link #of(boolean, boolean, ScriptOptions, boolean)} with formats of plugins, by their keys. */
-    static ExportSettings of(boolean pdf, boolean html, Set<String> formats, ScriptOptions options,
-                             boolean openAfterwards) {
-        return new ExportSettings(pdf, html, options, openAfterwards, formats);
+        return new ExportSettings(pdf, html, options, openAfterwards, Set.of());
     }
 
     /**
@@ -71,9 +65,18 @@ public record ExportSettings(boolean pdf, boolean html, ScriptOptions scriptOpti
                 openAfterwards, formats);
     }
 
-    /** What was chosen to print, for every format. */
+    /** What was chosen to print, for every format; without a script name. */
     PrintOptions toOptions() {
-        return scriptOptions.toOptions();
+        return toOptions(null);
+    }
+
+    /**
+     * What was chosen to print, for every format.
+     *
+     * @param scriptName the name in the header of the pages where the script has no title; null for none
+     */
+    PrintOptions toOptions(String scriptName) {
+        return scriptOptions.toOptions(scriptName);
     }
 
     /** The settings of the last export in {@code file}; the defaults for anything missing. */

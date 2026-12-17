@@ -35,8 +35,7 @@ final class PdfPreviewDocument implements AutoCloseable {
      * @param scriptName the name in the header of the pages where the script has no title; null for none
      */
     static PdfPreviewDocument of(String text, String scriptName) throws IOException {
-        // as the HTML preview: without marked characters
-        PrintOptions options = ScriptOptions.of(text).withoutMarks().toOptions().withScriptName(scriptName);
+        PrintOptions options = PreviewDocument.previewOptions(ScriptOptions.of(text), scriptName);
         ParserResult parsed = Parsers.create().parse(text);
         byte[] pdf = Printers.pdfBytes(options).printToBytes(parsed);
         return new PdfPreviewDocument(PDDocument.load(pdf));

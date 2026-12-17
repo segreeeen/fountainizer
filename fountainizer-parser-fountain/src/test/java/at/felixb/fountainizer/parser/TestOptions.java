@@ -24,6 +24,7 @@ public class TestOptions implements Options {
     @Override public boolean printCharacterPage() { return true; }
     @Override public Map<String, Rgb> highlightedCharacters() { return Map.of(); }
     @Override public String scriptName() { return null; }
+    @Override public boolean singleBlankLines() { return false; }
     @Override public PageLayout pageLayout() { return null; }
     @Override public Set<CharacterPageDetail> characterPageDetails() {
         return EnumSet.allOf(CharacterPageDetail.class);

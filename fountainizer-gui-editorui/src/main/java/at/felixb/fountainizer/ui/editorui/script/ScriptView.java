@@ -206,9 +206,12 @@ public final class ScriptView {
         return editor;
     }
 
-    /** {@code text} parsed now, with the options and extensions of the script; the latest parse stays as it is. */
-    ParserResult parse(String text) {
-        return processor.process(text).parsed();
+    /**
+     * {@code text} parsed with the extensions of the editor: the latest parse if it was made of this text, else
+     * parsed now, without highlighting it; the latest parse stays as it is.
+     */
+    ParserResult parsedOf(String text) {
+        return latestText.equals(text) ? latest.parsed() : Parsers.create().parse(text);
     }
 
     /** The current text, parsed. */

@@ -2,6 +2,7 @@ package at.felixb.fountainizer.ui.editorui.plugin;
 
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
+import at.felixb.fountainizer.ui.editorui.common.TextResources;
 
 import at.felixb.fountainizer.ui.editorui.theme.Palette;
 import at.felixb.fountainizer.ui.editorui.theme.PaletteRole;
@@ -173,7 +174,7 @@ final class HangWindow implements FxWatchdog.Listener {
     }
 
     private static JLabel paragraph(String text) {
-        String html = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        String html = TextResources.escapeHtml(text);
         return new JLabel("<html><div style=\"width:" + TEXT_WIDTH + "px\">" + html + "</div></html>");
     }
 

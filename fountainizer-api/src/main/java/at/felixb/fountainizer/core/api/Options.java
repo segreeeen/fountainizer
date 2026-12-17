@@ -47,6 +47,12 @@ public interface Options {
 	 */
 	String scriptName();
 
+	/**
+	 * Whether empty lines that follow one another are printed as one, for a print without the gaps a script collected
+	 * while it was written. Lines that are not printed, such as comments, keep the empty lines around them apart.
+	 */
+	boolean singleBlankLines();
+
 	/** Paper, margins and spacing of the printed pages. The printers need one. */
 	PageLayout pageLayout();
 

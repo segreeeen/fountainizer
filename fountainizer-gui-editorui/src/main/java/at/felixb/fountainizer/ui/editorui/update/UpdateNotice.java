@@ -15,7 +15,6 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
@@ -168,7 +167,8 @@ public final class UpdateNotice {
             alert.getDialogPane().setContent(upgradeHint(running, command.get()));
             alert.getButtonTypes().setAll(later, skip);
         } else {
-            alert.getDialogPane().setContent(wrapped(Messages.get(MessageKey.UPDATE_TEXT, running.version().text())));
+            alert.getDialogPane().setContent(DialogParts.wrapped(
+                    Messages.get(MessageKey.UPDATE_TEXT, running.version().text()), TEXT_WIDTH));
             alert.getButtonTypes().setAll(download, later, skip);
         }
         Theme.openAtContentSize(alert);
@@ -180,21 +180,10 @@ public final class UpdateNotice {
         }
     }
 
-    /**
-     * {@code text} wrapped at a fixed width and as high as its lines: the text of an alert is cut off once it needs
-     * more lines than the alert reckoned with.
-     */
-    private static Label wrapped(String text) {
-        Label label = new Label(text);
-        label.setWrapText(true);
-        label.setPrefWidth(TEXT_WIDTH);
-        label.setMinHeight(Region.USE_PREF_SIZE);
-        return label;
-    }
-
     /** What to do for a newer version that the package manager installs, with the command to copy. */
     private static Node upgradeHint(Installation running, String command) {
-        Label text = wrapped(Messages.get(MessageKey.UPDATE_TEXT_PACKAGE, running.version().text()));
+        Label text = DialogParts.wrapped(Messages.get(MessageKey.UPDATE_TEXT_PACKAGE, running.version().text()),
+                TEXT_WIDTH);
         TextField copy = new TextField(command);
         copy.setEditable(false);
         copy.setPrefColumnCount(command.length());

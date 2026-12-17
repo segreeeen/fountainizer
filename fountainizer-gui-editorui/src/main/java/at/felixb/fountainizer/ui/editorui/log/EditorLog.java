@@ -1,11 +1,13 @@
 package at.felixb.fountainizer.ui.editorui.log;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
@@ -135,14 +137,21 @@ public final class EditorLog {
         private final Path file;
         private final long maxBytes;
         private final int files;
+        /** The file, open for appending; null after it could not be written, opened again for the next record. */
+        private OutputStream out;
+        /** How many bytes the file has: counted while writing, so the file need not be asked each time. */
+        private long size;
 
         RotatingFileHandler(Path file, long maxBytes, int files) throws IOException {
             this.file = file;
             this.maxBytes = maxBytes;
             this.files = files;
-            if (!Files.exists(file)) {
-                Files.createFile(file);
-            }
+            open();
+        }
+
+        private void open() throws IOException {
+            out = Files.newOutputStream(file, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            size = Files.size(file);
         }
 
         @Override
@@ -152,18 +161,27 @@ public final class EditorLog {
             }
             byte[] bytes = getFormatter().format(record).getBytes(StandardCharsets.UTF_8);
             try {
-                if (Files.exists(file) && Files.size(file) + bytes.length > maxBytes) {
+                if (out == null) {
+                    open();
+                }
+                if (size + bytes.length > maxBytes) {
                     rotate();
                 }
-                Files.write(file, bytes, java.nio.file.StandardOpenOption.CREATE,
-                        java.nio.file.StandardOpenOption.APPEND);
+                out.write(bytes);
+                out.flush(); // the log must be complete when the editor ends without closing it
+                size += bytes.length;
             } catch (IOException e) {
+                closeFile();
                 reportError("The log file could not be written", e, java.util.logging.ErrorManager.WRITE_FAILURE);
             }
         }
 
-        /** fountainizer.log becomes fountainizer.1.log, that one fountainizer.2.log …; the oldest goes. */
+        /**
+         * fountainizer.log becomes fountainizer.1.log, that one fountainizer.2.log …; the oldest goes. A new, empty
+         * fountainizer.log is opened.
+         */
         private void rotate() throws IOException {
+            closeFile(); // some systems do not move a file that is open
             Files.deleteIfExists(numbered(files - 1));
             for (int i = files - 2; i >= 1; i--) {
                 if (Files.exists(numbered(i))) {
@@ -171,6 +189,20 @@ public final class EditorLog {
                 }
             }
             Files.move(file, numbered(1));
+            open();
+        }
+
+        /** Closes the file; the next record opens it again. */
+        private void closeFile() {
+            if (out == null) {
+                return;
+            }
+            try {
+                out.close();
+            } catch (IOException e) {
+                reportError("The log file could not be closed", e, java.util.logging.ErrorManager.CLOSE_FAILURE);
+            }
+            out = null;
         }
 
         Path numbered(int number) {
@@ -180,11 +212,19 @@ public final class EditorLog {
         }
 
         @Override
-        public void flush() {
+        public synchronized void flush() {
+            try {
+                if (out != null) {
+                    out.flush();
+                }
+            } catch (IOException e) {
+                reportError("The log file could not be written", e, java.util.logging.ErrorManager.FLUSH_FAILURE);
+            }
         }
 
         @Override
-        public void close() {
+        public synchronized void close() {
+            closeFile();
         }
     }
 }

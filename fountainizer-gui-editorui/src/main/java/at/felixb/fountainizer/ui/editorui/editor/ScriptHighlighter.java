@@ -7,7 +7,6 @@ import at.felixb.fountainizer.core.api.types.LineType;
 import at.felixb.fountainizer.ui.editorui.editor.StyledSpan;
 import at.felixb.fountainizer.ui.editorui.text.EmphasisScanner;
 import at.felixb.fountainizer.ui.editorui.text.MarkupScanner;
-import at.felixb.fountainizer.ui.editorui.text.SceneNumbering;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -62,6 +61,7 @@ public final class ScriptHighlighter {
      */
     public List<StyledSpan> highlight(String text, Content parsed, List<InlineMarkup> markups) {
         Map<Integer, String> lineClasses = lineClasses(parsed);
+        Map<Integer, String> sceneNumbers = sceneNumbers(parsed);
         boolean[] inComment = commentCharacters(text);
 
         List<StyledSpan> spans = new ArrayList<>();
@@ -69,7 +69,8 @@ public final class ScriptHighlighter {
         int lineStart = 0;
         for (int lineNr = 0; lineNr < lines.length; lineNr++) { // positions in the text
             String line = lines[lineNr];
-            addLineSpans(spans, line, lineClasses.get(lineNr), inComment, lineStart, markups);
+            addLineSpans(spans, line, lineClasses.get(lineNr), sceneNumberStart(line, sceneNumbers.get(lineNr)),
+                    inComment, lineStart, markups);
 
             boolean lineBreakFollows = lineNr < lines.length - 1;
             if (lineBreakFollows) {
@@ -95,6 +96,17 @@ public final class ScriptHighlighter {
         return classes;
     }
 
+    /** The numbers written at the end of scene headings, as the parser read them, by the place of their line. */
+    private static Map<Integer, String> sceneNumbers(Content parsed) {
+        Map<Integer, String> numbers = new HashMap<>();
+        for (Line line : parsed) {
+            if (line.getLineType() == LineType.HEADING) {
+                line.getSceneNumber().ifPresent(number -> numbers.put(line.getLineNr(), number));
+            }
+        }
+        return numbers;
+    }
+
     /** CSS style class of a line type: {@code HEADING} gives {@code "line-heading"}. */
     static String styleClassOf(LineType type) {
         return "line-" + type.name().toLowerCase(Locale.ROOT).replace('_', '-');
@@ -108,15 +120,14 @@ public final class ScriptHighlighter {
     }
 
     /** Splits one line into spans wherever its styles change. */
-    private static void addLineSpans(List<StyledSpan> spans, String line, String lineClass, boolean[] inComment,
-                                     int lineStart, List<InlineMarkup> markups) {
+    private static void addLineSpans(List<StyledSpan> spans, String line, String lineClass, int sceneNumberAt,
+                                     boolean[] inComment, int lineStart, List<InlineMarkup> markups) {
         if (line.isEmpty()) {
             return;
         }
         List<String> lineStyles = lineClass == null ? List.of() : List.of(lineClass);
         List<EmphasisScanner.Emphasis> emphases = EmphasisScanner.scan(line);
         List<MarkupScanner.Markup> inMarkup = MarkupScanner.scan(line, markups);
-        int sceneNumberAt = sceneNumberStart(line, lineClass);
         int markEnd = markEnd(line, lineClass);
 
         // most lines have neither emphasis, markup nor comments: one span for the whole line
@@ -153,14 +164,11 @@ public final class ScriptHighlighter {
     }
 
     /**
-     * Where the number at the end of a scene heading begins ({@code #12A#}, the first #), as the parser finds it;
-     * -1 if {@code line} is no heading or has no number.
+     * Where the scene number {@code number} begins at the end of the heading {@code line} ({@code #12A#}, the first
+     * #); -1 if the heading has no number written, {@code number} null.
      */
-    static int sceneNumberStart(String line, String lineClass) {
-        if (!"line-heading".equals(lineClass)) {
-            return -1;
-        }
-        return SceneNumbering.numberStart(line);
+    static int sceneNumberStart(String line, String number) {
+        return number == null ? -1 : line.lastIndexOf("#" + number + "#");
     }
 
     /**

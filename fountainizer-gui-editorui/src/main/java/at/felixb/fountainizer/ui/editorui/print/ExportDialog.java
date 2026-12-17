@@ -69,7 +69,7 @@ public final class ExportDialog {
     private ExportDialog(Stage owner, String scriptName, Path initialBase, ExportSettings last,
                          List<String> characters) {
         base.set(initialBase);
-        exportOptions = new ExportOptionsChoice(last.scriptOptions(), () -> characters); // those of the script
+        exportOptions = new ExportOptionsChoice(last.scriptOptions(), characters); // those of the script
         pdf.setSelected(last.pdf());
         html.setSelected(last.html());
         formatsNotThere.addAll(last.formats());
@@ -195,7 +195,7 @@ public final class ExportDialog {
     private ExportSettings settings() {
         Set<String> formats = new TreeSet<>(formatsNotThere);
         chosenPluginFormats().forEach(format -> formats.add(format.key()));
-        return ExportSettings.of(pdf.isSelected(), html.isSelected(), formats, exportOptions.options(),
-                openAfterwards.isSelected());
+        return new ExportSettings(pdf.isSelected(), html.isSelected(), exportOptions.options(),
+                openAfterwards.isSelected(), formats);
     }
 }

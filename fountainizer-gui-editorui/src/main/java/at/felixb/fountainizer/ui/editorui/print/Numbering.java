@@ -17,16 +17,14 @@ import java.util.Set;
  * What is numbered in print.
  *
  * @param pages    the pages
- * @param takes    the takes, beside the names over the dialogues
- * @param numbered the other kinds of lines: of {@link #COUNTED}
+ * @param numbered the kinds of lines: of {@link #COUNTED}
  */
-record Numbering(boolean pages, boolean takes, Set<LineType> numbered) {
+record Numbering(boolean pages, Set<LineType> numbered) {
 
-    /** The kinds of lines that can be numbered besides takes and pages. */
-    static final Set<LineType> COUNTED = Set.of(LineType.HEADING, LineType.ACTION, LineType.TRANSITION,
-            LineType.CENTERED, LineType.LYRICS);
-    /** The kinds of lines, in the order they are offered; {@link LineType#CHARACTER} for the takes. */
+    /** The kinds of lines that can be numbered, in the order they are offered; {@link LineType#CHARACTER} for the takes. */
     static final Map<LineType, MessageKey> KINDS = kinds();
+    /** The kinds of lines that can be numbered. */
+    static final Set<LineType> COUNTED = KINDS.keySet();
     /** How the names of characters can be set, with their labels, in this order. */
     static final Map<TextEmphasis, MessageKey> NAME_STYLES = new EnumMap<>(Map.of(
             TextEmphasis.BOLD, MessageKey.EXPORT_NAMES_BOLD,
@@ -48,11 +46,6 @@ record Numbering(boolean pages, boolean takes, Set<LineType> numbered) {
         return Collections.unmodifiableMap(kinds);
     }
 
-    /** Whether lines of {@code type} are numbered: for {@link LineType#CHARACTER}, the takes. */
-    boolean contains(LineType type) {
-        return type == LineType.CHARACTER ? takes : numbered.contains(type);
-    }
-
     /** What is numbered in a few words, as "Seiten, Takes"; "keine" for nothing. */
     String summary() {
         List<String> names = new ArrayList<>();
@@ -60,7 +53,7 @@ record Numbering(boolean pages, boolean takes, Set<LineType> numbered) {
             names.add(Messages.get(MessageKey.NUMBERING_PAGES));
         }
         KINDS.forEach((type, key) -> {
-            if (contains(type)) {
+            if (numbered.contains(type)) {
                 names.add(Messages.get(key));
             }
         });

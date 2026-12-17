@@ -22,6 +22,20 @@ class LineEditsTest {
         return apply(text, LineEdits.enter(text, at, at, types, false));
     }
 
+    /**
+     * Enter right after a scene heading was typed: the parse at hand still knows the line as its first letter, which
+     * it took for action. The heading starts a new paragraph all the same, where the list of characters opens.
+     */
+    @Test
+    void aHeadingStartsANewParagraphBeforeItIsParsed() {
+        String text = "Er geht.\n\nINT. KÜCHE - NACHT";
+        Map<Integer, LineType> stale = Map.of(0, LineType.ACTION, 1, LineType.EMPTY, 2, LineType.ACTION);
+        assertEquals(text + "\n\n", enter(text, text.length(), stale));
+        String inAction = "Er geht.\nINT. ist ein Wort";
+        assertEquals(inAction + "\n", enter(inAction, inAction.length(), Map.of(0, LineType.ACTION, 1,
+                LineType.ACTION)), "in a paragraph of action it is no heading");
+    }
+
     @Test
     void enterMakesAnEmptyLineBetweenElements() {
         assertEquals("INT. HOUSE\n\n", enter("INT. HOUSE", 10, Map.of()));

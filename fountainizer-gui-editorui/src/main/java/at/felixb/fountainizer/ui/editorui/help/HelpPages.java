@@ -1,13 +1,10 @@
 package at.felixb.fountainizer.ui.editorui.help;
 
+import at.felixb.fountainizer.ui.editorui.common.TextResources;
 import at.felixb.fountainizer.ui.editorui.settings.Command;
 import at.felixb.fountainizer.ui.editorui.settings.Shortcuts;
 import javafx.scene.input.KeyCombination;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -50,10 +47,10 @@ public final class HelpPages {
                     html.append("</table>\n");
                 }
                 section = command.section();
-                html.append("<h3>").append(escape(section.title())).append("</h3>\n<table class=\"keys\">\n");
+                html.append("<h3>").append(TextResources.escapeHtml(section.title())).append("</h3>\n<table class=\"keys\">\n");
             }
-            html.append("<tr><td>").append(escape(command.label())).append("</td><td><kbd>")
-                    .append(escape(shortcut.get().getDisplayText())).append("</kbd></td></tr>\n");
+            html.append("<tr><td>").append(TextResources.escapeHtml(command.label())).append("</td><td><kbd>")
+                    .append(TextResources.escapeHtml(shortcut.get().getDisplayText())).append("</kbd></td></tr>\n");
         }
         if (section != null) {
             html.append("</table>\n");
@@ -66,17 +63,6 @@ public final class HelpPages {
     }
 
     private static String read(String name) {
-        try (InputStream in = HelpPages.class.getResourceAsStream(name)) {
-            if (in == null) {
-                throw new IllegalStateException("Missing in the editor: " + name);
-            }
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static String escape(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return TextResources.read(HelpPages.class, name);
     }
 }

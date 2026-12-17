@@ -16,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ScriptOptionsPrintTest {
 
     private static final ScriptOptions CHOSEN = ScriptOptions.DEFAULTS.withPrint(
-            Set.of(LineType.HEADING, LineType.ACTION), Set.of(TextEmphasis.BOLD, TextEmphasis.UNDERLINE), true);
+            Set.of(LineType.HEADING, LineType.CHARACTER, LineType.ACTION),
+            Set.of(TextEmphasis.BOLD, TextEmphasis.UNDERLINE), true);
 
     @Test
     void theyAreWrittenInWordsAndReadBack() {
@@ -37,9 +38,10 @@ class ScriptOptionsPrintTest {
     }
 
     @Test
-    void theTextIsJoinedOnlyIfChosen() {
-        assertEquals("A.\n\nB.\n", CHOSEN.printedText("A.\n\n\n\nB.\n"));
-        assertEquals("A.\n\n\n\nB.\n", ScriptOptions.DEFAULTS.printedText("A.\n\n\n\nB.\n"));
+    void emptyLinesAreJoinedOnlyIfChosenAndNotInThePreview() {
+        assertTrue(CHOSEN.toOptions().singleBlankLines());
+        assertFalse(ScriptOptions.DEFAULTS.toOptions().singleBlankLines());
+        assertFalse(CHOSEN.forPreview().toOptions().singleBlankLines());
     }
 
     @Test

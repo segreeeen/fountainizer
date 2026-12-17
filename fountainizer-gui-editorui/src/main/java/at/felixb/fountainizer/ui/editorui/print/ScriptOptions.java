@@ -7,7 +7,6 @@ import at.felixb.fountainizer.core.api.types.Rgb;
 import at.felixb.fountainizer.core.api.types.TextEmphasis;
 import at.felixb.fountainizer.ui.editorui.common.Colour;
 import at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock;
-import at.felixb.fountainizer.ui.editorui.text.BlankLines;
 import at.felixb.fountainizer.ui.editorui.text.TitlePage;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
 
@@ -19,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -37,18 +37,18 @@ import java.util.stream.Stream;
  * @param titlePage     print the title page
  * @param characterPage print the character index
  * @param sort          order of the character index
- * @param takeNumbers   print take numbers next to character lines
  * @param pageNumbers   print page numbers
  * @param marks         the characters marked in print, each with its colour, in the order they were chosen
  * @param characterDetails what the character page prints of each character besides name and takes
  * @param plugins       the ids of the plugins whose parser extensions the script uses, sorted; not for printing
- * @param numbered      the kinds of lines numbered besides takes and pages: of {@link Numbering#COUNTED}
+ * @param numbered      the kinds of lines numbered besides the pages: of {@link Numbering#COUNTED};
+ *                      {@link LineType#CHARACTER} for the take numbers next to the names over dialogues
  * @param characterStyle how the name over a dialogue is set apart
- * @param singleBlankLines print empty lines one after another as one ({@link BlankLines})
+ * @param singleBlankLines print empty lines one after another as one
  * @param scriptPerCharacter export one script for each marked character, with only that one marked, instead of one
  *                           script with all of them
  */
-public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterOrder sort, boolean takeNumbers,
+public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterOrder sort,
                      boolean pageNumbers, Map<String, Rgb> marks, Set<CharacterPageDetail> characterDetails,
                      Set<String> plugins, Set<LineType> numbered, Set<TextEmphasis> characterStyle,
                      boolean singleBlankLines, boolean scriptPerCharacter) {
@@ -100,13 +100,18 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterO
     public ScriptOptions(boolean titlePage, boolean characterPage, CharacterOrder sort, boolean takeNumbers,
                          boolean pageNumbers, String highlight, Set<CharacterPageDetail> characterDetails,
                          Set<String> plugins) {
-        this(titlePage, characterPage, sort, takeNumbers, pageNumbers, marked(highlight), characterDetails, plugins,
-                Set.of(), Set.of(), false, false);
+        this(titlePage, characterPage, sort, pageNumbers, marked(highlight), characterDetails, plugins,
+                takeNumbers ? Set.of(LineType.CHARACTER) : Set.of(), Set.of(), false, false);
     }
 
     /** {@code name} marked in the first colour; none if it is empty. */
     private static Map<String, Rgb> marked(String name) {
         return name == null || name.isBlank() ? Map.of() : Map.of(name.strip(), MarkColours.PALETTE.getFirst());
+    }
+
+    /** Whether take numbers are printed next to the names over dialogues. */
+    public boolean takeNumbers() {
+        return numbered.contains(LineType.CHARACTER);
     }
 
     private static Map<LineType, String> numberedWords() {
@@ -146,36 +151,38 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterO
 
     /** These options with those details on the character page. */
     ScriptOptions withCharacterDetails(Set<CharacterPageDetail> details) {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, marks, details,
+        return new ScriptOptions(titlePage, characterPage, sort, pageNumbers, marks, details,
                 plugins, numbered, characterStyle, singleBlankLines, scriptPerCharacter);
     }
 
     /** These options marking {@code newMarks}, in one script or one script for each of them. */
     public ScriptOptions withMarks(Map<String, Rgb> newMarks, boolean perCharacter) {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, newMarks, characterDetails,
+        return new ScriptOptions(titlePage, characterPage, sort, pageNumbers, newMarks, characterDetails,
                 plugins, numbered, characterStyle, singleBlankLines, perCharacter);
     }
 
-    /** These options without marked characters, in one script: what the preview shows. */
-    public ScriptOptions withoutMarks() {
-        return withMarks(Map.of(), false);
+    /**
+     * What the preview shows of these options: no marked characters, as which ones a file marks is decided only by
+     * the export, one script or one for each character; and the empty lines as they are written, as in the editor.
+     */
+    public ScriptOptions forPreview() {
+        return new ScriptOptions(titlePage, characterPage, sort, pageNumbers, Map.of(), characterDetails,
+                plugins, numbered, characterStyle, false, false);
     }
 
     /** These options naming {@code newPlugins} as the plugins the script uses. */
     public ScriptOptions withPlugins(Set<String> newPlugins) {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, marks,
+        return new ScriptOptions(titlePage, characterPage, sort, pageNumbers, marks,
                 characterDetails, newPlugins, numbered, characterStyle, singleBlankLines, scriptPerCharacter);
     }
 
-    /** These options with what is numbered, how names are set apart and whether empty lines are joined. */
+    /**
+     * These options with what is numbered besides the pages ({@link LineType#CHARACTER} for the takes), how names are
+     * set apart and whether empty lines are joined.
+     */
     public ScriptOptions withPrint(Set<LineType> newNumbered, Set<TextEmphasis> newStyle, boolean joinBlankLines) {
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, marks,
+        return new ScriptOptions(titlePage, characterPage, sort, pageNumbers, marks,
                 characterDetails, plugins, newNumbered, newStyle, joinBlankLines, scriptPerCharacter);
-    }
-
-    /** The text to parse for the print: with its empty lines joined, if chosen. */
-    public String printedText(String text) {
-        return singleBlankLines ? BlankLines.joined(text) : text;
     }
 
     /**
@@ -230,13 +237,12 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterO
         boolean titlePage = true;
         boolean characterPage = true;
         CharacterOrder sort = CharacterOrder.BY_NAME;
-        boolean takeNumbers = true;
         boolean pageNumbers = true;
         Map<String, Rgb> marks = new LinkedHashMap<>();
         boolean scriptPerCharacter = false;
         Set<CharacterPageDetail> details = EnumSet.allOf(CharacterPageDetail.class);
         Set<String> plugins = new TreeSet<>();
-        Set<LineType> numbered = new HashSet<>();
+        Set<LineType> numbered = new HashSet<>(Set.of(LineType.CHARACTER));
         Set<TextEmphasis> style = new HashSet<>();
         boolean singleBlankLines = false;
         for (String part : value.split(",")) { // a loop: each part sets one of several options
@@ -246,25 +252,15 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterO
                 case NO_TITLE_PAGE -> titlePage = false;
                 case NO_CHARACTER_PAGE -> characterPage = false;
                 case BY_TAKES -> sort = CharacterOrder.BY_TAKES;
-                case NO_TAKE_NUMBERS -> takeNumbers = false;
+                case NO_TAKE_NUMBERS -> numbered.remove(LineType.CHARACTER);
                 case NO_PAGE_NUMBERS -> pageNumbers = false;
                 case SINGLE_BLANK_LINES -> singleBlankLines = true;
                 case SCRIPT_PER_CHARACTER -> scriptPerCharacter = true;
                 default -> {
                     if (lower.startsWith(NUMBERED)) {
-                        Set<String> words = Set.of(lower.substring(NUMBERED.length()).split(" "));
-                        NUMBERED_WORDS.forEach((type, name) -> {
-                            if (words.contains(name)) {
-                                numbered.add(type);
-                            }
-                        });
+                        numbered.addAll(readWords(lower.substring(NUMBERED.length()), NUMBERED_WORDS));
                     } else if (lower.startsWith(NAMES)) {
-                        Set<String> words = Set.of(lower.substring(NAMES.length()).split(" "));
-                        STYLE_WORDS.forEach((emphasis, name) -> {
-                            if (words.contains(name)) {
-                                style.add(emphasis);
-                            }
-                        });
+                        style.addAll(readWords(lower.substring(NAMES.length()), STYLE_WORDS));
                     } else if (lower.startsWith(MARK)) {
                         mark(word.substring(MARK.length()).strip(), marks);
                     } else if (lower.startsWith(HIGHLIGHT)) {
@@ -281,8 +277,25 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterO
                 }
             }
         }
-        return new ScriptOptions(titlePage, characterPage, sort, takeNumbers, pageNumbers, marks, details,
+        return new ScriptOptions(titlePage, characterPage, sort, pageNumbers, marks, details,
                 plugins, numbered, style, singleBlankLines, scriptPerCharacter);
+    }
+
+    /** The things {@code words} names, apart by spaces, each by its word in {@code names}; unknown words are left out. */
+    private static <T> Set<T> readWords(String words, Map<T, String> names) {
+        Set<String> written = Set.of(words.split(" "));
+        return names.entrySet().stream().filter(entry -> written.contains(entry.getValue()))
+                .map(Map.Entry::getKey).collect(Collectors.toSet());
+    }
+
+    /**
+     * {@code prefix} and the words of the things in {@code chosen}, apart by spaces, in the order of {@code names};
+     * none if none of them is chosen.
+     */
+    private static <T> Optional<String> writeWords(String prefix, Set<T> chosen, Map<T, String> names) {
+        List<String> words = names.entrySet().stream().filter(entry -> chosen.contains(entry.getKey()))
+                .map(Map.Entry::getValue).toList();
+        return words.isEmpty() ? Optional.empty() : Optional.of(prefix + String.join(" ", words));
     }
 
     /**
@@ -318,22 +331,14 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterO
         if (sort == CharacterOrder.BY_TAKES) {
             parts.add(BY_TAKES);
         }
-        if (!takeNumbers) {
+        if (!takeNumbers()) {
             parts.add(NO_TAKE_NUMBERS);
         }
         if (!pageNumbers) {
             parts.add(NO_PAGE_NUMBERS);
         }
-        List<String> numberedWords = NUMBERED_WORDS.entrySet().stream()
-                .filter(entry -> numbered.contains(entry.getKey())).map(Map.Entry::getValue).toList();
-        if (!numberedWords.isEmpty()) {
-            parts.add(NUMBERED + String.join(" ", numberedWords));
-        }
-        List<String> styleWords = STYLE_WORDS.entrySet().stream()
-                .filter(entry -> characterStyle.contains(entry.getKey())).map(Map.Entry::getValue).toList();
-        if (!styleWords.isEmpty()) {
-            parts.add(NAMES + String.join(" ", styleWords));
-        }
+        writeWords(NUMBERED, numbered, NUMBERED_WORDS).ifPresent(parts::add);
+        writeWords(NAMES, characterStyle, STYLE_WORDS).ifPresent(parts::add);
         if (singleBlankLines) {
             parts.add(SINGLE_BLANK_LINES);
         }
@@ -350,14 +355,19 @@ public record ScriptOptions(boolean titlePage, boolean characterPage, CharacterO
         return String.join(", ", parts);
     }
 
-    /** These options for parser and printers, with the page layout of the settings. */
+    /** These options for the printers, with the page layout of the settings and without a script name. */
     public PrintOptions toOptions() {
-        Set<LineType> kinds = new HashSet<>(numbered);
-        if (takeNumbers) {
-            kinds.add(LineType.CHARACTER);
-        }
+        return toOptions(null);
+    }
+
+    /**
+     * These options for the printers, with the page layout of the settings.
+     *
+     * @param scriptName the name in the header of the pages where the script has no title; null for none
+     */
+    public PrintOptions toOptions(String scriptName) {
         // the page layout is not an option of the script: the same for all
-        return new PrintOptions(kinds, characterStyle, pageNumbers, titlePage, characterPage, marks, null,
-                Theme.pageLayout(), characterDetails);
+        return new PrintOptions(numbered, characterStyle, pageNumbers, titlePage, characterPage, marks, scriptName,
+                Theme.pageLayout(), characterDetails, singleBlankLines);
     }
 }

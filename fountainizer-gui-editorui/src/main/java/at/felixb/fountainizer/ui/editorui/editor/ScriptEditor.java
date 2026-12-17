@@ -209,6 +209,9 @@ public final class ScriptEditor {
             keepLinesPending = false;
             keepLinesBelowCursor();
         }
+        if (nameCompletion != null) {
+            nameCompletion.followCaret(); // also after the editor scrolled to keep lines free below the cursor
+        }
         if (scrollPending) {
             scrollPending = false;
             if (System.nanoTime() > ignoreScrollUntil) {
@@ -598,6 +601,21 @@ public final class ScriptEditor {
             character = Optional.empty();
         }
         return character.filter(bounds -> bounds.getHeight() > 0);
+    }
+
+    /**
+     * Where the cursor is on screen, also on an empty line: there at the start of its line, a line high. None while
+     * its line is not on screen.
+     */
+    private Optional<Bounds> caretOnScreen() {
+        int line = codeArea.getCurrentParagraph();
+        Optional<Bounds> paragraph = codeArea.getParagraphBoundsOnScreen(line);
+        if (paragraph.isEmpty()) {
+            return Optional.empty();
+        }
+        Bounds lineBounds = paragraph.get();
+        return cursorBounds(line, lineBounds).or(() -> Optional.of(
+                new BoundingBox(lineBounds.getMinX(), lineBounds.getMinY(), 1, lineHeight())));
     }
 
     /** From one line to the next, in px: a little more than the cursor is high. */
@@ -1376,7 +1394,7 @@ public final class ScriptEditor {
      */
     public void completeCharacterNames(Supplier<ParserResult> script, BooleanSupplier parsedNow) {
         parsedScript = script;
-        nameCompletion = new NameCompletion(codeArea, script, parsedNow);
+        nameCompletion = new NameCompletion(codeArea, script, parsedNow, this::caretOnScreen);
         codeArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> lineKeys(script, event)); // after it: see lineKeys
     }
 

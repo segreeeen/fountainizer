@@ -24,8 +24,8 @@ class ExportSettingsTest {
     @Test
     void readBackAsSaved() {
         Path file = directory.resolve("settings.properties");
-        ExportSettings settings = ExportSettings.of(false, true, java.util.Set.of("radio/scenes"),
-                ScriptOptions.DEFAULTS, false);
+        ExportSettings settings = new ExportSettings(false, true, ScriptOptions.DEFAULTS, false,
+                java.util.Set.of("radio/scenes"));
         settings.save(file);
         assertEquals(settings, ExportSettings.load(file));
     }
@@ -40,8 +40,8 @@ class ExportSettingsTest {
     @Test
     void theChosenFormatsOfPluginsAreRemembered() {
         Path file = directory.resolve("settings.properties");
-        ExportSettings settings = ExportSettings.of(true, false, java.util.Set.of("radio/scenes", "at.x/fdx"),
-                ScriptOptions.DEFAULTS, true);
+        ExportSettings settings = new ExportSettings(true, false, ScriptOptions.DEFAULTS, true,
+                java.util.Set.of("radio/scenes", "at.x/fdx"));
         settings.save(file);
         assertEquals(java.util.Set.of("at.x/fdx", "radio/scenes"), ExportSettings.load(file).formats());
     }

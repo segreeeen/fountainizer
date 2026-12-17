@@ -40,9 +40,7 @@ public final class HelpDialogs {
                 + (environment.installation().isEmpty() ? ""
                 : " · " + Messages.get(MessageKey.HELP_ABOUT_INSTALLATION, environment.installation())));
         Label java = DialogParts.note(new Label("Java " + environment.java()));
-        Label license = new Label(Messages.get(MessageKey.HELP_ABOUT_LICENSE));
-        license.setWrapText(true);
-        license.setPrefWidth(WIDTH);
+        Label license = DialogParts.wrapped(Messages.get(MessageKey.HELP_ABOUT_LICENSE), WIDTH);
         VBox content = new VBox(DialogParts.GAP, name, version, java, license,
                 link(WEBSITE, browse), link(SOURCE, browse));
         Alert alert = alert(owner, Messages.get(MessageKey.HELP_ABOUT), content);
@@ -55,9 +53,7 @@ public final class HelpDialogs {
      * log, the last lines of the log to the clipboard.
      */
     public static void reportProblem(Window owner, Environment environment, boolean german, Consumer<URI> browse) {
-        Label explanation = new Label(Messages.get(MessageKey.HELP_REPORT_TEXT));
-        explanation.setWrapText(true);
-        explanation.setPrefWidth(WIDTH);
+        Label explanation = DialogParts.wrapped(Messages.get(MessageKey.HELP_REPORT_TEXT), WIDTH);
         Button github = new Button(Messages.get(MessageKey.HELP_REPORT_GITHUB));
         github.setDefaultButton(true);
         github.setOnAction(event -> browse.accept(ProblemReport.issue(environment, german)));
@@ -74,9 +70,8 @@ public final class HelpDialogs {
         });
         HBox buttons = new HBox(DialogParts.GAP, github, folder, copy);
         buttons.setAlignment(Pos.CENTER_LEFT);
-        Label privacy = DialogParts.note(new Label(Messages.get(MessageKey.HELP_REPORT_PRIVACY)));
-        privacy.setWrapText(true);
-        privacy.setPrefWidth(WIDTH);
+        Label privacy = DialogParts.wrapped(DialogParts.note(new Label(Messages.get(MessageKey.HELP_REPORT_PRIVACY))),
+                WIDTH);
         Alert alert = alert(owner, Messages.get(MessageKey.HELP_REPORT),
                 new VBox(DialogParts.GAP, explanation, buttons, copied, privacy));
         alert.setHeaderText(Messages.get(MessageKey.HELP_REPORT_HEADER));
