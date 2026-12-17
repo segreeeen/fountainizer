@@ -1,5 +1,21 @@
 # Changes
 
+## 2.0.2 – 17 December 2026
+
+**Changed**
+
+- **New versions:** Fountainizer asks for a new version at every start, not only once a day, so a new version shows
+  at the first start after it is out.
+- **Linux package for Fedora:** the command in the notice of a new version is now
+  `sudo dnf upgrade --refresh fountainizer-editor`; without `--refresh`, dnf often did not find the new version yet.
+
+## 2.0.1 – 17 December 2026
+
+**Fixed**
+
+- **PDF:** a line of dialogue or a paragraph longer than the rest of the page goes on on the next page instead of
+  running off the bottom.
+
 ## 2.0.0 – 17 December 2026
 
 **New**
