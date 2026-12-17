@@ -4,3 +4,5 @@ baseurl=https://nx.felixb.at/repository/fountainizer-yum/
 enabled=1
 gpgcheck=1
 gpgkey=https://segreeeen.github.io/fountainizer/fountainizer.asc
+# look for new versions at least every 6 hours instead of every 48
+metadata_expire=6h
