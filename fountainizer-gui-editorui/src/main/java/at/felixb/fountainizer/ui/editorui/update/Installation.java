@@ -79,7 +79,8 @@ public record Installation(String kind, Version version, Instant built, String o
     /** The command that updates the editor, if the package manager installed it. */
     public Optional<String> upgradeCommand() {
         return Optional.ofNullable(switch (kind) {
-            case "rpm" -> "sudo dnf upgrade fountainizer-editor";
+            // without --refresh, dnf may keep its list of packages for two days and find nothing new
+            case "rpm" -> "sudo dnf upgrade --refresh fountainizer-editor";
             case "deb" -> "sudo apt update && sudo apt install --only-upgrade fountainizer-editor";
             default -> null;
         });
