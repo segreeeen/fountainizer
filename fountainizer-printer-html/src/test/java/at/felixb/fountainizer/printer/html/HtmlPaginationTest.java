@@ -8,7 +8,10 @@ import java.util.List;
 import static j2html.TagCreator.p;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The pages are set in Java: lines wrapped by words, dialogues kept together, page breaks. */
+/**
+ * The pages are set in Java: lines wrapped by words, dialogues kept together, blocks higher than a page split, page
+ * breaks.
+ */
 class HtmlPaginationTest {
 
     @Test
@@ -47,6 +50,59 @@ class HtmlPaginationTest {
         assertEquals(2, pages.size());
         assertEquals(2, pages.get(0).size());
         assertEquals(2, pages.get(1).size(), "the dialogue stays together");
+    }
+
+    /** A paragraph of {@code lines} lines that can be split; every part shows which lines it has. */
+    private static HtmlPages.Element paragraph(String name, int lines, HtmlPages.Role role) {
+        HtmlPages.Part part = (from, to) -> p(name + " " + from + "-" + to);
+        return new HtmlPages.Element(part.lines(0, lines), role, lines * HtmlPages.LINE_HEIGHT, 0, 0, part);
+    }
+
+    private static List<String> texts(List<j2html.tags.DomContent> page) {
+        return page.stream().map(j2html.tags.DomContent::render).map(html -> html.replaceAll("<[^>]+>", "")).toList();
+    }
+
+    @Test
+    void aDialogueHigherThanAPageStartsWhereItIsAndGoesOnOnTheNextPage() {
+        List<HtmlPages.Element> elements = new ArrayList<>();
+        elements.add(line("a", HtmlPages.Role.SINGLE));
+        elements.add(line("ALICE", HtmlPages.Role.DIALOGUE_START));
+        for (int i = 1; i <= 5; i++) {
+            elements.add(line("line " + i, HtmlPages.Role.IN_DIALOGUE));
+        }
+        elements.add(line("b", HtmlPages.Role.SINGLE));
+
+        List<List<j2html.tags.DomContent>> pages = HtmlPages.fill(elements, 3 * HtmlPages.LINE_HEIGHT);
+
+        assertEquals(List.of(List.of("a", "ALICE", "line 1"), List.of("line 2", "line 3", "line 4"),
+                List.of("line 5", "b")), pages.stream().map(HtmlPaginationTest::texts).toList());
+    }
+
+    @Test
+    void aParagraphHigherThanAPageIsSplitBetweenItsLines() {
+        List<HtmlPages.Element> elements = new ArrayList<>();
+        elements.add(line("a", HtmlPages.Role.SINGLE));
+        elements.add(line("ALICE", HtmlPages.Role.DIALOGUE_START));
+        elements.add(paragraph("speech", 9, HtmlPages.Role.IN_DIALOGUE));
+        elements.add(line("b", HtmlPages.Role.SINGLE));
+
+        List<List<j2html.tags.DomContent>> pages = HtmlPages.fill(elements, 4 * HtmlPages.LINE_HEIGHT);
+
+        assertEquals(List.of(List.of("a", "ALICE", "speech 0-2"), List.of("speech 2-6"),
+                List.of("speech 6-9", "b")), pages.stream().map(HtmlPaginationTest::texts).toList());
+    }
+
+    @Test
+    void aParagraphThatFitsOnAPageIsNotSplit() {
+        List<HtmlPages.Element> elements = List.of(
+                line("a", HtmlPages.Role.SINGLE),
+                line("b", HtmlPages.Role.SINGLE),
+                paragraph("action", 3, HtmlPages.Role.SINGLE));
+
+        List<List<j2html.tags.DomContent>> pages = HtmlPages.fill(elements, 4 * HtmlPages.LINE_HEIGHT);
+
+        assertEquals(List.of(List.of("a", "b"), List.of("action 0-3")),
+                pages.stream().map(HtmlPaginationTest::texts).toList());
     }
 
     @Test

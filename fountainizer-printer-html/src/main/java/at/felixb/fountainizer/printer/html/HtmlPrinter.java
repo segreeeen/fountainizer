@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static j2html.TagCreator.*;
@@ -227,23 +228,23 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         return switch (current.getLineType()) {
             case EMPTY -> new HtmlPages.Element(p().withClass("empty"), HtmlPages.Role.SINGLE,
                     HtmlPages.LINE_HEIGHT, 0, 0);
-            case CHARACTER -> textElement(current, character(current), LineType.CHARACTER,
+            case CHARACTER -> textElement(current, () -> character(current), LineType.CHARACTER,
                     HtmlPages.Role.DIALOGUE_START, column);
-            case DIALOGUE -> textElement(current, p(attrs(".dialogue")), LineType.DIALOGUE,
+            case DIALOGUE -> textElement(current, () -> p(attrs(".dialogue")), LineType.DIALOGUE,
                     HtmlPages.Role.IN_DIALOGUE, column);
-            case PARENTHETICAL -> textElement(current, p(attrs(".parenthetical")), LineType.PARENTHETICAL,
+            case PARENTHETICAL -> textElement(current, () -> p(attrs(".parenthetical")), LineType.PARENTHETICAL,
                     HtmlPages.Role.IN_DIALOGUE, column);
-            case ACTION -> textElement(current, p(attrs(".action")), LineType.ACTION, HtmlPages.Role.SINGLE, column);
-            case TRANSITION -> textElement(current, p(attrs(".transition")), LineType.TRANSITION,
+            case ACTION -> textElement(current, () -> p(attrs(".action")), LineType.ACTION, HtmlPages.Role.SINGLE, column);
+            case TRANSITION -> textElement(current, () -> p(attrs(".transition")), LineType.TRANSITION,
                     HtmlPages.Role.SINGLE, column);
-            case HEADING -> textElement(current, p(attrs(".heading")), LineType.HEADING, HtmlPages.Role.SINGLE,
+            case HEADING -> textElement(current, () -> p(attrs(".heading")), LineType.HEADING, HtmlPages.Role.SINGLE,
                     column);
-            case CENTERED -> textElement(current, p(attrs(".centered")), LineType.CENTERED,
+            case CENTERED -> textElement(current, () -> p(attrs(".centered")), LineType.CENTERED,
                     HtmlPages.Role.SINGLE, column);
             case LYRICS -> isInDialogueBlock(current)
-                    ? textElement(current, p().withClass(lyricsClasses(current)), LineType.DIALOGUE,
+                    ? textElement(current, () -> p().withClass(lyricsClasses(current)), LineType.DIALOGUE,
                             HtmlPages.Role.IN_DIALOGUE, column)
-                    : textElement(current, p().withClass(lyricsClasses(current)), LineType.LYRICS,
+                    : textElement(current, () -> p().withClass(lyricsClasses(current)), LineType.LYRICS,
                             HtmlPages.Role.SINGLE, column);
             case CUSTOM -> customElement(current);
             // empty: what follows starts a new page
@@ -343,7 +344,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      * A line of text: {@code tag} with the wrapped text of the line, in the column of {@code column} (its margins
      * from the page layout, as in HtmlPageLayout).
      */
-    private HtmlPages.Element textElement(Line line, PTag tag, LineType type, HtmlPages.Role role, Column column) {
+    private HtmlPages.Element textElement(Line line, Supplier<PTag> tag, LineType type, HtmlPages.Role role,
+                                          Column column) {
         PageLayout.Spacing spacing = options.pageLayout().spacing(type);
         if (column.scale() == 1) {
             return textElement(line, tag, spacing, role, column.width());
@@ -351,8 +353,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         // in a column of a dual dialogue: the margins of the type, scaled, written on the element itself
         PageLayout.Spacing scaled = new HtmlPageLayout.Scaled(spacing.left() * column.scale(),
                 spacing.right() * column.scale(), spacing.before(), spacing.after(), spacing.alignment());
-        tag.withStyle(HtmlPageLayout.declarations(scaled));
-        return textElement(line, tag, scaled, role, column.width());
+        return textElement(line, () -> tag.get().withStyle(HtmlPageLayout.declarations(scaled)), scaled, role,
+                column.width());
     }
 
     /** The number printed beside {@code line}: the parser's, if its kind is numbered; a scene's own number always. */
@@ -369,33 +371,19 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
     private HtmlPages.Element customElement(Line line) {
         PageLayout.Spacing spacing = options.pageLayout().spacing(line);
         String id = line.getCustomType().map(type -> type.id()).orElse("");
-        PTag tag = p().withClasses("custom", "custom-" + id).withStyle(HtmlPageLayout.declarations(spacing));
-        return textElement(line, tag, spacing, HtmlPages.Role.SINGLE, contentWidth());
+        return textElement(line,
+                () -> p().withClasses("custom", "custom-" + id).withStyle(HtmlPageLayout.declarations(spacing)),
+                spacing, HtmlPages.Role.SINGLE, contentWidth());
     }
 
     /**
-     * A line of text: {@code tag} with the wrapped text of the line, with the margins of {@code spacing}, in a column
-     * {@code available} px wide.
+     * A line of text: a paragraph made by {@code tag} with the wrapped text of the line, with the margins of
+     * {@code spacing}, in a column {@code available} px wide. It can be split between its wrapped lines; a part after
+     * the first has no number and no top margin.
      */
-    private HtmlPages.Element textElement(Line line, PTag tag, PageLayout.Spacing spacing, HtmlPages.Role role,
-                                          double available) {
+    private HtmlPages.Element textElement(Line line, Supplier<PTag> tag, PageLayout.Spacing spacing,
+                                          HtmlPages.Role role, double available) {
         int width = HtmlPages.charactersIn(available - px(spacing.left()) - px(spacing.right()));
-        // the number in the margins the page layout names for the type: on the left its gap away from the text column,
-        // on the right its mirror image, as far from the right edge of the paper as the left one from the left edge
-        numberOf(line).ifPresent(number -> {
-            PageLayout.NumberPlace place = options.pageLayout().numberPlace(line.getLineType());
-            if (place.side() != PageLayout.NumberSide.RIGHT) {
-                tag.with(span(number).withClass("line-number")
-                        .withStyle("right: calc(100% + " + Math.round(px(place.gap()) + px(spacing.left())) + "px)"));
-            }
-            if (place.side() != PageLayout.NumberSide.LEFT) {
-                PageLayout.Margins margins = options.pageLayout().margins();
-                long fromRight = Math.round(px(place.gap()) + px(spacing.right())
-                        + px(margins.right()) - px(margins.left()));
-                tag.with(span(number).withClass("line-number").withStyle("left: calc(100% "
-                        + (fromRight < 0 ? "- " + -fromRight : "+ " + fromRight) + "px)"));
-            }
-        });
         // headings and transitions are printed in capitals (CSS text-transform): wrapped as such
         boolean capitals = line.getLineType() == LineType.HEADING || line.getLineType() == LineType.TRANSITION;
         List<TextPart> parts = line.getLineType() == LineType.CHARACTER ? markedParts(line) : textParts(line);
@@ -412,8 +400,37 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 marginTop = 0; // p.lyrics.song-continues + p.lyrics
             }
         }
-        return new HtmlPages.Element(withLineNr(tag.with(text.parts()), line), role,
-                text.lines() * HtmlPages.LINE_HEIGHT, marginTop, marginBottom);
+        HtmlPages.Part part = (from, to) -> {
+            PTag paragraph = tag.get();
+            if (from == 0) {
+                withNumber(line, spacing, paragraph);
+            } else {
+                paragraph.attr(CONTINUED_ATTRIBUTE);
+            }
+            return withLineNr(paragraph.with(text.lines(from, to)), line);
+        };
+        return new HtmlPages.Element(part.lines(0, text.count()), role, text.count() * HtmlPages.LINE_HEIGHT,
+                marginTop, marginBottom, part);
+    }
+
+    /** Adds the number of {@code line} to {@code tag}, if it has one that is printed. */
+    private void withNumber(Line line, PageLayout.Spacing spacing, PTag tag) {
+        // the number in the margins the page layout names for the type: on the left its gap away from the text column,
+        // on the right its mirror image, as far from the right edge of the paper as the left one from the left edge
+        numberOf(line).ifPresent(number -> {
+            PageLayout.NumberPlace place = options.pageLayout().numberPlace(line.getLineType());
+            if (place.side() != PageLayout.NumberSide.RIGHT) {
+                tag.with(span(number).withClass("line-number")
+                        .withStyle("right: calc(100% + " + Math.round(px(place.gap()) + px(spacing.left())) + "px)"));
+            }
+            if (place.side() != PageLayout.NumberSide.LEFT) {
+                PageLayout.Margins margins = options.pageLayout().margins();
+                long fromRight = Math.round(px(place.gap()) + px(spacing.right())
+                        + px(margins.right()) - px(margins.left()));
+                tag.with(span(number).withClass("line-number").withStyle("left: calc(100% "
+                        + (fromRight < 0 ? "- " + -fromRight : "+ " + fromRight) + "px)"));
+            }
+        });
     }
 
     /** A piece of text and how it is emphasized. */
@@ -492,8 +509,25 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         return parts;
     }
 
-    /** Text wrapped into lines: its HTML, the lines separated by {@code <br>}, and how many lines. */
-    private record Wrapped(List<DomContent> parts, int lines) {
+    /** Text wrapped into lines: the HTML of every line. */
+    private record Wrapped(List<List<DomContent>> all) {
+
+        /** How many lines. */
+        int count() {
+            return all.size();
+        }
+
+        /** The HTML of the lines {@code from} (inclusive) to {@code to} (exclusive), separated by {@code <br>}. */
+        List<DomContent> lines(int from, int to) {
+            List<DomContent> html = new ArrayList<>();
+            for (int i = from; i < to; i++) {
+                if (i > from) {
+                    html.add(br());
+                }
+                html.addAll(all.get(i));
+            }
+            return html;
+        }
     }
 
     /**
@@ -505,7 +539,9 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 .map(part -> capitals ? part.text().toUpperCase(Locale.ROOT) : part.text())
                 .toList();
         List<Integer> breaks = HtmlPages.wrap(String.join("", texts), width);
+        List<List<DomContent>> lines = new ArrayList<>();
         List<DomContent> html = new ArrayList<>();
+        lines.add(html);
         int offset = 0;
         int next = 0;
         for (int i = 0; i < parts.size(); i++) {
@@ -516,7 +552,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 if (cut > from) {
                     html.add(parts.get(i).emphasized(text.substring(from, cut)));
                 }
-                html.add(br());
+                html = new ArrayList<>();
+                lines.add(html);
                 from = cut;
                 next++;
             }
@@ -525,7 +562,7 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
             }
             offset += text.length();
         }
-        return new Wrapped(html, breaks.size() + 1);
+        return new Wrapped(lines);
     }
 
     /**
@@ -566,6 +603,8 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
      * An editor can use it to find the element of a source line, e.g. to scroll a preview to the cursor.
      */
     static final String LINE_NR_ATTRIBUTE = "data-line";
+    /** Marks the part of a paragraph that goes on at the top of the next page (style.css: no top margin). */
+    static final String CONTINUED_ATTRIBUTE = "data-continued";
 
     /**
      * A character line without its text, as the PDF prints it: set apart as {@link Options#characterStyle()} says.

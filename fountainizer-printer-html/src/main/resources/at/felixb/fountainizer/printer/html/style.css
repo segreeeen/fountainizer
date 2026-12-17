@@ -44,6 +44,9 @@ body {
           min-height: 1.3em;
         }
 
+        /* the rest of a paragraph that goes on at the top of the next page: its margin stays on the page before */
+        .page > p[data-continued] { margin-top: 0 !important; }
+
         /* Fountain enum mapping; margins and alignment come from the page layout */
         p.heading { text-transform: uppercase; font-weight: bold; }
         /* the number of a paragraph in the left margin, a scene's in both; the printer writes how far out on it */
