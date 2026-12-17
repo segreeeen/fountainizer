@@ -12,7 +12,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -86,11 +85,9 @@ public record TitlePage(List<Entry> entries, int start, int end) {
      * of parser extensions (case and spaces do not count).
      */
     public static TitlePage of(String text, Collection<String> moreKeys) {
-        Set<String> starts = moreKeys.stream().map(TitlePage::normalize).collect(Collectors.toSet());
-        starts.addAll(KNOWN);
         int start = text.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK.length() : 0;
         String[] lines = text.substring(start).split("\n", -1);
-        if (lines.length == 0 || lines[0].isBlank() || keyOf(lines[0]).filter(starts::contains).isEmpty()) {
+        if (!startsTitlePage(lines[0], moreKeys)) {
             return new TitlePage(List.of(), start, start);
         }
         List<Entry> entries = new ArrayList<>();
@@ -119,6 +116,38 @@ public record TitlePage(List<Entry> entries, int start, int end) {
         }
         entries.add(entry(key, values, entryLines));
         return new TitlePage(entries, start, end - 1);
+    }
+
+    /**
+     * Whether line {@code line} of {@code lines} lies in the title page, read as the parser of the editor reads it:
+     * the first line starts an entry with a built-in key or a key of an active parser extension, and no line above
+     * {@code line} is empty. The line itself may be empty.
+     */
+    public static boolean contains(List<String> lines, int line) {
+        return contains(lines, line, ParserExtensions.shared().titlePageKeys());
+    }
+
+    /**
+     * Whether line {@code line} of {@code lines} lies in the title page, which may start with a built-in key or with
+     * one of {@code moreKeys}, the keys of parser extensions; see {@link #contains(List, int)}.
+     */
+    static boolean contains(List<String> lines, int line, Collection<String> moreKeys) {
+        if (line >= lines.size() || !startsTitlePage(lines.getFirst(), moreKeys)) {
+            return false;
+        }
+        for (int i = 0; i < line; i++) { // positions in the lines
+            if (lines.get(i).isBlank()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether {@code firstLine}, the first line of a text, starts a title page: an entry with a key it may start with. */
+    private static boolean startsTitlePage(String firstLine, Collection<String> moreKeys) {
+        Optional<String> key = keyOf(firstLine.replace(BYTE_ORDER_MARK, ""));
+        return key.isPresent() && (KNOWN.contains(key.get())
+                || moreKeys.stream().map(TitlePage::normalize).anyMatch(key.get()::equals));
     }
 
     private static Entry entry(String key, List<String> values, List<String> lines) {

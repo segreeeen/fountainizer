@@ -20,7 +20,6 @@ import java.util.regex.Pattern;
 public final class LineEdits {
 
     /** A title page entry: "Title:", "Draft date:" … at the start of the text. */
-    private static final Pattern TITLE_PAGE_KEY = Pattern.compile("^\\s*[A-Za-z][A-Za-z ]*:.*");
     /** Starts of scene headings, which are in capitals too but are not characters. */
     private static final Pattern HEADING = Pattern.compile("(?i)^(\\.(?!\\.)|(INT|EXT|EST|INT\\.?/EXT|I/E)[ .]).*");
 
@@ -43,26 +42,17 @@ public final class LineEdits {
 
     private static boolean oneBreakAfter(List<String> lines, int line, Map<Integer, LineType> types) {
         String content = lines.get(line);
-        if (content.isBlank() || inTitlePage(lines, line)) {
+        if (content.isBlank() || TitlePage.contains(lines, line)) {
             return true;
+        }
+        if (looksLikeHeading(lines, line)) {
+            // by its text, as a parse that is not done yet may know the line only as its first letters: as action
+            return false;
         }
         LineType type = types.get(line);
         // action goes on in the next line as often as a new element begins: one break, the next Enter makes it two
         return type == LineType.CHARACTER || type == LineType.PARENTHETICAL || type == LineType.ACTION
                 || looksLikeCharacter(lines, line) || looksLikeParenthetical(lines, line);
-    }
-
-    /** On the title page: the first lines, up to the first empty one, if the first is an entry ("Title: …"). */
-    private static boolean inTitlePage(List<String> lines, int line) {
-        if (!TITLE_PAGE_KEY.matcher(lines.getFirst().replace("﻿", "")).matches()) {
-            return false;
-        }
-        for (int i = 0; i <= line; i++) { // positions in the lines
-            if (lines.get(i).isBlank()) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /**
@@ -91,6 +81,11 @@ public final class LineEdits {
                 && name.equals(name.toUpperCase(Locale.ROOT))
                 && !HEADING.matcher(content).matches()
                 && !content.endsWith("TO:") && !content.startsWith(">") && !content.startsWith("!");
+    }
+
+    /** A scene heading: "INT. …", "EXT. …" or ".KÜCHE" after an empty line or at the start of the text. */
+    private static boolean looksLikeHeading(List<String> lines, int line) {
+        return (line == 0 || lines.get(line - 1).isBlank()) && HEADING.matcher(lines.get(line).strip()).matches();
     }
 
     /** "(leise)" right under a character or a line of dialogue. */

@@ -11,11 +11,9 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
  * The export settings of a script in a dialog that holds them: a button that opens the dialog of the export settings
@@ -27,18 +25,16 @@ final class ExportOptionsChoice {
     private static final double SUMMARY_WIDTH = 320;
 
     private final Button button = new Button(Messages.get(MessageKey.EXPORT_OPTIONS));
-    private final Label summary = DialogParts.note(new Label());
+    private final Label summary = DialogParts.wrapped(DialogParts.note(new Label()), SUMMARY_WIDTH);
     private final ObjectProperty<ScriptOptions> options = new SimpleObjectProperty<>();
 
     /**
-     * Starts with {@code options}; {@code characters} gives the characters of the script, for those to mark.
+     * Starts with {@code options}; {@code characters} are the characters of the script, for those to mark.
      */
-    ExportOptionsChoice(ScriptOptions options, Supplier<List<String>> characters) {
-        summary.setPrefWidth(SUMMARY_WIDTH);
-        summary.setMinHeight(Region.USE_PREF_SIZE);
+    ExportOptionsChoice(ScriptOptions options, List<String> characters) {
         show(options);
         button.setOnAction(event -> ExportOptionsDialog.ask(button.getScene().getWindow(), this.options.get(),
-                characters.get()).ifPresent(this::show));
+                characters).ifPresent(this::show));
     }
 
     private void show(ScriptOptions chosen) {
@@ -72,7 +68,7 @@ final class ExportOptionsChoice {
             parts.add(Messages.get(MessageKey.EXPORT_CHARACTER_PAGE));
         }
         parts.add(Messages.get(MessageKey.EXPORT_SUMMARY_NUMBERS, new Numbering(
-                options.pageNumbers(), options.takeNumbers(), options.numbered()).summary()));
+                options.pageNumbers(), options.numbered()).summary()));
         List<String> style = Numbering.NAME_STYLES.entrySet().stream()
                 .filter(entry -> options.characterStyle().contains(entry.getKey()))
                 .map(entry -> Messages.get(entry.getValue())).toList();

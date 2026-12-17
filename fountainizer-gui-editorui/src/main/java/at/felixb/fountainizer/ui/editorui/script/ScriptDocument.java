@@ -452,7 +452,7 @@ public final class ScriptDocument {
      */
     public void fixSceneNumbers() {
         String text = editorText();
-        ScriptOutline outline = ScriptOutline.of(view.parse(text));
+        ScriptOutline outline = ScriptOutline.of(view.parsedOf(text));
         view.editor().edit(SceneNumbering.fixed(text, outline.scenes()), new UndoHook(() -> { }, () -> { }));
     }
 

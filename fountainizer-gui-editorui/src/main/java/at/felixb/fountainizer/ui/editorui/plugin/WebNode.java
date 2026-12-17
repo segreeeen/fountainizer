@@ -4,6 +4,7 @@ import at.felixb.fountainizer.plugin.Registration;
 import at.felixb.fountainizer.plugin.component.Web;
 import at.felixb.fountainizer.plugin.internal.WebAccess;
 import at.felixb.fountainizer.ui.editorui.common.BrowserAddress;
+import at.felixb.fountainizer.ui.editorui.common.WebViewGuard;
 import at.felixb.fountainizer.ui.editorui.settings.EditorHome;
 import at.felixb.fountainizer.ui.editorui.theme.Palette;
 import at.felixb.fountainizer.ui.editorui.theme.Theme;
@@ -120,17 +121,10 @@ final class WebNode extends StackPane {
             return null; // pages show no dialogs of their own
         });
         engine.setConfirmHandler(question -> false);
-        engine.setCreatePopupHandler(features -> popupCatcher());
-        engine.locationProperty().addListener((observable, old, location) -> {
-            if (!closed && !PluginPages.staysAt(base, location)) {
-                Platform.runLater(() -> {
-                    engine.getLoadWorker().cancel();
-                    loaded = false;
-                    engine.load(home);
-                    openOutside(location);
-                });
-            }
-        });
+        WebViewGuard.guard(engine, location -> closed || PluginPages.staysAt(base, location), () -> {
+            loaded = false;
+            engine.load(home);
+        }, this::openOutside);
         engine.getLoadWorker().stateProperty().addListener((observable, old, state) -> {
             if (state == Worker.State.SUCCEEDED) {
                 if (web.kind() == Web.Kind.URL) {
@@ -188,20 +182,6 @@ final class WebNode extends StackPane {
                 + "if(!s){s=document.createElement('style');s.id='" + PluginPages.PALETTE_ID + "';"
                 + "(document.head||document.documentElement).appendChild(s);}"
                 + "s.textContent=" + PluginPages.jsString(PluginPages.paletteCss()) + ";})()");
-    }
-
-    /** A page for a window the page wants to open: its address is opened elsewhere, the page itself never shown. */
-    private WebEngine popupCatcher() {
-        WebEngine catcher = new WebEngine();
-        catcher.locationProperty().addListener((observable, old, location) -> {
-            if (location != null && !location.isEmpty() && !location.equals("about:blank")) {
-                Platform.runLater(() -> {
-                    catcher.load(null);
-                    openOutside(location);
-                });
-            }
-        });
-        return catcher;
     }
 
     /** Offers to open {@code address} in the browser, if it is an address of the net. */

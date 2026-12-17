@@ -40,7 +40,9 @@ class TitleKeysTest {
         assertTrue(at(TITLE_PAGE, 1, "Author:").isEmpty(), "the key is written");
         assertTrue(at(TITLE_PAGE, 1, "    Se").isEmpty(), "an indented line continues a value");
         assertTrue(TitleKeys.at(TITLE_PAGE, 1, "Au", "thor", false).isEmpty(), "only at the end of the line");
-        assertTrue(at(List.of("Ti"), 0, "Ti").isEmpty(), "the first line only when asked");
+        assertEquals(Optional.of(new TitleKeys.Typed("Ti")), at(List.of("Ti"), 0, "Ti"),
+                "the first line once something is typed");
+        assertTrue(at(List.of(""), 0, "").isEmpty(), "an empty first line only when asked");
         assertEquals(Optional.of(new TitleKeys.Typed("Ti")), TitleKeys.at(List.of("Ti"), 0, "Ti", "", true));
     }
 

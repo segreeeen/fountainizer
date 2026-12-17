@@ -128,39 +128,50 @@ public final class Exporter {
         if (!sameFiles(outputs).isEmpty()) {
             throw new IllegalArgumentException("Two formats would write " + sameFiles(outputs));
         }
-        ParserResult script = Parsers.create().parse(settings.scriptOptions().printedText(text));
+        ParserResult script = Parsers.create().parse(text);
+        List<Copy> copies = copies(base, settings);
+        // the editor's printers write all copies at once; plugins are not asked to write several files at once
+        List<List<Path>> printed = copies.parallelStream().map(copy -> print(script, copy, scriptName)).toList();
         List<Path> written = new ArrayList<>();
         List<Failure> failures = new ArrayList<>();
-        for (Copy copy : copies(base, settings)) {
-            write(script, copy, scriptName, formats, written, failures);
+        for (int i = 0; i < copies.size(); i++) { // positions in the copies, in the order they are named
+            written.addAll(printed.get(i));
+            writePluginFormats(script, copies.get(i), scriptName, formats, written, failures);
         }
         return new Result(written, failures);
     }
 
-    /** Writes {@code script} as one copy in the chosen formats; adds what it wrote and the formats that failed. */
-    private static void write(ParserResult script, Copy copy, String scriptName, List<PluginFormat> formats,
-                              List<Path> written, List<Failure> failures) {
+    /** Writes {@code script} as one copy in PDF and HTML, as chosen; gives the files it wrote. */
+    private static List<Path> print(ParserResult script, Copy copy, String scriptName) {
         ExportSettings settings = copy.settings();
+        PrintOptions options = settings.toOptions(scriptName);
+        List<Path> written = new ArrayList<>();
         try {
             if (settings.pdf()) {
                 Path file = withExtension(copy.base(), ".pdf");
-                PrintOptions options = settings.toOptions().withScriptName(scriptName);
                 Printers.pdfFile(options).printToFile(script, file.toString());
                 written.add(file);
             }
             if (settings.html()) {
                 Path file = withExtension(copy.base(), ".html");
-                PrintOptions options = settings.toOptions().withScriptName(scriptName);
                 Printers.htmlFile(options).printToFile(script, file.toString());
                 written.add(file);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        return written;
+    }
+
+    /**
+     * Writes {@code script} as one copy in the formats of plugins; adds what it wrote and the formats that failed.
+     */
+    private static void writePluginFormats(ParserResult script, Copy copy, String scriptName,
+                                           List<PluginFormat> formats, List<Path> written, List<Failure> failures) {
+        PrintOptions options = copy.settings().toOptions(scriptName);
         for (PluginFormat format : formats) {
             Path file = withExtension(copy.base(), "." + format.extension());
             try {
-                PrintOptions options = settings.toOptions().withScriptName(scriptName);
                 byte[] content = format.writer().write(script, options);
                 writeWhole(file, Objects.requireNonNull(content, "The format gave no content"));
                 written.add(file);

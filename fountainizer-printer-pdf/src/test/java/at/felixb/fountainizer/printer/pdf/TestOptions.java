@@ -23,6 +23,7 @@ public class TestOptions implements Options {
     private Set<TextEmphasis> characterStyle = EnumSet.noneOf(TextEmphasis.class);
     private boolean printPageNumber = true;
     private boolean printTitlePage;
+    private boolean singleBlankLines;
     private boolean printCharacterPage = true;
     private Map<String, Rgb> highlightedCharacters = new LinkedHashMap<>();
     private String scriptName;
@@ -61,6 +62,7 @@ public class TestOptions implements Options {
     public void setHighlightedCharacters(Map<String,
             Rgb> characters) { this.highlightedCharacters = new LinkedHashMap<>(characters); }
     public void setScriptName(String scriptName) { this.scriptName = scriptName; }
+    public void setSingleBlankLines(boolean singleBlankLines) { this.singleBlankLines = singleBlankLines; }
     public void setPageLayout(PageLayout pageLayout) { this.pageLayout = pageLayout; }
     public void setCharacterPageDetails(Set<CharacterPageDetail> details) { this.characterPageDetails = copy(details,
             CharacterPageDetail.class); }
@@ -70,5 +72,10 @@ public class TestOptions implements Options {
         EnumSet<E> copy = EnumSet.noneOf(type);
         copy.addAll(values);
         return copy;
+    }
+
+    @Override
+    public boolean singleBlankLines() {
+        return singleBlankLines;
     }
 }

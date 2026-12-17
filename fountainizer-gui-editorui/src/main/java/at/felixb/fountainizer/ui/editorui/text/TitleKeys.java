@@ -16,7 +16,8 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>A key is suggested at the start of a line of the title page: below its first line, before the first empty
  *   line, as long as the line has no colon and no indent yet (an indented line continues the value above it). In the
- *   first line of the text only when asked for, because a script may start with action as well.</li>
+ *   first line of the text as soon as something is typed, or when asked for: a script may also start with a
+ *   character, so what fits no key is left to the names.</li>
  *   <li>Only keys the title page does not have yet, in the order a title page usually has them; the keys of parser
  *   extensions after the built-in ones. {@code Authors} counts as {@code Author}, {@code Date} as
  *   {@code Draft date}. The key the editor writes for the options of a script is not suggested.</li>
@@ -49,7 +50,8 @@ public final class TitleKeys {
      * @param line            the line of the cursor, from 0
      * @param lineBeforeCaret the text of that line up to the cursor
      * @param lineAfterCaret  the rest of the line; keys are only suggested at the end of a line
-     * @param asked           whether the suggestions were asked for (with the shortcut); only then in the first line
+     * @param asked           whether the suggestions were asked for (with the shortcut); in the first line they are
+     *                        made only then or once something is typed
      */
     public static Optional<Typed> at(List<String> lines, int line, String lineBeforeCaret, String lineAfterCaret,
                                      boolean asked) {
@@ -57,9 +59,9 @@ public final class TitleKeys {
             return Optional.empty();
         }
         if (line == 0) {
-            return asked ? Optional.of(new Typed(lineBeforeCaret)) : Optional.empty();
+            return asked || !lineBeforeCaret.isEmpty() ? Optional.of(new Typed(lineBeforeCaret)) : Optional.empty();
         }
-        return inTitlePage(lines, line) ? Optional.of(new Typed(lineBeforeCaret)) : Optional.empty();
+        return TitlePage.contains(lines, line) ? Optional.of(new Typed(lineBeforeCaret)) : Optional.empty();
     }
 
     /**
@@ -87,22 +89,6 @@ public final class TitleKeys {
     /** What replaces the typed part of the line when {@code key} is taken: the key, a colon and a space. */
     public static String complete(String key) {
         return key + ": ";
-    }
-
-    /**
-     * Whether {@code line} is in the title page: the first line of the text starts an entry and no line from it down
-     * to {@code line} is empty. The line itself may still be empty.
-     */
-    private static boolean inTitlePage(List<String> lines, int line) {
-        if (line >= lines.size() || !entry(lines.getFirst()).matches()) {
-            return false;
-        }
-        for (int i = 0; i < line; i++) { // positions in the lines
-            if (lines.get(i).isBlank()) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /**

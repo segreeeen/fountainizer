@@ -19,7 +19,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +38,8 @@ import static at.felixb.fountainizer.ui.editorui.common.DialogParts.GAP;
  * for long lists, the choice of the two kinds below it.
  * <p>
  * A character chosen for the first time gets the next free colour ({@link MarkColours#next}); one chosen again gets
- * the colour it had, as long as the list is shown. The colour field of a character not chosen is off.
+ * the colour it had, as long as the list is shown. Only a chosen character has a colour field: it is made the first
+ * time the character is chosen, so a long list does not make a field for every character.
  */
 final class CharacterMarks {
 
@@ -49,11 +49,13 @@ final class CharacterMarks {
     private static final double NAME_WIDTH = 220;
     private static final double SEARCH_WIDTH = 200;
 
-    /** The row of one character. */
-    private record Row(String name, CheckBox box, ColorPicker colour, HBox node) {
+    /** The row of one character; its colour field is in {@link #pickers} once it was chosen. */
+    private record Row(String name, CheckBox box, HBox node) {
     }
 
     private final List<Row> rows = new ArrayList<>();
+    /** The colour fields of the characters chosen so far, also of those no longer chosen, by name. */
+    private final Map<String, ColorPicker> pickers = new HashMap<>();
     /** The chosen characters, in the order they were chosen. */
     private final Set<String> chosen = new LinkedHashSet<>();
     /** The colour each character had, also those no longer chosen. */
@@ -106,25 +108,31 @@ final class CharacterMarks {
         CheckBox box = new CheckBox(name);
         box.setPrefWidth(NAME_WIDTH);
         box.setMnemonicParsing(false);
-        ColorPicker colour = new ColorPicker();
-        colour.getStyleClass().add(ColorPicker.STYLE_CLASS_BUTTON);
-        colour.setStyle("-fx-color-label-visible: false;");
-        MarkColours.PALETTE.forEach(rgb -> colour.getCustomColors().add(FxRgb.toFx(rgb)));
-        HBox node = new HBox(GAP, box, colour);
+        HBox node = new HBox(GAP, box);
         node.setAlignment(Pos.CENTER_LEFT);
-        Row row = new Row(name, box, colour, node);
+        Row row = new Row(name, box, node);
         box.selectedProperty().addListener((observable, before, selected) -> {
             if (!filling) {
                 choose(row, selected);
             }
         });
-        colour.valueProperty().addListener((observable, before, value) -> {
-            if (!filling && value != null && chosen.contains(name)) {
-                colours.put(name, FxRgb.of(value));
-            }
-        });
         list.getChildren().add(node);
         return row;
+    }
+
+    /** A colour field for the character of {@code row}, put at the end of the row. */
+    private ColorPicker picker(Row row) {
+        ColorPicker colour = new ColorPicker();
+        colour.getStyleClass().add(ColorPicker.STYLE_CLASS_BUTTON);
+        colour.setStyle("-fx-color-label-visible: false;");
+        MarkColours.PALETTE.forEach(rgb -> colour.getCustomColors().add(FxRgb.toFx(rgb)));
+        colour.valueProperty().addListener((observable, before, value) -> {
+            if (!filling && value != null && chosen.contains(row.name())) {
+                colours.put(row.name(), FxRgb.of(value));
+            }
+        });
+        row.node().getChildren().add(colour);
+        return colour;
     }
 
     /** The user chose a character or took it away. */
@@ -148,13 +156,17 @@ final class CharacterMarks {
         return chosen.stream().map(colours::get).toList();
     }
 
-    /** Shows in the row whether its character is chosen, and its colour. */
+    /** Shows in the row whether its character is chosen, and the colour of a chosen one. */
     private void show(Row row) {
         boolean selected = chosen.contains(row.name());
         row.box().setSelected(selected);
-        row.colour().setDisable(!selected);
-        Rgb colour = colours.get(row.name());
-        row.colour().setValue(colour == null ? Color.WHITE : FxRgb.toFx(colour));
+        if (selected) {
+            ColorPicker picker = pickers.computeIfAbsent(row.name(), name -> picker(row));
+            picker.setValue(FxRgb.toFx(colours.get(row.name())));
+            picker.setVisible(true);
+        } else if (pickers.containsKey(row.name())) {
+            pickers.get(row.name()).setVisible(false);
+        }
     }
 
     /** The choice between one script and one per character counts only with a character chosen. */

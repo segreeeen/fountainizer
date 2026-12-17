@@ -73,10 +73,13 @@ public class StandardPager extends AbstractPager<Content> {
         numbered = controller.options.numbered();
         boolean afterEmpty = true; // the start counts as an empty line
         boolean skipEmpty = false;
+        boolean emptyPrinted = false; // the line printed last is empty, and no comment came after it
+        boolean singleBlankLines = controller.options.singleBlankLines();
         for (int i = 0; i < parserContent.getLineCount(); i++) {
             Line line = parserContent.get(i);
             LineType type = line.getLineType();
             if (type == LineType.COMMENT) {
+                emptyPrinted = false;
                 continue; // comments are not printed
             }
             if (type == LineType.SECTION || type == LineType.SYNOPSIS) {
@@ -84,11 +87,12 @@ public class StandardPager extends AbstractPager<Content> {
                 skipEmpty = afterEmpty;
                 continue;
             }
-            if (type == LineType.EMPTY && skipEmpty) {
+            if (type == LineType.EMPTY && (skipEmpty || emptyPrinted && singleBlankLines)) {
                 continue;
             }
             skipEmpty = false;
             afterEmpty = type == LineType.EMPTY;
+            emptyPrinted = type == LineType.EMPTY;
             PdfLineWrapper pdfLine = new PdfLineWrapper(line, controller.options.pageLayout());
             LinkedList<Paragraph> paragraphs = pdfLine.getParagraphForPDF();
             if (paragraphs != null && !paragraphs.isEmpty()) {

@@ -89,8 +89,9 @@ class ScriptProcessorTest {
         String file = at.felixb.fountainizer.ui.editorui.parser.dialect.FountainizerBlock.join(text,
                 java.util.Map.of("Options", "numbered action"), java.util.List.of());
         ScriptProcessor.ProcessedScript processed = new ScriptProcessor().process(text, file);
-        assertEquals(java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.ACTION),
-                processed.options().numbered());
+        // takes are numbered as well: the options do not say "no take numbers"
+        assertEquals(java.util.Set.of(at.felixb.fountainizer.core.api.types.LineType.ACTION,
+                at.felixb.fountainizer.core.api.types.LineType.CHARACTER), processed.options().numbered());
         assertTrue(processed.previewHtml(null).contains("class=\"line-number\""));
     }
 

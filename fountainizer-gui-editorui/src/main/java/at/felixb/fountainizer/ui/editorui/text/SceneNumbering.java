@@ -2,8 +2,6 @@ package at.felixb.fountainizer.ui.editorui.text;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Writes the place of every scene among the scenes into its heading ({@code #12#}), so the numbers stay the same when
@@ -11,16 +9,7 @@ import java.util.regex.Pattern;
  */
 public final class SceneNumbering {
 
-    /** The number at the end of a heading, as the parser finds it, with the spaces after it. */
-    private static final Pattern NUMBER_AT_END = Pattern.compile("(#[\\p{L}\\p{N}.\\-]+#)\\s*$");
-
     private SceneNumbering() {
-    }
-
-    /** Where the number at the end of the heading {@code line} begins ({@code #12A#}, the first #); -1 for none. */
-    public static int numberStart(String line) {
-        Matcher number = NUMBER_AT_END.matcher(line);
-        return number.find() ? number.start(1) : -1;
     }
 
     /**
@@ -49,7 +38,7 @@ public final class SceneNumbering {
             }
             int lineEnd = text.indexOf('\n', lineStart);
             String content = text.substring(lineStart, lineEnd < 0 ? text.length() : lineEnd);
-            int numberStart = scene.written() ? numberStart(content) : -1;
+            int numberStart = scene.written() ? content.lastIndexOf("#" + scene.sceneNumber() + "#") : -1;
             // the number takes the place of the written one, or of the spaces at the end of the line
             int start = lineStart + (numberStart >= 0 ? numberStart : content.stripTrailing().length());
             String replacement = (numberStart >= 0 ? "" : " ") + "#" + place + "#";

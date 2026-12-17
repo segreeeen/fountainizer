@@ -70,7 +70,7 @@ public final class ScriptPropertiesDialog {
                     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                             .withLocale(Locale.getDefault(Locale.Category.FORMAT))));
         }
-        exportOptions = new ExportOptionsChoice(current.options(), () -> characters);
+        exportOptions = new ExportOptionsChoice(current.options(), characters);
 
         ButtonType ok = new ButtonType(
                 Messages.get(creating ? MessageKey.PROPERTIES_CREATE : MessageKey.PROPERTIES_APPLY),

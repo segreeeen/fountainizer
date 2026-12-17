@@ -46,12 +46,22 @@ public final class DialogParts {
         return styled(label, "settings-note");
     }
 
-    /**
-     * A note wrapped at {@code width}, as high as its lines. A wrapped label asks for the width of its whole text:
-     * a dialog with it opened far too wide, and too low for the lines once wrapped.
-     */
+    /** A note wrapped at {@code width}, as high as its lines; see {@link #wrapped(Label, double)}. */
     public static Label note(MessageKey key, double width) {
-        Label label = note(key);
+        return wrapped(note(key), width);
+    }
+
+    /** {@code text} wrapped at {@code width}, as high as its lines; see {@link #wrapped(Label, double)}. */
+    public static Label wrapped(String text, double width) {
+        return wrapped(new Label(text), width);
+    }
+
+    /**
+     * {@code label} wrapped at {@code width}, as high as its lines. A wrapped label asks for the width of its whole
+     * text: a dialog with it opened far too wide, and too low for the lines once wrapped, which cut its text off.
+     */
+    public static Label wrapped(Label label, double width) {
+        label.setWrapText(true);
         label.setPrefWidth(width);
         label.setMinHeight(Region.USE_PREF_SIZE);
         return label;

@@ -3,8 +3,8 @@ package at.felixb.fountainizer.ui.editorui.help;
 import at.felixb.fountainizer.ui.editorui.common.BrowserAddress;
 import at.felixb.fountainizer.ui.editorui.common.MessageKey;
 import at.felixb.fountainizer.ui.editorui.common.Messages;
+import at.felixb.fountainizer.ui.editorui.common.WebViewGuard;
 import at.felixb.fountainizer.ui.editorui.settings.Shortcuts;
-import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
@@ -40,13 +40,9 @@ public final class GuideWindow {
         if (stage == null) {
             view = new WebView();
             WebEngine engine = view.getEngine();
-            engine.setCreatePopupHandler(features -> popupCatcher(openOutside));
-            engine.locationProperty().addListener((observable, old, location) ->
-                    BrowserAddress.of(location).ifPresent(address -> Platform.runLater(() -> {
-                        engine.getLoadWorker().cancel();
-                        engine.loadContent(page);
-                        openOutside.accept(address);
-                    })));
+            WebViewGuard.guard(engine, location -> BrowserAddress.of(location).isEmpty(),
+                    () -> engine.loadContent(page),
+                    location -> BrowserAddress.of(location).ifPresent(openOutside));
             stage = new Stage();
             stage.setTitle(Messages.get(MessageKey.HELP_GUIDE));
             stage.setScene(new Scene(view, WIDTH, HEIGHT));
@@ -58,16 +54,5 @@ public final class GuideWindow {
         view.getEngine().loadContent(page);
         stage.show();
         stage.toFront();
-    }
-
-    /** A page for a window a link wants to open: its address is opened in the browser, the page itself never shown. */
-    private static WebEngine popupCatcher(Consumer<URI> openOutside) {
-        WebEngine catcher = new WebEngine();
-        catcher.locationProperty().addListener((observable, old, location) ->
-                BrowserAddress.of(location).ifPresent(address -> Platform.runLater(() -> {
-                    catcher.load(null);
-                    openOutside.accept(address);
-                })));
-        return catcher;
     }
 }

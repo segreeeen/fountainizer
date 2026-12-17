@@ -17,7 +17,6 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -67,18 +66,27 @@ final class PrintOptionsForm {
         });
         sort.selectToggle(options.sort() == CharacterOrder.BY_TAKES ? sortByTakes : sortByName);
         characterDetails.select(options.characterDetails());
-        Numbering numbering = new Numbering(options.pageNumbers(), options.takeNumbers(), options.numbered());
-        pageNumbers.setSelected(numbering.pages());
-        Numbering.KINDS.forEach((type, key) -> {
-            CheckBox box = new CheckBox(Messages.get(key));
-            box.setSelected(numbering.contains(type));
-            numbered.put(type, box);
-        });
-        Numbering.NAME_STYLES.forEach((emphasis, key) -> nameStyle.put(emphasis, new CheckBox(Messages.get(key))));
-        nameStyle.forEach((emphasis, box) -> box.setSelected(options.characterStyle().contains(emphasis)));
+        pageNumbers.setSelected(options.pageNumbers());
+        addBoxes(numbered, Numbering.KINDS, options.numbered());
+        addBoxes(nameStyle, Numbering.NAME_STYLES, options.characterStyle());
         singleBlankLines.setSelected(options.singleBlankLines());
         singleBlankLines.setTooltip(new Tooltip(Messages.get(MessageKey.EXPORT_SINGLE_BLANK_LINES_TIP)));
         marks = new CharacterMarks(characters, options.marks(), options.scriptPerCharacter());
+    }
+
+    /** Puts a box into {@code boxes} for each of {@code labels}, in their order, checked if it is in {@code chosen}. */
+    private static <T> void addBoxes(Map<T, CheckBox> boxes, Map<T, MessageKey> labels, Set<T> chosen) {
+        labels.forEach((thing, key) -> {
+            CheckBox box = new CheckBox(Messages.get(key));
+            box.setSelected(chosen.contains(thing));
+            boxes.put(thing, box);
+        });
+    }
+
+    /** The things of {@code boxes} whose box is checked. */
+    private static <T> Set<T> checked(Map<T, CheckBox> boxes) {
+        return boxes.entrySet().stream().filter(entry -> entry.getValue().isSelected()).map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
     }
 
     /**
@@ -99,9 +107,7 @@ final class PrintOptionsForm {
         for (int i = 0; i < numberBoxes.size(); i++) { // four in a row
             numbers.add(numberBoxes.get(i), i % NUMBERS_PER_ROW, i / NUMBERS_PER_ROW);
         }
-        Label numbersNote = DialogParts.note(new Label(Messages.get(MessageKey.NUMBERING_TEXT)));
-        numbersNote.setPrefWidth(NOTE_WIDTH);
-        numbersNote.setMinHeight(Region.USE_PREF_SIZE);
+        Label numbersNote = DialogParts.note(MessageKey.NUMBERING_TEXT, NOTE_WIDTH);
 
         HBox names = new HBox(GAP, new Label(Messages.get(MessageKey.EXPORT_NAMES)));
         names.getChildren().addAll(nameStyle.values());
@@ -122,14 +128,9 @@ final class PrintOptionsForm {
 
     /** The options as chosen. */
     ScriptOptions options() {
-        Set<TextEmphasis> style = nameStyle.entrySet().stream().filter(entry -> entry.getValue().isSelected())
-                .map(Map.Entry::getKey).collect(Collectors.toSet());
-        Set<LineType> lines = numbered.entrySet().stream().filter(entry -> entry.getKey() != LineType.CHARACTER)
-                .filter(entry -> entry.getValue().isSelected()).map(Map.Entry::getKey).collect(Collectors.toSet());
         return new ScriptOptions(titlePage.isSelected(), characterPage.isSelected(),
                 sortByTakes.isSelected() ? CharacterOrder.BY_TAKES : CharacterOrder.BY_NAME,
-                numbered.get(LineType.CHARACTER).isSelected(), pageNumbers.isSelected(), marks.marks(),
-                characterDetails.selected(), shown.plugins(), lines, style, singleBlankLines.isSelected(),
-                marks.perCharacter());
+                pageNumbers.isSelected(), marks.marks(), characterDetails.selected(), shown.plugins(),
+                checked(numbered), checked(nameStyle), singleBlankLines.isSelected(), marks.perCharacter());
     }
 }

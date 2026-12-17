@@ -58,6 +58,8 @@ public final class NameCompletion {
     private static final String STYLE_CLASS = "name-completion";
 
     private final CodeArea area;
+    /** Where the cursor is on screen; none while its line is not on screen. */
+    private final Supplier<Optional<Bounds>> caret;
     private final Supplier<ParserResult> script;
     /** Whether {@link #script} is the parse of the text as it is now. */
     private final BooleanSupplier parsedNow;
@@ -81,9 +83,13 @@ public final class NameCompletion {
      * @param script    the latest parse of the text
      * @param parsedNow whether {@code script} is the parse of the text as it is now; if not, the list waits for
      *                  {@link #scriptParsed}
+     * @param caret     where the cursor is on screen, also on an empty line, where the text area's own bounds of the
+     *                  cursor are not where the line is
      */
-    NameCompletion(CodeArea area, Supplier<ParserResult> script, BooleanSupplier parsedNow) {
+    NameCompletion(CodeArea area, Supplier<ParserResult> script, BooleanSupplier parsedNow,
+                   Supplier<Optional<Bounds>> caret) {
         this.area = area;
+        this.caret = caret;
         this.script = script;
         this.parsedNow = parsedNow;
 
@@ -110,24 +116,36 @@ public final class NameCompletion {
             }
         });
         // the list stays at the cursor when the text scrolls, also when it scrolls to a new line just after it opened
-        area.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> {
-            if (waitsForCaret && bounds.isPresent()) {
-                waitsForCaret = false;
-                Point2D position = position(bounds.get(), list.getPrefHeight());
-                popup.show(area, position.getX(), position.getY());
-            } else if (popup.isShowing()) {
-                bounds.ifPresentOrElse(caret -> {
-                    Point2D position = position(caret, list.getPrefHeight());
-                    popup.setX(position.getX());
-                    popup.setY(position.getY());
-                }, this::hide);
-            }
-        });
+        area.caretBoundsProperty().addListener((observable, oldBounds, bounds) -> followCaret());
         area.focusedProperty().addListener((observable, wasFocused, focused) -> {
             if (!focused) {
                 hide();
             }
         });
+    }
+
+    /**
+     * Puts the list where the cursor is now, after the text moved or scrolled: shows a list that waits for the cursor
+     * to have a place, and hides one whose cursor left the screen.
+     */
+    void followCaret() {
+        if (!isOpen()) {
+            return;
+        }
+        Optional<Bounds> bounds = caret.get();
+        if (waitsForCaret && bounds.isPresent()) {
+            waitsForCaret = false;
+            Point2D position = position(bounds.get(), list.getPrefHeight());
+            popup.show(area, position.getX(), position.getY());
+        } else if (popup.isShowing()) {
+            bounds.ifPresentOrElse(place -> {
+                Point2D position = position(place, list.getPrefHeight());
+                if (position.getX() != popup.getX() || position.getY() != popup.getY()) {
+                    popup.setX(position.getX());
+                    popup.setY(position.getY());
+                }
+            }, this::hide);
+        }
     }
 
     /** Whether the list is shown, or is to be shown as soon as the cursor has a place. */
@@ -241,12 +259,16 @@ public final class NameCompletion {
         }
         Optional<TitleKeys.Typed> key = typedKey(false);
         if (key.isPresent()) {
-            if (key.get().prefix().isEmpty() && !isOpen()) {
-                hide();
-            } else {
-                showKeys(keySuggestions(key.get()));
+            List<String> keys = keySuggestions(key.get());
+            // in the first line a character may be typed as well: what fits no key gets the names
+            if (area.getCurrentParagraph() > 0 || !keys.isEmpty()) {
+                if (key.get().prefix().isEmpty() && !isOpen()) {
+                    hide();
+                } else {
+                    showKeys(keys);
+                }
+                return;
             }
-            return;
         }
         Optional<TypedName> typed = typedName();
         if (typed.isEmpty() || (typed.get().prefix().isEmpty() && !isOpen())) {
@@ -331,14 +353,14 @@ public final class NameCompletion {
         list.getSelectionModel().selectFirst();
         list.scrollTo(0);
         list.setPrefHeight(Math.clamp(suggestions.size(), 1, VISIBLE_ROWS) * ROW_HEIGHT + 2);
-        Optional<Bounds> caret = area.getCaretBounds(); // on the screen
-        if (caret.isEmpty()) {
+        Optional<Bounds> bounds = caret.get(); // on the screen
+        if (bounds.isEmpty()) {
             popup.hide();
             waitsForCaret = true; // shown when the cursor gets its place
             return;
         }
         waitsForCaret = false;
-        Point2D position = position(caret.get(), list.getPrefHeight());
+        Point2D position = position(bounds.get(), list.getPrefHeight());
         if (popup.isShowing()) {
             popup.setX(position.getX());
             popup.setY(position.getY());

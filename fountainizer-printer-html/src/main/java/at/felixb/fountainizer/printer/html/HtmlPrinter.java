@@ -179,9 +179,11 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
         Column page = new Column(contentWidth(), 1);
         boolean afterEmpty = true; // the start counts as an empty line
         boolean skipEmpty = false;
+        boolean emptyPrinted = false; // the line printed last is empty, and no comment came after it
         for (Line current = content.getFirst(); current != null; current = current.getNext()) {
             LineType type = current.getLineType();
             if (type == LineType.COMMENT) {
+                emptyPrinted = false;
                 continue;
             }
             if (type == LineType.SECTION || type == LineType.SYNOPSIS) {
@@ -189,11 +191,12 @@ public class HtmlPrinter implements FilePrinter, StringPrinter {
                 skipEmpty = afterEmpty;
                 continue;
             }
-            if (type == LineType.EMPTY && skipEmpty) {
+            if (type == LineType.EMPTY && (skipEmpty || emptyPrinted && options.singleBlankLines())) {
                 continue;
             }
             skipEmpty = false;
             afterEmpty = type == LineType.EMPTY;
+            emptyPrinted = type == LineType.EMPTY;
             if (type == LineType.CHARACTER && current.isDualDialogue()) {
                 DualDialogue dual = dualDialogue(current);
                 if (dual != null) {
