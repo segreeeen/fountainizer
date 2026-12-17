@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.0.3 – 17. Dezember 2026
+
+**Behoben**
+
+- **Vorschau:** Ein Take, der länger als eine Seite ist, geht auf der nächsten Seite weiter, statt unten
+  abgeschnitten zu werden. Er beginnt dort, wo er steht, und bricht zwischen zwei Zeilen um, wie im PDF.
+
 ## 2.0.2 – 17. Dezember 2026
 
 **Geändert**
