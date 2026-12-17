@@ -398,9 +398,9 @@ public final class ScriptEditor {
 
     /**
      * The layout of the lines being written at the cursor: the cursor's line is dialogue if the line above it is a
-     * character or a parenthetical, or is action that looks like a character the parse does not know as one yet;
-     * that one is then a character. A line starting with "(" stays a parenthetical. Nothing without the screenplay
-     * layout.
+     * character, a parenthetical or dialogue (as parsed, or for dialogue also as shown while it is being written),
+     * or is action that looks like a character the parse does not know as one yet; that one is then a character. A
+     * line starting with "(" stays a parenthetical. Nothing without the screenplay layout.
      */
     private Map<Integer, String> writingClasses() {
         int line = codeArea.getCurrentParagraph();
@@ -413,10 +413,14 @@ public final class ScriptEditor {
         String character = ScriptLayout.styleClassOf(LineType.CHARACTER);
         String dialogue = ScriptLayout.styleClassOf(LineType.DIALOGUE);
         String parsedAbove = line - 1 < lineClasses.size() ? lineClasses.get(line - 1) : null;
-        if (character.equals(parsedAbove) || ScriptLayout.styleClassOf(LineType.PARENTHETICAL).equals(parsedAbove)) {
+        String above = codeArea.getParagraph(line - 1).getText();
+        // an empty line ends the dialogue, also one that is still shown as dialogue
+        boolean dialogueAbove = !above.isBlank() && (dialogue.equals(parsedAbove)
+                || codeArea.getParagraph(line - 1).getParagraphStyle().contains(dialogue));
+        if (character.equals(parsedAbove) || ScriptLayout.styleClassOf(LineType.PARENTHETICAL).equals(parsedAbove)
+                || dialogueAbove) {
             return Map.of(line, dialogue);
         }
-        String above = codeArea.getParagraph(line - 1).getText();
         String twoAbove = line >= 2 ? codeArea.getParagraph(line - 2).getText() : null;
         // only action: sections, notes and the title page in capitals are no character
         if (ScriptLayout.styleClassOf(LineType.ACTION).equals(parsedAbove)
@@ -1569,6 +1573,10 @@ public final class ScriptEditor {
                     Platform.runLater(nameCompletion::openForTitleKey);
                 }
             }
+            case TAB_IN_DIALOGUE -> LineEdits.tabInDialogue(codeArea.getText(),
+                            codeArea.getSelection().getStart(), codeArea.getSelection().getEnd(),
+                            LineTypes.of(script.get().content()))
+                    .ifPresentOrElse(edit -> apply(edit, true), () -> codeArea.replaceSelection("\t"));
             case MOVE_UP, MOVE_DOWN -> {
                 Map<Integer, LineType> types = LineTypes.of(script.get().content());
                 LineEdits.move(codeArea.getText(), codeArea.getSelection().getStart(),

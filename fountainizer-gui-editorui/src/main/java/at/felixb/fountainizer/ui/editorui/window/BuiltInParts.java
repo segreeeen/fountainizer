@@ -107,7 +107,7 @@ final class BuiltInParts {
             case LOG_FOLDER -> running(action, window -> window.workspace().openLogFolder());
             case CHECK_UPDATES -> running(action, window -> window.workspace().checkForUpdates(window));
             case ABOUT -> running(action, window -> window.workspace().showAbout(window));
-            case COMPLETE_NAME, NEW_ELEMENT, NEW_LINE, MOVE_UP, MOVE_DOWN, SCROLL_UP, SCROLL_DOWN,
+            case COMPLETE_NAME, NEW_ELEMENT, NEW_LINE, TAB_IN_DIALOGUE, MOVE_UP, MOVE_DOWN, SCROLL_UP, SCROLL_DOWN,
                  SHOW_IN_DETAILS -> null;
         };
     }

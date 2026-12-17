@@ -36,6 +36,14 @@ public interface Command {
     }
 
     /**
+     * Whether Tab alone may be the command's shortcut. Only a command for the lines of the text may have it: in the
+     * text it would otherwise insert a tab.
+     */
+    default boolean takesPlainTab() {
+        return false;
+    }
+
+    /**
      * A section of the list of shortcuts, with its title: "File", "Emphasis" … for the editor's own commands, one
      * section per plugin.
      *

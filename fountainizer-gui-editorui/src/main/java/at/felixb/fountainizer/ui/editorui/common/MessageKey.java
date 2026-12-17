@@ -397,6 +397,7 @@ public enum MessageKey {
     ACTION_FIND_REPLACE("action.findReplace"),
     ACTION_NEW_ELEMENT("action.newElement"),
     ACTION_NEW_LINE("action.newLine"),
+    ACTION_TAB_IN_DIALOGUE("action.tabInDialogue"),
     ACTION_MOVE_UP("action.moveUp"),
     ACTION_MOVE_DOWN("action.moveDown"),
     ACTION_SCROLL_UP("action.scrollUp"),

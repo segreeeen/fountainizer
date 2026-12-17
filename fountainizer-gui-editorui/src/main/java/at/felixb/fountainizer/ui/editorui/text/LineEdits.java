@@ -29,12 +29,19 @@ public final class LineEdits {
     /**
      * Enter at the selection: two line breaks, a new element with an empty line above it; one where the next line
      * belongs right under this one (after a character or a parenthetical, on the title page, in an empty line), or
-     * with {@code single} (Umschalt+Enter).
+     * with {@code single} (Umschalt+Enter). Enter in a parenthetical, between its brackets, does not cut it: the
+     * new line comes after it.
      */
     public static ScriptEdits.Edit enter(String text, int start, int end, Map<Integer, LineType> types,
                                          boolean single) {
         List<String> lines = lines(text);
         int line = lineOf(text, start);
+        int lineStart = starts(lines).get(line);
+        if (!single && start == end && isParenthetical(lines, line, types)
+                && start - lineStart > lines.get(line).indexOf('(')) {
+            start = lineStart + lines.get(line).length(); // behind the closing bracket
+            end = start;
+        }
         String breaks = single || oneBreakAfter(lines, line, types) ? "\n" : "\n\n";
         int caret = start + breaks.length();
         return new ScriptEdits.Edit(start, end, breaks, caret, caret);
@@ -88,10 +95,63 @@ public final class LineEdits {
         return (line == 0 || lines.get(line - 1).isBlank()) && HEADING.matcher(lines.get(line).strip()).matches();
     }
 
+    /** A parenthetical as parsed, or as it looks: "(leise)" right under a character or a line of dialogue. */
+    private static boolean isParenthetical(List<String> lines, int line, Map<Integer, LineType> types) {
+        String content = lines.get(line).strip();
+        return content.startsWith("(") && content.endsWith(")")
+                && (types.get(line) == LineType.PARENTHETICAL || looksLikeParenthetical(lines, line));
+    }
+
     /** "(leise)" right under a character or a line of dialogue. */
     private static boolean looksLikeParenthetical(List<String> lines, int line) {
         String content = lines.get(line).strip();
         return line > 0 && !lines.get(line - 1).isBlank() && content.startsWith("(") && content.endsWith(")");
+    }
+
+    /**
+     * Tab in a dialogue, at the cursor: in a line with text it goes on in a new line of dialogue below, which takes
+     * the text after the cursor; in a parenthetical with text the new line comes after the parenthetical. An empty
+     * line becomes a parenthetical, "()" with the cursor between, and an empty parenthetical becomes an empty line
+     * again. Before the text of a line nothing changes. None outside a dialogue, in a line that is not below a character in the same paragraph, and with a
+     * selection. The paragraph's first line counts as a character if the parse says so or it looks like one, so a
+     * parse that is not done yet does not decide.
+     */
+    public static Optional<ScriptEdits.Edit> tabInDialogue(String text, int start, int end,
+                                                           Map<Integer, LineType> types) {
+        if (start != end) {
+            return Optional.empty();
+        }
+        List<String> lines = lines(text);
+        int line = lineOf(text, start);
+        int first = blockStart(lines, line);
+        if (first == line || types.get(first) != LineType.CHARACTER && !looksLikeCharacter(lines, first)) {
+            return Optional.empty();
+        }
+        String content = lines.get(line);
+        int lineStart = starts(lines).get(line);
+        int lineEnd = lineStart + content.length();
+        String indent = content.substring(0, content.length() - content.stripLeading().length());
+        String body = content.strip();
+        if (body.isEmpty()) {
+            int cursor = lineStart + indent.length() + 1;
+            return Optional.of(new ScriptEdits.Edit(lineStart, lineEnd, indent + "()", cursor, cursor));
+        }
+        if (body.equals("()")) {
+            int cursor = lineStart + indent.length();
+            return Optional.of(new ScriptEdits.Edit(lineStart, lineEnd, indent, cursor, cursor));
+        }
+        if (body.startsWith("(") && body.endsWith(")")) {
+            return Optional.of(new ScriptEdits.Edit(lineEnd, lineEnd, "\n", lineEnd + 1, lineEnd + 1));
+        }
+        // the spaces where the line is split go: none ends the line above, none starts the new one
+        String before = text.substring(lineStart, start).stripTrailing();
+        if (before.isBlank()) {
+            // a split before the text would leave an empty line, which ends the dialogue: nothing changes
+            return Optional.of(new ScriptEdits.Edit(start, start, "", start, start));
+        }
+        String after = text.substring(start, lineEnd).stripLeading();
+        int cursor = lineStart + before.length() + 1;
+        return Optional.of(new ScriptEdits.Edit(lineStart, lineEnd, before + "\n" + after, cursor, cursor));
     }
 
     /** The lines {@code first} to {@code last} of a block, from 0. */
