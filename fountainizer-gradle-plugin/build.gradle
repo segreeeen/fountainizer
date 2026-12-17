@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'at.felixb'
-version = '2.0.3-SNAPSHOT' // the same as the plugin API and the editor it brings to plugins
+version = '2.0.3' // the same as the plugin API and the editor it brings to plugins
 
 repositories {
     mavenCentral()
