@@ -238,7 +238,8 @@ public final class Shortcuts {
      * The shortcut that a key press makes, while one is recorded in the settings for {@code command}. Nothing for a
      * modifier alone (the user is still pressing the combination), nor for a key without Ctrl, Alt or Meta, except
      * F1 to F24: pressing it while typing would run the action. Enter is typing for the actions of line breaks
-     * ({@link Command#takesPlainEnter()}): they may have it alone, or with Shift.
+     * ({@link Command#takesPlainEnter()}): they may have it alone, or with Shift; so may the actions that take Tab
+     * ({@link Command#takesPlainTab()}).
      */
     static Optional<KeyCombination> recorded(KeyEvent event, Command command) {
         KeyCode code = event.getCode();
@@ -259,7 +260,8 @@ public final class Shortcuts {
         if (event.isAltDown()) {
             modifiers.add(KeyCombination.ALT_DOWN);
         }
-        if (modifiers.isEmpty() && !code.isFunctionKey() && !(code == KeyCode.ENTER && command.takesPlainEnter())) {
+        if (modifiers.isEmpty() && !code.isFunctionKey() && !(code == KeyCode.ENTER && command.takesPlainEnter())
+                && !(code == KeyCode.TAB && command.takesPlainTab())) {
             return Optional.empty();
         }
         if (event.isShiftDown()) {

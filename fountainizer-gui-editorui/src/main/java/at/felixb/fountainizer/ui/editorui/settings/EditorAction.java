@@ -60,6 +60,8 @@ public enum EditorAction implements Command {
     NEW_ELEMENT(Group.EDITOR, "Enter", MessageKey.ACTION_NEW_ELEMENT),
     /** Shift+Enter: exactly one line break. */
     NEW_LINE(Group.EDITOR, "Shift+Enter", MessageKey.ACTION_NEW_LINE),
+    /** Tab in a dialogue: a new line of dialogue, or an empty line to a parenthetical and back. */
+    TAB_IN_DIALOGUE(Group.EDITOR, "Tab", MessageKey.ACTION_TAB_IN_DIALOGUE),
     /** The line, or the take in a character line, one up or down. */
     MOVE_UP(Group.EDITOR, "Shortcut+Shift+Up", MessageKey.ACTION_MOVE_UP),
     MOVE_DOWN(Group.EDITOR, "Shortcut+Shift+Down", MessageKey.ACTION_MOVE_DOWN),
@@ -87,7 +89,7 @@ public enum EditorAction implements Command {
     ABOUT(Group.HELP, null, MessageKey.MENU_HELP_ABOUT);
 
     /** Actions on the text of the editor, run by the editor itself ({@code ScriptEditor}). */
-    public static final Set<EditorAction> IN_EDITOR = EnumSet.of(NEW_ELEMENT, NEW_LINE, MOVE_UP,
+    public static final Set<EditorAction> IN_EDITOR = EnumSet.of(NEW_ELEMENT, NEW_LINE, TAB_IN_DIALOGUE, MOVE_UP,
             MOVE_DOWN, SCROLL_UP, SCROLL_DOWN, SHOW_IN_DETAILS);
 
     /** Plus, minus and 0 of the keypad zoom with the shortcut key, whatever the shortcuts are. */
@@ -161,6 +163,12 @@ public enum EditorAction implements Command {
     @Override
     public boolean takesPlainEnter() {
         return this == NEW_ELEMENT || this == NEW_LINE;
+    }
+
+    /** Tab in a dialogue may have Tab alone, which only inserts a tab otherwise. */
+    @Override
+    public boolean takesPlainTab() {
+        return this == TAB_IN_DIALOGUE;
     }
 
     /** The name of the action: its menu entry in the File and the View menu, else its name in the settings. */

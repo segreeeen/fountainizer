@@ -58,6 +58,11 @@ public enum BuiltInAction {
     NEW_ELEMENT,
     /** Shift+Enter in the editor: a line break within the element. */
     NEW_LINE,
+    /**
+     * Tab in the editor: in a dialogue a new line of dialogue, or an empty line to a parenthetical and back;
+     * elsewhere a tab.
+     */
+    TAB_IN_DIALOGUE,
     /** Moves the line or the selected lines up. */
     MOVE_UP,
     MOVE_DOWN,
