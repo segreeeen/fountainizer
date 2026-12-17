@@ -5,8 +5,10 @@ import at.felixb.fountainizer.core.api.parser.Line;
 import at.felixb.fountainizer.core.api.parser.ParserResult;
 import at.felixb.fountainizer.core.api.types.LineType;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -17,15 +19,31 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The scenes and the characters of a parsed script, for the script details: the scenes from the
- * lines that are scene headings, the characters from the parser's metadata with the lines of their takes.
+ * The scenes, the characters and the sections of a parsed script, for the script details: the scenes from the
+ * lines that are scene headings, the characters from the parser's metadata with the lines of their takes, the
+ * sections from the section lines.
  *
  * @param scenes     in their order in the script
  * @param characters in the order of the parser; the list sorts them ({@link CharacterSort})
+ * @param sections   the sections that are in no other, in their order in the script, with theirs inside
  */
-public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
+public record ScriptOutline(List<Scene> scenes, List<Character> characters, List<Section> sections) {
 
-    public static final ScriptOutline EMPTY = new ScriptOutline(List.of(), List.of());
+    public static final ScriptOutline EMPTY = new ScriptOutline(List.of(), List.of(), List.of());
+
+    /**
+     * A section: {@code # Act 1} is one of level 1, {@code ## Arrival} after it one of level 2 inside it. A section
+     * holds the sections of higher levels that follow it, up to the next one of its own level or lower.
+     *
+     * @param line     of the section, from 0
+     * @param level    how many {@code #} it starts with
+     * @param title    as written, without the {@code #}
+     * @param synopsis the synopses ({@code = ...}) right after the section, one per line, without the {@code =};
+     *                 empty without one
+     * @param sections the sections inside it, in their order in the script
+     */
+    public record Section(int line, int level, String title, String synopsis, List<Section> sections) {
+    }
 
     /**
      * A scene.
@@ -109,13 +127,58 @@ public record ScriptOutline(List<Scene> scenes, List<Character> characters) {
             }
         }
         addScene(scenes, heading, inScene, names);
+        List<Section> sections = sections(parsed);
         List<Character> characters = parsed.metaData().getCharacters().stream()
                 .map(info -> new Character(info.getName(), info.getDisplayName(), info.getTakes(),
                         Optional.ofNullable(info.getFirstTake()).orElse(0),
                         Optional.ofNullable(info.getLastTake()).orElse(0),
                         List.copyOf(takeLines.getOrDefault(info.getName(), List.of()))))
                 .toList();
-        return new ScriptOutline(List.copyOf(scenes), characters);
+        return new ScriptOutline(List.copyOf(scenes), characters, sections);
+    }
+
+    /** The section tree of the script, built while the section lines are read in order. */
+    private static List<Section> sections(ParserResult parsed) {
+        List<SectionBuilder> top = new ArrayList<>();
+        Deque<SectionBuilder> open = new ArrayDeque<>(); // the section read last, and those it is in
+        SectionBuilder last = null; // the section whose synopses may still follow
+        for (Line line : parsed.content()) { // a loop: it carries the open sections from line to line
+            LineType type = line.getLineType();
+            if (type == LineType.SECTION) {
+                while (!open.isEmpty() && open.peek().level >= line.getSectionLevel()) {
+                    open.pop();
+                }
+                last = new SectionBuilder(line.getLineNr(), line.getSectionLevel(), line.getText().strip());
+                (open.isEmpty() ? top : open.peek().sections).add(last);
+                open.push(last);
+            } else if (type == LineType.SYNOPSIS && last != null) {
+                last.synopses.add(line.getText().strip());
+            } else if (type != LineType.EMPTY) {
+                last = null;
+            }
+        }
+        return top.stream().map(SectionBuilder::build).toList();
+    }
+
+    /** A section while the script is read. */
+    private static final class SectionBuilder {
+
+        private final int line;
+        private final int level;
+        private final String title;
+        private final List<String> synopses = new ArrayList<>();
+        private final List<SectionBuilder> sections = new ArrayList<>();
+
+        SectionBuilder(int line, int level, String title) {
+            this.line = line;
+            this.level = level;
+            this.title = title;
+        }
+
+        Section build() {
+            return new Section(line, level, title, String.join("\n", synopses),
+                    sections.stream().map(SectionBuilder::build).toList());
+        }
     }
 
     /** Adds the scene of {@code heading} with who speaks in it; nothing before the first heading. */

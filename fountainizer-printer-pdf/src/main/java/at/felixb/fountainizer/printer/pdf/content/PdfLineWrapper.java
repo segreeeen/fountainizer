@@ -75,20 +75,28 @@ public class PdfLineWrapper implements Line {
         return t == LineType.CHARACTER || t == LineType.DIALOGUE || t == LineType.PARENTHETICAL;
     }
 
+    /** The line before {@code l}, passing over lines that are never printed: notes, sections and synopses. */
     private static Line prevSkippingComments(Line l) {
         Line p = l.hasPrev() ? l.getPrev() : null;
-        while (p != null && p.getLineType() == LineType.COMMENT) {
+        while (p != null && isHidden(p)) {
             p = p.hasPrev() ? p.getPrev() : null;
         }
         return p;
     }
 
+    /** The line after {@code l}, passing over lines that are never printed: notes, sections and synopses. */
     private static Line nextSkippingComments(Line l) {
         Line n = l.hasNext() ? l.getNext() : null;
-        while (n != null && n.getLineType() == LineType.COMMENT) {
+        while (n != null && isHidden(n)) {
             n = n.hasNext() ? n.getNext() : null;
         }
         return n;
+    }
+
+    /** Whether {@code line} is never printed and does not count as a neighbour: a note, a section or a synopsis. */
+    private static boolean isHidden(Line line) {
+        LineType type = line.getLineType();
+        return type == LineType.COMMENT || type == LineType.SECTION || type == LineType.SYNOPSIS;
     }
 
     public LineType getLineType() {
@@ -147,6 +155,11 @@ public class PdfLineWrapper implements Line {
     @Override
     public Optional<String> getSceneNumber() {
         return line.getSceneNumber();
+    }
+
+    @Override
+    public int getSectionLevel() {
+        return line.getSectionLevel();
     }
 
     @Override

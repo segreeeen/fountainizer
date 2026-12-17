@@ -28,7 +28,7 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
- * The pane "Skript-Details": views of what there is to know about the script (scenes, characters,
+ * The pane "Skript-Details": views of what there is to know about the script (scenes, sections, characters,
  * notes, and those of plugins) to switch between, with a bar of their tabs at the outer edge of the pane. The views
  * come from a register of {@link DetailsView}s; each makes its content for this pane when it is first needed.
  * A click on a tab shows its view; a click on the tab of the view that is shown collapses the docked pane to the
@@ -42,6 +42,7 @@ public final class ScriptDetailsPane {
 
     /** The editor's own views; they know of each other (a character in a scene leads to the characters). */
     private final ScenesView scenes = new ScenesView();
+    private final SectionsView sections = new SectionsView();
     private final CharactersView characters = new CharactersView();
     private final NotesView notes = new NotesView();
     private final Register<DetailsView> views;
@@ -71,6 +72,11 @@ public final class ScriptDetailsPane {
     /** The view "Szenen", for its entry in the register. */
     public DetailsContent scenes() {
         return scenes;
+    }
+
+    /** The view "Abschnitte", for its entry in the register. */
+    public DetailsContent sections() {
+        return sections;
     }
 
     /** The view "Figuren", for its entry in the register. */

@@ -16,6 +16,17 @@ public enum LineType {
     EMPTY,
     /** A line that contained only comments (boneyard). Not printed, and invisible to its neighbors. */
     COMMENT,
+    /**
+     * A section of the script, a line that starts with one or more {@code #} ({@code # Act 1}, {@code ## Arrival}).
+     * Its text is the title without the {@code #}; how many there were, {@code Line.getSectionLevel()} tells. Not
+     * printed: sections help to find one's way in the script.
+     */
+    SECTION,
+    /**
+     * A synopsis, a line that starts with {@code =} ({@code = Jim comes home.}): what a section or a scene is about.
+     * Its text is without the {@code =}. Not printed.
+     */
+    SYNOPSIS,
     TITLEPAGE,
 
     TITLEPAGE_TITLE,

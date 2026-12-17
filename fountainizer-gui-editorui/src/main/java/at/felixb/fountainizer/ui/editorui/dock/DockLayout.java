@@ -53,6 +53,7 @@ public record DockLayout(Map<String, Placement> panes, Map<Side, Double> sizes,
     static final List<String> PANES = List.of(PREVIEW, DETAILS);
     /** The views of {@link #DETAILS}; the scenes are shown by default. */
     public static final String SCENES_VIEW = "scenes";
+    public static final String SECTIONS_VIEW = "sections";
     public static final String CHARACTERS_VIEW = "characters";
     public static final String NOTES_VIEW = "notes";
     /** The toolbar and the search bar: slim bars at the outer edge of the window. */

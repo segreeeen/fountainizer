@@ -26,6 +26,7 @@ public class ParserLine implements Line {
     private CustomLineType customType;
     /** The number of a scene heading as written in the script, without the #; null for none. */
     private String sceneNumber;
+    private int sectionLevel;
     /** The number the dialect gave the line; null for none. */
     private String number;
     /** The markup of the parser's extensions, in the order it is tried. */
@@ -118,6 +119,15 @@ public class ParserLine implements Line {
 	@Override
 	public Optional<String> getSceneNumber() {
 		return Optional.ofNullable(sceneNumber);
+	}
+
+	@Override
+	public int getSectionLevel() {
+		return sectionLevel;
+	}
+
+	void setSectionLevel(int sectionLevel) {
+		this.sectionLevel = sectionLevel;
 	}
 
 	@Override

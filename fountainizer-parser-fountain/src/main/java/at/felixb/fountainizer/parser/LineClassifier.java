@@ -4,6 +4,8 @@ import at.felixb.fountainizer.core.api.parser.dialect.Session;
 import at.felixb.fountainizer.core.api.types.HeadingType;
 import at.felixb.fountainizer.core.api.types.LineType;
 
+import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 
@@ -28,6 +30,35 @@ class LineClassifier {
         if (isDialogue(l)) return LineType.DIALOGUE;
 
         return LineType.ACTION;
+    }
+
+    /**
+     * The type that Fountain's markup at the start of {@code l} gives it, before parser extensions and the dialect are
+     * asked: {@code #} a section, {@code =} a synopsis ({@code ===} is a page break), {@code !} action. Empty if the
+     * line starts with none of them.
+     */
+    static Optional<LineType> markedType(ParserLine l) {
+        String text = l.getText();
+        if (text == null || text.isBlank()) {
+            return Optional.empty();
+        }
+        String start = text.stripLeading();
+        if (start.startsWith("#")) {
+            return Optional.of(LineType.SECTION);
+        }
+        if (start.startsWith("=") && !ParserConstants.L_PAGEBREAK.matcher(text).matches()) {
+            return Optional.of(LineType.SYNOPSIS);
+        }
+        if (start.startsWith("!")) {
+            return Optional.of(LineType.ACTION);
+        }
+        return Optional.empty();
+    }
+
+    /** How many {@code #} the section {@code text} starts with. */
+    static int sectionLevel(String text) {
+        Matcher marks = ParserConstants.L_SECTION.matcher(text.stripLeading());
+        return marks.find() ? marks.end() : 0;
     }
 
     private static boolean isHeading(ParserLine l) {

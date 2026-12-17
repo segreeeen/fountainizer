@@ -33,6 +33,7 @@ class HtmlSceneNumberTest {
         @Override public boolean hasPrev() { return false; }
         @Override public StylizedText getRichString() { return StubText.plain(text); }
         @Override public Optional<String> getSceneNumber() { return Optional.ofNullable(number); }
+        @Override public int getSectionLevel() { return 0; }
         /** The parser counts a heading without a number of its own as scene 1 here. */
         @Override public Optional<String> getNumber() { return Optional.of(number == null ? "1" : number); }
     }

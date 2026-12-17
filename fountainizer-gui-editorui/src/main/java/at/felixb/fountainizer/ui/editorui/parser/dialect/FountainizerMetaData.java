@@ -43,12 +43,16 @@ final class FountainizerMetaData implements MetaData {
         };
     }
 
-    /** The lines of the body of type {@code type}; notes are not counted, a type the counts do not name is action. */
+    /**
+     * The lines of the body of type {@code type}; notes, sections and synopses are not counted, another type the
+     * counts do not name is action.
+     */
     private int count(LineType type) {
         int count = 0;
         for (int i = 0; i < content.getLineCount(); i++) {
             LineType own = content.get(i).getLineType();
-            if (own != LineType.COMMENT && own != LineType.CUSTOM && counted(own) == type) {
+            if (own != LineType.COMMENT && own != LineType.CUSTOM && own != LineType.SECTION
+                    && own != LineType.SYNOPSIS && counted(own) == type) {
                 count++;
             }
         }

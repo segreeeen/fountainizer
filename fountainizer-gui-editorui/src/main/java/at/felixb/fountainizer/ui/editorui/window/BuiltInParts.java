@@ -246,6 +246,8 @@ final class BuiltInParts {
         Register<DetailsView> views = extensions.detailsViews();
         views.add(Origin.EDITOR, new DetailsView(DockLayout.SCENES_VIEW, Messages.get(MessageKey.VIEW_SCENES),
                 Icon.SCENES::node, ScriptDetailsPane::scenes));
+        views.add(Origin.EDITOR, new DetailsView(DockLayout.SECTIONS_VIEW, Messages.get(MessageKey.VIEW_SECTIONS),
+                Icon.SECTIONS::node, ScriptDetailsPane::sections));
         views.add(Origin.EDITOR, new DetailsView(DockLayout.CHARACTERS_VIEW,
                 Messages.get(MessageKey.VIEW_CHARACTERS), Icon.CHARACTERS::node, ScriptDetailsPane::characters));
         views.add(Origin.EDITOR, new DetailsView(DockLayout.NOTES_VIEW, Messages.get(MessageKey.VIEW_NOTES),

@@ -25,6 +25,7 @@ class HtmlDualDialogueTest {
     record DualLine(LineType type, boolean dual, int lineNr, String text, List<DualLine> all) implements Line {
         @Override public String getPlainText() { return java.util.Objects.requireNonNullElse(getText(), ""); }
         @Override public Optional<String> getSceneNumber() { return Optional.empty(); }
+        @Override public int getSectionLevel() { return 0; }
         @Override public Optional<CustomLineType> getCustomType() { return Optional.empty(); }
         @Override public LineType getLineType() { return type; }
         @Override public HeadingType getHeadingType() { return null; }

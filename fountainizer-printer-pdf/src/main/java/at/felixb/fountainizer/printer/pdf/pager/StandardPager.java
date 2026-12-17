@@ -71,11 +71,24 @@ public class StandardPager extends AbstractPager<Content> {
         characterStyle = controller.options.characterStyle();
         marks = CharacterLine.byName(controller.options.highlightedCharacters());
         numbered = controller.options.numbered();
+        boolean afterEmpty = true; // the start counts as an empty line
+        boolean skipEmpty = false;
         for (int i = 0; i < parserContent.getLineCount(); i++) {
             Line line = parserContent.get(i);
-            if (line.getLineType() == LineType.COMMENT) {
+            LineType type = line.getLineType();
+            if (type == LineType.COMMENT) {
                 continue; // comments are not printed
             }
+            if (type == LineType.SECTION || type == LineType.SYNOPSIS) {
+                // not printed; the empty lines after it go too where an empty line came before, so no gap doubles
+                skipEmpty = afterEmpty;
+                continue;
+            }
+            if (type == LineType.EMPTY && skipEmpty) {
+                continue;
+            }
+            skipEmpty = false;
+            afterEmpty = type == LineType.EMPTY;
             PdfLineWrapper pdfLine = new PdfLineWrapper(line, controller.options.pageLayout());
             LinkedList<Paragraph> paragraphs = pdfLine.getParagraphForPDF();
             if (paragraphs != null && !paragraphs.isEmpty()) {

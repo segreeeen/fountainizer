@@ -13,6 +13,10 @@ INT. KELLER – TAG
 
 Nichts passiert. Deshalb liegt sie hier. */
 
+# Erster Akt
+
+= Ein Abschnitt beginnt mit einem Rautezeichen und wird nicht gedruckt. Er steht in den Skript-Details unter „Abschnitte“. Diese Zeile mit einem Gleichheitszeichen beschreibt ihn: eine Synopse, auch sie wird nicht gedruckt.
+
 INT. KÜCHE – NACHT
 
 Eine Szenenüberschrift, wie diese da oben, beginnt mit INT. oder EXT. Das hier ist Handlung: Sie beschreibt, was man sieht und hört, im Präsens.
@@ -68,6 +72,10 @@ Aus dem Laptop erklingt Musik. Mia singt mit, und weil das Liedtext ist, beginnt
 
 SCHNITT ZU:
 
+## Der Balkon
+
+= Zwei Rautezeichen machen einen Abschnitt im Akt.
+
 EXT. BALKON – KURZ DARAUF
 
 Ein Übergang wie „SCHNITT ZU:“ steht rechts, in Großbuchstaben, mit Doppelpunkt am Ende. Danach: frische Luft.
@@ -88,9 +96,14 @@ Im Beispiel darf sie das.
 
 Eine Szenenüberschrift, die mit einem Punkt erzwungen wird. Hier ist alles weiß und still.
 
+!STILLE
+Das Ausrufezeichen am Anfang hält die Zeile in Großbuchstaben darüber davon ab, ein Name zu werden: Sie ist Handlung.
+
 Nach dieser Zeile kommt ein Seitenumbruch, drei Gleichheitszeichen in einer eigenen Zeile.
 
 ===
+
+# Zweiter Akt
 
 INT. KÜCHE – MORGEN
 

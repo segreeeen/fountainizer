@@ -14,6 +14,7 @@ public class Formatter {
     private static final Pattern AT = Pattern.compile("@");
     private static final Pattern GT = Pattern.compile(">");
     private static final Pattern TILDE = Pattern.compile("~");
+    private static final Pattern SECTION_MARKS = Pattern.compile("^#+");
 
     static String format(String text, LineType type) {
         Objects.requireNonNull(type);
@@ -53,6 +54,10 @@ public class Formatter {
             // centered text stays as written ("> The End <"), only transitions are uppercase
             case CENTERED -> GT.matcher(textTrimmed).replaceFirst("")
                     .replace("<", "").trim();
+            // the marks are markup: "## Arrival", "= Jim comes home.", "!JIM" for action
+            case SECTION -> SECTION_MARKS.matcher(textTrimmed).replaceFirst("").trim();
+            case SYNOPSIS -> textTrimmed.substring(1).trim();
+            case ACTION -> textTrimmed.startsWith("!") ? textTrimmed.substring(1).trim() : textTrimmed;
             default -> textTrimmed;
         };
     }

@@ -64,7 +64,7 @@ class ExtensionsTest {
     void theEditorHasThePreviewAndTheScriptDetailsWithTheirViews() {
         assertEquals(List.of("preview", "details"),
                 extensions.panes().items().stream().map(PaneEntry::id).toList());
-        assertEquals(List.of("scenes", "characters", "notes"),
+        assertEquals(List.of("scenes", "sections", "characters", "notes"),
                 extensions.detailsViews().items().stream().map(DetailsView::id).toList());
     }
 
