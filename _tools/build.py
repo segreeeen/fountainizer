@@ -4,16 +4,19 @@ Builds the website from the files in this folder:
 
     home.en.html, home.de.html     the start pages (HTML without header and footer)
     plugins.en.md, plugins.de.md   the guide for plugin authors (Markdown)
+    devs.en.md                     the handbook for developers of Fountainizer (Markdown; English only)
     changes.en.md, changes.de.md   what changed in each version (Markdown)
     guide.en.html, guide.de.html   the guide of the editor (menu Help), made from the editor by --changelog
 
-and writes index.html, plugins/index.html, changes/index.html and guide/index.html, and the same in de/.
+and writes index.html, plugins/index.html, devs/index.html, changes/index.html and guide/index.html, and the same in de/.
 
     python3 _tools/build.py                     build
     python3 _tools/build.py --guide PATH        copy PATH (docs/plugins/GUIDE.md of the main branch) to plugins.en.md
                                                 first
+    python3 _tools/build.py --devs PATH         copy PATH (docs/DEVELOPERS.md of the main branch) to devs.en.md
     python3 _tools/build.py --changelog FOLDER  copy CHANGELOG.md and CHANGELOG.de.md of the main branch in FOLDER to
-                                                changes.en.md and changes.de.md first, and make guide.en.html and
+                                                changes.en.md and changes.de.md first (and docs/DEVELOPERS.md in it to
+                                                devs.en.md), and make guide.en.html and
                                                 guide.de.html from the guide of the editor in FOLDER, with the
                                                 default shortcuts
 
@@ -40,12 +43,14 @@ TEXTS = {
     "en": {
         "home": "Fountainizer – a free editor for Fountain screenplays",
         "plugins": "Writing plugins – Fountainizer",
+        "devs": "Developer handbook – Fountainizer",
         "changes": "Changes – Fountainizer",
         "guide": "Guide – Fountainizer",
         "description": "A free editor for screenplays and audio dramas written in Fountain, for Windows, Linux and macOS.",
         "nav_download": "Download",
         "nav_guide": "Guide",
         "nav_plugins": "Plugins",
+        "nav_devs": "For developers",
         "nav_changes": "Changes",
         "nav_source": "Source",
         "other": "Deutsch",
@@ -56,16 +61,19 @@ TEXTS = {
     "de": {
         "home": "Fountainizer – ein freier Editor für Drehbücher in Fountain",
         "plugins": "Plugins schreiben – Fountainizer",
+        "devs": "Entwicklerhandbuch – Fountainizer",
         "changes": "Änderungen – Fountainizer",
         "guide": "Anleitung – Fountainizer",
         "description": "Ein freier Editor für Drehbücher und Hörspiele in Fountain, für Windows, Linux und macOS.",
         "nav_download": "Download",
         "nav_guide": "Anleitung",
         "nav_plugins": "Plugins",
+        "nav_devs": "Entwickler",
         "nav_changes": "Änderungen",
         "nav_source": "Quellcode",
         "other": "English",
         "contents": "Inhalt",
+        "devs_note": "Dieses Handbuch gibt es nur auf Englisch.",
         "license": "Freie Software unter der GNU General Public License, Version 2.",
         "credits": "Von Felix Batusic. Danke an Thomas Sulzbacher für die Oberfläche der ersten Versionen und an Boris Baumann für das Icon.",
     },
@@ -75,7 +83,7 @@ TEXTS = {
 # ---- the page around the content ----------------------------------------------------------------------------------
 
 def page(lang, kind, body):
-    """A whole page: kind is "home", "guide", "plugins" or "changes"; the paths are relative, so the site works in any folder."""
+    """A whole page: kind is "home", "guide", "plugins", "devs" or "changes"; the paths are relative, so the site works in any folder."""
     t = TEXTS[lang]
     other = "de" if lang == "en" else "en"
     depth = (1 if lang == "de" else 0) + (0 if kind == "home" else 1)
@@ -104,6 +112,7 @@ def page(lang, kind, body):
     <a href="{home_link}#download"{current if kind == 'home' else ''}>{t['nav_download']}</a>
     <a href="{home_link}guide/"{current if kind == 'guide' else ''}>{t['nav_guide']}</a>
     <a href="{home_link}plugins/"{current if kind == 'plugins' else ''}>{t['nav_plugins']}</a>
+    <a href="{home_link}devs/"{current if kind == 'devs' else ''}>{t['nav_devs']}</a>
     <a href="{home_link}changes/"{current if kind == 'changes' else ''}>{t['nav_changes']}</a>
     <a href="{GITHUB}">{t['nav_source']}</a>
     <a class="lang" href="{other_link}" hreflang="{other}" lang="{other}">{t['other']}</a>
@@ -206,24 +215,36 @@ def blocks(lines):
                 j += 1
             out.append(table(lines[i:j]))
             i = j
-        elif re.match(r"^- ", line):
+        elif re.match(r"^(- |\d+\. )", line):
             flush()
-            items = []
-            while i < len(lines) and (lines[i].startswith("- ") or lines[i].startswith("  ") or
-                                      (lines[i] == "" and i + 1 < len(lines) and lines[i + 1].startswith("  "))):
-                if lines[i].startswith("- "):
-                    items.append([lines[i][2:]])
+            ordered = not line.startswith("- ")
+            marker = re.compile(r"^\d+\. " if ordered else r"^- ")
+            start = int(line.split(".")[0]) if ordered else 1
+            items = []  # (width of the marker, lines of the item without it)
+            while i < len(lines):
+                current = marker.match(lines[i])
+                if current:
+                    items.append((current.end(), [lines[i][current.end():]]))
+                elif items and lines[i].startswith(" " * items[-1][0]) and lines[i].strip():
+                    items[-1][1].append(lines[i][items[-1][0]:])
+                elif (items and lines[i] == "" and i + 1 < len(lines)
+                      and (lines[i + 1].startswith(" " * items[-1][0]) or marker.match(lines[i + 1]))):
+                    items[-1][1].append("")  # a blank line inside the item, or between two items
                 else:
-                    items[-1].append(lines[i][2:] if lines[i].startswith("  ") else "")
+                    break
                 i += 1
-            out.append("<ul>")
-            for item in items:
-                if any(l.startswith("```") for l in item):
+            tag = "ol" if ordered else "ul"
+            out.append(f'<ol start="{start}">' if ordered and start != 1 else f"<{tag}>")
+            for _, item in items:
+                while item and item[-1] == "":
+                    item.pop()
+                nested = any(l == "" or l.startswith("```") or re.match(r"^(- |\d+\. )", l) for l in item[1:])
+                if nested:
                     inner, _ = blocks(item)
                     out.append("<li>" + inner + "</li>")
                 else:
                     out.append("<li>" + inline(" ".join(l.strip() for l in item if l.strip())) + "</li>")
-            out.append("</ul>")
+            out.append(f"</{tag}>")
         elif line.strip() == "":
             flush()
             i += 1
@@ -234,14 +255,26 @@ def blocks(lines):
     return "\n".join(out), toc
 
 
-def manual(lang):
-    source = (TOOLS / f"plugins.{lang}.md").read_text(encoding="utf-8").splitlines()
+def document(lang, source):
+    """A document with its contents: they go right after the introduction, before the first section."""
     body, toc = blocks(source)
-    # the contents go right after the introduction, before the first numbered section
     contents = (f'<nav class="toc"><strong>{TEXTS[lang]["contents"]}</strong><ol>'
                 + "".join(f'<li><a href="#{a}">{t}</a></li>' for a, t in toc) + "</ol></nav>")
     first = body.find("<h2 ")
     return body[:first] + contents + "\n" + body[first:] if first >= 0 else body
+
+
+def manual(lang):
+    return document(lang, (TOOLS / f"plugins.{lang}.md").read_text(encoding="utf-8").splitlines())
+
+
+def devs(lang):
+    """The handbook for developers, in English for both languages; the German page says so."""
+    source = (TOOLS / "devs.en.md").read_text(encoding="utf-8").replace("](plugins/GUIDE.md)", "](../plugins/)")
+    body = document(lang, source.splitlines())
+    if lang == "de":
+        body = body.replace("</h1>", f"</h1>\n<p><em>{TEXTS[lang]['devs_note']}</em></p>", 1)
+    return body
 
 
 def changes(lang):
@@ -350,7 +383,10 @@ def with_downloads(home):
 def main(args):
     if args[:1] == ["--guide"]:
         shutil.copyfile(args[1], TOOLS / "plugins.en.md")
+    if args[:1] == ["--devs"]:
+        shutil.copyfile(args[1], TOOLS / "devs.en.md")
     if args[:1] == ["--changelog"]:
+        shutil.copyfile(Path(args[1]) / "docs" / "DEVELOPERS.md", TOOLS / "devs.en.md")
         shutil.copyfile(Path(args[1]) / "CHANGELOG.md", TOOLS / "changes.en.md")
         shutil.copyfile(Path(args[1]) / "CHANGELOG.de.md", TOOLS / "changes.de.md")
         for lang in ("en", "de"):
@@ -361,6 +397,7 @@ def main(args):
         write(prefix + "index.html", page(lang, "home", home))
         write(prefix + "guide/index.html", page(lang, "guide", (TOOLS / f"guide.{lang}.html").read_text(encoding="utf-8")))
         write(prefix + "plugins/index.html", page(lang, "plugins", manual(lang)))
+        write(prefix + "devs/index.html", page(lang, "devs", devs(lang)))
         write(prefix + "changes/index.html", page(lang, "changes", changes(lang)))
 
 

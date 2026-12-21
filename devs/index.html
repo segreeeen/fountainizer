@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer handbook – Fountainizer</title>
+<meta name="description" content="A free editor for screenplays and audio dramas written in Fountain, for Windows, Linux and macOS.">
+<link rel="alternate" hreflang="de" href="../de/devs/">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/icon.png" alt="">Fountainizer</a>
+  <nav>
+    <a href="../#download">Download</a>
+    <a href="../guide/">Guide</a>
+    <a href="../plugins/">Plugins</a>
+    <a href="../devs/" aria-current="page">For developers</a>
+    <a href="../changes/">Changes</a>
+    <a href="https://github.com/segreeeen/fountainizer">Source</a>
+    <a class="lang" href="../de/devs/" hreflang="de" lang="de">Deutsch</a>
+  </nav>
+</header>
+<main>
+<h1>Fountainizer developer handbook</h1>
+<p>This handbook is for people who want to change or extend Fountainizer itself: the parser that reads Fountain, and the editor. It explains how the program is put together, what each part does, where new code goes, and, for every kind of change, which files you touch, in which order, with examples.</p>
+<p>Plugin authors need something else: they build against the plugin API and never touch this code. Their guide is <a href="../plugins/">Writing plugins</a>. The printers (PDF, HTML, JSON) are not covered here.</p>
+<p><strong>How to use it.</strong> Look up what you want to do in <a href="#i-want-to">I want to …</a> and follow the recipe. If your change fits none of them, read <a href="#the-big-picture">The big picture</a> and <a href="#what-goes-where">What goes where</a>: with those two you can find the place for anything.</p>
+<nav class="toc"><strong>Contents</strong><ol><li><a href="#i-want-to">I want to …</a></li><li><a href="#the-big-picture">The big picture</a></li><li><a href="#what-goes-where">What goes where</a></li><li><a href="#building-running-testing">Building, running, testing</a></li><li><a href="#the-parser">The parser</a></li><li><a href="#the-editor">The editor</a></li><li><a href="#testing">Testing</a></li><li><a href="#rules-that-always-apply">Rules that always apply</a></li><li><a href="#where-to-read-more">Where to read more</a></li></ol></nav>
+<h2 id="i-want-to">I want to …</h2>
+<table>
+<thead><tr><th>…</th><th>Recipe</th></tr></thead>
+<tbody>
+<tr><td>change how a line is recognised (when is it a transition, a character, …)</td><td><a href="#change-how-lines-are-recognised">Change how lines are recognised</a></td></tr>
+<tr><td>teach the parser a new kind of line</td><td><a href="#add-a-built-in-line-type">Add a built-in line type</a>, or a <a href="#built-in-or-parser-extension">parser extension</a></td></tr>
+<tr><td>give the editor or the printers a new piece of information about the script</td><td><a href="#add-information-to-the-parser-result">Add information to the parser result</a></td></tr>
+<tr><td>add a key to the title page</td><td><a href="#add-a-title-page-key">Add a title page key</a></td></tr>
+<tr><td>add a whole new step to the parser</td><td><a href="#add-a-pass-to-the-parser">Add a pass to the parser</a></td></tr>
+<tr><td>change what Fountainizer adds to Fountain (abbreviations, numbers, the characters)</td><td><a href="#change-the-fountainizer-dialect">Change the Fountainizer dialect</a></td></tr>
+<tr><td>store something in the script file that only Fountainizer reads</td><td><a href="#store-something-in-the-fountainizer-block">Store something in the Fountainizer block</a></td></tr>
+<tr><td>show a text in the user interface</td><td><a href="#add-a-text-of-the-user-interface">Add a text of the user interface</a></td></tr>
+<tr><td>add a menu entry, a toolbar button or a shortcut</td><td><a href="#add-an-action">Add an action</a></td></tr>
+<tr><td>add a command that changes the script's text</td><td><a href="#change-the-text-of-a-script">Change the text of a script</a></td></tr>
+<tr><td>add a setting the user can change</td><td><a href="#add-a-setting">Add a setting</a></td></tr>
+<tr><td>add an option of how a script is printed</td><td><a href="#add-a-print-option-of-a-script">Add a print option of a script</a></td></tr>
+<tr><td>add a list to the script details (like scenes, characters, notes)</td><td><a href="#add-a-view-to-the-script-details">Add a view to the script details</a></td></tr>
+<tr><td>add a pane around the editor or something to the bar under it</td><td><a href="#add-a-pane-or-a-status-item">Add a pane or a status item</a></td></tr>
+<tr><td>change the colours of the highlighting or add a colour</td><td><a href="#change-the-highlighting-and-the-colours">Change the highlighting and the colours</a></td></tr>
+<tr><td>add a dialog</td><td><a href="#add-a-dialog">Add a dialog</a></td></tr>
+<tr><td>give plugins something new</td><td><a href="#extend-the-plugin-api">Extend the plugin API</a></td></tr>
+<tr><td>write tests for any of this</td><td><a href="#testing">Testing</a></td></tr>
+</tbody></table>
+<h2 id="the-big-picture">The big picture</h2>
+<p>Everything starts with the text of a script. Fountain is plain text: a line in capitals followed by dialogue is a character, a line starting with <code>INT.</code> is a scene heading, and so on. Fountainizer reads that text with its <strong>parser</strong> and gets a <strong>result</strong>: every line with its type (heading, character, dialogue, …), the characters with their takes, the scenes, the notes. Everything else works with that result.</p>
+<p>The parser reads <strong>pure Fountain</strong>. What Fountainizer adds to Fountain (abbreviations like <code>ROBERT = ROB</code>, German transitions, the block at the end of a script, the takes and the numbers of the lines, where the title page puts its entries) is a <strong>dialect</strong>, and the Fountainizer dialect lives in the editor. The parser asks the dialect at fixed points while it reads; see <a href="#dialects-and-extensions">Dialects and extensions</a>.</p>
+<pre><code>            the text of the script
+                     │
+                     ▼
+   ┌──────────────────────────────────┐
+   │ parser (fountainizer-parser-     │   reads Fountain, decides what every line is,
+   │         fountain)                │   collects the notes
+   │   asks: the Fountainizer dialect │   characters, takes, numbers, title page places
+   │         (in the editor)          │
+   └──────────────────────────────────┘
+                     │  ParserResult (interfaces of fountainizer-api)
+       ┌─────────────┼───────────────┬──────────────────┐
+       ▼             ▼               ▼                  ▼
+  highlighting   script details   preview           export
+  in the editor  (scenes, …)      (HTML/PDF)        (PDF, HTML, plugin formats)</code></pre>
+<p>In the editor this happens after every change: the text is parsed once, in the background, and the same result feeds the highlighting, the layout of the lines, the script details and the preview. That is why the editor shows exactly what will be printed: it never guesses on its own what a line is, it asks the parser.</p>
+<h3 id="the-modules">The modules</h3>
+<table>
+<thead><tr><th>Module</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>fountainizer-api</code></td><td>The language the modules speak with each other: <strong>only interfaces and plain enums</strong>. <code>Line</code>, <code>Content</code>, <code>MetaData</code>, <code>ParserResult</code>, <code>Options</code>, <code>PageLayout</code>, the interfaces of parser extensions and of dialects. No code at all.</td></tr>
+<tr><td><code>fountainizer-parser-fountain</code></td><td>The parser. Reads pure Fountain and gives a <code>ParserResult</code>; asks a dialect where one is given. Builds and checks parser extensions.</td></tr>
+<tr><td><code>fountainizer-printer-pdf</code>, <code>-html</code>, <code>-json</code></td><td>The printers. Turn a <code>ParserResult</code> into a PDF, an HTML page or JSON. Not covered here.</td></tr>
+<tr><td><code>fountainizer-gui-editorui</code></td><td>The editor: windows, tabs, the text area, previews, script details, settings, export, backups, plugins, and the Fountainizer dialect.</td></tr>
+<tr><td><code>fountainizer-plugin-api</code></td><td>What plugins compile against. Interfaces and building blocks; the editor implements them.</td></tr>
+<tr><td><code>fountainizer-plugin-api-fx</code></td><td>The JavaFX part of the plugin API, for plugins that are allowed to use JavaFX.</td></tr>
+<tr><td><code>fountainizer-plugin-example</code></td><td>An example plugin; a template for plugin authors and a test of the plugin API.</td></tr>
+<tr><td><code>fountainizer-gradle-plugin</code></td><td>The Gradle plugin that plugin authors use to build and run their plugins.</td></tr>
+</tbody></table>
+<p>The arrows only go one way: the parser and the printers know <code>fountainizer-api</code> and nothing else; the editor knows all of them. The parser never knows the editor exists.</p>
+<h2 id="what-goes-where">What goes where</h2>
+<p>One rule decides where code goes: <strong>code lives with its real owner</strong>, the module whose job it is.</p>
+<ul>
+<li>What a piece of Fountain <em>means</em> (is this a heading? is this a transition?) is the parser's job. It goes into the parser, and the result offers it through a getter of an API interface. The editor and the printers read it there and never work it out again on their own.</li>
+<li>What Fountainizer <em>adds</em> to Fountain (abbreviations, takes, the numbers of scenes and paragraphs, the block at the end of a script) belongs to the Fountainizer dialect in the editor. It reaches the result the same way: through the API's getters, which the dialect fills while the parser reads.</li>
+<li>How something is <em>printed</em> belongs to the printer that prints it.</li>
+<li>Everything about <em>editing</em>, settings, windows, templates and files belongs to the editor.</li>
+<li>What plugins can do is offered by the plugin API and carried out by the editor.</li>
+</ul>
+<p><code>fountainizer-api</code> is not a place for shared code. It holds only interfaces and plain enums (enums that are just a list of values, with no fields or methods). No classes, no records, no builders, no default or static methods, no constants. A test, <code>OnlyInterfacesTest</code>, fails the build when anything else gets in. If two modules seem to need the same code, one of them owns the idea: put it there and let the other ask for the result.</p>
+<h3 id="where-things-are-in-the-parser">Where things are in the parser</h3>
+<p>All in <code>fountainizer-parser-fountain</code>, package <code>at.felixb.fountainizer.parser</code>:</p>
+<table>
+<thead><tr><th>Class</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>FountainParserFactory</code></td><td>The way in: <code>create()</code> (pure Fountain), <code>create(extensions)</code>, or <code>create(dialect, extensions)</code> gives a parser.</td></tr>
+<tr><td><code>FountainParser</code></td><td>Runs the steps one after the other (see <a href="#how-the-parser-works">How the parser works</a>).</td></tr>
+<tr><td><code>ParserObject</code></td><td>What travels through the steps: the text, the lines (<code>ParserContent</code>) and what the parser collects (<code>ParserMetaData</code>).</td></tr>
+<tr><td><code>ParserContent</code></td><td>The list of lines.</td></tr>
+<tr><td><code>ParserLine</code></td><td>One line: its text, type, number, take number, and its neighbours. Implements the API's <code>Line</code>.</td></tr>
+<tr><td><code>ParserMetaData</code></td><td>What the parser itself collects: the notes, where the body starts, and what parser extensions put into the result.</td></tr>
+<tr><td><code>DialectMetaData</code></td><td>The <code>MetaData</code> of the result: the dialect's metadata with the parser's notes and extras.</td></tr>
+<tr><td><code>NoDialect</code></td><td>The dialect of pure Fountain: it adds nothing. Used when no dialect is given.</td></tr>
+<tr><td><code>LineNumbering</code></td><td>How a dialect sets numbers on the lines; it checks that only lines of this result and only numbered kinds get one.</td></tr>
+<tr><td><code>LineClassifier</code></td><td>Decides the type of a line of the body: heading? lyrics? transition? character? …</td></tr>
+<tr><td><code>ParserConstants</code></td><td>The regular expressions of Fountain's markup (<code>INT.</code>, <code>@NAME</code>, <code>&gt; TO:</code>, <code>#12#</code>, …).</td></tr>
+<tr><td><code>Formatter</code></td><td>Turns the written text into the printed text: removes the markup (<code>@</code>, <code>&gt;</code>, <code>~</code>), capitals for headings.</td></tr>
+<tr><td><code>EmphasizedText</code></td><td>Bold, italic, underline and the markup of extensions inside a line.</td></tr>
+<tr><td><code>PreProcessing</code>, <code>CommentParser</code>, <code>Internalizer</code>, <code>TitleParser</code>, <code>BodyParser</code></td><td>The steps of the parser (<code>Pass</code>es).</td></tr>
+<tr><td><code>ResultProcessing</code>, <code>LineRules</code></td><td>Run what parser extensions add.</td></tr>
+<tr><td><code>extension.*</code></td><td>Builders for parser extensions, the rules every extension must keep, <code>ParserExtensionException</code>.</td></tr>
+</tbody></table>
+<p>The interfaces of dialects are in <code>fountainizer-api</code>, package <code>at.felixb.fountainizer.core.api.parser.dialect</code>: <code>Dialect</code>, <code>Session</code>, <code>Numbering</code>, <code>CharacterEdit</code>, <code>TitlePlace</code>.</p>
+<h3 id="where-things-are-in-the-editor">Where things are in the editor</h3>
+<p>All in <code>fountainizer-gui-editorui</code>, under <code>at.felixb.fountainizer.ui.editorui</code>:</p>
+<table>
+<thead><tr><th>Package</th><th>What it holds</th></tr></thead>
+<tbody>
+<tr><td>(top)</td><td><code>EditorUi</code> starts the program.</td></tr>
+<tr><td><code>window</code></td><td>The windows: <code>Workspace</code> (everything that is open), <code>EditorWindow</code> (one window), <code>Menus</code>, <code>Extensions</code> (the places that can be extended), <code>BuiltInParts</code> (the editor's own menus, buttons and panes), <code>WindowAction</code>.</td></tr>
+<tr><td><code>script</code></td><td>One open script: <code>ScriptDocument</code> (the script in a tab, its file), <code>ScriptView</code> (editor plus preview, parses after every change), <code>ScriptProcessor</code> (parse once, highlight), <code>Parsers</code> (the one place the editor gets a parser from, always with the Fountainizer dialect).</td></tr>
+<tr><td><code>parser.dialect</code></td><td>The Fountainizer dialect: <code>FountainizerDialect</code>, <code>FountainizerSession</code> (one parse), <code>Characters</code>, <code>FountainizerMetaData</code>, <code>LineNumbers</code>, and the block at the end of a script (<code>FountainizerBlock</code>, <code>CharacterNotes</code>).</td></tr>
+<tr><td><code>editor</code></td><td>The text area: <code>ScriptEditor</code>, highlighting (<code>ScriptHighlighter</code>), layout (<code>ScriptLayout</code>), undo, marks in the text, name completion, the bar under the editor.</td></tr>
+<tr><td><code>text</code></td><td>Pure text work without JavaFX: renaming characters, scene numbers, search, emphasis on and off, line moves, the title page. Easy to test.</td></tr>
+<tr><td><code>details</code></td><td>The script details pane and its views: scenes, characters, notes.</td></tr>
+<tr><td><code>preview</code></td><td>The HTML and PDF previews.</td></tr>
+<tr><td><code>print</code></td><td>What a script prints and how: <code>ScriptOptions</code> (stored in the script), <code>PrintOptions</code> (handed to the printers), the export, its dialogs.</td></tr>
+<tr><td><code>settings</code></td><td>The settings: <code>EditorSettings</code>, <code>SettingsDialog</code>, shortcuts (<code>EditorAction</code>, <code>Shortcuts</code>), the page layout (<code>PageSetup</code>, <code>ScriptPageLayout</code>).</td></tr>
+<tr><td><code>theme</code></td><td>Colours and stylesheets: <code>Palette</code>, <code>PaletteRole</code>, <code>Theme</code> (also holds the current values of settings that change things live).</td></tr>
+<tr><td><code>dock</code></td><td>Panes docked around the editor, floating windows, the toolbar, dragging tabs.</td></tr>
+<tr><td><code>search</code></td><td>The search bar and the search and replace dialog.</td></tr>
+<tr><td><code>backup</code></td><td>Backups, versions, restoring the last session.</td></tr>
+<tr><td><code>plugin</code></td><td>Everything to load and run plugins, and the editor's side of the plugin API.</td></tr>
+<tr><td><code>extension</code></td><td>The general mechanism of extendable places: <code>Register</code>, <code>Origin</code>, <code>Registration</code>.</td></tr>
+<tr><td><code>common</code></td><td>Small shared parts: <code>Messages</code> and <code>MessageKey</code> (texts), <code>Icon</code>, <code>DialogParts</code>, <code>ScriptFiles</code>, <code>Colour</code>.</td></tr>
+<tr><td><code>help</code>, <code>update</code>, <code>log</code></td><td>The menu Help, the check for newer versions, the log file.</td></tr>
+</tbody></table>
+<p>Resources (texts, stylesheets, palettes, the guide) are under <code>src/main/resources/at/felixb/fountainizer/ui/editorui/</code>.</p>
+<h2 id="building-running-testing">Building, running, testing</h2>
+<p>Java 25 and Gradle (the wrapper in the repository).</p>
+<pre><code class="language-bash">./gradlew build                                  # compile everything and run all tests
+./gradlew :fountainizer-parser-fountain:test     # only the parser's tests
+./gradlew :fountainizer-gui-editorui:run         # start the editor
+./gradlew :fountainizer-gui-editorui:run --args="$PWD/samples/bigfish.txt"   # … with a script open</code></pre>
+<p>The samples in <code>samples/</code> are real scripts to try things with; <code>bigfish.txt</code> is long (about 4600 lines) and good to feel whether something is fast enough.</p>
+<h2 id="the-parser">The parser</h2>
+<h3 id="how-the-parser-works">How the parser works</h3>
+<p><code>FountainParser.parse</code> runs these steps, each a <code>Pass</code> that takes the <code>ParserObject</code> and hands it on:</p>
+<ol>
+<li><strong><code>PreProcessing</code></strong> trims the text and remembers how many empty lines it cut at the start, so that line numbers still fit the original text.</li>
+<li><strong><code>CommentParser</code></strong> takes out what is never printed: boneyard (<code>/* … */</code>) and notes (<code>[[ … ]]</code>). It remembers where each was, for the editor's list of notes.</li>
+<li><strong><code>Internalizer</code></strong> splits the text into lines and cleans each one (tabs, stray characters).</li>
+<li><strong><code>TitleParser</code></strong> reads the title page at the start (<code>Title:</code>, <code>Author:</code>, …) up to the first empty line. Where an entry is printed comes from the dialect (<code>Session.titlePlace</code>), else from Fountain's own keys.</li>
+<li><strong><code>BodyParser</code></strong> goes through the rest line by line. For each line it asks the rules of parser extensions first, then <code>LineClassifier</code>, sets the type, lets <code>Formatter</code> make the printed text, takes off a written scene number (<code>#12#</code>) and the marker of a dual dialogue (<code>^</code>), and tells the dialect about the line (<code>Session.lineRead</code>).</li>
+</ol>
+<p>After the steps:</p>
+<ol start="6">
+<li><strong><code>Session.bodyRead</code></strong>: the dialect gives the character lines their take numbers and returns the metadata of the script (characters, counts). The result has them from now on.</li>
+<li>The <strong>result processors</strong> of parser extensions work on the finished result.</li>
+<li><strong><code>Session.finish</code></strong>: the dialect numbers the lines (in the Fountainizer dialect: scenes, takes, and the paragraphs of action, transitions, centered text and lyrics). It numbers everything; whether a number is printed is decided by the printer from the options.</li>
+</ol>
+<p>Every session belongs to one parse: <code>Dialect.start(text)</code> makes a new one for each text, so a session may keep what it learns while reading (the characters named so far, for example).</p>
+<p>The order in <code>LineClassifier.getType</code> matters: the first test that says yes wins.</p>
+<pre><code class="language-java">static LineType getType(ParserLine l, Session session) {
+    if (l.getText() == null || l.getText().isBlank()) return LineType.EMPTY;
+    if (isHeading(l)) return LineType.HEADING;
+    if (isLyrics(l)) return LineType.LYRICS;
+    if (isCentered(l)) return LineType.CENTERED;
+    if (isPagebreak(l)) return LineType.PAGEBREAK;
+    if (isTransition(l, session)) return LineType.TRANSITION;
+    if (isCharacter(l, session)) return LineType.CHARACTER;
+    if (isParenthetical(l)) return LineType.PARENTHETICAL;
+    if (isDialogue(l)) return LineType.DIALOGUE;
+    return LineType.ACTION;
+}</code></pre>
+<p>A line can look at its neighbours: <code>l.hasEmptyLineBefore()</code>, <code>l.hasEmptyLineAfter()</code>, <code>l.prevSkippingComments()</code>, <code>l.nextSkippingComments()</code>. The line before already has its type when a line is classified; the line after does not yet. <code>isTransition</code> and <code>isCharacter</code> ask the dialect too, when Fountain's own rule says no: that is how the Fountainizer dialect makes <code>KÜCHE ZU:</code> a transition and a known name in capitals a character.</p>
+<h3 id="change-how-lines-are-recognised">Change how lines are recognised</h3>
+<p>Example: "<code>FADE OUT.</code>" on its own line should be a transition, not action.</p>
+<p>First decide whose rule it is. If Fountain says so for every script, it goes into the parser, as below. If only Fountainizer reads it so, it goes into the dialect: see <a href="#change-the-fountainizer-dialect">Change the Fountainizer dialect</a>.</p>
+<ol>
+<li><p>Add the pattern to <code>ParserConstants</code>, with a comment that says what it matches:</p>
+<pre><code class="language-java">/** A transition that ends with a period instead of "TO:", such as "FADE OUT." or "CUT TO BLACK." */
+static final Pattern L_TRANSITION_END = Pattern.compile("(FADE OUT|CUT TO BLACK)\\.");</code></pre></li>
+<li><p>Use it in the test of <code>LineClassifier</code>:</p>
+<pre><code class="language-java">private static boolean isTransition(ParserLine l, Session session) {
+    if (l.hasEmptyLineBefore() &amp;&amp; l.hasEmptyLineAfter()) {
+        return ParserConstants.L_TRANSITION_2.matcher(l.getText()).matches()
+                || ParserConstants.L_TRANSITION_1.matcher(l.getText()).matches()
+                || ParserConstants.L_TRANSITION_END.matcher(l.getText()).matches()
+                || session.isTransition(l);
+    }
+    return false;
+}</code></pre></li>
+<li>If the written text has markup that is not printed, take it off in <code>Formatter.formatLineType</code>, in the <code>case</code> of its type.</li>
+<li>Write a test in the style of <code>TransitionCenteredTest</code> (parse a small script, check the type of one line).</li>
+<li>Run all tests. The <a href="#golden-files">golden files</a> show every line of the sample scripts whose result changed. Look at each: are they all intended? Then update the golden files.</li>
+</ol>
+<p>Nothing else is needed: the editor colours the line, lays it out and lists it, and the printers print it, all because they read the type from the result.</p>
+<h3 id="add-a-built-in-line-type">Add a built-in line type</h3>
+<p>A new value of <code>LineType</code> touches every module: the API, the parser, every printer and the editor. First check whether a <a href="#built-in-or-parser-extension">parser extension</a> is enough.</p>
+<p>The steps, for a type <code>SHOT</code> (a line like <code>ANGLE ON THE DOOR</code>):</p>
+<ol>
+<li><code>fountainizer-api</code>: add <code>SHOT</code> to <code>LineType</code>, with a comment of what it is.</li>
+<li>Parser: a pattern in <code>ParserConstants</code>, a test in <code>LineClassifier.getType</code> at the right place in the order, and the printed text in <code>Formatter</code>.</li>
+<li>The Fountainizer dialect: in <code>FountainizerMetaData</code> if it is counted, in <code>LineNumbers</code> if it is numbered. A type that is numbered must also be allowed in the parser's <code>LineNumbering</code>.</li>
+<li>The printers: each printer has to know how to place it.</li>
+<li><p>Editor:</p>
+<ul>
+<li>Highlighting: the line gets the style class <code>line-shot</code> by itself (<code>ScriptHighlighter.styleClassOf</code>). Give it a rule in <code>theme/editor.css</code>. For a colour of its own, see <a href="#change-the-highlighting-and-the-colours">Change the highlighting and the colours</a>.</li>
+<li>Layout in the editor: <code>ScriptLayout</code> lays lines out from the page layout. Add the type to <code>ScriptPageLayout.ELEMENTS</code> and give it a spacing in every <code>ScriptPageLayout.Template</code> (the Fountainizer layout and the US screenplay format).</li>
+<li>Search by element: <code>text.TextSearch</code> has an enum of the elements one can search in; add it there.</li>
+<li>The names of elements shown to the user are texts (<code>element.shot</code>, see <a href="#add-a-text-of-the-user-interface">Add a text</a>).</li>
+</ul></li>
+<li>Tests and golden files as above.</li>
+</ol>
+<p>The compiler helps: every <code>switch</code> over <code>LineType</code> without a <code>default</code> fails until the new value is handled.</p>
+<h3 id="built-in-or-parser-extension">Built-in or parser extension?</h3>
+<p>Parser extensions are the way plugins add to Fountain: their own kinds of lines (<code>SOUND: A door creaks</code>), title page keys and markup inside lines (<code>{{read slowly}}</code>). They need no change of the core, the printers handle them, and the editor colours them.</p>
+<p>Make something <strong>built-in</strong> when it is part of Fountain itself or every user needs it. Make it an <strong>extension</strong> when it belongs to one kind of script (radio plays, stage plays) or one group of users; then it goes into a plugin.</p>
+<p>The parser's own tests build extensions like this (plugins get the same builders from the editor):</p>
+<pre><code class="language-java">CustomLineType sound = CustomLineTypeBuilder.lineType("radio.sound", "Sound").uppercase().build();
+ParserExtension radio = ParserExtensionBuilder.extension("radio")
+        .lineType(sound)
+        .lineRule(LineRule.Place.BEFORE_BUILTIN, line -&gt; line.text().startsWith("SOUND:")
+                ? Optional.of(line.match(sound, 6)) : Optional.empty())
+        .titlePageField("Narrator", TitlePageField.Place.CENTERED)
+        .build();
+
+ParserResult result = FountainParserFactory.create(List.of(radio)).parse(text);</code></pre>
+<p>A line of the extension's type has <code>LineType.CUSTOM</code> and its type in <code>line.getCustomType()</code>.</p>
+<h3 id="dialects-and-extensions">Dialects and extensions</h3>
+<p>Both change how a script is read, but they may do different things:</p>
+<table>
+<thead><tr><th></th><th>Parser extension</th><th>Dialect</th></tr></thead>
+<tbody>
+<tr><td>What it may do</td><td>add new things: its own kinds of lines, title page keys, markup</td><td>change what Fountain's own things mean: when a line is a character or a transition, what a character's name is, the numbers, where title page entries go</td></tr>
+<tr><td>Effect on the rest of the script</td><td>none: without it, every other line means the same</td><td>on the whole script</td></tr>
+<tr><td>Who turns it on</td><td>the user, with a plugin</td><td>the program: every parser of the editor reads with the Fountainizer dialect</td></tr>
+<tr><td>Example</td><td>"Sounds" in the example plugin</td><td>Fountainizer itself</td></tr>
+</tbody></table>
+<p>An extension never decides that a line is a character: if it could, turning on a plugin would change the meaning of a script for every other plugin, printer and export. A dialect may, because every reader of a script sees the same dialect. At most one dialect reads a script.</p>
+<p>The parser's tests read pure Fountain (<code>FountainParserFactory.create()</code>); the editor reads with <code>FountainizerDialect.INSTANCE</code> through <code>script.Parsers</code>.</p>
+<h3 id="change-the-fountainizer-dialect">Change the Fountainizer dialect</h3>
+<p>The dialect is in the editor, package <code>parser.dialect</code>. <code>FountainizerSession</code> is one parse; the parser asks it at the points named in <code>Session</code>:</p>
+<ul>
+<li><strong>Is this line a transition, a character?</strong> <code>isTransition</code> and <code>isCharacter</code>, asked only where Fountain's own rule says no. The German transitions (<code>KÜCHE ZU:</code>) and known names in capitals are here.</li>
+<li><strong>A line was read:</strong> <code>lineRead</code> sees every line of the body in order. A character line comes with its names as written (<code>ROBERT = ROB</code>), and the session may change its text: that is how abbreviations are defined and resolved (<code>Characters</code>).</li>
+<li><strong>The body is read:</strong> <code>bodyRead</code> sets the take numbers and returns the metadata (<code>FountainizerMetaData</code>): the characters in the order the script's options give, with what the block at the end notes about them.</li>
+<li><strong>The parse is finished:</strong> <code>finish</code> numbers the lines (<code>LineNumbers</code>).</li>
+<li><strong>Where does a title page entry go?</strong> <code>titlePlace</code> gives the place and the order within it.</li>
+</ul>
+<p>Example: a German transition that ends with <code>ÜBER:</code>. Change the pattern in <code>FountainizerSession</code>, add a line to <code>GermanTransitionTest</code>, run all tests and read the diff of the golden files.</p>
+<p>The session sees lines through the API's <code>Line</code>, so it cannot change their types; only the text of a character line, through <code>CharacterEdit</code>, and numbers, through <code>Numbering</code>.</p>
+<h3 id="add-information-to-the-parser-result">Add information to the parser result</h3>
+<p>Example: the editor should show how many page breaks a script has.</p>
+<ol>
+<li><p><strong>The interface</strong> in <code>fountainizer-api</code>: add an abstract method with a comment that says exactly what it gives.</p>
+<pre><code class="language-java">// MetaData.java
+/** The number of forced page breaks ({@code ===}) in the body. */
+int getPageBreaks();</code></pre></li>
+<li><p><strong>The Fountainizer dialect</strong> works it out: <code>FountainizerMetaData</code> counts the lines of the body when asked, so a line a parser extension changes afterwards is counted right.</p>
+<pre><code class="language-java">// FountainizerMetaData.java
+@Override
+public int getPageBreaks() {
+    return count(LineType.PAGEBREAK);
+}</code></pre>
+<p>Notice what this example changes: <code>counted</code> gives every type it does not name to action, so page breaks were counted as action before and <code>getAction()</code> changes too, unless you name <code>PAGEBREAK</code> there. The golden files show it; decide whether that is right.</p></li>
+<li><strong>The parser</strong> passes it on and has a value for pure Fountain: <code>DialectMetaData</code> hands the call to the dialect's metadata, and <code>NoDialect.EmptyMetaData</code> gives the empty value (0, an empty list).</li>
+<li><strong>Everyone else who implements the interface</strong> has to implement the new method too: test stubs in the printers' tests and the editor's tests. The compiler lists them. Give the stubs the simplest correct value.</li>
+<li><strong>The editor</strong> reads it: <code>document.parsedScript().parsed().metaData().getPageBreaks()</code>, or, for something shown, in the listener that runs after every parse (see <a href="#add-a-view-to-the-script-details">Add a view</a>).</li>
+</ol>
+<p>Never compute something in the editor or a printer that the result could give. If two places compute the same meaning, they will one day disagree.</p>
+<p>For information about one line, the steps go through <code>Line</code> and <code>ParserLine</code> instead; a number on a line is set by the dialect through <code>Numbering</code>.</p>
+<h3 id="add-a-title-page-key">Add a title page key</h3>
+<p>The parser knows Fountain's keys in <code>TitleParser.KEYS</code>, with where Fountain prints them; a key mapped to <code>Optional.empty()</code> is known but not printed. Without a dialect, entries keep the order of the script within their place.</p>
+<p>Where Fountainizer prints an entry, and in which order, is the dialect's: <code>FountainizerSession.TITLE_PLACES</code>.</p>
+<pre><code class="language-java">"episode", new Place(LineType.TITLEPAGE_CENTERED, 3),   // after the source</code></pre>
+<p>A key the dialect places is known to the parser even if <code>KEYS</code> lacks it. A place of <code>LineType.TITLEPAGE</code> means the key belongs to the title page but is not printed.</p>
+<p>The editor knows the keys in two more places, and they have to be kept in step by hand: <code>text.TitleKeys.BUILT_IN</code> (the keys it suggests while typing) and <code>text.TitlePage.KNOWN</code> (the keys the script properties dialog reads).</p>
+<h3 id="add-a-pass-to-the-parser">Add a pass to the parser</h3>
+<p>A pass is a class that extends <code>Pass&lt;ParserObject&gt;</code> and is added to the pipeline in <code>FountainParser.parse</code>.</p>
+<pre><code class="language-java">/** Joins a character's line with "(CONT'D)" to the character before, if nothing else came between them. */
+class ContinuedDialogue extends Pass&lt;ParserObject&gt; {
+
+    @Override
+    public ParserObject apply(ParserObject parserObject) {
+        for (Line line : parserObject.content()) {
+            …
+        }
+        return parserObject;
+    }
+}</code></pre>
+<pre><code class="language-java">ParserObject pObj = pipeline
+        .add(new PreProcessing())
+        .add(new CommentParser())
+        .add(new Internalizer())
+        .add(new TitleParser(extensions, session))
+        .add(new BodyParser(extensions, session))
+        .add(new ContinuedDialogue())
+        .apply(new ParserObject(fountainText, content(), new ParserMetaData()));</code></pre>
+<p>Before you add a pass, check whether the work belongs into an existing one: a pass that walks all lines again costs time on every key the user types. And check whether it is Fountain at all: what only Fountainizer does goes into the dialect.</p>
+<h3 id="store-something-in-the-fountainizer-block">Store something in the Fountainizer block</h3>
+<p>The Fountainizer block is a boneyard at the very end of a script. Fountain ignores it, other programs keep it, and Fountainizer keeps there what only it needs:</p>
+<pre><code>/* Fountainizer
+Options: no character page, highlight EDWARD
+Plugins: at.example.sounds
+Characters:
+
+EDWARD
+Gender: male
+Traits: storyteller, charming
+*/</code></pre>
+<p><code>parser.dialect.FountainizerBlock</code> in the editor reads it (<code>split(text)</code> gives the script, the entries and the characters) and writes it (<code>join(script, entries, characters)</code>). The Fountainizer dialect reads the characters' details and the options from it while it parses. Every entry is a line <code>Key: value</code>. Entries it does not know are kept as they are, so a newer version's entries survive an older editor.</p>
+<p>To store something new, choose a key and read and write it where it is used. The print options show how: <code>print.ScriptOptions.of(Map&lt;String, String&gt; entries)</code> reads the entry <code>Options</code>, and <code>entries()</code> gives it back for writing. The editor writes the block when the script is saved.</p>
+<h2 id="the-editor">The editor</h2>
+<h3 id="how-the-editor-is-put-together">How the editor is put together</h3>
+<pre><code>Workspace                          everything that is open; opens, saves, closes scripts
+ └─ EditorWindow                   one window: menus, toolbar, tabs, panes
+     ├─ DockArea                   the editor in the middle, panes around it
+     │   ├─ preview pane           shows the ScriptView's preview of the script in front
+     │   └─ script details pane    views: scenes, characters, notes, views of plugins
+     └─ tabs, one per script
+         └─ ScriptDocument         one script: its file, its options, its characters
+             └─ ScriptView         editor + previews; parses after every change
+                 ├─ ScriptEditor   the text area (RichTextFX CodeArea)
+                 ├─ HtmlPreview
+                 └─ PdfPreview</code></pre>
+<p><strong>After every change</strong> of the text, <code>ScriptView</code> hands the text to <code>ScriptProcessor</code> on the parser thread. It parses once (with the parser from <code>Parsers</code>) and computes the highlighting. Back on the JavaFX thread, <code>ScriptView.parsed</code> shows highlighting, layout and take numbers, and tells its listeners (<code>onParsed</code>). <code>ScriptDocument</code> listens and updates its notes and its outline (scenes and characters), which the script details follow. The preview follows after a short pause in typing.</p>
+<p><strong>Extendable places.</strong> Menus, the toolbar, the panes, the views of the script details and the bar under the editor are lists in <code>window.Extensions</code>, each a <code>Register</code> with blocks by <code>Origin</code> (the editor, or a plugin). <code>BuiltInParts</code> adds the editor's own entries, exactly as a plugin adds its entries. A window builds its menus and panes from these lists.</p>
+<p><strong>Threads.</strong></p>
+<ul>
+<li>Everything you see happens on the <strong>JavaFX thread</strong>. Only there may you touch controls and properties that are shown.</li>
+<li>Slow work goes to the background: parsing (one parser thread per script), the PDF preview, reading and writing files (<code>ScriptFiles</code>), the export (<code>Exporter</code>). When it is done, come back with <code>Platform.runLater(…)</code>.</li>
+<li>Every plugin has a thread of its own (<code>PluginThread</code>). Calls into a plugin run there, never on the JavaFX thread.</li>
+</ul>
+<p>A rule of thumb: if a user could feel it while typing, it does not belong on the JavaFX thread.</p>
+<p><strong>State that changes live.</strong> Settings that change how all editors behave right away (zoom, the palette, "suggest characters") are properties in <code>theme.Theme</code>. The settings dialog sets them, the editors listen to them.</p>
+<h3 id="add-a-text-of-the-user-interface">Add a text of the user interface</h3>
+<p>Every text the user sees comes from <code>common.Messages</code>, in English and German. Never write a text into the code.</p>
+<ol>
+<li><p>Add a key to <code>common.MessageKey</code>, at the place that fits (the enum is ordered like the files):</p>
+<pre><code class="language-java">ACTION_REMOVE_NOTES("action.removeNotes"),
+ACTION_REMOVE_NOTES_TIP("action.removeNotes.tip"),</code></pre></li>
+<li><p>Add the texts to <code>messages.properties</code> (English) and <code>messages_de.properties</code> (German), in <code>src/main/resources/at/felixb/fountainizer/ui/editorui/common/</code>:</p>
+<pre><code class="language-properties">action.removeNotes=Remove notes
+action.removeNotes.tip=Removes every note ([[ … ]]) from the script.</code></pre>
+<pre><code class="language-properties">action.removeNotes=Notizen entfernen
+action.removeNotes.tip=Entfernt alle Notizen ([[ … ]]) aus dem Skript.</code></pre></li>
+<li>Use it: <code>Messages.get(MessageKey.ACTION_REMOVE_NOTES)</code>. With values: <code>Messages.get(key, name, count)</code> and <code>{0}</code>, <code>{1}</code> in the text.</li>
+</ol>
+<p><code>MessageKeyTest</code> fails if a key has no text in one of the languages, or a text no key, or the two languages take different values.</p>
+<h3 id="add-an-action">Add an action</h3>
+<p>An action is something the user can do from a menu, the toolbar or a shortcut. Example: "Remove notes" in the menu Edit.</p>
+<ol>
+<li><p><strong>The action</strong> in <code>settings.EditorAction</code>, with its group (where it appears in the shortcut settings), its default shortcut (or <code>null</code>) and its texts:</p>
+<pre><code class="language-java">/** Takes every note out of the script. */
+REMOVE_NOTES(Group.ELEMENTS, null, MessageKey.ACTION_REMOVE_NOTES, MessageKey.ACTION_REMOVE_NOTES_TIP),</code></pre>
+<p>That alone makes it appear in the settings, under Shortcuts, where the user can give it a shortcut.</p></li>
+<li><p><strong>What it does</strong>, in <code>window.BuiltInParts.windowAction</code>. The <code>switch</code> has to handle every action, so the compiler reminds you:</p>
+<pre><code class="language-java">case REMOVE_NOTES -&gt; onScript(action, (window, script) -&gt; script.removeNotes());</code></pre>
+<p>The helpers say what the action works on: <code>running</code> (the window), <code>onScript</code> (the script it is for; nothing without one), <code>switching</code> (a state that is on or off, like showing a pane), <code>showingEmphasis</code> (a button that shows the state at the cursor).</p></li>
+<li><p><strong>Where it appears</strong>, in <code>BuiltInParts.addMenus</code> (<code>null</code> is a separator line) and, if it gets a button, <code>addToolbar</code>:</p>
+<pre><code class="language-java">add(Menus.EDIT, null, EditorAction.FIND_REPLACE, null, EditorAction.FIX_SCENE_NUMBERS,
+        EditorAction.REMOVE_NOTES);</code></pre></li>
+<li><strong>The same action for plugins</strong>, in <code>BuiltInAction</code> of <code>fountainizer-plugin-api</code>, at the same place in the list: plugins start the editor's actions by it. <code>PluginMenusTest</code> fails while the two lists differ.</li>
+<li><strong>The texts</strong>, see <a href="#add-a-text-of-the-user-interface">Add a text</a>.</li>
+</ol>
+<p>Some actions work on the lines of the text and are run by the editor itself, not by the window: Enter, Shift+Enter, Tab in a dialogue, moving lines. They are in <code>EditorAction.IN_EDITOR</code>, <code>BuiltInParts.windowAction</code> gives them <code>null</code>, and <code>ScriptEditor.runInEditor</code> carries them out, usually with an edit computed in <code>text.LineEdits</code> (which is tested without a window). A shortcut without Ctrl, Alt or Meta is not allowed, as it would get in the way of typing; an action of the text may allow plain Enter (<code>takesPlainEnter</code>) or plain Tab (<code>takesPlainTab</code>).</p>
+<p>What the action does to the script is the next recipe.</p>
+<h3 id="change-the-text-of-a-script">Change the text of a script</h3>
+<p>Anything that changes the text should be one step for undo and work on the text as it is now. The pattern has two parts:</p>
+<ol>
+<li><p><strong>A pure function</strong> in the package <code>text</code> that gets the text (and, if needed, the parser result) and gives the edits, without touching the editor. This is where the logic is, and it is easy to test.</p>
+<pre><code class="language-java">package at.felixb.fountainizer.ui.editorui.text;
+
+/** Where the notes of a script stand, to take them out of its text. */
+public final class NoteRemoval {
+
+    private NoteRemoval() {
+    }
+
+    /** The edits that remove {@code notes}, which the parser found in {@code text}, in the order of the text. */
+    public static List&lt;CharacterRenaming.Edit&gt; edits(String text, List&lt;? extends Note&gt; notes) {
+        List&lt;Integer&gt; lineStarts = lineStarts(text);
+        return notes.stream()
+                .map(note -&gt; new CharacterRenaming.Edit(
+                        lineStarts.get(note.getLine()) + note.getColumn(),
+                        lineStarts.get(note.getEndLine()) + note.getEndColumn(), ""))
+                .toList();
+    }
+
+    private static List&lt;Integer&gt; lineStarts(String text) {
+        List&lt;Integer&gt; starts = new ArrayList&lt;&gt;(List.of(0));
+        for (int i = text.indexOf('\n'); i &gt;= 0; i = text.indexOf('\n', i + 1)) {
+            starts.add(i + 1);
+        }
+        return starts;
+    }
+}</code></pre>
+<p>The places of the notes come from the parser (<code>metaData().getNotes()</code>). The editor does not look for <code>[[</code> itself: the parser knows the rules (a note cannot span an empty line, an unclosed <code>[[</code> is text).</p></li>
+<li><p><strong>A method of <code>ScriptDocument</code></strong> that makes the edits as one step:</p>
+<pre><code class="language-java">/** Takes every note out of the script, as one change that can be undone. */
+public void removeNotes() {
+    String text = editorText();
+    List&lt;? extends Note&gt; notes = view.parse(text).metaData().getNotes();
+    view.editor().edit(NoteRemoval.edits(text, notes), new UndoHook(() -&gt; { }, () -&gt; { }));
+}</code></pre>
+<p><code>ScriptEditor.edit</code> makes all edits as one change; the <code>UndoHook</code> is for things that have to be undone along with the text (the details of characters when they are renamed). Most changes need none.</p></li>
+</ol>
+<p><code>fixSceneNumbers</code> (<code>text.SceneNumbering</code>) and the renaming of characters (<code>text.CharacterRenaming</code>) are complete examples of this pattern.</p>
+<h3 id="add-a-setting">Add a setting</h3>
+<p>Settings are kept in <code>~/.fountainizer/settings.properties</code>. Example: a check box "Highlight the line of the cursor".</p>
+<ol>
+<li><p><strong><code>settings.EditorSettings</code></strong> is a record of all general settings. Add a component, a key, and reading, writing and the default:</p>
+<pre><code class="language-java">public record EditorSettings(…, boolean offerSnapshots, boolean showCurrentLine) {
+
+    private static final String SHOW_CURRENT_LINE = "editor.showCurrentLine";
+
+    static EditorSettings defaults() { … }               // the new value's default
+
+    public static EditorSettings load(Path file) {
+        …
+        return new EditorSettings(…,
+                Boolean.parseBoolean(properties.getProperty(SHOW_CURRENT_LINE,
+                        Boolean.toString(defaults.showCurrentLine()))));
+    }
+
+    public void save(Path file) {
+        SettingsFile.update(file, Map.ofEntries(
+                …,
+                Map.entry(SHOW_CURRENT_LINE, Boolean.toString(showCurrentLine))));
+    }
+}</code></pre>
+<p>Every <code>with…</code> method and constructor call of the record gets the new value too; the compiler finds them. A missing or unreadable value always falls back to the default, so old settings files keep working.</p></li>
+<li><p><strong><code>settings.SettingsDialog</code></strong>: a control, filled from the current settings, placed in the form with a note, and read back when the settings are applied:</p>
+<pre><code class="language-java">private final CheckBox showCurrentLine = new CheckBox(Messages.get(MessageKey.SETTINGS_SHOW_CURRENT_LINE));
+…
+showCurrentLine.setSelected(current.showCurrentLine());
+…
+form.add(showCurrentLine, 0, row++, 3, 1);
+form.add(note(MessageKey.SETTINGS_SHOW_CURRENT_LINE_NOTE), 0, row++, 3, 1);
+…
+new EditorSettings(…, showCurrentLine.isSelected())</code></pre></li>
+<li><p><strong>Make it take effect.</strong> If it changes how all editors behave right away, give <code>theme.Theme</code> a property:</p>
+<pre><code class="language-java">private static final ReadOnlyBooleanWrapper SHOW_CURRENT_LINE = new ReadOnlyBooleanWrapper(true);
+
+/** Whether the editors highlight the line of the cursor. Call on the JavaFX thread. */
+public static void useShowCurrentLine(boolean show) {
+    SHOW_CURRENT_LINE.set(show);
+}
+
+public static ReadOnlyBooleanProperty showCurrentLineProperty() {
+    return SHOW_CURRENT_LINE.getReadOnlyProperty();
+}</code></pre>
+<p><code>window.Workspace</code> hands the settings to <code>Theme</code> at the start and whenever they are applied (look for <code>Theme.useSuggestCharacters</code>); add your line next to it. The editor listens to the property.</p></li>
+<li><strong>The texts</strong> of the control and its note.</li>
+</ol>
+<p>Settings of other kinds have their own record, all in the same file: the export (<code>print.ExportSettings</code>), the page (<code>settings.PageSetup</code>), shortcuts (<code>settings.Shortcuts</code>). <code>settings.SettingsFile</code> lets each one change only its own entries.</p>
+<h3 id="add-a-print-option-of-a-script">Add a print option of a script</h3>
+<p>Print options belong to one script (title page or not, what is numbered, which characters are marked) and are kept in the script itself, in the <a href="#store-something-in-the-fountainizer-block">Fountainizer block</a>, as words: <code>Options: no character page, numbered scenes</code>. Only what differs from the defaults is written.</p>
+<p>There are two kinds, and the difference matters:</p>
+<ul>
+<li><strong>Options the editor carries out itself</strong> around printing. Example: "one script per character" makes the export (<code>print.Exporter</code>) print one copy for every marked character. Nothing in the core changes.</li>
+<li><strong>Options the printers must know.</strong> They go into the <code>Options</code> interface of <code>fountainizer-api</code>, which the printers read, and every printer has to carry them out. Example: "single blank lines" (<code>Options.singleBlankLines()</code>), which both printers follow when they print empty lines. Changing <code>Options</code> is a change of the core.</li>
+</ul>
+<p>The steps, for an option of the first kind, "no notes" (the print leaves out notes):</p>
+<ol>
+<li><p><strong><code>print.ScriptOptions</code></strong>: a component, its word, reading it in <code>parse</code> and writing it in <code>format</code>, and the default in <code>DEFAULTS</code>:</p>
+<pre><code class="language-java">private static final String NO_NOTES = "no notes";
+…
+case NO_NOTES -&gt; noNotes = true;          // in parse
+…
+if (noNotes) {                            // in format
+    parts.add(NO_NOTES);
+}</code></pre>
+<p><code>ScriptOptionsPrintTest</code> checks that what is written is read back the same; add your option there.</p></li>
+<li><strong>Carry it out</strong>: for the first kind in the export (<code>print.Exporter</code>); for the second kind in <code>toOptions(scriptName)</code>, which makes the <code>PrintOptions</code> the printers get, and in every printer. <code>ScriptOptions.forPreview()</code> decides which options the preview leaves out (it shows no marks, for example). The parser gets no options: what changes how a script is read (the order of the characters, for example) the dialect reads from the block itself.</li>
+<li><strong>The form</strong> <code>print.PrintOptionsForm</code> shows the options in the script properties and the export settings: a control, filled from the options, read back in the method that makes the new <code>ScriptOptions</code>.</li>
+<li><strong>The short summary</strong> beside the export settings button, <code>print.ExportOptionsChoice</code>, if it should mention it.</li>
+<li><strong>The texts.</strong></li>
+</ol>
+<p>Preview and export both follow the options, so the user sees the effect at once.</p>
+<h3 id="add-a-view-to-the-script-details">Add a view to the script details</h3>
+<p>The script details pane has views to switch between: scenes, characters, notes. A view shows something about the script in front and follows it as it changes.</p>
+<ol>
+<li><p><strong>What it shows</strong> comes from the parser result. <code>ScriptDocument</code> keeps what its views show as properties that it sets after every parse, in its <code>onParsed</code> listener (next to <code>notes</code> and <code>outline</code>). Give it one more:</p>
+<pre><code class="language-java">private final ReadOnlyObjectWrapper&lt;Integer&gt; pageBreaks = new ReadOnlyObjectWrapper&lt;&gt;(0);
+…
+view.onParsed(() -&gt; {
+    …
+    pageBreaks.set(view.parsed().metaData().getPageBreaks());
+});
+…
+/** The number of forced page breaks of the script, as of its latest parse. */
+public ReadOnlyObjectProperty&lt;Integer&gt; pageBreaksProperty() {
+    return pageBreaks.getReadOnlyProperty();
+}</code></pre></li>
+<li><p><strong>The content</strong>: a class that implements <code>details.DetailsContent</code>. <code>follow(document)</code> is called whenever another script comes to the front (null for none). It stops listening to the script before and listens to the new one:</p>
+<pre><code class="language-java">/** The view "Page breaks": how many forced page breaks the script in front has. */
+final class PageBreaksView implements DetailsContent {
+
+    private final Label count = new Label();
+    private final ChangeListener&lt;Integer&gt; changed = (property, before, now) -&gt; show(now);
+    private ScriptDocument document;
+
+    @Override
+    public Node node() {
+        return count;
+    }
+
+    @Override
+    public void follow(ScriptDocument shown) {
+        if (document != null) {
+            document.pageBreaksProperty().removeListener(changed);
+        }
+        document = shown;
+        if (document == null) {
+            count.setText("");
+            return;
+        }
+        document.pageBreaksProperty().addListener(changed);
+        show(document.pageBreaksProperty().get());
+    }
+
+    @Override
+    public void dispose() {
+        follow(null);
+    }
+
+    private void show(int pageBreaks) {
+        count.setText(Messages.get(MessageKey.VIEW_PAGE_BREAKS_COUNT, pageBreaks));
+    }
+}</code></pre>
+<p><code>NotesView</code> is a complete view of this kind, and <code>DetailsList</code> a list whose entries lead to their place in the script.</p></li>
+<li><p><strong>Register it</strong> in <code>BuiltInParts.addPanes</code>, with an id, a name, an icon, and how a window makes its content:</p>
+<pre><code class="language-java">views.add(Origin.EDITOR, new DetailsView("pageBreaks", Messages.get(MessageKey.VIEW_PAGE_BREAKS),
+        Icon.NOTES::node, pane -&gt; new PageBreaksView()));</code></pre>
+<p>Every window makes its own content, because a control can only be in one window.</p></li>
+</ol>
+<h3 id="add-a-pane-or-a-status-item">Add a pane or a status item</h3>
+<p><strong>A pane</strong> around the editor (like the preview) is a <code>window.PaneEntry</code> with an id and how a window makes its <code>DockablePane</code>; the editor's own are registered in <code>BuiltInParts.addPanes</code>, their ids are in <code>dock.DockLayout</code>, which also decides where a pane is docked at first.</p>
+<p><strong>A status item</strong> in the bar under every editor is a <code>editor.StatusItem</code>, registered like the zoom:</p>
+<pre><code class="language-java">extensions.statusItems().add(Origin.EDITOR, new StatusItem("words", scope -&gt; new WordCount(scope).node()));</code></pre>
+<p>Each editor has a bar of its own, so each makes its own node.</p>
+<h3 id="change-the-highlighting-and-the-colours">Change the highlighting and the colours</h3>
+<p><code>editor.ScriptHighlighter</code> gives every part of the text CSS style classes: the line's type (<code>line-heading</code>, <code>line-character</code>, …, made from the <code>LineType</code>), and emphasis, notes and markup inside the line. The rules for these classes are in <code>theme/editor.css</code>:</p>
+<pre><code class="language-css">.script-editor .line-heading {
+    -fx-fill: -fe-heading;
+    -fx-font-weight: bold;
+}</code></pre>
+<p><code>-fe-heading</code> is a colour of the palette. The user chooses a palette, and every palette gives every <strong>role</strong> a colour. To add a colour:</p>
+<ol>
+<li><p>A role in <code>theme.PaletteRole</code>, with its section in the palette editor and its name (a text):</p>
+<pre><code class="language-java">SHOT(Section.LINE_TYPES, MessageKey.ELEMENT_SHOT),</code></pre>
+<p>In CSS it is called <code>-fe-shot</code> (the role's name in lower case, <code>_</code> as <code>-</code>).</p></li>
+<li><p>A colour for it in <strong>every</strong> built-in palette in <code>theme/palettes.properties</code>:</p>
+<pre><code class="language-properties">paper.shot=#5a6f8c
+solarized-light.shot=#268bd2
+…</code></pre>
+<p>A built-in palette without a colour for a role stops the editor at the start, so none can be forgotten. Palettes the user made keep working: a role their file does not have gets its colour from the built-in palette they started from.</p></li>
+<li>Use it in <code>editor.css</code>.</li>
+</ol>
+<p>Check the result with the light and the dark palettes. Text has to stay easy to read on both.</p>
+<h3 id="add-a-dialog">Add a dialog</h3>
+<p>Dialogs are JavaFX <code>Dialog</code>s or <code>Stage</code>s; look at an existing one of the same kind first (<code>help.HelpDialogs</code> for a simple one, <code>print.ScriptPropertiesDialog</code> for a form). Build them from <code>common.DialogParts</code>, so they all look alike:</p>
+<pre><code class="language-java">GridPane form = new GridPane();
+form.setHgap(DialogParts.GAP);
+form.setVgap(DialogParts.GAP);
+form.add(DialogParts.section(MessageKey.SETTINGS_EDITOR), 0, 0, 2, 1);</code></pre>
+<p>Give a dialog its window as owner (<code>dialog.initOwner(window)</code>), so it opens over that window. You do not have to style it: <code>theme.Theme</code> watches every window that opens, dialogs included, and gives it the chosen palette and stylesheets.</p>
+<p>Keep the logic out of the dialog: the dialog shows values and gives a result (a record), something else carries it out. Then the logic can be tested without a window.</p>
+<h3 id="extend-the-plugin-api">Extend the plugin API</h3>
+<p>The plugin API is a promise to plugin authors. Plugins compiled against it must keep working within a major version.</p>
+<ol>
+<li><strong>Design</strong> it as an interface or a declarative building block in <code>fountainizer-plugin-api</code>. Plugins get no raw JavaFX and no direct access to the editor's objects; they describe what they want, the editor carries it out.</li>
+<li><strong>Comment</strong> every public type and method: the build fails without (<code>checkApiDocs</code>), and also on a broken reference in a comment.</li>
+<li><strong>Implement</strong> it in the editor's package <code>plugin</code>. Example: <code>PluginParsing</code> implements <code>Parsing</code> for one plugin; <code>RunningPlugin</code> gives a plugin its context. Code of a plugin runs on its own thread; what the plugin adds to the windows is changed on the JavaFX thread.</li>
+<li><p><strong>Compatibility</strong>, checked by japicmp against the last published version (<code>pluginApiBaseline</code> in <code>gradle.properties</code>):</p>
+<ul>
+<li>Interfaces the editor implements (<code>PluginContext</code>, <code>Parsing</code>, <code>Scripts</code>, …) may get new methods.</li>
+<li>Interfaces plugins implement themselves (<code>Plugin</code>, <code>Registration</code>) only get new methods with a <code>default</code>; <code>checkApiForPlugins</code> fails the build otherwise. If you add another interface that plugins implement, add it to that check in <code>fountainizer-plugin-api/build.gradle</code>.</li>
+<li>Nothing may be removed or changed in a way that breaks plugins. That needs a new major version: raise <code>PluginLoader.API_VERSION</code> and the <code>api</code> of the Gradle plugin, and empty <code>pluginApiBaseline</code> until the new version is published.</li>
+</ul></li>
+<li><strong>Document</strong> it for plugin authors in <code>docs/plugins/GUIDE.md</code>, and use it in the example plugin if it is a main feature.</li>
+</ol>
+<h2 id="testing">Testing</h2>
+<p>Tests are JUnit 5, next to the code they test (<code>src/test/java</code>, same package). They test logic: what a function gives for an input. They do not open windows or fire keys; the user interface is tried by hand. Keep the suite fast.</p>
+<p><strong>Parser tests</strong> parse a small script in pure Fountain and check the result:</p>
+<pre><code class="language-java">private static Line lineOf(String text, int index) {
+    return FountainParserFactory.create().parse(text).content().get(index);
+}
+
+@Test
+void fadeOutIsATransition() {
+    assertEquals(LineType.TRANSITION, lineOf("Jim leaves.\n\nFADE OUT.\n\nINT. HOUSE - DAY", 2).getLineType());
+}</code></pre>
+<p>Tests of the Fountainizer dialect (abbreviations, takes, numbers, the block) are in the editor, package <code>parser.dialect</code>, and parse with <code>FountainParserFactory.create(FountainizerDialect.INSTANCE, List.of())</code>.</p>
+<p><code>TestOptions</code> (in the parser's tests) gives fixed options to the JSON printer.</p>
+<h4 id="golden-files">Golden files</h4>
+<p><code>GoldenParserTest</code> (in the editor, package <code>parser.dialect</code>) parses the sample scripts in the Fountainizer dialect, prints the results as JSON, and compares them with stored files in <code>fountainizer-gui-editorui/src/test/resources/golden/</code>. If any line of any sample is parsed differently, it fails and shows where. This catches changes nobody intended. After an intended change, write the files anew and read the diff:</p>
+<pre><code class="language-bash">FOUNTAINIZER_UPDATE_GOLDEN=1 ./gradlew :fountainizer-gui-editorui:test --tests '*GoldenParserTest' --rerun
+git diff fountainizer-gui-editorui/src/test/resources/golden/</code></pre>
+<p><strong>Editor tests</strong> test the pure parts: the functions in <code>text</code>, the records of settings and options (written and read back), what the processor gives for a text. To get a parsed script in an editor test:</p>
+<pre><code class="language-java">ParserResult parsed = Parsers.create().parse(text);</code></pre>
+<pre><code class="language-java">@Test
+void everyNoteGoes() {
+    String text = "Jim sits. [[check this]]\n\nHe stands.";
+    ParserResult parsed = Parsers.create().parse(text);
+    List&lt;CharacterRenaming.Edit&gt; edits = NoteRemoval.edits(text, parsed.metaData().getNotes());
+    assertEquals(List.of(new CharacterRenaming.Edit(10, 24, "")), edits);
+}</code></pre>
+<h2 id="rules-that-always-apply">Rules that always apply</h2>
+<ul>
+<li><strong>Names and code a person can follow</strong>: names say what something is, small methods, no magic numbers, plain rather than clever. The full rules are in <code>docs/CODING_GUIDELINES.md</code>.</li>
+<li><strong>No duplicate code.</strong> What can be one, is one. Duplicates you find are merged in a commit of their own.</li>
+<li><strong>Composition before inheritance</strong>: a class uses another (a field) rather than extends it.</li>
+<li><strong>Comments describe the code</strong>: what it does, why, what a caller must know, in full English sentences.</li>
+<li><strong>Every text for the user</strong> in both languages, through <code>Messages</code>.</li>
+</ul>
+<h2 id="where-to-read-more">Where to read more</h2>
+<table>
+<thead><tr><th>Document</th><th>What is in it</th></tr></thead>
+<tbody>
+<tr><td><code>docs/CODING_GUIDELINES.md</code></td><td>How code is written in this project.</td></tr>
+<tr><td><code>docs/editorui/SPEC.md</code></td><td>What the editor does, feature by feature.</td></tr>
+<tr><td><code>docs/plugins/GUIDE.md</code></td><td>Writing plugins, for plugin authors.</td></tr>
+<tr><td><code>docs/plugins/SPEC.md</code></td><td>How the plugin framework is designed.</td></tr>
+<tr><td><code>CHANGELOG.md</code></td><td>What changed in each version.</td></tr>
+</tbody></table>
+</main>
+<footer>
+  <p>Free software under the GNU General Public License, version 2. <a href="https://github.com/segreeeen/fountainizer">GitHub</a></p>
+  <p>By Felix Batusic. Thanks to Thomas Sulzbacher for the user interface of the first versions, and to Boris Baumann for the icon.</p>
+</footer>
+</div>
+</body>
+</html>
