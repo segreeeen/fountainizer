@@ -50,7 +50,7 @@ TEXTS = {
         "nav_download": "Download",
         "nav_guide": "Guide",
         "nav_plugins": "Plugins",
-        "nav_devs": "For developers",
+        "nav_devs": "For devs",
         "nav_changes": "Changes",
         "nav_source": "Source",
         "other": "Deutsch",
